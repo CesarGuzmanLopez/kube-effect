@@ -106,41 +106,7 @@ lint-ci: check
 # compartido con las caras, raw sin grabar = default 0.7), plate Blend
 # siempre con opacity == plate × layer, y paridad con el flag apagado a
 # cualquier valor de la clave (cero quads, grab íntegro, la cara sigue
-# dependiendo SOLO de faceOpacity). Y la cláusula (h), la caja slab (cuarta
-# ampliación, rediseños medidos 2026-11-28): eff = min(solicitado, fitted/2)
-# con default 24 (con 2 no se leía); eff 0 (o sin QtQuick3D.Helpers) =
-# #Rectangle plano exacto;
-# eff > 0 = UNA caja ProceduralMesh COMPARTIDA de TRES subsets (0 frente
-# texturizado con UVs por-posición del #Rectangle probado, 1 la posterior con
-# el MISMO material/Texture que el frente -una captura, imagen en espejo por
-# el punto de vista-, 2 los CUATRO cantos con el color resuelto y luz
-# Fragment) centrada eff/2 detrás de la ladder (el frente cae EXACTO en ella;
-# el tope y el no-cruce se miden en el frente); scale (geometry.w/100,
-# geometry.h/100, eff/100) = el rectángulo VISIBLE del SCRIPTING Window
-# (window.h:612 "frameGeometry" - la clase que model.window entrega de
-# verdad; "geometry" es de EffectWindow y solo vale como fallback de la
-# cadena frameGeometry→geometry→grab, con frameSource auditado; no el grab
-# con sombra) = canto pegado al contenido, con el sub-rect del frame recortado
-# por la transform position/scale del Texture de cada capa (la malla jamás se
-# recompone); BackFaceCulling en los materiales de la caja (NoCulling = el
-# bisel negro medido por los márgenes transparentes del thumbnail); el
-# canto comparte umbral y opacidad del frente (baseColor, que diffuseColor
-# no existe en PrincipledMaterial) - y desde 2026-11-28 con dos asserts
-# duros anti-vacío: slabLoaderStatus Ready con eff>0 y Helpers instalado
-# (el caso real: boundsMin/boundsMax inventados en ProceduralMeshSubset
-# hacían fallar el compile SIEMPRE y la caja nunca existió - FAIL jamás
-# relax, el relax solo con módulo ausente real y NOTE SKIP visible), y
-# hasFrameNow true en toda capa en caja CON frameSource consistente
-# ("frameGeometry" en thick*/defaultsunset - window.h es la clase del
-# modelo; leer "geometry" como único nombre dio frame=0 en el overlay real,
-# tercera incidencia del día; el stub espeja window.h, no effectwindow.h)
-# más el crop texPos/texScale == sub-rect del frame; el
-# escenario noframe ejercita el fallback con NOTE. El DebugOverlay pinta
-# slab=boxes/quads eff=N boxW/H grabW/H frame=0/1 en pantalla. Y la correccion de claves sin guardar
-# (medido 2026-11-28): el raw de las seis claves viaja en propiedades VAR
-# (undefined de effect.configuration no se coacciona a 0 antes del
-# resolvedor); el escenario defaultsunset lo exige end-to-end y
-# check-constants pincha undefined→default de cada clave. Su --selftest comprueba
+# dependiendo SOLO de faceOpacity). Su --selftest comprueba
 # el oráculo sin motor. Se salta (exit 0) si falta PySide6.
 # check-cylinder-wiring.py instancia el Cube.qml REAL (no la malla suelta) contra
 # el stub org.kde.kwin del harness comun (qml_check_harness.STUB_MODULE)

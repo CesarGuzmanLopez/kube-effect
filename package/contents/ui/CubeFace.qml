@@ -93,19 +93,6 @@ Node {
   // reads it: flag off or on, the grab keeps exactly the desktop's
   // transparency (the face parity contract of the amendment).
   property real layerOpacity: 1
-  // Slab body (fourth amendment): thickness REQUEST (clipped later, per
-  // face, where the fitted step is known) and the already-resolved edge
-  // colour. Both are read ONLY by WindowLayers - the face Model above
-  // never touches them.
-  // var on purpose: Cube forwards the RAW thickness (the clipping to
-  // half the fitted step happens downstream, where the step is known),
-  // and the raw may be undefined - a kwinrc key never saved reads as
-  // undefined off effect.configuration, a typed property would coerce it
-  // to 0 and silently flatten the slab (the measured unset-key bug
-  // 2026-11-28, ADR-028 fourth amendment note). var keeps the signal
-  // until layerGeometry.thicknessEffective applies the schema default.
-  property var layerThickness: 24
-  property color edgeColor: "#141719"
 
   // The face surface: the grab of the whole desktop EXCEPT the windows that
   // won a layer (their ids get wId = "" — the hole is the clip, ADR-028).
@@ -157,8 +144,6 @@ Node {
     layerGap: faceRoot.layerGap
     plateOpacity: faceRoot.layerPlateOpacity
     layerOpacity: faceRoot.layerOpacity
-    layerThickness: faceRoot.layerThickness
-    edgeColor: faceRoot.edgeColor
   }
 
   // --- gate accessors (scripts/check-layers.py reads the live tree) --------
@@ -168,7 +153,6 @@ Node {
   // faceOpacity (and the mesh/cull rules) and are never touched by the layer
   // machinery — with the flag off or the rotation key at any value.
   readonly property string faceMatModeNow: face.materials[0].alphaMode === PrincipledMaterial.Mask ? "mask" : face.materials[0].alphaMode === PrincipledMaterial.Opaque ? "opaque" : face.materials[0].alphaMode === PrincipledMaterial.Blend ? "blend" : "unknown"
-  readonly property string faceMatLightingNow: face.materials[0].lighting === PrincipledMaterial.NoLighting ? "none" : face.materials[0].lighting === PrincipledMaterial.Fragment ? "fragment" : "other"
   readonly property real faceMatOpacityNow: face.materials[0].opacity
   readonly property real faceMatCutoffNow: face.materials[0].alphaCutoff
 }

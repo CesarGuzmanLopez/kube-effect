@@ -5,7 +5,7 @@
 
 // Window-layer geometry (ADR-028 model H as amended 2026-11-27): the pure
 // depth formulas behind WindowLayers.qml and the Cube LOD gate, plus the
-// kwinrc clamps for the seven WindowLayer* keys.
+// kwinrc clamps for the five WindowLayer* keys.
 //
 // This module lives apart from constants.js on purpose, exactly like
 // arcGeometry.js and capGeometry.js (the ADR-027 precedent): constants.js
@@ -79,23 +79,6 @@ const PLATE_DEPTH_EXTRA = 2;
 // The dark veil colour behind the whole stack (WindowLayerPlateOpacity only
 // scales it); it is visible through the face holes and nothing else.
 const PLATE_COLOR = "#141719";
-// Simulated slab thickness (WindowLayerThickness, Int 0-300 px): default
-// 24 - measured with 2: the box was built but the rim did not read at all
-// in the nested session ("sigue sin grosor"); at 24 the layers finally read
-// as a solid at oblique angles while the clip to half the fitted step keeps
-// them far from touching each other. The box spans exactly the window rect
-// (win.width x win.height), NOT the grab with its shadow margins, so the
-// rim never becomes a bezel (measured first attempt: a flat quad in front
-// of an uncullled solid box showed a giant black bevel through the
-// thumbnail shadow margins - see SlabMesh.qml). 0 stays a real value:
-// flat quad, pixel parity with the quad-only model. 300 is the maximum
-// REQUEST; the effective value is always clipped to half the fitted step
-// (thicknessEffective).
-const THICKNESS_DEFAULT = 24;
-const THICKNESS_MAX = 300;
-// WindowLayerEdgeColor default: the slab sides take the same dark tone as
-// the plate veil out of the box (a coherent shadow between layers).
-const EDGE_COLOR_DEFAULT = "#141719";
 // Resolvers for the raw kwinrc entries (same rule as the constants.js
 // resolvers: an unset or hand-edited garbage value falls back to the schema
 // DEFAULT, never to the range floor, and everything else is clamped).
@@ -143,179 +126,6 @@ function lodFaces(rawLod) {
 // "no veil" value, exactly like the capOpacity contract.
 function plateOpacity(rawOpacity) {
   return clamped(rawOpacity, 0, 1, PLATE_OPACITY_DEFAULT);
-}
-
-// Simulated slab thickness (WindowLayerThickness, Int 0-300 px): the DEFAULT
-// 0 is a real value meaning "flat" (pixel parity with the quad-only model).
-// The EFFECTIVE thickness is min(requested, half the fitted step): the step
-// between two consecutive ranks is fittedGap, so an effective thickness of
-// at most fittedGap / 2 guarantees the back face of one slab can never
-// reach or cross the front face of the one in front of it (measured design
-// rule: two layers never intersect, at any gap; a request beyond half the
-// step buys no separation - it is clipped instead).
-function thicknessUnits(raw) {
-  return clamped(raw, 0, THICKNESS_MAX, THICKNESS_DEFAULT);
-}
-
-// The EFFECTIVE slab depth: the clamped request, then cut to half the
-// fitted step (the step between two consecutive ranks). With eff at most
-// half the step, the back face of one box can never reach the front face
-// of the one ahead - two layers can never intersect, at any gap, and a
-// request beyond half the step buys no separation (it is clipped, never
-// obeyed). A non-finite step answers 0 (flat): no NaN box depth.
-function thicknessEffective(raw, fitted) {
-  const step = finiteOr(fitted);
-  const limit = step === null ? 0 : Math.max(0, step) / 2;
-  return Math.min(thicknessUnits(raw), limit);
-}
-
-// The slab box as ONE closed volume with THREE material subsets (the
-// fourth amendment; the back became its own subset after the first
-// boxed build showed a plain dark slab from behind - the user compared
-// it to the FLAT quad, which, being NoCulling, shows the window MIRRORED
-// from behind: "debería verse, sería como la misma pantalla pero al
-// revés"). The box must keep that glass-like behaviour.
-//
-// slabVertices(width, height, depth): an axis-aligned box centred on the
-// origin, FRONT at +depth/2 (the outward normal, +z), BACK at -depth/2,
-// exact width x height in face pixels - one unit is one pixel. Returns
-// {positions, normals, uvs, indexes, frontCount, backCount, sideCount}:
-// the indexes run FRONT first (0..5 = subset 0), then the BACK (6..11 =
-// subset 1), then the FOUR SIDES (12..35 = subset 2). 24 vertices (4 per
-// face), per-face outward normals, CCW seen from OUTSIDE (each entry
-// below hand-checked with (v1-v0) x (v3-v0) = normal), triangles (0,1,3)
-// and (3,2,0).
-//
-// The frame sub-rect of the grab texture is NOT baked into the vertices:
-// the mesh stays SHARED (one static instance like the arc) and the crop
-// rides on the per-layer Texture (positionU/scaleU/positionV/scaleV -
-// documented to map mesh uv into texture space, bottom-left origin like
-// these UVs; verified on this Qt). front and back reference the SAME
-// Texture object, so the sub-rect applies to both and the mirror stays a
-// pure consequence of the per-position UVs.
-//
-// UV convention - all in the SAME per-position formula
-// uv = (0.5 + x/width, 0.5 + y/height): the front keeps the proven
-// #Rectangle mapping (bottom-left origin, arcGeometry note) and THE BACK
-// USES THE IDENTICAL PER-POSITION UVs. The mirror is not written into
-// the numbers, it EMERGES from the viewpoint: looking at the back from
-// -z, the vertex at +x (u = 1) lands on the observer's LEFT, so the same
-// thumbnail reads horizontally flipped - exactly what the flat NoCulling
-// quad shows today (equivalently: in the back face's own natural order
-// the uv would be u' = 1 - u). Numbered: face at x = +50 (unit box) ->
-// u = 1 from either side; seen from behind u = 1 appears left. The side
-// faces take a harmless planar uv (uniform colour material).
-//
-// Degenerate input answers empty arrays (the cap/arc convention). The
-// QML side calls it once with the unit size (100 x 100 x 100); per-window
-// dimensions and the EFFECTIVE thickness arrive through the Model scale -
-// one shared mesh for every layer, exactly like the shared arc.
-function slabVertices(width, height, depth) {
-  const w = finiteOr(width);
-  const h = finiteOr(height);
-  const d = finiteOr(depth);
-  if (w === null || h === null || d === null || w <= 0 || h <= 0 || d <= 0) {
-    return { positions: [], normals: [], uvs: [], indexes: [], frontCount: 0, sideCount: 0, backCount: 0 };
-  }
-  const hw = w / 2;
-  const hh = h / 2;
-  const hd = d / 2;
-  // Faces in SUBSET order: front first, then the four sides, back last.
-  // Corners are listed CCW seen from outside, and EVERY face uses the
-  // same per-position uv formula built from the corner coordinates.
-  const faces = [
-    // front (+z): SUBSET 0.
-    { n: [0, 0, 1], c: [[-hw, -hh, hd], [hw, -hh, hd], [-hw, hh, hd], [hw, hh, hd]] },
-    // back (-z): SUBSET 1 - same per-position uv formula as the front, so
-    // with the SAME transformed Texture it reads MIRRORED from -z exactly
-    // like the flat quad (and from the front it is culled away).
-    { n: [0, 0, -1], c: [[-hw, -hh, -hd], [-hw, hh, -hd], [hw, -hh, -hd], [hw, hh, -hd]] },
-    // right (+x): SUBSET 2 (the four sides) starts here.
-    { n: [1, 0, 0], c: [[hw, -hh, hd], [hw, -hh, -hd], [hw, hh, hd], [hw, hh, -hd]] },
-    // left (-x)
-    { n: [-1, 0, 0], c: [[-hw, -hh, -hd], [-hw, -hh, hd], [-hw, hh, -hd], [-hw, hh, hd]] },
-    // top (+y)
-    { n: [0, 1, 0], c: [[-hw, hh, hd], [hw, hh, hd], [-hw, hh, -hd], [hw, hh, -hd]] },
-    // bottom (-y)
-    { n: [0, -1, 0], c: [[-hw, -hh, -hd], [hw, -hh, -hd], [-hw, -hh, hd], [hw, -hh, hd]] },
-  ];
-  const positions = [];
-  const normals = [];
-  const uvs = [];
-  const indexes = [];
-  for (let f = 0; f < faces.length; ++f) {
-    const face = faces[f];
-    const base = f * 4;
-    for (let c = 0; c < 4; ++c) {
-      positions.push(Qt.vector3d(face.c[c][0], face.c[c][1], face.c[c][2]));
-      normals.push(Qt.vector3d(face.n[0], face.n[1], face.n[2]));
-      // Per-position uv (the mirror of the back face emerges from the
-      // viewpoint, see the numbered convention above). With a subUv the
-      // FRONT (and with it the mirrored BACK) is restricted to the frame's
-      // sub-rectangle of the GRAB texture: the visible content lands 1:1
-      // on the frame-sized face instead of being compressed - the fix for
-      // the asymmetric Breeze shadow (measured 2026-11-28: the band to the
-      // right/bottom). The sides keep a planar uv (uniform colour).
-      const ux = 0.5 + face.c[c][0] / w;
-      const vy = 0.5 + face.c[c][1] / h;
-      uvs.push(Qt.vector2d(ux, vy));
-    }
-    indexes.push(base + 0, base + 1, base + 3, base + 3, base + 2, base + 0);
-  }
-  return {
-    positions: positions,
-    normals: normals,
-    uvs: uvs,
-    indexes: indexes,
-    frontCount: 6,
-    backCount: 6,
-    sideCount: 24
-  };
-}
-
-// slabSubUv: the sub-rectangle of the FRAME inside the GRAB texture.
-// Screen pixels, y down; the result uses the proven bottom-left v
-// convention: v0 is the BOTTOM edge of the frame (screen y = gy+gh,
-// farthest from the top) so v grows with the face's +y, exactly like the
-// identity UVs (v = 0.5 + y/H) it degenerates to when frame == grab.
-function slabSubUv(frame, grab) {
-  const fx = finiteOr(frame.x);
-  const fy = finiteOr(frame.y);
-  const fw = finiteOr(frame.width);
-  const fh = finiteOr(frame.height);
-  const gx = finiteOr(grab.x);
-  const gy = finiteOr(grab.y);
-  const gw = finiteOr(grab.width);
-  const gh = finiteOr(grab.height);
-  if (fx === null || fy === null || fw === null || fh === null || gx === null || gy === null || gw === null || gh === null) {
-    return null;
-  }
-  if (gw <= 0 || gh <= 0 || fw <= 0 || fh <= 0) {
-    return null;
-  }
-  const u0 = (fx - gx) / gw;
-  const u1 = (fx + fw - gx) / gw;
-  // v from the BOTTOM of the frame upward (bottom-left origin).
-  const v0 = (gy + gh - (fy + fh)) / gh;
-  const v1 = (gy + gh - fy) / gh;
-  if (u0 < 0 || u1 > 1 || v0 < 0 || v1 > 1 || u1 <= u0 || v1 <= v0) {
-    // A frame poking outside the grab is not a sub-rect (corrupted or
-    // unexpected geometry): answer null -> the caller keeps the identity
-    // UVs and the old compression-free behaviour.
-    return null;
-  }
-  return { u0: u0, v0: v0, u1: u1, v1: v1 };
-}
-
-function edgeColor(rawColor) {
-  if (typeof rawColor !== "string") {
-    return EDGE_COLOR_DEFAULT;
-  }
-  const value = rawColor.trim();
-  if (value.length >= 4 && value.startsWith("#")) {
-    return value;
-  }
-  return EDGE_COLOR_DEFAULT;
 }
 
 // WindowLayerRotationOpacity (Double 0-1): the absolute layer opacity while

@@ -224,12 +224,8 @@ cap           = 150 px                                             (tope duro de
 fittedGap     = min(WindowLayerGap, cap / (maxRank + 1))            (cap directo en todas las formas;
                                                                   el stack ocupa maxRank+1 pasos)
 layerDepthOut = (rank + 1) * fittedGap + epsilon        (pila flotante: abajo = +paso, arriba = +cap)
-eff           = min(WindowLayerThickness, fittedGap / 2) (grosor simulado EFECTIVO; default 24; 0 = plano)
-position.z    = +layerDepthOut  (flat)  |  = layerDepthOut - eff/2 (box: el FRENTE cae en la ladder)
+position.z    = +layerDepthOut                                      (+z = normal hacia fuera)
 plate z       = -2                                                  (velo de huecos, detrás de todos los quads)
-caja          = ProceduralMesh unit box COMPARTIDO (subsets: 0 = frente, 1 = posterior, 2 = cantos; UVs por-posición identity)
-caja scale    = (geometry.w/100, geometry.h/100, eff/100)  +  BackFaceCulling en los materiales
-crop          = sub-rect del frame DENTRO del grab, llevado por la TEXTURE de cada capa: positionU/scaleU/positionV/scaleV (la malla NO se recompone nunca)
 ```
 
 El **velo (plate)** va a `z = −(2)`: justo detrás del plano de la cara, delante
@@ -319,125 +315,6 @@ tambor).
 - **Signo hacia fuera**: un quad con z negativa (o la pila antigua
   `-((maxRank-rank)·fitted + ε)`) vuelve a medir dentro del sólido los dos
   problemas: interior asomando + parpadeo con la cara por el sort de centroides.
-- **El tope lo marca la cara frontal, no el centro** (cuarta ampliación,
-  grosor simulado): con eff > 0 la capa es UNA caja cerrada (ProceduralMesh
-  unit box compartido, ver SlabMesh.qml) cuyo nodo se centra en
-  `layerDepthOut - eff/2`, de modo que el **frente** (cara local +z) cae
-  EXACTO en la ladder y el cap de 150 se sigue midiendo ahí; la caja mide el
-  rectángulo exacto de la ventana (scale x/y = win/100 — el margen de sombra
-  del grab NO entra). El recorte `eff ≤ fittedGap/2` garantiza que la cara
-  posterior de una caja no alcanza nunca el frente de la siguiente: dos capas
-  jamás se atraviesan. eff 0 = quad plano exacto (paridad píxel).
-- **No hay "cubo de seis materiales"**: `Model.customMaterials` NO existe en
-  Qt 6.12 (verificado en el motor vivo: leerlo da `undefined` y asignarlo
-  lanza `Cannot assign to non-existent property`) y el built-in **#Cube** es
-  un solo subset → no puede mezclar frente texturizado y cantos de color. La
-  solución aplicada es un `ProceduralMesh` propio con DOS `subsets` (orden
-  = orden de `materials`, regla documentada de ProceduralMesh): subset 0 el
-  frente (UVs idénticas al #Rectangle probado — bottom-left origin, nada que
-  espejar; el índice "frontal" es así construido, no adivinado), subset 1 los
-  cuatro cantos con `WindowLayerEdgeColor`; subset 2 la POSTERIOR, que
-  repite la MISMA captura del frente con UVs por-posición (desde atrás la
-  ventana se lee EN ESPEJO, "como la misma pantalla pero al revés" - el
-  posterior en color de canto dejaba una losa negra, medido 2026-11-28).
-  La caja se dimensiona a `geometry` (rectángulo VISIBLE, dentro del
-  grab que incluye la sombra), no a `win.width/height`: con la caja al grab
-  el canto caía fuera del contenido con una franja de wallpaper en medio.
-  (El intento
-  intermedio —quad Mask delante + #Cube uniforme detrás, sin culling— quedó
-  refutado por píxeles: ver la trampa del bisel.) Y `PrincipledMaterial`
-  llama `baseColor` a su color uniforme (`diffuseColor` es de
-  DefaultMaterial: asignarlo rompe la carga del componente, medido).
-- **Caja con NoCulling = bisel negro** (medido 2026-11-28): el frente con
-  Mask descarta los píxeles TRANSPARENTES del WindowThumbnail (los márgenes
-  de sombra/decoración del compositor); con la geometría sin culling esos
-  píxeles dejaban ver la cara interior NEGRA de la caja — un bisel gigante
-  alrededor de cada ventana en lugar de un canto. Ambos materiales de la caja
-  van con `BackFaceCulling`: una caja cerrada culada no tiene interior que
-  asomar, y por los márgenes transparentes se ve el plate/interior del sólido
-  igual que con el quad plano. El quad plano (eff 0) conserva NoCulling (la
-  regla de dos lados de ADR-025).
-- **Canto plano sin luz se lee como sombra** (medido 2026-11-28, «solo un
-  cuadro como sombreado», no volumen): el material de canto usa
-  `lighting: Fragment` (roughness 0.7, metalness 0) y la escena gana un
-  **headlight suave anclado a la cámara** — DirectionalLight hijo de la
-  PerspectiveCamera con offset euler (25, −35) para que las cuatro
-  orientaciones de canto reciban sombreado distinto, `brightness 0.8` (en
-  este Qt el nombre es `brightness`/`diffuseStrength`, no `intensity`; y la
-  propiedad del material es `metalness`, no `metallic`: ambos rechazados por
-  el cargador vivo, medidos). El headlight vive en un `Repeater3D` con
-  model 1 **solo con `WindowLayering` activo**: flag off = cero nodos nuevos
-  (paridad del árbol virgen). Frente texturizado, caras y plate conservan
-  `NoLighting` (contrato ADR-026: el grab nunca se reilumina).
-- **El Loader de la caja puede fallar en silencio** (medido 2026-11-28):
-  `SlabMesh.qml` usó `boundsMin/boundsMax` en `ProceduralMeshSubset` — no
-  existen (el tipo solo tiene `offset`, `count`, `name`; el API real es
-  `ProceduralMesh { positions; normals; uv0s; indexes; subsets: [offset/count]
-  }`, los subsets parten la MISMA lista de índices y su orden es el orden de
-  `Model.materials`). El Loader daba Error PERMANENTE → slabBox null →
-  #Rectangle plano, y el gate se «relajaba» creyendo que faltaba Helpers.
-  Reglas: CADA nombre de API se verifica con un probe QQmlComponent (load +
-  create limpios, subsetCount==3) ANTES de commitear; el gate exige el
-  `slabLoaderStatus` leído del motor (Ready duro con eff>0 y módulo
-  instalado; Error con módulo presente = FAIL; relax SOLO si el errorString
-  dice "not installed", con NOTE SKIP visible); y WindowLayers lanza
-  `console.warn` único con el errorString para que nested.log (truco §D) lo
-  capture. El DebugOverlay lo pinta en pantalla: `slab=<boxes>/<quads>
-  eff=<n>` — si la caja no vive, se ve (slab=0/N) sin abrir logs.
-- **El grab incluye la sombra: la caja se dimensiona al marco — y el nombre
-  correcto es `frameGeometry` (clase SCRIPTING), con `geometry` de
-  fallback** (medido 2026-11-28, tres rondas de «sigue la separación»):
-  el grab `x/y/width/height` llega hasta el borde exterior de la sombra y la
-  caja dimensionada a él ponía el canto fuera del contenido (franja de
-  wallpaper + banda negra, asimétrica: Breeze es más ancha abajo/derecha).
-  LA CLASE IMPORTA: `model.window` de KWinComponents.WindowFilterModel es el
-  KWin::Window de SCRIPTING (window.h:105 QML_ELEMENT): su rect visible es
-  `frameGeometry` (window.h:612; junto a bufferGeometry :115, clientGeometry
-  :122, size :136, x/y/width/height :143-164 con NOTIFY frameGeometryChanged,
-  decorationHasAlpha :635) — y NO tiene una propiedad `geometry` pelada: esa es
-  de KWin::EffectWindow (effectwindow.h:50, READ frameGeometry), OTRA clase
-  que el modelo nunca entrega. Leer `win.geometry` devolvía undefined, el
-  overlay real del usuario lo delató (`frame=0`, caja==grab) — tercera
-  incidencia del día con la lema: **el stub y los gates deben espejar la clase
-  que el MODELO entrega, verificada header a header, no la que sugiere el
-  header del efecto**. La cadena del delegate lee
-  `frameGeometry` → `geometry` → grab, y exporta
-  `frameSource` que el gate exige duro (`frameGeometry` en thick*/
-  defaultsunset, NOTE visible en geometryonly/noframe, consistencia con
-  `hasFrameNow`). La caja escala a (frame.width/100,
-  frame.height/100, eff/100) con FRAME = el rect que resuelve la cadena
-  (`frameGeometry` de scripting → `geometry` → grab) y se CENTRA en
-  su centro (coords de cara, Y flipped; ejemplo numérico en el comentario del
-  delegate). Si ningún nombre resuelve (solo scenes de prueba), fallback al
-  rect del grab con NOTE visible — nunca OK silencioso. El sub-rect del frame DENTRO
-  del grab NO se hornea en la malla (la unidad es estática y compartida; un
-  intento con UVs por-ventana quedó en UVs completas y el gate lo cazó con
-  hasFrameNow/tex* en vivo): lo lleva la `Texture` de cada capa con
-  `positionU/scaleU/positionV/scaleV` (transform documentada, bottom-left
-  igual que las UVs por-posición; frente y posterior comparten el objeto →
-  un crop, una captura).
-- **El posterior repite el frente en espejo (cristal)** (medido 2026-11-28: la
-  caja de dos subsets mostraba por detrás una losa negra — "debería verse,
-  como la misma pantalla pero al revés", igual que el quad plano NoCulling de
-  hoy): THREE subsets — 0 frente, 1 posterior, 2 los CUATRO cantos (color
-  de canto) — con el posterior compartiendo el MISMO material y Texture del
-  frente (una sola captura) y UVs por-posición `u = 0.5 + x/w`: el espejo
-  EMERGE del punto de vista (el vértice con u=1 queda a la izquierda del
-  observador desde −z), no de un `1-u` escrito. Gate: counts [6,6,24], back
-  == material del frente, crop en el Texture (texPos/texScale == sub-rect),
-  y rechazos del losa-negra/espejo-ausente/doble-captura.
-- **Claves ausentes = undefined, NUNCA 0** (medido 2026-11-28: el kwinrc del
-  anidado solo tenía `WindowLayering=true`; en un scripted effect
-  `effect.configuration.<clave ausente>` devuelve **undefined**, y
-  `Number(undefined)=NaN→0 al atravesar una propiedad tipada): el raw VIAJA
-  en propiedades **var** (ScreenView→Cube→CubeFace→WindowLayers) y el
-  resolvedor de layerGeometry.js es SIEMPRE el primer código que lo toca —
-  undefined/null/garbage → default de esquema (gap 120, lod 1, plate 0.25,
-  thickness 24, rotationOpacity 0.7, edgeColor #141719). Un `property int`
-  intermedio coerce undefined→0 ANTES del resolvedor y el default se pierde
-  en silencio (fue el bug que ocultaba el canto y el velo). Gate: escenario
-  `defaultsunset` (todos los crudos como undefined real) + unidades
-  undefined→default en check-constants.
 - **Centroide ≠ rank**: el centroide de un quad = centro de cara + offset
   lateral de la ventana + profundidad exterior; la pasada transparente ordena por
   él y NO respeta el rank (medido: en reposo oblicuo una capa inferior pintaba

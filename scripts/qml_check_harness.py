@@ -248,20 +248,6 @@ ListModel {
 }
 """,
   # Six fake windows per desktop (the layering gate needs a real stack):
-  # the stub windows MIRROR /usr/include/kwin/window.h - the SCRIPTING
-  # KWin::Window (QML_ELEMENT) that KWinComponents.WindowFilterModel
-  # actually hands out - NOT effectwindow.h (KWin::EffectWindow is a
-  # different class the model never exposes). Every property here needs a
-  # Q_PROPERTY there: x/y/width/height (:143-164, the grab rect including
-  # the shadow margin - NOTIFY frameGeometryChanged), frameGeometry (:612,
-  # THE frame rect - primary name), size (:136), internalId (:387),
-  # stackingOrder (:403), minimized (:178), dock (:220), desktopWindow
-  # (:204). History of this very comment lying: boundsMax (invented on a
-  # subset), then "geometry" (right property, WRONG class - the overlay
-  # showed frame=0 and the user saw no fix for three rounds; all three
-  # incidents 2026-11-28). Lesson: the stub mirrors the class THE MODEL
-  # DELIVERS, verified header by header, never the one another class
-  # suggests.
   # three ordinary ones with DISTINCT stackingOrder values (i = 0, 1, 2,
   # varied x/y/w/h) that must win quads, and one each flagged minimized,
   # dock and desktopWindow (i = 3, 4, 5) that must NEVER be layered nor
@@ -289,36 +275,12 @@ ListModel {
         const number = desktop.x11DesktopNumber;
         for (let i = 0; i < 6; ++i) {
             // createQmlObject: a ListModel parses any nested element as a ListElement.
-            const win = Qt.createQmlObject("import QtQuick; QtObject { property string internalId; property real x; property real y; property real width; property real height; property var frameGeometry; property var geometry; property int stackingOrder; property bool minimized; property bool dock; property bool desktopWindow }", wfm);
+            const win = Qt.createQmlObject("import QtQuick; QtObject { property string internalId; property real x; property real y; property real width; property real height; property int stackingOrder; property bool minimized; property bool dock; property bool desktopWindow }", wfm);
             win.internalId = "stub-" + number + "-" + i;
             win.x = 100 + 150 * i;
             win.y = 80 + 120 * i;
             win.width = 320 - 40 * i;
             win.height = 200 + 30 * i;
-            // frameGeometry - THE frame rect of the scripting Window
-            // (window.h:612), strictly inside the grab (x/y/width/height
-            // carry the shadow margin, Breeze-heavier right/bottom):
-            // frameGeometry = (x+20, y+10, w-60, h-45) - left 20, top 10,
-            // right 40, bottom 35. Deliberately different in size AND
-            // centre so the slab gate moves real geometry: the box spans
-            // THIS rect and the Texture crops the grab to its sub-rect (no
-            // wallpaper band). The stub leaves "geometry" UNSET: the real
-            // class does not have it (it belongs to EffectWindow); the
-            // geometryonly scenario (stubFrameOnlyGeometry) defines only
-            // that fallback name to prove the delegate's chain, and
-            // stubNoFrameProps leaves both unset for the grab fallback
-            // with its visible NOTE.
-            if (typeof stubNoFrameProps === "boolean" && stubNoFrameProps) {
-                // noframe scenario: neither name resolves -> grab fallback.
-            } else if (typeof stubFrameOnlyGeometry === "boolean" && stubFrameOnlyGeometry) {
-                // geometryonly scenario: the class WITHOUT frameGeometry but
-                // WITH geometry (the fallback branch of the chain, exercised).
-                win.geometry = Qt.rect(win.x + 20, win.y + 10, win.width - 60, win.height - 45);
-            } else {
-                win.frameGeometry = (typeof stubFrameZero === "boolean" && stubFrameZero)
-                    ? Qt.rect(win.x, win.y, win.width, win.height)
-                    : Qt.rect(win.x + 20, win.y + 10, win.width - 60, win.height - 45);
-            }
             win.stackingOrder = i;
             win.minimized = i === 3;
             win.dock = i === 4;
@@ -340,62 +302,12 @@ Item {
     readonly property real cover: (typeof stubFaceCoverage === "number" && stubFaceCoverage > 0) ? stubFaceCoverage : 1
     width: parent !== null ? parent.width * cover : 0
     height: parent !== null ? parent.height * cover : 0
-    // stubWindowFrame (pixel-probe only, default false so every existing
-    // gate keeps the plain full-face colour block): draw the thumbnail
-    // like the REAL WindowThumbnailItem does - it captures
-    // visibleGeometry (shadow included) and paints the FRAME content
-    // inset by the shadow margin inside an item covering the window.
-    // The inset constants MUST match the geometry assignment above
-    // (left 20, top 10, right 40, bottom 35) and the row layout (i is
-    // the trailing digit of the id).
-    readonly property bool frameMode: (typeof stubWindowFrame === "boolean" && stubWindowFrame)
-    readonly property int rowId: {
-        const parts = String(thumb.wId).split("-");
-        const n = parseInt(parts[parts.length - 1], 10);
-        return isNaN(n) ? -1 : n;
-    }
     Rectangle {
         anchors.fill: parent
-        visible: !thumb.frameMode
         color: String(thumb.wId).endsWith("-1") ? "#ff0000"
             : String(thumb.wId).endsWith("-2") ? "#00ff00"
             : String(thumb.wId).endsWith("-3") ? "#0000ff"
             : "#ffa500"
-    }
-    // Shadow margin: alpha 0 (what a real grab carries around the frame).
-    Rectangle {
-        visible: thumb.frameMode
-        anchors.fill: parent
-        color: "transparent"
-    }
-    Rectangle {
-        visible: thumb.frameMode
-        // the frame rect inside the grab-sized item: the item is already
-        // positioned at win.x/win.y by DesktopView, the frame sits inset
-        // by the shadow margin (20, 10) inside it
-        x: 20
-        y: 10
-        width: (320 - 40 * thumb.rowId) - 60
-        height: (200 + 30 * thumb.rowId) - 45
-        color: "transparent"
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            height: 12
-            color: "#ffffff"
-        }
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.topMargin: 12
-            anchors.bottom: parent.bottom
-            color: String(thumb.wId).endsWith("-1") ? "#ff0000"
-                : String(thumb.wId).endsWith("-2") ? "#00ff00"
-                : String(thumb.wId).endsWith("-3") ? "#0000ff"
-                : "#ffa500"
-        }
     }
 }
 """,

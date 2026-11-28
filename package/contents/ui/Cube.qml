@@ -403,25 +403,9 @@ Node {
   // the animated value as layerOpacity below — inert while the flag is off
   // (WindowLayers reads it only for quads and plate).
   property bool windowLayering: false
-  // Raw KConfig reads arrive as VAR, never int/real: a scripted effect
-  // returns UNDEFINED for a kwinrc key that was never saved, and binding
-  // undefined to an int/real property coerces it to 0 BEFORE any resolver
-  // sees it (measured 2026-11-28: gap/thickness/plate all silently became
-  // 0 with a kwinrc that only held WindowLayering - the slab never built,
-  // the veil never veiled). var keeps the undefined and the resolved
-  // properties below are the first code that ever touches the value -
-  // layerGeometry's resolvers already treat undefined/null/garbage as
-  // "never configured" (finiteOr), which is exactly the schema default.
-  property var windowLayerGap: LayerGeometry.GAP_DEFAULT
-  property var windowLayerLodFaces: LayerGeometry.LOD_FACES_DEFAULT
-  property var windowLayerPlateOpacity: LayerGeometry.PLATE_OPACITY_DEFAULT
-  // Slab body (fourth amendment): the thickness REQUEST travels down
-  // unchanged - layerGeometry.thicknessEffective clips it to half the
-  // fitted step inside WindowLayers, where the step is known per face.
-  // The edge colour is resolved here (raw KConfig strings can mean
-  // garbage; the resolver answers the schema default for those).
-  property var windowLayerThickness: LayerGeometry.THICKNESS_DEFAULT
-  property string windowLayerEdgeColor: LayerGeometry.EDGE_COLOR_DEFAULT
+  property int windowLayerGap: LayerGeometry.GAP_DEFAULT
+  property int windowLayerLodFaces: LayerGeometry.LOD_FACES_DEFAULT
+  property real windowLayerPlateOpacity: LayerGeometry.PLATE_OPACITY_DEFAULT
   // The effective opacity of the pile, animated in ScreenView exactly like
   // faceOpacity (rest 1, rotation WindowLayerRotationOpacity).
   property real layerOpacity: 1
@@ -433,7 +417,6 @@ Node {
   readonly property real layerGapResolved: LayerGeometry.gapUnits(cube.windowLayerGap)
   readonly property int layerLodResolved: LayerGeometry.lodFaces(cube.windowLayerLodFaces)
   readonly property real layerPlateResolved: LayerGeometry.plateOpacity(cube.windowLayerPlateOpacity)
-  readonly property string layerEdgeResolved: LayerGeometry.edgeColor(cube.windowLayerEdgeColor)
   // The face index the current desktop sits on (-1 mid-sync: no desktop
   // found yet, so no face is "current" and the LOD keeps every face flat).
   readonly property int currentFaceIndex: {
@@ -465,38 +448,6 @@ Node {
   // grabs per face; desktopAt keeps its own path untouched.
   function faceNodeAt(index) {
     return faceRepeater.objectAt(index);
-  }
-  // DebugOverlay line 2 summary of the live slab ("slab=<box>/<quad>
-  // eff=<n>", the ADR-028 fourth amendment): the box count proves on
-  // screen that SlabMesh.qml actually LOADED (a Loader error keeps every
-  // layer flat - slab=0/N - and the gate/console say the same). Built
-  // only from accessors that already exist on WindowLayers.
-  function layerBoxSummary() {
-    let boxes = 0;
-    let quadsTotal = 0;
-    for (let i = 0; i < faceRepeater.count; ++i) {
-      const node = faceRepeater.objectAt(i);
-      if (node !== null && node !== undefined && node.windowLayers !== null && node.windowLayers !== undefined) {
-        boxes += node.windowLayers.boxLiveCount;
-        quadsTotal += node.windowLayers.quadCount;
-      }
-    }
-    const first = faceRepeater.count > 0 ? faceRepeater.objectAt(0) : null;
-    const wl = first !== null && first !== undefined && first.windowLayers !== null && first.windowLayers !== undefined ? first.windowLayers : null;
-    const eff = wl !== null ? Math.round(wl.layerSlabEff) : 0;
-    // Frame-vs-grab diagnostics (the separation hunt, 2026-11-28): the
-    // FIRST layered window of face 0, box rect and grab rect side by
-    // side. boxW == grabW with a geometry available = the frame == grab
-    // case; box < grab with the margins visible here is the expected
-    // Breeze picture.
-    let diag = "";
-    if (wl !== null && wl.quadCount > 0) {
-      const q = wl.quadAt(0);
-      if (q !== null && q !== undefined && q.win !== null && q.win !== undefined) {
-        diag = " boxW=" + Math.round(q.boxW) + " boxH=" + Math.round(q.boxH) + " grabW=" + Math.round(q.win.width) + " grabH=" + Math.round(q.win.height) + " frame=" + (q.hasFrame ? 1 : 0);
-      }
-    }
-    return boxes + "/" + quadsTotal + " eff=" + eff + diag;
   }
 
   Repeater3D {
@@ -538,8 +489,6 @@ Node {
       layerGap: cube.layerGapResolved
       layerPlateOpacity: cube.layerPlateResolved
       layerOpacity: cube.layerOpacity
-      layerThickness: cube.windowLayerThickness
-      edgeColor: cube.layerEdgeResolved
       // Flat sheet (ADR-024): both quads at the centre, one facing each
       // way (0 deg / 180 deg), separated by +/-sheetGap in z
       // (proportional, >= 2 units total) so the near-coplanar triangles
