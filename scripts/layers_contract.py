@@ -63,6 +63,8 @@ desktopWindow. The ordinary rows 0..2 must win quads; 3..5 must never.
 
 import sys
 
+import slab_contract as slab
+
 # The layerGeometry.js constants (a drift fails the gate, the point of
 # mirroring them here). CAP is the budget for EVERY shape since the
 # amendment (outward stack, no inner walls to protect); PLATE_EXTRA is the
@@ -333,11 +335,15 @@ def _quad_depth_problems(label, quad, rank, fitted, dump, problems):
   plane, centred over its own window (the hole and the quad coincide;
   local px, Y flips)."""
   depth = (rank + 1) * fitted
-  expected_z = layer_depth_out(rank, fitted)
-  if not close(quad["z"], expected_z, POSITION_TOL):
-    problems.append(
-      f"{label}: quad {quad['id']} z {quad['z']} != {expected_z} (rank {rank}, fitted {fitted})"
-    )
+  # A boxed quad's z carries the -eff/2 front-pin: slab_contract.py owns
+  # that exact value (clause (h)); here the ladder equality covers the flat
+  # path only, so the two oracles never fight over one number.
+  if not quad.get("boxActive"):
+    expected_z = layer_depth_out(rank, fitted)
+    if not close(quad["z"], expected_z, POSITION_TOL):
+      problems.append(
+        f"{label}: quad {quad['id']} z {quad['z']} != {expected_z} (rank {rank}, fitted {fitted})"
+      )
   # (b) every layer within the budget (never past the cap).
   if depth > CAP + 1e-9:
     problems.append(f"{label}: quad {quad['id']} depth {depth} exceeds the cap {CAP}")
@@ -504,6 +510,8 @@ def _face_problems(face, dump, problems):
   _stack_shape_problems(ctx, shown, ladder, problems)
   _plate_problems(ctx, face, shown, problems)
   _quad_material_problems(ctx, shown, problems)
+  if "slabEffNow" in face:
+    slab.validate_face(dump, face, shown, problems)
   return problems
 
 
@@ -511,6 +519,13 @@ def validate(dump):
   """All clauses over one scenario dump. Returns a list of problems."""
   problems = []
   faces = dump["faces"]
+  # Slab clauses (h)-(n): the thickness chain, crop identity, box material
+  # contract, twin parity, never-relax Loader and headlight parity
+  # (slab_contract.py, ADR-028 amendment 2026-11-28). Skipped wholesale on
+  # pre-slab dumps (no slabEffNow on any face) so synthetic cases without
+  # the fields keep validating.
+  if any("slabEffNow" in face for face in faces) or "headlightCount" in dump:
+    slab.validate_root(dump, problems)
   if len(faces) != int(dump["faceCount"]):
     problems.append(f"dump: {len(faces)} faces listed, faceCount {dump['faceCount']}")
   # Root mirror of the rotation chain: the live Cube propagation must carry
@@ -655,6 +670,9 @@ def _flag_off_dump():
   its own (the parity contract with any rotation value in the key)."""
   dump = _good_dump()
   dump["layering"] = False
+  # The headlight mirror follows the flag (clause (n)): flag off = zero
+  # light nodes, the A5 virgin-tree parity.
+  dump["headlightCount"] = 0
   for face in dump["faces"]:
     face["active"] = False
     face["quads"] = []
@@ -859,6 +877,7 @@ def selftest():
   _material_cases(expects_rejection, failures)
 
   _ladder_cases(failures)
+  failures.extend(slab.selftest())
   return failures
 
 

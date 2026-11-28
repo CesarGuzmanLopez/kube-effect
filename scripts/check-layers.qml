@@ -3,11 +3,11 @@ import QtQuick3D
 
 // Directory of the real effect components: this harness instantiates the
 // SAME Cube.qml that ScreenView.qml builds at runtime — and through it
-// CubeFace, WindowLayers and the face DesktopView — exactly like
-// check-cylinder-wiring.qml, so a broken import, property name or binding
-// fails THIS gate, not the cube. Nothing is rendered: the Python side
-// (check-layers.py) validates the dumped object tree against an
-// independent oracle (layers_contract.py).
+// CubeFace, WindowLayers, SlabMesh (via Cube's Loader) and the face
+// DesktopView — exactly like check-cylinder-wiring.qml, so a broken import,
+// property name or binding fails THIS gate, not the cube. Nothing is
+// rendered: the Python side (check-layers.py) validates the dumped object
+// tree against an independent oracle (layers_contract.py + slab_contract.py).
 import "../package/contents/ui" as UI
 import "../package/contents/ui/constants.js" as Constants
 import "../package/contents/ui/layerGeometry.js" as LayerGeo
@@ -32,6 +32,14 @@ import "../package/contents/ui/layerGeometry.js" as LayerGeo
 //   stubFaceOpacity    the cube's face material opacity (default 1): the
 //     parity clause reads the live FACE materials and expects them to
 //     follow ONLY this value, never layerOpacity.
+//   stubThickness      the raw WindowLayerThickness Int (None/undefined =
+//     never saved: the schema default 24 must survive the whole chain — the
+//     measured unset-key regression of the reverted attempt).
+//   stubEdgeColor      the raw WindowLayerEdgeColor string (None = default;
+//     garbage = the resolver must fall back to #141719).
+//   stubNoFrameGeometry / stubNoShadow  the stub-window shape knobs (see
+//     qml_check_harness: noframe scenario and the A6 frameless/maximized
+//     case, frame == grab == visible).
 Item {
   id: harness
 
@@ -43,6 +51,10 @@ Item {
   readonly property bool knobRotating: typeof stubRotating === "boolean" && stubRotating
   readonly property real knobFaceOpacity: typeof stubFaceOpacity === "number" ? stubFaceOpacity : 1
   readonly property int rawCurrent: typeof stubCurrentNumber === "number" ? stubCurrentNumber : 0
+  // undefined (key never set) must stay undefined on purpose: var, not
+  // real, is the first-contact rule (the reverted attempt coerced it to 0).
+  readonly property var rawThickness: typeof stubThickness === "number" ? stubThickness : (typeof stubThickness === "undefined" ? undefined : null)
+  readonly property var rawEdgeColor: typeof stubEdgeColor === "string" ? stubEdgeColor : null
 
   // The fake current desktop: a real QObject with the number Cube
   // compares (identity across model wrappers is not guaranteed; the
@@ -54,6 +66,31 @@ Item {
       const obj = Qt.createQmlObject("import QtQuick; QtObject { property int x11DesktopNumber }", harness);
       obj.x11DesktopNumber = harness.rawCurrent;
       harness.currentStub = obj;
+    }
+  }
+
+  // The runtime View3D is only needed here to host the headlight mirror.
+  View3D {
+    anchors.fill: parent
+    visible: false
+    PerspectiveCamera {
+      id: probeCamera
+      // MIRROR of the ScreenView headlight block (same Repeater3D gating):
+      // model 0 must instantiate ZERO light nodes — the A5 "flag off, no
+      // light" parity, measured live instead of argued. ScreenView itself
+      // cannot be instantiated here (it needs the whole effect context), so
+      // check-layers.py additionally greps the real file for the same
+      // gate expression; a ScreenView edit that drops the gate fails there.
+      Repeater3D {
+        id: headlightProbe
+        model: harness.knobLayering ? 1 : 0
+        DirectionalLight {
+          eulerRotation: Qt.vector3d(25, -35, 0)
+          color: "#ffffff"
+          brightness: 0.8
+          castsShadow: false
+        }
+      }
     }
   }
 
@@ -71,6 +108,8 @@ Item {
     windowLayerGap: harness.rawGap
     windowLayerLodFaces: harness.rawLod
     windowLayerPlateOpacity: harness.rawPlate
+    windowLayerThickness: harness.rawThickness
+    windowLayerEdgeColor: harness.rawEdgeColor
     currentDesktop: harness.currentStub
     faceOpacity: harness.knobFaceOpacity
     // The runtime ScreenView chain, mirrored (see the knob comment): the
@@ -84,8 +123,8 @@ Item {
 
   // The live tree, serialised for the Python oracle. The reads below also
   // register the binding dependencies (faceCount, revision, layeredIds...
-  // every quad position), so the value stays current after the
-  // Repeater3D settles.
+  // every quad position), so the value stays current after the Repeater3D
+  // settles.
   readonly property string dumpJson: buildDump()
 
   function buildDump() {
@@ -105,6 +144,27 @@ Item {
       }
       return "unknown";
     }
+    function lightName(l) {
+      if (l === PrincipledMaterial.NoLighting) {
+        return "none";
+      }
+      if (l === PrincipledMaterial.FragmentLighting) {
+        return "fragment";
+      }
+      return "other";
+    }
+    function cullName(c) {
+      if (c === Material.NoCulling) {
+        return "none";
+      }
+      if (c === Material.BackFaceCulling) {
+        return "backface";
+      }
+      if (c === Material.FrontFaceCulling) {
+        return "frontface";
+      }
+      return "unknown";
+    }
     const faces = [];
     for (let i = 0; i < count; ++i) {
       const face = cube.faceNodeAt(i);
@@ -120,6 +180,12 @@ Item {
         if (quad === null || quad === undefined) {
           continue;
         }
+        // The crop MUST be identity (clause (i)): the thumbnail item is
+        // sized to the frame rect and the real class maps the frame's
+        // content onto it (windowthumbnailitem.cpp:407-428) — a position/
+        // scale on the Texture would shrink the content again (the measured
+        // regression of the reverted attempt).
+        const tex = quad.materials[0].baseColorMap;
         quads.push({
           id: quad.win !== null ? String(quad.win.internalId) : null,
           order: quad.order,
@@ -132,7 +198,32 @@ Item {
           desktopOk: quad.desktop === face.desktop,
           alphaMode: modeName(quad.materials[0].alphaMode),
           alphaCutoff: quad.materials[0].alphaCutoff,
-          materialOpacity: quad.materials[0].opacity
+          materialOpacity: quad.materials[0].opacity,
+          // --- slab reads (live engine values) ---
+          sx: quad.scale.x,
+          sy: quad.scale.y,
+          sz: quad.scale.z,
+          boxActive: quad.boxActive,
+          slabEff: quad.slabEff,
+          frameSource: quad.frameSource,
+          winW: quad.win !== null ? quad.win.width : -1,
+          winH: quad.win !== null ? quad.win.height : -1,
+          sourceName: String(quad.source),
+          hasGeometry: quad.geometry !== null && quad.geometry !== undefined,
+          matCount: quad.materials.length,
+          backSame: quad.materials[1] === quad.materials[0],
+          frontCull: cullName(quad.materials[0].cullMode),
+          frontLight: lightName(quad.materials[0].lighting),
+          sidesCull: cullName(quad.materials[2].cullMode),
+          sidesLight: lightName(quad.materials[2].lighting),
+          sidesRoughness: quad.materials[2].roughness,
+          sidesMetalness: quad.materials[2].metalness,
+          sidesColor: String(quad.materials[2].baseColor),
+          sidesAlphaMode: modeName(quad.materials[2].alphaMode),
+          texPosU: tex.positionU,
+          texScaleU: tex.scaleU,
+          texPosV: tex.positionV,
+          texScaleV: tex.scaleV
         });
       }
       const grabs = [];
@@ -144,7 +235,21 @@ Item {
         const win = thumb.srcWindow;
         grabs.push({
           id: win !== null && win !== undefined ? String(win.internalId) : null,
-          wId: thumb.wId === null || thumb.wId === undefined ? null : String(thumb.wId)
+          wId: thumb.wId === null || thumb.wId === undefined ? null : String(thumb.wId),
+          // The FLAT TWIN's rect (A1/A6), live: x/y come from the model row
+          // even while the id is RELEASED for the hole; tw/th are the item's
+          // OWN size (an attached thumbnail carries the frame as its
+          // implicit size — updateImplicitSize, wti.cpp:400-406 — a released
+          // one is 0x0 by the same class, that is the hole); fw/fh are the
+          // scripting Window's frame rect (x/y/width/height == frameGeometry,
+          // window.h:143-164). The oracle compares the box against the
+          // frame rect and pins the attached item to it (A6).
+          tx: thumb.x,
+          ty: thumb.y,
+          tw: thumb.width,
+          th: thumb.height,
+          fw: win !== null && win !== undefined ? win.width : -1,
+          fh: win !== null && win !== undefined ? win.height : -1
         });
       }
       faces.push({
@@ -163,7 +268,9 @@ Item {
         plateOpacityLive: wl.plateOpacityNow,
         faceAlphaMode: face.faceMatModeNow,
         faceOpacityLive: face.faceMatOpacityNow,
-        faceCutoffLive: face.faceMatCutoffNow
+        faceCutoffLive: face.faceMatCutoffNow,
+        slabEffNow: wl.slabEffNow,
+        boxLiveCount: wl.boxLiveCount
       });
     }
     return JSON.stringify({
@@ -177,9 +284,16 @@ Item {
       lodRaw: harness.rawLod,
       plateRaw: harness.rawPlate,
       layerRotationRaw: harness.rawLayerRotation,
+      thicknessRaw: harness.rawThickness,
+      edgeColorRaw: harness.rawEdgeColor,
       rotating: harness.knobRotating,
       faceOpacityLive: cube.faceOpacity,
       layerOpacityLive: cube.layerOpacity,
+      slabLoaderStatus: cube.slabLoaderStatus,
+      slabLoaderError: cube.slabLoaderError,
+      stubNoFrameGeometry: typeof stubNoFrameGeometry === "boolean" && stubNoFrameGeometry,
+      headlightCount: headlightProbe.count,
+      slabSummary: cube.layerBoxSummary(),
       faces: faces
     });
   }

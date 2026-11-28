@@ -406,6 +406,18 @@ Node {
   property int windowLayerGap: LayerGeometry.GAP_DEFAULT
   property int windowLayerLodFaces: LayerGeometry.LOD_FACES_DEFAULT
   property real windowLayerPlateOpacity: LayerGeometry.PLATE_OPACITY_DEFAULT
+  // Slab (ADR-028 amendment 2026-11-28): the raw kwinrc values arrive here
+  // (var, not real: an unsaved key must reach the resolver as undefined/
+  // null, NOT coerced to 0 — the measured unset-key bug that silently
+  // flattened the reverted attempt) and are RESOLVED below through
+  // layerGeometry.js: thicknessUnits clamps 0-300 with schema default 24,
+  // edgeColor accepts only a 3/6-digit hex and falls back to #141719. The
+  // EFFECTIVE thickness (min with half the fitted step) is per face — it
+  // belongs to WindowLayers, not here.
+  property var windowLayerThickness: LayerGeometry.THICKNESS_DEFAULT
+  property var windowLayerEdgeColor: LayerGeometry.EDGE_COLOR_DEFAULT
+  readonly property real windowLayerThicknessResolved: LayerGeometry.thicknessUnits(cube.windowLayerThickness)
+  readonly property string windowLayerEdgeResolved: LayerGeometry.edgeColor(cube.windowLayerEdgeColor)
   // The effective opacity of the pile, animated in ScreenView exactly like
   // faceOpacity (rest 1, rotation WindowLayerRotationOpacity).
   property real layerOpacity: 1
@@ -449,6 +461,51 @@ Node {
   function faceNodeAt(index) {
     return faceRepeater.objectAt(index);
   }
+  // The shared unit box for every slab (ADR-028 amendment 2026-11-28): ONE
+  // Loader for the whole solid (the mesh is constant — per-window size and
+  // thickness ride on the Model scale), reached through a runtime Loader
+  // source URL exactly like the arc and the caps: SlabMesh.qml is the only
+  // file importing QtQuick3D.Helpers for the layers, so a machine without
+  // the module fails ONLY this Loader (one console.warn, never spam),
+  // slabMesh stays null, every layer keeps the flat #Rectangle and nothing
+  // needs compiling. Active as soon as a slab COULD be needed (flag on and
+  // a thickness request above 0; the per-face half-step clip happens in
+  // WindowLayers).
+  Loader {
+    id: slabMeshLoader
+    active: cube.windowLayering && cube.windowLayerThicknessResolved > 0
+    source: "SlabMesh.qml"
+  }
+  readonly property Geometry slabMesh: slabMeshLoader.status === Loader.Ready && slabMeshLoader.item !== null && slabMeshLoader.item !== undefined ? slabMeshLoader.item.mesh : null
+  readonly property int slabLoaderStatus: slabMeshLoader.status
+  readonly property string slabLoaderError: slabMeshLoader.status === Loader.Error ? slabMeshLoader.errorString : ""
+  property bool slabWarned: false
+  onSlabLoaderStatusChanged: {
+    // A broken SlabMesh.qml must never masquerade as "Helpers missing":
+    // the gate (and this line, captured by nested.log) say which it was.
+    if (slabMeshLoader.status === Loader.Error && !cube.slabWarned) {
+      cube.slabWarned = true;
+      console.warn("kube-effect: slab mesh unavailable (QtQuick3D.Helpers missing or SlabMesh.qml broken?); window layers stay FLAT: " + cube.slabLoaderError);
+    }
+  }
+  // DebugOverlay line 2's slab field (ScreenView calls this): the live
+  // numbers of the CURRENT face's first shown layer (boxW/H, grabW/H,
+  // frameGeometry provenance, effective thickness, mesh present) — the
+  // one-line proof, without a log channel, that the box follows the frame
+  // rect and not the grab of a wrong-class read.
+  function layerBoxSummary() {
+    if (!cube.windowLayering) {
+      return "off";
+    }
+    const index = cube.currentFaceIndex >= 0 ? cube.currentFaceIndex : 0;
+    const face = faceNodeAt(index);
+    const wl = face !== null && face !== undefined ? face.windowLayers : null;
+    if (wl === null || wl === undefined) {
+      return "pending";
+    }
+    const summary = wl.slabDebugSummary();
+    return summary === "" ? "idle" : summary;
+  }
 
   Repeater3D {
     id: faceRepeater
@@ -489,6 +546,11 @@ Node {
       layerGap: cube.layerGapResolved
       layerPlateOpacity: cube.layerPlateResolved
       layerOpacity: cube.layerOpacity
+      // Slab (ADR-028 amendment 2026-11-28): resolved request + colour, and
+      // the shared unit box (null -> flat quad, the Loader never threw).
+      layerThickness: cube.windowLayerThicknessResolved
+      layerEdgeColor: cube.windowLayerEdgeResolved
+      slabBox: cube.slabMesh
       // Flat sheet (ADR-024): both quads at the centre, one facing each
       // way (0 deg / 180 deg), separated by +/-sheetGap in z
       // (proportional, >= 2 units total) so the near-coplanar triangles

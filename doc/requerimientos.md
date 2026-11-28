@@ -295,6 +295,42 @@ se ve por los bordes del hueco (parallax). Con el flag apagado (default) una car
 | `WindowLayerLodFaces`     | Int    | 0–8      | 1         | Caras alrededor del escritorio actual con capas (distancia por índice; 0 = todas)                  |
 | `WindowLayerPlateOpacity` | Double | 0–1      | 0.25      | Velo oscuro justo detrás del plano de la cara (z = −2): vela los huecos para que no asome el interior del sólido (0 = sin velo)      |
 | `WindowLayerRotationOpacity` | Double | 0–1   | 0.7       | Opacidad ABSOLUTA de las capas al girar (en reposo valen SIEMPRE 1); 1.0 = ventanas sólidas también al girar, ordenadas por profundidad; default = paridad con el fundido de la cara |
+| `WindowLayerThickness`       | Int    | 0–300 px | **24**   | Grosor de la losa (request; efectivo = min(pedido, fittedGap/2)); 0 = plano exacto (paridad píxel) (ADR-028 enmienda 2026-11-28) |
+| `WindowLayerEdgeColor`       | Color  | —      | #141719   | Tono del canto de la losa (se ilumina con el headlight anclado a la cámara; solo con capas activas) |
+
+Reglas de grosor (slab, reconstruido desde cero 2026-11-28 — aceptaciones A1–A6):
+
+- **A1 paridad del frente**: el contenido del frente de la losa se ve al MISMO
+  tamaño y posición que el gemelo plano (flag off), tolerancia ±2 px. Se
+  garantiza SIN crop: el thumbnail (org.kde.kwin WindowThumbnail =
+  KWin::WindowThumbnailItem) dimensiona su item al frame (x/y/width/height del
+  scripting Window SON el frameGeometry, window.h:143-164) y pinta su captura
+  (visibleGeometry, con sombra) en paintedRect de modo que el sub-rect del
+  frame cae EXACTO sobre el rect del item (windowthumbnailitem.cpp:407-428);
+  la captura de Texture recorta al item => la textura ya es el contenido
+  alineado. **El crop debe ser identidad o no hay crop** (gate (i)): recortar
+  una segunda vez encoge el contenido proporcionalmente — la regresión medida
+  de la versión revertida.
+- **A2 canto al borde visible**: la caja mide exactamente el rect del frame
+  por los 4 lados (±3 px): sin franja de wallpaper/sombra entre contenido y
+  canto (el halo de sombra cae FUERA del item y la captura lo recorta).
+- **A3 grosor**: default 24 px (2 px no se leía, medido); efectivo =
+  min(request, fittedGap/2) => dos losas nunca se atraviesan; el FRENTE pisa el
+  ladder (centro = profundidad − eff/2); 0 = plano exacto (paridad píxel con
+  el modelo sin grosor, Loader del SlabMesh inactivo).
+- **A4 dorso de cristal**: detrás de la capa se ve la MISMA ventana espejada
+  (subset posterior = mismo objeto de material que el frente: una captura,
+  UVs estáticas + punto de vista dan el espejo), nunca losa negra
+  (BackFaceCulling en los tres materiales: NoCulling dejaba ver la pared
+  interior negra por los píxeles alfa del buffer, medido).
+- **A5 volumen, no sombra**: el canto usa lighting Fragment + una luz
+  direccional anclada a la cámara que SOLO existe con el flag
+  (`WindowLayering`) encendido (Repeater3D model 1/0): flag off = cero nodos
+  de luz y las caras intactas (paridad del cubo virgen). Frentes, caras,
+  plate y tapas siguen NoLighting.
+- **A6 maximizadas/frameless**: sin decoraciones ni sombra los márgenes valen
+  0 => frame == grab == visible; la caja usa SIEMPRE el rect del frame, así
+  que no hay recortes raros en ninguno de los dos casos.
 
 Reglas:
 
@@ -378,9 +414,10 @@ Reglas:
   quads **planos** sobre la normal de la cara) y colisiones con otros efectos.
 - UI del KCM (**enmienda 2026-11-27**, sustituye el reparto ADR-014 original):
   la pestaña **Ventanas** lleva `WindowLayering` + `WindowLayerGap` +
-  `WindowLayerPlateOpacity` + `WindowLayerRotationOpacity` — son configuración
-  normal de la feature (los tres controles arrancan deshabilitados y siguen al
-  checkbox). **Avanzado** conserva SOLO
+  `WindowLayerPlateOpacity` + `WindowLayerRotationOpacity` +
+  `WindowLayerThickness` + `WindowLayerEdgeColor` — son configuración
+  normal de la feature (los controles dependientes arrancan deshabilitados y
+  siguen al checkbox). **Avanzado** conserva SOLO
   `WindowLayerLodFaces`: es un presupuesto de coste GPU por frame, no un ajuste de
   aspecto, y ahí sí aplica el patrón ADR-014. Las claves del esquema (main.xml) no
   se mueven: solo cambia dónde se pintan los controles.

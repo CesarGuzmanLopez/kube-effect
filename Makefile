@@ -106,7 +106,22 @@ lint-ci: check
 # compartido con las caras, raw sin grabar = default 0.7), plate Blend
 # siempre con opacity == plate × layer, y paridad con el flag apagado a
 # cualquier valor de la clave (cero quads, grab íntegro, la cara sigue
-# dependiendo SOLO de faceOpacity). Su --selftest comprueba
+# dependiendo SOLO de faceOpacity). La reconstrucción del grosor
+# (enmienda 2026-11-28) añade la familia slab (h)-(n) leída en vivo contra
+# el stub que ESPEJA windowthumbnailitem.cpp (paintedRect con márgenes
+# Breeze asimétricos 20/10/40/35, tamaño implícito = frame): caja al rect
+# del FRAME (nunca al halo de sombra), frente clavado en el ladder
+# (z = ladder − eff/2), effective = min(pedido, fitted/2) con default 24
+# sobreviviendo a la clave sin grabar, CROP IDENTIDAD obligatorio (la
+# captura ya es el frame alineado: cualquier crop = el encogimiento medido,
+# cláusula (i)), dorso == material del frente (una captura espejada, A4),
+# BackFace en toda la caja (el interior negro de NoCulling, medido), canto
+# Fragment-lit con el color resuelto (basura → #141719), el Loader de
+# SlabMesh NUNCA se relaja (Error real = FAIL; solo "Helpers not installed"
+# degrada a plano con NOTE visible), el espejo del headlight 1/0 por flag y
+# grep estático de ScreenView (gate del headlight, wiring crudo de las dos
+# claves, aislamiento de QtQuick3D.Helpers en los tres holders de mallas).
+# Su --selftest comprueba
 # el oráculo sin motor. Se salta (exit 0) si falta PySide6.
 # check-cylinder-wiring.py instancia el Cube.qml REAL (no la malla suelta) contra
 # el stub org.kde.kwin del harness comun (qml_check_harness.STUB_MODULE)

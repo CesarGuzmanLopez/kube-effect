@@ -3,9 +3,10 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
-// Window-layer geometry (ADR-028 model H as amended 2026-11-27): the pure
-// depth formulas behind WindowLayers.qml and the Cube LOD gate, plus the
-// kwinrc clamps for the five WindowLayer* keys.
+// Window-layer geometry (ADR-028 model H as amended 2026-11-27, slab block
+// added by the 2026-11-28 rebuild-from-zero amendment): the pure depth
+// formulas behind WindowLayers.qml and the Cube LOD gate, the shared unit
+// box of the slab, and the kwinrc clamps for the seven WindowLayer* keys.
 //
 // This module lives apart from constants.js on purpose, exactly like
 // arcGeometry.js and capGeometry.js (the ADR-027 precedent): constants.js
@@ -197,4 +198,161 @@ function layerWithinLod(index, currentFaceIndex, faceCount, lod) {
   const raw = Math.abs(i - cur);
   const dist = Math.min(raw, count - raw);
   return dist <= Math.round(budget);
+}
+
+// ---------------------------------------------------------------------------
+// Slab (ADR-028 amendment 2026-11-28, rebuilt from zero): the depth of the
+// window BODY. Every rule below is pinned by scripts/layers_contract.py.
+//
+// WindowLayerThickness (Int 0-300 px): the REQUEST. The default is 24, not a
+// token value: the first attempt defaulted to 2 px and nothing read on
+// screen (measured 2026-11-28). 0 is a real value: exactly the flat quad
+// model (pixel parity with the amended cube of HEAD).
+const THICKNESS_DEFAULT = 24;
+const THICKNESS_MIN = 0;
+const THICKNESS_MAX = 300;
+// WindowLayerEdgeColor default: the same dark tone as the plate — the rim
+// reads as the shaded body of the glass, never as a new colour in the scene.
+const EDGE_COLOR_DEFAULT = "#141719";
+
+function thicknessUnits(rawThickness) {
+  return clamped(rawThickness, THICKNESS_MIN, THICKNESS_MAX, THICKNESS_DEFAULT);
+}
+
+// The EFFECTIVE slab depth: the clamped request, cut to HALF the fitted step
+// between two ranks. With eff <= fittedGap / 2 the back of one slab can never
+// reach the front of the next (each front sits exactly one fitted step apart
+// on the ladder), so two layers never intersect (acceptance A3). A fitted
+// step of 0 (gap 0, the flat-parity collapse) clips the thickness to 0 too.
+function thicknessEffective(rawThickness, fitted) {
+  const step = finiteOr(fitted);
+  const limit = step === null ? THICKNESS_MAX : Math.max(0, step) / 2;
+  return Math.min(thicknessUnits(rawThickness), limit);
+}
+
+// WindowLayerEdgeColor (Color): the rim tone. KConfig hands back the saved
+// string ("#rrggbb" from the KCM, or whatever a hand-edited kwinrc holds);
+// only a 3/6-digit hex survives, everything else (empty, null, garbage, a
+// non-string) falls back to the schema default — the resolver-is-the-first-
+// contact rule of every layerGeometry helper.
+function edgeColor(rawColor) {
+  if (typeof rawColor !== "string") {
+    return EDGE_COLOR_DEFAULT;
+  }
+  const value = rawColor.trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(value)) {
+    return value;
+  }
+  if (/^#[0-9a-f]{3}$/.test(value)) {
+    const digits = value.slice(1);
+    return "#" + digits[0] + digits[0] + digits[1] + digits[1] + digits[2] + digits[2];
+  }
+  return EDGE_COLOR_DEFAULT;
+}
+
+// The slab box as ONE closed volume with THREE material subsets (the shared-
+// mesh decision of the amendment; the reverted attempt died with an invented
+// boundsMin/boundsMax API - ProceduralMeshSubset carries offset/count/name
+// ONLY, verified in /usr/lib/qt6/qml/QtQuick3D/Helpers/plugins.qmltypes):
+//   subset 0 = FRONT (frontCount indexes)  -> materials[0]: textured
+//   subset 1 = BACK  (backCount indexes)   -> materials[1]: the SAME textured
+//             material object - the mirror comes from the per-position UVs
+//             and the viewpoint, one capture, never a dark panel (A4)
+//   subset 2 = SIDES (sideCount indexes)   -> materials[2]: the lit edge
+//
+// slabVertices(width, height, depth) builds an axis-aligned box centred on
+// the origin with OUTWARD normals and CCW winding seen from outside (the
+// convention CylinderArcMesh/CapMesh verified: the ProceduralMesh consumer
+// renders with Qt's default front-face, so BackFaceCulling culls exactly the
+// inner walls from every viewpoint). One unit box (100 x 100 x 100, the
+// "#Rectangle" pixel convention: one unit is one pixel) is built ONCE by
+// SlabMesh.qml and never rebuilt: the per-window size and the effective
+// thickness arrive through the Model scale, NEVER through vertices.
+//
+// UVs are STATIC by design and the front's match the built-in "#Rectangle"
+// mapping (u grows with x, v grows with y): the thumbnail item is sized to
+// the FRAME rect, and the real WindowThumbnailItem paints its capture so the
+// frame's sub-rect lands exactly on the item rect (verified in
+// src/scripting/windowthumbnailitem.cpp:407-428 + :400-406, see the ADR-028
+// amendment 2026-11-28) - so NO texture crop is needed and NONE may be
+// applied: cropping an already frame-aligned capture is what shrank the
+// content proportionally in the reverted attempt (acceptance A1/A2). The
+// back carries the SAME uvs as the front, so seen from behind the image
+// reads horizontally mirrored - "la misma pantalla al revés", like the flat
+// NoCulling quad today. The sides get a mid-texel uv (solid baseColor, the
+// map never binds for them).
+function slabVertices(width, height, depth) {
+  const w = finiteOr(width);
+  const h = finiteOr(height);
+  const d = finiteOr(depth);
+  if (w === null || h === null || d === null || w <= 0 || h <= 0 || d <= 0) {
+    return {
+      positions: [],
+      normals: [],
+      uvs: [],
+      indexes: [],
+      frontCount: 0,
+      backCount: 0,
+      sideCount: 0
+    };
+  }
+  const hw = w / 2;
+  const hh = h / 2;
+  const hd = d / 2;
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  const indexes = [];
+  // Face order: +z (front), -z (back), +x, -x, +y, -y. Each face appends
+  // four vertices (CCW seen from its outward side) and two triangles.
+  const faces = [
+    {
+      n: Qt.vector3d(0, 0, 1),
+      v: [[-hw, -hh, hd], [hw, -hh, hd], [hw, hh, hd], [-hw, hh, hd]],
+      uv: [[0, 0], [1, 0], [1, 1], [0, 1]]
+    },
+    {
+      n: Qt.vector3d(0, 0, -1),
+      v: [[hw, -hh, -hd], [-hw, -hh, -hd], [-hw, hh, -hd], [hw, hh, -hd]],
+      uv: [[1, 0], [0, 0], [0, 1], [1, 1]]
+    },
+    {
+      n: Qt.vector3d(1, 0, 0),
+      v: [[hw, -hh, hd], [hw, -hh, -hd], [hw, hh, -hd], [hw, hh, hd]],
+      uv: [[0.5, 0.5], [0.5, 0.5], [0.5, 0.5], [0.5, 0.5]]
+    },
+    {
+      n: Qt.vector3d(-1, 0, 0),
+      v: [[-hw, -hh, -hd], [-hw, -hh, hd], [-hw, hh, hd], [-hw, hh, -hd]],
+      uv: [[0.5, 0.5], [0.5, 0.5], [0.5, 0.5], [0.5, 0.5]]
+    },
+    {
+      n: Qt.vector3d(0, 1, 0),
+      v: [[-hw, hh, hd], [hw, hh, hd], [hw, hh, -hd], [-hw, hh, -hd]],
+      uv: [[0.5, 0.5], [0.5, 0.5], [0.5, 0.5], [0.5, 0.5]]
+    },
+    {
+      n: Qt.vector3d(0, -1, 0),
+      v: [[-hw, -hh, -hd], [hw, -hh, -hd], [hw, -hh, hd], [-hw, -hh, hd]],
+      uv: [[0.5, 0.5], [0.5, 0.5], [0.5, 0.5], [0.5, 0.5]]
+    }
+  ];
+  for (let f = 0; f < faces.length; ++f) {
+    const base = f * 4;
+    for (let i = 0; i < 4; ++i) {
+      positions.push(Qt.vector3d(faces[f].v[i][0], faces[f].v[i][1], faces[f].v[i][2]));
+      normals.push(faces[f].n);
+      uvs.push(Qt.vector2d(faces[f].uv[i][0], faces[f].uv[i][1]));
+    }
+    indexes.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  return {
+    positions: positions,
+    normals: normals,
+    uvs: uvs,
+    indexes: indexes,
+    frontCount: 6,
+    backCount: 6,
+    sideCount: 24
+  };
 }

@@ -254,13 +254,26 @@ ListModel {
   # released from the face grab (ADR-028 discards). internalId is
   # "stub-<desktop>-<i>"; the retired render gates mapped the trailing
   # digit to red/green/blue per face, the WindowThumbnail stub below keeps
-  # the same colour rule. With the stubFaceCoverage context property below
-  # 1 the thumbnail leaves an alpha-0 border (kept the "wallpaper shows
-  # through the face texture" case visible in the grabs: a blending
-  # material reveals it, an opaque one paints black). The old gates (cap,
-  # cylinder, video) only need the rows to exist with window/x/y/
-  # stackingOrder/minimized present; the extra rows and properties are
-  # additive, nothing was removed.
+  # the same colour rule. The old gates (cap, cylinder, video) only need
+  # the rows to exist with window/x/y/stackingOrder/minimized present; the
+  # extra rows and properties are additive, nothing was removed.
+  #
+  # THE STUB MIRRORS THE CLASS THE MODEL DELIVERS, header by header — the
+  # lesson three measured incidents of the reverted slab left behind (the
+  # invented subset boundsMax, then "geometry" — an EffectWindow name the
+  # scripting class does not have, so the overlay read frame=0 for three
+  # rounds while the gate celebrated a stub of the wrong class). Facts,
+  # KWin 6.8.3 (/usr/include/kwin/window.h): the scripting KWin::Window is
+  # QML_ELEMENT (:105); x/y/width/height hold the FRAME rect (:143-164,
+  # NOTIFY frameGeometryChanged) — there is NO plain "geometry" Q_PROPERTY;
+  # frameGeometry itself is :612 (THE same rect). visibleGeometry (frame +
+  # shadow, :871) is C++-only: never a QML name, never a stub property. So
+  # frameGeometry below equals x/y/width/height EXACTLY (one rect) and the
+  # shadow lives only in the thumbnail's PAINTING (see WindowThumbnail.qml
+  # below). Knobs: stubNoFrameGeometry omits the frameGeometry name (the
+  # noframe scenario: frameSource must read "grab", the box geometry
+  # UNCHANGED — x/y/w/h already are the frame). stubNoShadow zeroes the
+  # margins (frameless/maximized, acceptance A6: frame == grab == visible).
   "WindowFilterModel.qml": """import QtQuick
 ListModel {
     id: wfm
@@ -275,12 +288,20 @@ ListModel {
         const number = desktop.x11DesktopNumber;
         for (let i = 0; i < 6; ++i) {
             // createQmlObject: a ListModel parses any nested element as a ListElement.
-            const win = Qt.createQmlObject("import QtQuick; QtObject { property string internalId; property real x; property real y; property real width; property real height; property int stackingOrder; property bool minimized; property bool dock; property bool desktopWindow }", wfm);
+            const win = Qt.createQmlObject("import QtQuick; QtObject { property string internalId; property real x; property real y; property real width; property real height; property var frameGeometry; property int stackingOrder; property bool minimized; property bool dock; property bool desktopWindow }", wfm);
             win.internalId = "stub-" + number + "-" + i;
             win.x = 100 + 150 * i;
             win.y = 80 + 120 * i;
             win.width = 320 - 40 * i;
             win.height = 200 + 30 * i;
+            if (!(typeof stubNoFrameGeometry === "boolean" && stubNoFrameGeometry)) {
+                // THE SAME rect as x/y/width/height (window.h:143-164 vs
+                // :612) — deliberately NOT an inset sub-rect: that wrong
+                // model (grab-sized x/y/w/h with an inner frame) is what
+                // the reverted stub mirrored, and what made its "crop" and
+                // "band" numbers fiction.
+                win.frameGeometry = Qt.rect(win.x, win.y, win.width, win.height);
+            }
             win.stackingOrder = i;
             win.minimized = i === 3;
             win.dock = i === 4;
@@ -290,19 +311,92 @@ ListModel {
     }
 }
 """,
+  # The thumbnail stub mirrors the REAL class the effect imports
+  # (org.kde.kwin WindowThumbnail == KWin::WindowThumbnailItem,
+  # QML_NAMED_ELEMENT at src/scripting/windowthumbnailitem.h:73; symbols
+  # "KWin::WindowThumbnailItem"/"WindowThumbnail" in /usr/lib/libkwin.so,
+  # 6.8.3): the capture is the WHOLE visibleGeometry (wti.cpp:119-125) but
+  # it is PAINTED at paintedRect (wti.cpp:344, 407-428): the frame scaled
+  # into the item's boundingRect (KeepAspectRatio) and centred, then moved
+  # by (vg − fg) — the shadow margin (asymmetric, Breeze-measured: left 20,
+  # top 10, right 40, bottom 35) toward the item's top-left — and the
+  # implicit size is the FRAME (wti.cpp:400-406). Consequence the reverted
+  # attempt missed: an item sized to the frame (what DesktopView and the
+  # layer Model do) shows EXACTLY the frame's aligned content inside its
+  # bounds; the halo falls OUTSIDE the bounds (visible in the 2D composite,
+  # clipped away by a Texture.sourceItem capture). So the slab needs NO
+  # crop and NONE is legal (gate clause (i) pins identity UVs).
+  # stubPaintMode (context property): "paintedRect" (default, faithful) or
+  # "fill" (the legacy full-face colour block). Row geometry mirrors the
+  # WindowFilterModel layout (trailing id digit i: x=100+150i, y=80+120i,
+  # w=320-40i, h=200+30i).
   "WindowThumbnail.qml": """import QtQuick
 Item {
     id: thumb
     property var wId
-    // Size to the DesktopView (the Repeater's parent): a plain delegate Item
-    // has no implicit size, and the render tests need the colour to cover the
-    // face. 72 % leaves an alpha-0 border around the colour block.
-    // stubFaceCoverage (context property): 1 fills the whole face (ordering
-    // tests, no holes); <1 leaves an alpha border (transparency tests).
+    // Legacy knob (applies in "fill" mode only): <1 leaves an alpha-0
+    // border around the face-covering block (the retired transparency
+    // probe kept the wallpaper visible around the grab colour that way).
     readonly property real cover: (typeof stubFaceCoverage === "number" && stubFaceCoverage > 0) ? stubFaceCoverage : 1
-    width: parent !== null ? parent.width * cover : 0
-    height: parent !== null ? parent.height * cover : 0
+    readonly property string paintMode: (typeof stubPaintMode === "string" && stubPaintMode.length > 0) ? stubPaintMode : "paintedRect"
+    readonly property int rowId: {
+        const parts = String(thumb.wId).split("-");
+        const n = parseInt(parts[parts.length - 1], 10);
+        return isNaN(n) ? -1 : n;
+    }
+    readonly property real frameW: thumb.rowId >= 0 ? 320 - 40 * thumb.rowId : 0
+    readonly property real frameH: thumb.rowId >= 0 ? 200 + 30 * thumb.rowId : 0
+    // Breeze-asymmetric shadow margins (measured on the real session
+    // 2026-11-28, bigger right/bottom). stubNoShadow = frameless/maximized:
+    // margins 0, frame == grab == visible.
+    readonly property bool noShadow: typeof stubNoShadow === "boolean" && stubNoShadow
+    readonly property real mL: thumb.noShadow || thumb.rowId < 0 ? 0 : 20
+    readonly property real mT: thumb.noShadow || thumb.rowId < 0 ? 0 : 10
+    readonly property real mR: thumb.noShadow || thumb.rowId < 0 ? 0 : 40
+    readonly property real mB: thumb.noShadow || thumb.rowId < 0 ? 0 : 35
+    // updateImplicitSize (wti.cpp:400-406): the FRAME, not the grab.
+    implicitWidth: thumb.frameW
+    implicitHeight: thumb.frameH
+    width: thumb.paintMode === "fill" ? (parent !== null ? parent.width * thumb.cover : 0) : thumb.frameW
+    height: thumb.paintMode === "fill" ? (parent !== null ? parent.height * thumb.cover : 0) : thumb.frameH
+    readonly property real s: thumb.frameW > 0 && thumb.frameH > 0 ? Math.min(width / thumb.frameW, height / thumb.frameH) : 1
+    // paintedRect (wti.cpp:407-428) verbatim, item-local.
+    readonly property real paintX: (width - thumb.frameW * s) / 2 - thumb.mL * s
+    readonly property real paintY: (height - thumb.frameH * s) / 2 - thumb.mT * s
+    // The vg image: transparent shadow margins + aligned frame content.
+    // clip stays FALSE exactly like the real item: in the DesktopView
+    // composite the halo paints outside the item bounds (the grab shows the
+    // window WITH its shadow), while a Texture.sourceItem capture (size =
+    // item bounds) sees only the aligned frame content — pixel parity
+    // between the flat twin and the slab front by construction.
+    Item {
+        visible: thumb.paintMode === "paintedRect"
+        x: thumb.paintX
+        y: thumb.paintY
+        width: (thumb.frameW + thumb.mL + thumb.mR) * thumb.s
+        height: (thumb.frameH + thumb.mT + thumb.mB) * thumb.s
+        Rectangle {
+            x: thumb.mL * thumb.s
+            y: thumb.mT * thumb.s
+            width: thumb.frameW * thumb.s
+            height: thumb.frameH * thumb.s
+            color: String(thumb.wId).endsWith("-1") ? "#ff0000"
+                : String(thumb.wId).endsWith("-2") ? "#00ff00"
+                : String(thumb.wId).endsWith("-3") ? "#0000ff"
+                : "#ffa500"
+            // Title band: pins the v orientation (top of the window
+            // content) for the pixel probe.
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                height: 12 * thumb.s
+                color: "#ffffff"
+            }
+        }
+    }
     Rectangle {
+        visible: thumb.paintMode === "fill"
         anchors.fill: parent
         color: String(thumb.wId).endsWith("-1") ? "#ff0000"
             : String(thumb.wId).endsWith("-2") ? "#00ff00"

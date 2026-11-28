@@ -306,5 +306,23 @@
       <min>0</min>
       <max>1</max>
     </entry>
+    <!-- WindowLayerThickness (ADR-028 amendment 2026-11-28, rebuilt from zero):
+             the slab's REQUEST depth in px (Int 0-300, KConfigXT plain Int —
+             never an enum). Default 24: the first attempt defaulted to 2 and
+             nothing read on screen (measured). The EFFECTIVE thickness is
+             min(raw, fittedGap / 2), resolved in layerGeometry.js so a stack
+             can never be crossed by its own slabs; 0 = exactly the flat quad
+             (pixel parity). WindowLayerEdgeColor (Color): the rim tone of the
+             box sides, default the plate's dark #141719; re-resolved by
+             layerGeometry.edgeColor so a hand-edited garbage value can never
+             reach the paint. Appended last: the convention for new entries. -->
+    <entry name="WindowLayerThickness" type="Int">
+      <default>24</default>
+      <min>0</min>
+      <max>300</max>
+    </entry>
+    <entry name="WindowLayerEdgeColor" type="Color">
+      <default>#141719</default>
+    </entry>
   </group>
 </kcfg>

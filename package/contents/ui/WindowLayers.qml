@@ -46,7 +46,33 @@ import "layerGeometry.js" as LayerGeometry
 // The plate is the optional dark veil (WindowLayerPlateOpacity) just BEHIND
 // the face plane (z = -2), in front of the interior: through the holes it is
 // what the windows read against, and it is what stops the inside of the cube
-// from showing through them. Quads and plate fade with the LAYER opacity
+// from showing through them.
+//
+// The slab (ADR-028 amendment 2026-11-28, rebuilt from zero): with an
+// EFFECTIVE thickness above 0 a layer is the shared unit box of SlabMesh.qml
+// scaled to the FRAME rect x eff (the scripting Window's x/y/width/height
+// ARE the frame rect — window.h:143-164, and the thumbnail item, sized to
+// that rect, carries exactly the frame's aligned content: verified in
+// src/scripting/windowthumbnailitem.cpp:400-406/:407-428). NO texture crop:
+// the front keeps the identity UV mapping, so the content the box shows is
+// pixel-for-pixel the content the flat twin (the DesktopView grab, flag off)
+// shows at the same rect and size (A1); the rim therefore hugs the visible
+// window edge on all four sides by construction (A2), and a
+// maximized/frameless window (shadow margins zero) has frame == grab ==
+// visible (A6). The box CENTRES so its FRONT lands on the ladder (z =
+// layerDepthOut - eff/2): the cap and the no-crossing guarantee are measured
+// at the front, and eff <= fittedGap/2 (layerGeometry.thicknessEffective)
+// makes two consecutive slabs impossible to intersect (A3). Subsets 0/1
+// (front/back) share the ONE textured material — the back reads mirrored
+// through the static UVs and the viewpoint, one capture per layer (A4);
+// subset 2 (the sides) is the lit edge material (Fragment + the camera
+// headlight that ScreenView instantiates ONLY while WindowLayering is on, so
+// the virgin cube never sees a light node, A5). All three box materials are
+// BackFaceCulling (the NoCulling variant leaked the black interior through
+// the buffer's transparent pixels, measured 2026-11-28). With eff 0 or a
+// missing QtQuick3D.Helpers module (Cube's Loader degrades the mesh to null,
+// ONE warn) the Model keeps the built-in #Rectangle with NoCulling:
+// pixel-for-pixel the flat quad model, no compilation needed anywhere. Quads and plate fade with the LAYER opacity
 // (WindowLayerRotationOpacity while rotating, 1 at rest) instead of the face
 // opacity: with the default 0.7 equal to the face rotation default the whole
 // pile fades exactly like the face while turning (the ADR-021 behaviour),
@@ -112,6 +138,19 @@ Node {
   // is the same fixed budget for every shape.
   property real layerGap: LayerGeometry.GAP_DEFAULT
   property real plateOpacity: LayerGeometry.PLATE_OPACITY_DEFAULT
+  // Slab (ADR-028 amendment 2026-11-28): the thickness REQUEST already
+  // clamped 0-300 by Cube (default 24 when the kwinrc key was never saved),
+  // the resolved edge colour and the shared unit box Cube's Loader exposes
+  // (null without QtQuick3D.Helpers -> every layer stays the flat quad). The
+  // EFFECTIVE thickness is computed HERE because the clip is half the FITTED
+  // step, and the fitted step is per face (maxRank). layerThickness is var,
+  // not real: a typed property would coerce an unset raw to 0 and silently
+  // flatten the slab (the measured unset-key bug of the reverted attempt) —
+  // the resolver-is-the-first-contact rule again.
+  property var layerThickness: LayerGeometry.THICKNESS_DEFAULT
+  property color edgeColor: LayerGeometry.EDGE_COLOR_DEFAULT
+  property Geometry slabBox: null
+  readonly property real layerSlabEff: LayerGeometry.thicknessEffective(root.layerThickness, root.fittedGap)
   // The EFFECTIVE opacity of the pile, animated by ScreenView with the very
   // faceOpacity mechanism (Constants.faceOpacity(1, resolved
   // WindowLayerRotationOpacity, cubeMoving) + FaceFadeMs): 1 at rest, the
@@ -248,9 +287,29 @@ Node {
 
       readonly property QtObject win: model.window !== null && model.window !== undefined ? model.window : null
       // The window rect in face-local pixels: centred like the face grab
-      // (Y flipped, QML down -> +Y up in the scene).
+      // (Y flipped, QML down -> +Y up in the scene). WHICH RECT, verified in
+      // the installed headers (KWin 6.8.3): the scripting Window's
+      // x/y/width/height ARE the frame rect (window.h:143-164 "holds the ...
+      // of the Window's frame geometry", NOTIFY frameGeometryChanged;
+      // frameGeometry itself is :612) — there is NO plain "geometry" on this
+      // class (that name belongs to EffectWindow, the wrong class the
+      // reverted attempt's stub celebrated, one of its three incidents). The
+      // shadow-included visibleGeometry is C++-only (window.h:871, no
+      // Q_PROPERTY), so the frame rect is the ONLY rect QML can (and must)
+      // place the box by — and the thumbnail item, sized to it, carries
+      // exactly the frame's aligned content (windowthumbnailitem.cpp
+      // :400-406 + :407-428), which is why the slab needs no crop and no
+      // second rect anywhere.
       readonly property real localX: win !== null ? win.x - root.screenGeometry.x + win.width / 2 - root.faceSize.width / 2 : 0
       readonly property real localY: win !== null ? root.faceSize.height / 2 - (win.y - root.screenGeometry.y + win.height / 2) : 0
+      // Pure diagnostic for the overlay and the gate (A6): does the wrapper
+      // expose the documented frameGeometry Q_PROPERTY, and does it agree
+      // with x/y/width/height? The GEOMETRY never branches on this — both
+      // names are the same rect on the scripting class; a wrapper without
+      // frameGeometry (an unexpected older KWin) keeps the identical box,
+      // only the overlay says frame=grab instead of frame=frameGeometry.
+      readonly property bool framePropAgrees: win !== null && win.frameGeometry !== undefined && win.frameGeometry !== null && Math.abs(win.frameGeometry.x - win.x) < 1 && Math.abs(win.frameGeometry.y - win.y) < 1 && Math.abs(win.frameGeometry.width - win.width) < 1 && Math.abs(win.frameGeometry.height - win.height) < 1
+      readonly property string frameSource: framePropAgrees ? "frameGeometry" : "grab"
       // Raw stacking order; the ROW index is only the tie-breaker of a
       // wrapper without the property (never expected, never hole-y: the
       // rank math below still produces distinct depths per order).
@@ -266,6 +325,12 @@ Node {
       // and the depth of THIS quad in sync with the others without a bare
       // statement qmllint would flag.
       readonly property real layerDepthOut: root.revision >= 0 ? LayerGeometry.layerDepthOut(root.rankOf(layer.winnerId()), root.fittedGap) : LayerGeometry.LAYER_EPSILON
+      // The slab decision of THIS delegate: a box only with real thickness
+      // AND the shared mesh loaded (Cube's Loader); otherwise the exact flat
+      // quad of the amended model (source "#Rectangle", NoCulling, z on the
+      // ladder). eff 0 is flat parity by definition (A3).
+      readonly property real slabEff: root.layerSlabEff
+      readonly property bool boxActive: root.slabBox !== null && root.slabBox !== undefined && layer.slabEff > 0
       // Captured while the window still exists: onDestruction may already
       // face a null row, and the id is still needed to prune the map.
       property var trackedId: null
@@ -294,51 +359,94 @@ Node {
       pickable: true
       castsShadows: false
       receivesShadows: false
-      source: "#Rectangle"
-      // Exactly the window size in face units (1 unit = 1 px).
-      scale: Qt.vector3d(win !== null && win.width > 0 ? win.width / 100 : 1, win !== null && win.height > 0 ? win.height / 100 : 1, 1)
+      // One Model per layer: the shared unit box scaled to the FRAME rect
+      // x eff (Qt requires an empty source when a custom geometry is used —
+      // the CubeFace/arc rule), or the exact flat built-in quad.
+      source: layer.boxActive ? "" : "#Rectangle"
+      geometry: layer.boxActive ? root.slabBox : null
+      // Exactly the window (frame) size in face units (1 unit = 1 px); the
+      // box adds the EFFECTIVE thickness on z (the unit depth is 100, so
+      // scale eff/100). The flat quad's z scale stays 1 — unused.
+      scale: Qt.vector3d(win !== null && win.width > 0 ? win.width / 100 : 1, win !== null && win.height > 0 ? win.height / 100 : 1, layer.boxActive ? layer.slabEff / 100 : 1)
       // Outwards (+z is the face normal), the whole stack floating: the
       // bottom sits one fitted step + epsilon off the face, the top window
       // is the outermost (exactly cap + epsilon when the stack overflows).
       // The epsilon inside layerDepthOut keeps every quad strictly in
-      // front of the face plane even at gap 0.
-      position: Qt.vector3d(localX, localY, layerDepthOut)
-      materials: [
-        PrincipledMaterial {
-          lighting: PrincipledMaterial.NoLighting
-          cullMode: Material.NoCulling
-          // The ADR-026 threshold over the LAYER opacity (measured, the
-          // amendment to the amendment): a quad's sort centroid carries the
-          // window's lateral offset, so the transparent-pass centroid order
-          // does NOT follow the rank — at oblique angles at rest a lower
-          // rank painted over the top one. While the pile is effectively
-          // opaque (rest, or WindowLayerRotationOpacity 1.0 turning) the
-          // quad joins the OPAQUE pass with depth writes: real geometry
-          // settles the overlap (the outermost wins the pixel). Below
-          // 0.99 it is Blend again with the fade, and the residual centroid
-          // swaps last only WHILE turning (documented accepted behaviour).
-          // Unlike the face Mask (bounded to the cylinder, where the flat
-          // pile never overlapped), the quads always overlap each other at
-          // oblique angles, so the threshold applies on every shape.
-          alphaMode: layerOpacity < 0.99 ? PrincipledMaterial.Blend : PrincipledMaterial.Mask
-          // Pinned explicitly (the face argument: never rely on a Qt
-          // default moving the hard/soft edge). Trade-off measured: at rest
-          // the AA window edge/shadow cuts hard at the cutoff, same class
-          // as the cylinder face holes (ADR-026).
-          alphaCutoff: 0.5
-          opacity: root.layerOpacity
-          baseColorMap: Texture {
-            sourceItem: KWinComponents.WindowThumbnail {
-              // A dropped window (hidden while the delegate still exists,
-              // e.g. it just became a dock) releases the capture too: the
-              // null QUuid as the EMPTY STRING, never an integer 0.
-              wId: layer.showLayer && layer.win !== null ? layer.win.internalId : ""
-              width: layer.win !== null && layer.win.width > 0 ? layer.win.width : 1
-              height: layer.win !== null && layer.win.height > 0 ? layer.win.height : 1
-            }
+      // front of the face plane even at gap 0. The box centres half a
+      // thickness INBOARD of the ladder so its FRONT lands exactly ON the
+      // ladder depth: the cap and the no-intersection guarantee are
+      // measured at the front, never at the centre (A3).
+      position: Qt.vector3d(localX, localY, layer.boxActive ? layerDepthOut - layer.slabEff / 2 : layerDepthOut)
+      // The textured material lives on a delegate PROPERTY because the box
+      // lists it TWICE (subsets 0 = front and 1 = back share the exact same
+      // material object — and through it the exact same Texture): the mirror
+      // is a consequence of the static per-position UVs and the viewpoint,
+      // one capture per layer, never a second grab and never a coloured
+      // back (that variant read as a dark slab, measured 2026-11-28).
+      property PrincipledMaterial frontMat: PrincipledMaterial {
+        lighting: PrincipledMaterial.NoLighting
+        // The face/quad stays two-sided exactly like the flat model when
+        // there is no box; a CLOSED box must cull — NoCulling let the far
+        // inner walls render over the near skin through the buffer's
+        // transparent pixels (the measured black bezel, 2026-11-28).
+        cullMode: layer.boxActive ? Material.BackFaceCulling : Material.NoCulling
+        // The ADR-026 threshold over the LAYER opacity (measured, the
+        // amendment to the amendment): a quad's sort centroid carries the
+        // window's lateral offset, so the transparent-pass centroid order
+        // does NOT follow the rank — at oblique angles at rest a lower
+        // rank painted over the top one. While the pile is effectively
+        // opaque (rest, or WindowLayerRotationOpacity 1.0 turning) the
+        // quad joins the OPAQUE pass with depth writes: real geometry
+        // settles the overlap (the outermost wins the pixel). Below
+        // 0.99 it is Blend again with the fade, and the residual centroid
+        // swaps last only WHILE turning (documented accepted behaviour).
+        // Unlike the face Mask (bounded to the cylinder, where the flat
+        // pile never overlapped), the quads always overlap each other at
+        // oblique angles, so the threshold applies on every shape.
+        alphaMode: layerOpacity < 0.99 ? PrincipledMaterial.Blend : PrincipledMaterial.Mask
+        // Pinned explicitly (the face argument: never rely on a Qt
+        // default moving the hard/soft edge). Trade-off measured: at rest
+        // the AA window edge/shadow cuts hard at the cutoff, same class
+        // as the cylinder face holes (ADR-026).
+        alphaCutoff: 0.5
+        opacity: root.layerOpacity
+        baseColorMap: Texture {
+          // NO crop properties anywhere on purpose (identity positionU/V 0,
+          // scaleU/V 1 is the MANDATED state, gate clause (i)): the item is
+          // sized to the frame rect and the real class already maps the
+          // frame's content onto that rect exactly.
+          sourceItem: KWinComponents.WindowThumbnail {
+            // A dropped window (hidden while the delegate still exists,
+            // e.g. it just became a dock) releases the capture too: the
+            // null QUuid as the EMPTY STRING, never an integer 0.
+            wId: layer.showLayer && layer.win !== null ? layer.win.internalId : ""
+            width: layer.win !== null && layer.win.width > 0 ? layer.win.width : 1
+            height: layer.win !== null && layer.win.height > 0 ? layer.win.height : 1
           }
         }
-      ]
+      }
+      // Subset 2 (the four SIDES): the edge colour, lit. FRAGMENT lighting
+      // on the rim only (measured 2026-11-28: an unlit flat colour "reads
+      // as a shadow, not a solid") — the camera-anchored headlight
+      // ScreenView instantiates ONLY while WindowLayering shades the four
+      // edge orientations differently. roughness keeps it matte plastic,
+      // never a mirror; baseColor (not diffuseColor: that name belongs to
+      // DefaultMaterial and the live loader rejects it, measured);
+      // metalness (not "metallic", also measured). While the layer is flat
+      // this material binds no subset — harmless, and the materials list
+      // shape stays constant for the gate.
+      property PrincipledMaterial edgeMat: PrincipledMaterial {
+        lighting: PrincipledMaterial.FragmentLighting
+        roughness: 0.7
+        metalness: 0.0
+        cullMode: Material.BackFaceCulling
+        alphaMode: root.layerOpacity < 0.99 ? PrincipledMaterial.Blend : PrincipledMaterial.Mask
+        alphaCutoff: 0.5
+        baseColor: root.edgeColor
+        opacity: root.layerOpacity
+      }
+      // Subset order of SlabMesh.qml: 0 = front, 1 = BACK, 2 = sides.
+      materials: [layer.frontMat, layer.frontMat, layer.edgeMat]
 
       Connections {
         target: layer.win
@@ -362,6 +470,43 @@ Node {
   }
   readonly property bool plateVisibleNow: plate.visible
   readonly property real plateZNow: plate.position.z
+  // The face's effective thickness, live (the gate compares it against the
+  // mirrored min(request, fitted/2) — clause (h)).
+  readonly property real slabEffNow: root.layerSlabEff
+  // Layers currently rendered as a real box on this face (all delegates of
+  // an active face once the shared mesh exists and eff > 0).
+  // Layers currently rendered as a real box on this face: SHOWN delegates
+  // only (the dropped rows keep invisible quads and must never count).
+  readonly property int boxLiveCount: {
+    if (!(root.active && root.slabBox !== null && root.slabBox !== undefined && root.layerSlabEff > 0)) {
+      return 0;
+    }
+    let n = 0;
+    for (let i = 0; i < quads.count; ++i) {
+      const quad = quads.objectAt(i);
+      if (quad !== null && quad !== undefined && quad.showLayer) {
+        n += 1;
+      }
+    }
+    return n;
+  }
+  // The DebugOverlay's slab fields (line 2 of ScreenView.debugInfo reads
+  // this through Cube.layerBoxSummary): the FIRST shown delegate carries the
+  // numbers the user must see in the nested session — box size, grab size
+  // (the same rect on the scripting class: A6), the frameGeometry provenance
+  // and the EFFECTIVE thickness. "" when nothing layers.
+  function slabDebugSummary() {
+    if (!root.active) {
+      return "";
+    }
+    for (let i = 0; i < quads.count; ++i) {
+      const quad = quads.objectAt(i);
+      if (quad !== null && quad !== undefined && quad.showLayer) {
+        return "box=" + Math.round(quad.scale.x * 100) + "x" + Math.round(quad.scale.y * 100) + " grab=" + (quad.win !== null ? quad.win.width + "x" + quad.win.height : "?") + " frame=" + quad.frameSource + " eff=" + root.layerSlabEff.toFixed(1) + " mesh=" + (root.slabBox !== null && root.slabBox !== undefined ? 1 : 0);
+      }
+    }
+    return "layers eff=" + root.layerSlabEff.toFixed(1) + " mesh=" + (root.slabBox !== null && root.slabBox !== undefined ? 1 : 0);
+  }
   // Material contract reads (live engine values, not the bindings): the
   // plate must stay Blend always and fade as plateOpacity x layerOpacity.
   readonly property string plateAlphaModeNow: plate.materials[0].alphaMode === PrincipledMaterial.Mask ? "mask" : plate.materials[0].alphaMode === PrincipledMaterial.Opaque ? "opaque" : plate.materials[0].alphaMode === PrincipledMaterial.Blend ? "blend" : "unknown"

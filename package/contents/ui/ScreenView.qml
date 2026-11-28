@@ -189,7 +189,7 @@ Item {
     // sheet=1/0 and the azimuth limit (ADR-024): the sheet rules are live
     // state (isSheet flips mid-sync) and a stuck clamp is invisible
     // without them.
-    let line2 = "yaw=" + cube.cameraYaw.toFixed(1) + " pitch=" + root.debugEuler.x.toFixed(1) + " r=" + cameraController.radius.toFixed(0) + " op=" + root.faceOpacity.toFixed(2) + " tick=" + cube.angleTick.toFixed(1) + " n=" + cube.faceCount + "/" + cube.geometryCount + " d=" + cube.faceDistance.toFixed(0) + " v=" + cube.viewRadius.toFixed(0) + " sheet=" + (cube.isSheet ? 1 : 0) + " lim=" + (root.azimuthRange[0] === null ? "none" : root.azimuthRange[0] + ".." + root.azimuthRange[1]);
+    let line2 = "yaw=" + cube.cameraYaw.toFixed(1) + " pitch=" + root.debugEuler.x.toFixed(1) + " r=" + cameraController.radius.toFixed(0) + " op=" + root.faceOpacity.toFixed(2) + " tick=" + cube.angleTick.toFixed(1) + " n=" + cube.faceCount + "/" + cube.geometryCount + " d=" + cube.faceDistance.toFixed(0) + " v=" + cube.viewRadius.toFixed(0) + " sheet=" + (cube.isSheet ? 1 : 0) + " lim=" + (root.azimuthRange[0] === null ? "none" : root.azimuthRange[0] + ".." + root.azimuthRange[1]) + " slab=" + cube.layerBoxSummary();
     // Shape state (ADR-025/ADR-026): the resolved form, and — while the
     // drum is in effect — its radius R plus the EFFECTIVE gap g_eff
     // (what the mesh really used after the negative clamp; a mismatch
@@ -536,6 +536,31 @@ Item {
       id: camera
       clipNear: 10.0
       clipFar: 100000.0
+      // Headlight for the slab rims (ADR-028 amendment 2026-11-28, A5): an
+      // unlit edge colour reads as a flat shadow, not as volume (measured
+      // 2026-11-28). A soft directional light rides on the camera — a child
+      // of the camera inherits its orientation, so the four edge
+      // orientations of a box catch visibly DIFFERENT shading from any view
+      // while the light itself turns with the observer like a real
+      // headlight. Built ONLY while the layering flag is on: a Repeater3D
+      // with model 0 instantiates ZERO nodes, so a virgin cube (and every
+      // flag-off frame) keeps byte-for-byte the scene tree of before — this
+      // time the parity gate is on the LIGHT side. It illuminates nothing
+      // else: every other material of the effect (faces, fronts, plate,
+      // caps, hull, dome) is NoLighting by the ADR-026 contract; only the
+      // slab edge material is Fragment-lit. "brightness" is the Qt 6.12
+      // spelling ("intensity" is Qt3D's — the live loader rejects it,
+      // measured); kept under 1 so the rim reads volume without bleaching
+      // the dark edge tone.
+      Repeater3D {
+        model: effect.configuration.WindowLayering === true ? 1 : 0
+        DirectionalLight {
+          eulerRotation: Qt.vector3d(25, -35, 0)
+          color: "#ffffff"
+          brightness: 0.8
+          castsShadow: false
+        }
+      }
     }
 
     // Video 360 (Background == Video, Equirect + rotate): a sphere seen from
@@ -619,6 +644,13 @@ Item {
       windowLayerGap: effect.configuration.WindowLayerGap
       windowLayerLodFaces: effect.configuration.WindowLayerLodFaces
       windowLayerPlateOpacity: effect.configuration.WindowLayerPlateOpacity
+      // Slab (ADR-028 amendment 2026-11-28): raw kwinrc values again (the
+      // caps' pattern); Cube resolves both through layerGeometry.js — the
+      // thickness to 0-300 with schema default 24, the edge colour to a
+      // valid hex or #141719 — so a hand-edited kwinrc cannot reach the
+      // scene with garbage and an unsaved key still lands on the default.
+      windowLayerThickness: effect.configuration.WindowLayerThickness
+      windowLayerEdgeColor: effect.configuration.WindowLayerEdgeColor
       currentDesktop: root.currentDesktop
       // Live camera distance for the culling seed kept ready
       // (ADR-025 point 12 reverted): the runtime ignores it

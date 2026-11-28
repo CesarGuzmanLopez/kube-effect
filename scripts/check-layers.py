@@ -65,6 +65,56 @@ the ADR-028 "Puertas" (amended):
                                    grab and share the desktop's
                                    transparency.
 
+  thick    gap 40, request    -> (h) eff = min(300, 40/2) = 20: the layer is
+           300                    ONE closed box (source "", geometry,
+                                  z-scale eff/100, FRONT pinned on the
+                                  ladder — z = ladder - eff/2), sized to the
+                                  FRAME rect (sx*100 == winW: the rim hugs
+                                  the visible edge, A2).
+  thickdefault  raw UNSET      -> the fresh-kwinrc path: the schema default
+                                  24 survives the whole chain (a typed
+                                  property coercing undefined to 0 silently
+                                  flattened the reverted attempt); fitted 50
+                                  (gap 120, 3 rows) -> eff 24.
+  thickfit   request 10        -> the request survives when it already fits
+                                  (< half the step): eff 10.
+  thickzero  request 0         -> the FLAT path is pixel parity: source
+                                  "#Rectangle", no geometry, z-scale 1,
+                                  NoCulling, z exactly on the ladder, and the
+                                  SlabMesh Loader stays INACTIVE.
+  thickcolour edge "#ff0000"   -> the sides baseColor read live == resolved.
+  thickgarbage edge garbage    -> the resolver falls back to #141719.
+  noframe    stub WITHOUT the  -> frameSource reads "grab" (the provenance
+             frameGeometry name  the overlay prints is live-true) and the
+                                  geometry is IDENTICAL (window.h:143-164:
+                                  x/y/w/h ARE the frame — the box never
+                                  branches on the name).
+  maximized  stubNoShadow      -> A6: frame == grab == visible (margins 0),
+                                  twin item size == frame == box size.
+
+NEVER-RELAX (the class of bug that made the reverted gate green while the
+box never existed): with the flag on and a resolved thickness above 0 the
+SlabMesh Loader must report Ready; an Error FAILS unless its own message
+is the real "QtQuick3D.Helpers ... not installed" (visible NOTE, flat
+degradation allowed — the ONLY relaxation, never a silent OK). With the
+mesh ready, clause (j) pins materials/subsets live: THREE materials in the
+front/back/sides subset order, materials[1] IS materials[0] (one capture,
+the mirrored back — never a dark panel, A4), front NoLighting + BackFace
+culling (NoCulling leaked the black interior, measured bezel), sides
+Fragment-lit 0.7/0.0 with the resolved colour and the front's alphaMode.
+Clause (i) pins the CROP IDENTITY on every layer (positionU/V 0, scaleU/V
+1): the stub thumbnail now mirrors windowthumbnailitem.cpp paintedRect
+(frame-sized implicit item, visibleGeometry block offset by the Breeze-
+asymmetric margins), so the frame's content lands exactly on the item
+rect and ANY crop would shrink it again — the A1 regression is now
+detectable, not arguable. Clause (k) compares the live box against the
+face grab's OWN thumbnail item (the flat twin), and the harness mirrors
+the ScreenView headlight gate (Repeater3D model 1/0): flag off = ZERO
+light nodes (A5); check-layers.py additionally greps the real files for
+the gate expression and the Helpers isolation (only SlabMesh/arc/cap
+may import QtQuick3D.Helpers — the effect stays pure QML, nothing
+compiles, ever).
+
 For EVERY active face the oracle additionally pins the (d) hole contract
 (each layeredIds entry has wId == "" in ITS OWN face grab — the hole
 stays, the outward quad floats in front of it — the minimized/dock/
@@ -72,20 +122,29 @@ desktopWindow rows keep their id flat), the rank map size (dropped rows
 never count), the window-centre positions of the quads, pickable + desktop
 re-exposure and the plate position.
 
---selftest validates the ORACLE (layers_contract.selftest): coplanar
+--selftest validates the ORACLE (layers_contract.selftest +
+slab_contract.selftest): coplanar
 layers, over-cap depths, holes without quads, unreleased grabs, LOD-active
 faces instantiating, a plate in front of the bottom layer or off the veil
 plane, stretched fitted steps, per-layer clamps short of the cap and
-off-+epsilon gap-0 planes must all be rejected; the fitting, exact-fit and
-zero-gap good dumps must pass.
+off-+epsilon gap-0 planes, plus the slab family (a texture crop, a
+grab-sized rim, a box z-scale ignoring the clip, a centre pinned instead
+of the front, a back that left the front's material, an unlit rim, an
+edge colour off the resolver, thickness beyond half the step, a light
+with the flag off, a Loader Error without the missing-module note, a
+twin/quad mismatch) must all be REJECTED; the fitting, exact-fit,
+zero-gap, boxed, unset-thickness and flat (thickness 0) good dumps must
+pass.
 
 Skipped (exit 0) when PySide6 is missing (the shared skip contract).
 """
 
 import json
 import os
+import re
 import sys
 import tempfile
+from pathlib import Path
 
 try:
   from PySide6.QtCore import QUrl, qInstallMessageHandler
@@ -290,7 +349,132 @@ _SCENARIOS = [
       "faceOp": 0.5,
     },
   ),
+  # --- slab families (ADR-028 amendment 2026-11-28, rebuilt from zero) ---
+  # Request 300 against a step of 40: eff clips to 20, box with the front on
+  # the ladder (z = ladder - 10), sized to the FRAME rect (A2).
+  (
+    "thick",
+    {
+      "desktops": 3,
+      "layering": True,
+      "gap": 40,
+      "lod": 0,
+      "plate": 0.25,
+      "current": 1,
+      "thickness": 300,
+    },
+  ),
+  # raw UNSET (no context property at all): the schema default 24 must
+  # survive ScreenView->Cube->WindowLayers (the coercion bug flattened the
+  # reverted slab); fitted 50 (gap 120, three rows) keeps eff 24.
+  (
+    "thickdefault",
+    {
+      "desktops": 3,
+      "layering": True,
+      "gap": 120,
+      "lod": 0,
+      "plate": 0.25,
+      "current": 1,
+    },
+  ),
+  # a request under half the step survives verbatim (eff 10).
+  (
+    "thickfit",
+    {
+      "desktops": 3,
+      "layering": True,
+      "gap": 40,
+      "lod": 0,
+      "plate": 0.25,
+      "current": 1,
+      "thickness": 10,
+    },
+  ),
+  # 0 = the flat quad model exactly (parity contract).
+  (
+    "thickzero",
+    {
+      "desktops": 3,
+      "layering": True,
+      "gap": 40,
+      "lod": 0,
+      "plate": 0.25,
+      "current": 1,
+      "thickness": 0,
+    },
+  ),
+  # custom edge colour, read live off the sides material.
+  (
+    "thickcolour",
+    {
+      "desktops": 3,
+      "layering": True,
+      "gap": 40,
+      "lod": 0,
+      "plate": 0.25,
+      "current": 1,
+      "thickness": 24,
+      "edgeColor": "#ff0000",
+    },
+  ),
+  # a hand-edited garbage colour falls back to the schema default.
+  (
+    "thickgarbage",
+    {
+      "desktops": 3,
+      "layering": True,
+      "gap": 40,
+      "lod": 0,
+      "plate": 0.25,
+      "current": 1,
+      "thickness": 24,
+      "edgeColor": "not-a-colour",
+    },
+  ),
+  # the frameGeometry name absent (older wrapper): provenance "grab", the
+  # geometry unchanged (x/y/w/h ARE the frame — window.h).
+  (
+    "noframe",
+    {
+      "desktops": 3,
+      "layering": True,
+      "gap": 40,
+      "lod": 0,
+      "plate": 0.25,
+      "current": 1,
+      "thickness": 24,
+      "noFrameGeometry": True,
+    },
+  ),
+  # A6: frameless/maximized — margins 0, frame == grab == visible, the twin
+  # item and the box carry the identical rect.
+  (
+    "maximized",
+    {
+      "desktops": 3,
+      "layering": True,
+      "gap": 40,
+      "lod": 0,
+      "plate": 0.25,
+      "current": 1,
+      "thickness": 24,
+      "noShadow": True,
+    },
+  ),
 ]
+
+
+def helpers_absent_on_disk(engine):
+  """The ONLY legitimate slab degradation: no import path of this very
+  engine contains QtQuick3D/Helpers (Loader.errorString does not exist on
+  the QtQuick Loader of this build — measured, Qt 6.12 — so the disk of the
+  engine's own paths is the truth, and the oracle also accepts the future
+  message match when a Qt does expose it)."""
+  for path in engine.importPathList():
+    if (Path(path) / "QtQuick3D" / "Helpers" / "qmldir").exists():
+      return False
+  return True
 
 
 def _instantiate(application, import_root, scenario):
@@ -320,6 +504,21 @@ def _instantiate(application, import_root, scenario):
     "stubFaceOpacity", scenario.get("faceOp", 1.0)
   )
   engine.rootContext().setContextProperty("stubCurrentNumber", scenario["current"])
+  # Slab knobs (the 2026-11-28 rebuild). "thickness" ABSENT means the key was
+  # never saved: the context property is not set at all, the QML typeof guard
+  # answers undefined and the schema default must survive the chain (the
+  # measured coercion bug). edgeColor/noFrameGeometry/noShadow default to the
+  # unset/false side so every pre-slab scenario keeps its old meaning.
+  if "thickness" in scenario:
+    engine.rootContext().setContextProperty("stubThickness", scenario["thickness"])
+  if "edgeColor" in scenario:
+    engine.rootContext().setContextProperty("stubEdgeColor", scenario["edgeColor"])
+  engine.rootContext().setContextProperty(
+    "stubNoFrameGeometry", bool(scenario.get("noFrameGeometry"))
+  )
+  engine.rootContext().setContextProperty(
+    "stubNoShadow", bool(scenario.get("noShadow"))
+  )
   component = QQmlComponent(engine)
   component.loadUrl(QUrl.fromLocalFile(str(ROOT / "scripts/check-layers.qml")))
   if component.isError():
@@ -329,7 +528,48 @@ def _instantiate(application, import_root, scenario):
     return None, None, [f"create: {component.errorString()}"]
   application.processEvents()
   dump = json.loads(str(harness.property("dumpJson")))
+  dump["helpersAbsentOnDisk"] = helpers_absent_on_disk(engine)
   return harness, dump, (engine, component)
+
+
+def static_wiring_problems():
+  """File-level checks the live tree cannot see (they live OUTSIDE Cube: the
+  ScreenView headlight gate and the Helpers isolation). Pure QML contract:
+  no compilation, no Plus dependency — a missing QtQuick3D.Helpers must
+  degrade the slab to flat through the Loader alone, so QtQuick3D.Helpers
+  may ONLY be imported by the three mesh-holder files."""
+  problems = []
+  ui = ROOT / "package/contents/ui"
+  screen = (ui / "ScreenView.qml").read_text(encoding="utf-8")
+  gate = "model: effect.configuration.WindowLayering === true ? 1 : 0"
+  if screen.count(gate) != 1:
+    problems.append(
+      f"ScreenView.qml: headlight gate {gate!r} found {screen.count(gate)}x, "
+      "expected exactly 1 (A5: flag off = zero light nodes)"
+    )
+  if "DirectionalLight" not in screen:
+    problems.append(
+      "ScreenView.qml: no DirectionalLight (the slab rim lost its headlight)"
+    )
+  for line in (
+    "windowLayerThickness: effect.configuration.WindowLayerThickness",
+    "windowLayerEdgeColor: effect.configuration.WindowLayerEdgeColor",
+  ):
+    if line not in screen:
+      problems.append(f"ScreenView.qml: raw wiring missing ({line})")
+  for name in (
+    "WindowLayers.qml",
+    "Cube.qml",
+    "CubeFace.qml",
+    "ScreenView.qml",
+    "main.qml",
+  ):
+    text = (ui / name).read_text(encoding="utf-8")
+    if re.search(r"^\s*import\s+QtQuick3D\.Helpers", text, re.MULTILINE):
+      # comments may MENTION the module (they explain the isolation); an
+      # IMPORT outside the three mesh holders breaks the pure-QML contract.
+      problems.append(f"{name}: imports QtQuick3D.Helpers outside the mesh holders")
+  return problems
 
 
 def main():
@@ -339,7 +579,7 @@ def main():
   qInstallMessageHandler(collect_errors)
   application = QGuiApplication(sys.argv)
 
-  problems: list[str] = []
+  problems: list[str] = static_wiring_problems()
   kept: list = []
   with tempfile.TemporaryDirectory(prefix="kube-stub-") as temporary:
     import_root = write_stub_module(temporary)
@@ -354,7 +594,24 @@ def main():
       for message in messages:
         problems.append(f"{name} qml: {message.strip()}")
       counts = [len(face["quads"]) for face in dump["faces"]]
-      print(name + ": faces=" + str(len(counts)) + " quads=" + str(counts))
+      print(
+        name
+        + ": faces="
+        + str(len(counts))
+        + " quads="
+        + str(counts)
+        + " eff="
+        + str(dump["faces"][0]["slabEffNow"] if dump["faces"] else "-")
+        + " | "
+        + str(dump.get("slabSummary", ""))
+      )
+      if dump.get("slabLoaderStatus") == 3 and "QtQuick3D.Helpers" in str(
+        dump.get("slabLoaderError", "")
+      ):
+        print(
+          name
+          + ": NOTE QtQuick3D.Helpers is not installed — slab degraded to flat (allowed)"
+        )
   if problems:
     print("check-layers: FAIL")
     for problem in problems:
@@ -369,8 +626,15 @@ def main():
     "layeredIds say, dropped rows flat, plate on the -2 veil plane behind "
     "every quad, kwinrc clamps, the Mask/Blend material contract over "
     "layerOpacity (rest Mask + pinned cutoff + opacity 1, turning Blend, "
-    "key 1.0 solid Mask, plate Blend x plate-opacity times the fade) and "
-    "the face-material parity with the flag off at any rotation value)"
+    "key 1.0 solid Mask, plate Blend x plate-opacity times the fade), the "
+    "face-material parity with the flag off at any rotation value, AND the "
+    "slab family (h)-(n): frame-sized box with the FRONT pinned on the "
+    "ladder, eff = min(request, fitted/2) with the default 24 surviving an "
+    "unset key, identity crop on the live Texture, back == front material "
+    "(one mirrored capture), BackFace culling, Fragment-lit edge with the "
+    "resolved colour, the never-relax SlabMesh Loader (only the real "
+    "missing-module note relaxes), the headlight mirror 1/0 and the "
+    "ScreenView/Helpers static wiring)"
   )
   return 0
 

@@ -333,6 +333,50 @@ tambor).
   Las capas usan la convención de su cara sin `/100` extra (si no, todas las
   ventanas se apilan en el centro de la cara).
 
+### Slab (grosor, enmienda 2026-11-28 reconstruida desde cero)
+
+```
+request       = clamp(WindowLayerThickness, 0, 300)          (clave sin grabar → default 24, nunca el suelo del rango)
+eff           = min(request, fittedGap / 2)                  (dos losas nunca se atraviesan)
+box.scale     = (win.width/100, win.height/100, eff/100)     (caja unitaria 100³: 1 unidad = 1 px)
+box.position  = (localX, localY, layerDepthOut − eff/2)      (el FRENTE pisa el ladder; el centro, medio grosor dentro)
+subsets       = 0 frente (texturizado) · 1 dorso (EL MISMO objeto de material) · 2 cantos (edge color, Fragment)
+eff == 0 o Loader sin mesh → "#Rectangle" plano con NoCulling (paridad píxel exacta)
+```
+
+- **El crop debe ser EXACTO o NO HA DE HABER crop** (trampa que mató la
+  versión anterior): el `WindowThumbnail` del efecto dimensiona su item al
+  frame y pinta la captura (visibleGeometry) desplazada (item − frame) de modo
+  que el sub-rect del frame cae EXACTO sobre el rect del item
+  (windowthumbnailitem.cpp:407-428); la captura de `Texture.sourceItem` ya es
+  el contenido alineado. Recortarla UNA VEZ MÁS por el sub-rect «creído» del
+  grab encoge el contenido proporcionalmente (A1 roto, medido). Regla viva:
+  positionU/V = 0 y scaleU/V = 1 SIEMPRE (gate (i)).
+- **El stub espeja la CLASE DEL MODELO** (trampa-hermana): `model.window` es
+  el Window de scripting (window.h, QML_ELEMENT :105); x/y/width/height SON el
+  frameGeometry (:143-164 == :612); NO existe `geometry` (eso es EffectWindow,
+  otra clase) ni `visibleGeometry` expuesto a QML. El stub del harness pinta
+  además el paintedRect real (márgenes Breeze asimétricos 20/10/40/35, item de
+  tamaño implícito = frame): sin esa fidelidad el gate celebra cajas sobre una
+  textura ficticia (el «gate en vacío» de las tres rondas perdidas).
+- **Culling del box cerrado**: los tres materiales van `BackFaceCulling`; el
+  `NoCulling` del quad plano (necesario para su dorso espejado) dejó ver la
+  pared interior NEGRA de la caja a través de los píxeles alfa del buffer —
+  marco medido 2026-11-28. El dorso espejado (A4) no necesita un segundo
+  material ni una segunda captura: UVs estáticas + punto de vista.
+- **Luz solo con el flag** (A5): el headlight es un `DirectionalLight` hijo de
+  la cámara bajo un Repeater3D con `model: WindowLayering ? 1 : 0`: flag off
+  = CERO nodos de luz (paridad del árbol vírgen). Solo el canto ilumina
+  (`lighting: PrincipledMaterial.FragmentLighting` — el miembro del enum es
+  `FragmentLighting`, no `Fragment`: con el nombre roto la binding falla en
+  silencio y el canto sale sin luz); frentes, caras, plate y tapas siguen
+  NoLighting por contrato ADR-026.
+- **Caja compartida SIN compilar**: el único import de QtQuick3D.Helpers del
+  slab vive en SlabMesh.qml, alcanzado por Loader con URL desde Cube (patrón
+  CylinderArcMesh/CapMesh): sin el módulo falla solo ese Loader (un warn),
+  `slabMesh` queda null y cada capa conserva el quad plano — grosor degradado,
+  cubo intacto, cero paquetes C++ (la feature entera es QML puro).
+
 ## 2.5 Tapas (superior e inferior) — cómo se aplicó (ADR-027)
 
 - **Dónde vive la malla**: `CapMesh.qml` (holder `Item` de tamaño cero con un

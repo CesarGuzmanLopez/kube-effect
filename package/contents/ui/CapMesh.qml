@@ -6,10 +6,10 @@
 // The cap mesh holder (ADR-027): ONE flat ProceduralMesh for the top and the
 // bottom cap of the solid.
 //
-// This is the ONLY file of the effect importing QtQuick3D.Helpers for the
-// caps, and Cube.qml reaches it through a Loader source URL (active only
-// while at least one cap is enabled and the solid is not the flat sheet), so
-// the file is compiled at RUNTIME: a system without the module fails only
+// The one holder importing QtQuick3D.Helpers for the caps (the arc and the
+// slab keep their own), reached by Cube.qml through a Loader source URL
+// (active only while at least one cap is enabled and the solid is not the
+// flat sheet), so the file is compiled at RUNTIME: a system without the module fails only
 // this Loader — Cube.capMesh stays null, both caps stay hidden and the cube
 // renders exactly as before (the CylinderArcMesh.qml / HullVideo.qml
 // isolation pattern of ADR-022/ADR-025). The root is a zero-size holder Item

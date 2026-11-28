@@ -87,6 +87,14 @@ Node {
   property bool layersActive: false
   property real layerGap: 120
   property real layerPlateOpacity: 0.25
+  // Slab forwarding (ADR-028 amendment 2026-11-28): the thickness REQUEST
+  // and edge colour are already resolved by Cube (layerGeometry), and the
+  // shared unit box arrives as a plain Geometry (null without
+  // QtQuick3D.Helpers -> every layer keeps the flat quad). Forwarded
+  // untouched; WindowLayers derives the per-face EFFECTIVE thickness.
+  property real layerThickness: 24
+  property color layerEdgeColor: "#141719"
+  property Geometry slabBox: null
   // The effective pile opacity (WindowLayerRotationOpacity while turning, 1
   // at rest), animated upstream in ScreenView next to faceOpacity and
   // forwarded untouched to WindowLayers. The face material above NEVER
@@ -144,6 +152,9 @@ Node {
     layerGap: faceRoot.layerGap
     plateOpacity: faceRoot.layerPlateOpacity
     layerOpacity: faceRoot.layerOpacity
+    layerThickness: faceRoot.layerThickness
+    edgeColor: faceRoot.layerEdgeColor
+    slabBox: faceRoot.slabBox
   }
 
   // --- gate accessors (scripts/check-layers.py reads the live tree) --------

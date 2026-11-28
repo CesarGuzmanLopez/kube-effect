@@ -423,7 +423,7 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                             <item>
                                 <widget class="QLabel" name="tabWindowsHint">
                                     <property name="text">
-                                        <string>Cada ventana de una cara se convierte en un quad empujado hacia fuera (sobre su cara) según su orden de apilado, y la cara deja un hueco transparente exacto donde estaba la ventana: la ventana por encima del z-index queda más cerca de ti y las solapadas se separan en profundidad. Apagado (por defecto) el cubo se ve idéntico al de antes. Cuántas caras se capean (coste) se ajusta en Avanzado.</string>
+                                        <string>Cada ventana de una cara se convierte en un quad empujado hacia fuera (sobre su cara) según su orden de apilado, y la cara deja un hueco transparente exacto donde estaba la ventana: la ventana por encima del z-index queda más cerca de ti y las solapadas se separan en profundidad. Con grosor (losa) cada capa es una caja: el frente muestra la ventana al mismo tamaño y posición que el plano, el canto abraza su borde visible y el dorso es la misma ventana espejada. Apagado (por defecto) el cubo se ve idéntico al de antes. Cuántas caras se capean (coste) se ajusta en Avanzado.</string>
                                     </property>
                                     <property name="wordWrap">
                                         <bool>true</bool>
@@ -519,6 +519,49 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                                         </property>
                                                         <property name="decimals">
                                                             <number>2</number>
+                                                        </property>
+                                                    </widget>
+                                                </item>
+                                                <item row="3" column="0">
+                                                    <widget class="QLabel" name="layerThicknessLabel">
+                                                        <property name="text">
+                                                            <string>Grosor de la losa (px):</string>
+                                                        </property>
+                                                    </widget>
+                                                </item>
+                                                <item row="3" column="1">
+                                                    <widget class="QSpinBox" name="kcfg_WindowLayerThickness">
+                                                        <property name="enabled">
+                                                            <bool>false</bool>
+                                                        </property>
+                                                        <property name="toolTip">
+                                                            <string>Grosor simulado de cada ventana-capa (default 24). La cara frontal muestra la ventana EXACTAMENTE al tamaño y posición del cubo plano (sin encogimiento); el canto abraza el borde visible por los 4 lados y el dorso es la misma ventana espejada (cristal). Efectivo = min(pedido, mitad del paso entre capas): dos losas nunca se atraviesan. 0 = plano exacto (paridad píxel con el cubo sin grosor).</string>
+                                                        </property>
+                                                        <property name="minimum">
+                                                            <number>0</number>
+                                                        </property>
+                                                        <property name="maximum">
+                                                            <number>300</number>
+                                                        </property>
+                                                        <property name="suffix">
+                                                            <string> px</string>
+                                                        </property>
+                                                    </widget>
+                                                </item>
+                                                <item row="4" column="0">
+                                                    <widget class="QLabel" name="layerEdgeLabel">
+                                                        <property name="text">
+                                                            <string>Color del canto:</string>
+                                                        </property>
+                                                    </widget>
+                                                </item>
+                                                <item row="4" column="1">
+                                                    <widget class="KColorButton" name="kcfg_WindowLayerEdgeColor">
+                                                        <property name="enabled">
+                                                            <bool>false</bool>
+                                                        </property>
+                                                        <property name="toolTip">
+                                                            <string>Tono del canto de la losa (por defecto el mismo oscuro del velo). El canto se ilumina con una luz anclada a la cámara para leer volumen, no sombra plana; las caras y los frentes texturizados no reciben luz nunca.</string>
                                                         </property>
                                                     </widget>
                                                 </item>
@@ -1530,6 +1573,18 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
             <sender>kcfg_WindowLayering</sender>
             <signal>toggled(bool)</signal>
             <receiver>kcfg_WindowLayerRotationOpacity</receiver>
+            <slot>setEnabled(bool)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_WindowLayering</sender>
+            <signal>toggled(bool)</signal>
+            <receiver>kcfg_WindowLayerThickness</receiver>
+            <slot>setEnabled(bool)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_WindowLayering</sender>
+            <signal>toggled(bool)</signal>
+            <receiver>kcfg_WindowLayerEdgeColor</receiver>
             <slot>setEnabled(bool)</slot>
         </connection>
     </connections>

@@ -5,9 +5,10 @@
 
 // The cylinder arc mesh (Shape == Cylinder, ADR-025).
 //
-// This is the ONLY file of the effect importing QtQuick3D.Helpers, and
-// Cube.qml reaches it through a Loader source URL (active only in cylinder
-// mode), so the file is compiled at RUNTIME: a system without the module
+// One of the THREE mesh holders that import QtQuick3D.Helpers (this file,
+// CapMesh.qml for the caps and SlabMesh.qml for the window slabs) — each is
+// reached ONLY through a Loader source URL (here: active in cylinder mode),
+// so the file is compiled at RUNTIME: a system without the module
 // fails only this Loader — item stays null, Cube.cylinderMesh stays null,
 // cylinderActive turns false and the faces keep the flat built-in
 // #Rectangle, degrading the solid to the polygon formulas instead of

@@ -1507,6 +1507,68 @@ opacity ≠ 1 en reposo, cutoff movido, plate sin Blend, Mask al girar con 0.7,
 plate ignorando el fundido, cara tocada con flag off); en la UI la clave vive
 en Ventanas junto a gap y plate (4ª conexión `toggled→setEnabled`).
 
+### Enmienda (2026-11-28) — grosor (slab) rediseñado desde cero: caja al marco, CERO crop
+
+La versión anterior del slab se revirtió (acumulación de parches: `boundsMax`
+inventado, clase leída equivocada, crop que encogía el contenido). Reescritura
+limpia sobre los hechos verificados EN LA FUENTE del thumbnail real del
+efecto — `org.kde.kwin` WindowThumbnail es `KWin::WindowThumbnailItem`
+(«QML_NAMED_ELEMENT(WindowThumbnail)», src/scripting/windowthumbnailitem.h:73;
+símbolos `N4KWin19WindowThumbnailItemE`/`KWin::WindowThumbnailItem` en
+/usr/lib/libkwin.so, 6.8.3):
+
+1. El modelo entrega el Window de scripting: x/y/width/height **son** el
+   frameGeometry (window.h:143-164 «holds the … of the Window's frame
+   geometry», :612). `visibleGeometry` (frame + sombra) es C++-only
+   (window.h:871, sin Q_PROPERTY): el grab con sombra NUNCA es un rect QML.
+2. La textura capturada es el rect visible completo (wti.cpp:119-125,
+   textureSize = visibleGeometry·dpr), pero se PINTA en paintedRect
+   (wti.cpp:344, 407-428): centro (item − fg·s)/2 + desplazamiento
+   (vg − fg)·s; tamaño implícito del item = fg (wti.cpp:400-406).
+3. Con el item dimensionado al frame (lo que hacen DesktopView y el quad),
+   paintedRect = (−L, −T, vg.w, vg.h): el sub-rect del FRAME cae EXACTO
+   sobre el rect del item. La captura de `Texture.sourceItem` recorta al
+   boundingRect del item ⇒ la textura ya ES el contenido del marco 1:1,
+   alineado. **El crop exacto es no hacer crop**: el encogimiento medido
+   venía de recortar UNA VEZ MÁS una textura ya recortada, asumiendo que
+   contenía el vg completo.
+
+Geometría elegida (coste): UNA ProceduralMesh compartida (caja unitaria
+100×100×100, 24 vértices por cara con normal propia, 36 índices, 3 subsets
+declarativos `offset/count/name`: front/back/sides — el orden de subsets ES
+el orden de `Model.materials`; `customMaterials` no existe, medido) vía
+Loader con URL en SlabMesh.qml (patrón CylinderArcMesh/CapMesh: sin
+QtQuick3D.Helpers el Loader falla SOLO ahí, la caja queda null y cada capa
+conserva el quad plano — degradación con un aviso, cero compilación). Cada
+capa es un Model con escala (w/100, h/100, eff/100) al RECT DEL FRAME y
+posición tal que el FRENTE pisa el ladder (z = layerDepthOut − eff/2).
+
+- **A1/A2/A6 por construcción**: frente = mismo rect, misma textura, misma
+  mapping que el gemelo plano (quad #Rectangle de HEAD) ⇒ paridad ±0 px; el
+  canto envuelve el rect visible por los 4 lados; maximizada/frameless:
+  márgenes 0 ⇒ frame == grab == visible.
+- **A3**: `WindowLayerThickness` (Int 0-300, default 24);
+  eff = min(raw, fittedGap/2) — dos losas nunca se atraviesan; 0 = plano
+  exacto (paridad píxel).
+- **A4**: subsets 0 y 1 comparten el MISMO objeto de material (una sola
+  captura): el posterior se lee espejado por sus UVs por posición y el
+  punto de vista — «la misma pantalla al revés», como el quad NoCulling de
+  hoy; los materiales del slabs van `BackFaceCulling` (NoCulling dejó ver
+  la pared interior negra por los píxeles alfa del buffer, medido).
+- **A5**: headlight `DirectionalLight` anclado a la cámara bajo un
+  Repeater3D con `model: WindowLayering ? 1 : 0`: flag off = CERO nodos de
+  luz (paridad del árbol vírgen); solo el material de canto ilumina
+  (`lighting: Fragment`), frentes/caras/plate/capas siguen NoLighting.
+
+Stub del harness: espeja la CLASE DEL MODELO (x/y/w/h == frameGeometry ==
+un solo rect; sin `geometry`) y el pintado real (paintedRect con márgenes
+Breeze asimétricos 20/10/40/35; knob `stubPaintMode` = paintedRect
+(default) | fill (conducta vieja); knob frameless para A6). Reglas duras
+para el gate: crop identidad OBLIGATORIO (positionU/V 0, scaleU/V 1),
+frente == rect del gemelo, Loader Ready con flag on (Error = FAIL, relax
+solo con Helpers realmente ausente y NOTE visible), luz contada 0/1 por
+flag.
+
 
 ## ADR-029 — El modelo interior lo trae el usuario: glTF local, cargado en runtime.
 
