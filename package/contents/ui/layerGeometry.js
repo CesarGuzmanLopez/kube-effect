@@ -201,6 +201,146 @@ function layerWithinLod(index, currentFaceIndex, faceCount, lod) {
 }
 
 // ---------------------------------------------------------------------------
+// Slab CALIBRATION (ADR-028 amendment 2026-11-28, second pivot: EMPIRICAL).
+// Four mental models of the thumbnail have now failed (the invented subset
+// boundsMax, geometry-vs-frameGeometry, the fixed-formula crop, the
+// "cero-crop" aligned-item assumption): the nested retest of 2026-11-28
+// measured the rim still separated from the visible content, biased
+// right/bottom (the asymmetry of the Breeze shadow). The visible rect is no
+// longer DERIVED from any model — it is MEASURED: grabToImage of the
+// capture item + the bounding box of pixels whose alpha exceeds
+// ALPHA_THRESHOLD. The helpers below are the pure half of that machinery
+// (the oracle mirrors them); the grab itself lives in WindowLayers.qml.
+//
+// Threshold justification (measured 2026-11-28 on a QImage reproducing the
+// stub's paint: halo alpha 6 + opaque body, bbox at 4/8/32): alpha > 4
+// swallowed the diffuse halo (bbox 240x260 instead of the body), > 8 and
+// > 32 both recovered the body rect exactly. 8 is the loosest value that
+// excludes the halo — Breeze's outer shadow band fades below it, while the
+// opaque window body (even of translucent windows) sits far above. If a
+// real session ever shows the rim ON the shadow, raise this one constant.
+const ALPHA_THRESHOLD = 8;
+// A measured bbox that covers the item within this tolerance IS the whole
+// item (frameless/maximized without shadow): identity crop, box == frame
+// rect (acceptance A6).
+const BBOX_IDENTITY_TOL = 1;
+// Debounce of the re-measurement (ms): calibration rides on SIZE changes
+// (onWidthChanged/onHeightChanged/frameGeometryChanged), never per frame —
+// the grab is one extra capture per resize, the LOD keeps ruling the live
+// per-frame cost.
+const BBOX_DEBOUNCE_MS = 120;
+// Target of grabToImage: the item at most this many px on its long side.
+// The bbox only needs the SHAPE (10k pixels scanned once per resize, and
+// the halo/body alpha survives the downscale).
+const BBOX_GRAB_MAX = 128;
+
+// The bbox of the pixels with alpha > threshold of a grabbed QImage,
+// returned in ITEM pixels (the image may be a downscaled grab: the scales
+// undo it). Null when nothing passes (all-transparent: the caller treats
+// it as a failed measurement, never as an empty box).
+function alphaBBox(image, itemWidth, itemHeight) {
+  const iw = image.width;
+  const ih = image.height;
+  if (iw <= 0 || ih <= 0) {
+    return null;
+  }
+  const fx = itemWidth / iw;
+  const fy = itemHeight / ih;
+  let x0 = iw;
+  let x1 = -1;
+  let y0 = ih;
+  let y1 = -1;
+  for (let y = 0; y < ih; ++y) {
+    for (let x = 0; x < iw; ++x) {
+      if (image.pixelColor(x, y).alpha > ALPHA_THRESHOLD) {
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+        y0 = Math.min(y0, y);
+        y1 = Math.max(y1, y);
+      }
+    }
+  }
+  if (x1 < x0 || y1 < y0) {
+    return null;
+  }
+  return {
+    x: x0 * fx,
+    y: y0 * fy,
+    w: (x1 - x0 + 1) * fx,
+    h: (y1 - y0 + 1) * fy
+  };
+}
+
+// The grab size of an item: at most BBOX_GRAB_MAX on the long side (never
+// below 24 so tiny windows keep a usable sample).
+function bboxGrabSize(itemWidth, itemHeight) {
+  const w = finiteOr(itemWidth);
+  const h = finiteOr(itemHeight);
+  if (w === null || h === null || w <= 0 || h <= 0) {
+    return null;
+  }
+  const scale = Math.min(1, BBOX_GRAB_MAX / Math.max(w, h));
+  return {
+    w: Math.max(24, Math.round(w * scale)),
+    h: Math.max(24, Math.round(h * scale))
+  };
+}
+
+// Normalise a measured bbox (item px, y DOWN) to the Texture's coordinate
+// transform (uv = position + meshUV * scale, origin BOTTOM-LEFT): the V
+// axis flips. Clamped to the item's rect; a degenerate result is null (the
+// caller keeps the identity crop).
+function bboxToUv(bbox, itemWidth, itemHeight) {
+  const iw = finiteOr(itemWidth);
+  const ih = finiteOr(itemHeight);
+  if (bbox === null || bbox === undefined || iw === null || ih === null || iw <= 0 || ih <= 0) {
+    return null;
+  }
+  const x0 = Math.max(0, Math.min(iw, bbox.x));
+  const x1 = Math.max(0, Math.min(iw, bbox.x + bbox.w));
+  const y0 = Math.max(0, Math.min(ih, bbox.y));
+  const y1 = Math.max(0, Math.min(ih, bbox.y + bbox.h));
+  if (x1 - x0 <= 0 || y1 - y0 <= 0) {
+    return null;
+  }
+  return {
+    u0: x0 / iw,
+    su: (x1 - x0) / iw,
+    v0: (ih - y1) / ih,
+    sv: (y1 - y0) / ih
+  };
+}
+
+// True when the measured body covers the item (frameless, no shadow): the
+// identity state of acceptance A6 (crop identity, box == frame rect).
+function bboxIsFull(bbox, itemWidth, itemHeight) {
+  const iw = finiteOr(itemWidth);
+  const ih = finiteOr(itemHeight);
+  if (bbox === null || bbox === undefined || iw === null || ih === null) {
+    return false;
+  }
+  return Math.abs(bbox.x) <= BBOX_IDENTITY_TOL && Math.abs(bbox.y) <= BBOX_IDENTITY_TOL && Math.abs(bbox.w - iw) <= BBOX_IDENTITY_TOL && Math.abs(bbox.h - ih) <= BBOX_IDENTITY_TOL;
+}
+
+// The face-local rect of the measured body: the ITEM rect (centred on
+// localX/localY, 1 unit = 1 px) shifted by the bbox centre inside it. The
+// box is sized and placed to THIS rect (its front covers exactly what the
+// flat twin shows of the window, A1; the rim hugs it, A2).
+function bboxSceneRect(bbox, localX, localY, itemWidth, itemHeight) {
+  const iw = finiteOr(itemWidth);
+  const ih = finiteOr(itemHeight);
+  if (bbox === null || bbox === undefined || iw === null || ih === null) {
+    return null;
+  }
+  return {
+    x: localX + (bbox.x + bbox.w / 2 - iw / 2),
+    y: localY + (ih / 2 - (bbox.y + bbox.h / 2)),
+    w: bbox.w,
+    h: bbox.h
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Slab (ADR-028 amendment 2026-11-28, rebuilt from zero): the depth of the
 // window BODY. Every rule below is pinned by scripts/layers_contract.py.
 //

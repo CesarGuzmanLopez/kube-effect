@@ -95,6 +95,8 @@ Node {
   property real layerThickness: 24
   property color layerEdgeColor: "#141719"
   property Geometry slabBox: null
+  // Calibration seam (check-layers only; null at runtime).
+  property var layerBboxProbe: null
   // The effective pile opacity (WindowLayerRotationOpacity while turning, 1
   // at rest), animated upstream in ScreenView next to faceOpacity and
   // forwarded untouched to WindowLayers. The face material above NEVER
@@ -155,6 +157,7 @@ Node {
     layerThickness: faceRoot.layerThickness
     edgeColor: faceRoot.layerEdgeColor
     slabBox: faceRoot.slabBox
+    bboxProbe: faceRoot.layerBboxProbe
   }
 
   // --- gate accessors (scripts/check-layers.py reads the live tree) --------

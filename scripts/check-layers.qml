@@ -55,6 +55,47 @@ Item {
   // real, is the first-contact rule (the reverted attempt coerced it to 0).
   readonly property var rawThickness: typeof stubThickness === "number" ? stubThickness : (typeof stubThickness === "undefined" ? undefined : null)
   readonly property var rawEdgeColor: typeof stubEdgeColor === "string" ? stubEdgeColor : null
+  readonly property bool knobNoShadow: typeof stubNoShadow === "boolean" && stubNoShadow
+  readonly property bool knobBboxPending: typeof stubBboxPending === "boolean" && stubBboxPending
+  readonly property bool knobBboxFail: typeof stubBboxFail === "boolean" && stubBboxFail
+
+  // The CALIBRATION seam (ADR-028 second pivot). Offscreen the grabToImage
+  // path is impossible by construction (no window; a Texture.sourceItem
+  // belongs to QtQuick3D's single render control per item), so the gate
+  // injects the bbox the stub PAINTS: the "visible" mode insets the opaque
+  // body by the Breeze margins 20/10/40/35 inside the row rect, stubNoShadow
+  // = the whole rect (A6). The oracle then validates the full chain —
+  // injected measurement == stub's contentRect by construction, crop ==
+  // measurement, box rect == measurement, twin == measurement — exactly the
+  // end-to-end the runtime grab feeds (the runtime grab itself is proven
+  // live in the nested session; its failure path is the stubBboxFail knob).
+  readonly property var bboxProvider: function (quad) {
+    if (harness.knobBboxPending) {
+      return undefined;
+    }
+    if (harness.knobBboxFail) {
+      return null;
+    }
+    if (quad.win === null || quad.win === undefined) {
+      return null;
+    }
+    const w = quad.win.width;
+    const h = quad.win.height;
+    if (harness.knobNoShadow) {
+      return { x: 0, y: 0, w: w, h: h };
+    }
+    return { x: 20, y: 10, w: w - 60, h: h - 45 };
+  }
+  // Re-arm every delegate's debounced measurement once the stub models have
+  // settled (the initial onCompleted pass may predate the seam binding).
+  function arm() {
+    for (let i = 0; i < cube.faceCount; ++i) {
+      const face = cube.faceNodeAt(i);
+      if (face !== null && face !== undefined && face.windowLayers !== null && face.windowLayers !== undefined) {
+        face.windowLayers.rearmMeasurement();
+      }
+    }
+  }
 
   // The fake current desktop: a real QObject with the number Cube
   // compares (identity across model wrappers is not guaranteed; the
@@ -110,6 +151,7 @@ Item {
     windowLayerPlateOpacity: harness.rawPlate
     windowLayerThickness: harness.rawThickness
     windowLayerEdgeColor: harness.rawEdgeColor
+    layerBboxProbe: harness.bboxProvider
     currentDesktop: harness.currentStub
     faceOpacity: harness.knobFaceOpacity
     // The runtime ScreenView chain, mirrored (see the knob comment): the
@@ -223,7 +265,14 @@ Item {
           texPosU: tex.positionU,
           texScaleU: tex.scaleU,
           texPosV: tex.positionV,
-          texScaleV: tex.scaleV
+          texScaleV: tex.scaleV,
+          // Calibration state (clause (o)): the measured bbox in item px
+          // or null (pending), the failed flag, the state string and the
+          // measurement cost counter (never-per-frame).
+          bbox: quad.bbox === null || quad.bbox === undefined ? null : { x: quad.bbox.x, y: quad.bbox.y, w: quad.bbox.w, h: quad.bbox.h },
+          bboxFailed: quad.bboxFailed,
+          bboxState: quad.bboxState,
+          measureCalls: quad.measureCalls
         });
       }
       const grabs = [];
@@ -292,6 +341,9 @@ Item {
       slabLoaderStatus: cube.slabLoaderStatus,
       slabLoaderError: cube.slabLoaderError,
       stubNoFrameGeometry: typeof stubNoFrameGeometry === "boolean" && stubNoFrameGeometry,
+      stubNoShadow: harness.knobNoShadow,
+      stubBboxPending: harness.knobBboxPending,
+      stubBboxFail: harness.knobBboxFail,
       headlightCount: headlightProbe.count,
       slabSummary: cube.layerBoxSummary(),
       faces: faces

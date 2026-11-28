@@ -1569,6 +1569,43 @@ frente == rect del gemelo, Loader Ready con flag on (Error = FAIL, relax
 solo con Helpers realmente ausente y NOTE visible), luz contada 0/1 por
 flag.
 
+### Sub-enmienda (medida en el anidado 2026-11-28, MISMO día) — el rect visible se MIDE, no se deriva
+
+El re-test del usuario repitió el síntoma (canto separado del contenido
+visible, sesgado derecha/abajo — asimetría Breeze): la premisa «item al
+frame ⇒ contenido alineado ⇒ CERO crop» es FALSA en el item real. Es la
+CUARTA vez que un modelo mental del thumbnail falla (boundsMax inventado,
+geometry-vs-frameGeometry, crop-comprimido, cero-crop). BASTA DE MODELOS:
+la calibración pasa a ser EMPIRICA.
+
+- Por capa y tras cada cambio de tamaño (debounce 120 ms, nunca por
+  frame): `grabToImage` del item de la captura → bbox de píxeles con
+  alfa > 8 (umbral justificado sobre un QImage medido: halo alfa 6 queda
+  fuera, cuerpo recuperado exacto a 8/32/128; 4 se traga el halo). El
+  resultado normalizado alimenta AMBAS cosas: el crop del Texture
+  (positionU/V + scaleU/V, V invertida bottom-left) y el rect de la caja
+  (centre y tamaño del cuerpo medido). Frente y dorso comparten el crop
+  (espejo intacto, una captura).
+- Estados: PENDING (sin medir aún) → render PLANO sin canto (jamás una
+  caja con canto despegado); FULL (bbox == item: frameless/maximizada) →
+  crop identidad + caja == rect del frame (A6); FAILED (grab no
+  disponible) → plano con flag visible (NOTE en el gate, overlay `bb=`
+  en el anidado) — nunca un OK silencioso.
+- Evidencia del motor (medida): grabToImage exige item con ventana propia
+  y UN solo render control por item — un `Texture.sourceItem` pertenece
+  al de QtQuick3D; fuera de una sesión gráfica la ruta es inverificable
+  (falla hasta sobre un Rectangle plano). Por eso el gate offscreen
+  inyecta el bbox del stub por un SEAM (`bboxProbe`) y valida la cadena
+  completa end-to-end (bbox medido == contentRect del stub por
+  construcción, crop == bbox, caja == rect medido, gemelo == rect
+  medido); la ruta real del grab queda a la verificación del usuario en
+  el anidado con el fallback documentado. Coste: UNA captura extra por
+  resize (calibración), no por frame; el LOD sigue mandando en el coste
+  vivo. Todo sigue siendo QML puro: sin C++, sin compilar.
+- Prueba de píxeles (Cube real + stub inset, seam inyectado): bbox del
+  frente calibrado vs gemelo plano idéntico a 0 px en los 4 bordes;
+  canto a 1 px del contenido con 0 px de wallpaper en los cantos
+  orientados a cámara.
 
 ## ADR-029 — El modelo interior lo trae el usuario: glTF local, cargado en runtime.
 

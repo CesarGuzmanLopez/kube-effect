@@ -110,11 +110,16 @@ lint-ci: check
 # (enmienda 2026-11-28) añade la familia slab (h)-(n) leída en vivo contra
 # el stub que ESPEJA windowthumbnailitem.cpp (paintedRect con márgenes
 # Breeze asimétricos 20/10/40/35, tamaño implícito = frame): caja al rect
-# del FRAME (nunca al halo de sombra), frente clavado en el ladder
+# del CUERPO MEDIDO (grabToImage + bbox de alfa por cambio de tamaño —
+# sub-enmienda 2026-11-28: el rect visible se MIDE, no se deriva; cuatro
+# modelos mentales del thumbnail fallaron), frente clavado en el ladder
 # (z = ladder − eff/2), effective = min(pedido, fitted/2) con default 24
-# sobreviviendo a la clave sin grabar, CROP IDENTIDAD obligatorio (la
-# captura ya es el frame alineado: cualquier crop = el encogimiento medido,
-# cláusula (i)), dorso == material del frente (una captura espejada, A4),
+# sobreviviendo a la clave sin grabar, crop == bbox medido y caja == rect
+# medido (cláusula (i); el gate inyecta el contentRect del stub por el seam
+# bboxProbe porque grabToImage sin ventana es imposible offscreen — medido),
+# estados pending/full/failed pintados planos con NOTE visible y coste
+# acotado por capa (cláusula (o)), dorso == material del frente (una
+# captura espejada, A4),
 # BackFace en toda la caja (el interior negro de NoCulling, medido), canto
 # Fragment-lit con el color resuelto (basura → #141719), el Loader de
 # SlabMesh NUNCA se relaja (Error real = FAIL; solo "Helpers not installed"

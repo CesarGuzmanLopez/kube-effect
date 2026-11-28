@@ -354,6 +354,12 @@ def _quad_depth_problems(label, quad, rank, fitted, dump, problems):
   i = int(quad["id"].rsplit("-", 1)[1])
   center_x = 100 + 150 * i + (320 - 40 * i) / 2 - dump["faceWidth"] / 2
   center_y = dump["faceHeight"] / 2 - (80 + 120 * i + (200 + 30 * i) / 2)
+  # A CALIBRATED box centres on the MEASURED body rect (shifted from the
+  # item centre by the inset the stub paints / the probe measures): that
+  # bbox-aware centre is slab_contract's clause (k). The flat/pending path
+  # keeps the item centre checked here, exactly as before.
+  if quad.get("boxActive"):
+    return
   if not close(quad["x"], center_x, POSITION_TOL):
     problems.append(
       f"{label}: quad {quad['id']} x {quad['x']} != window centre {center_x}"
@@ -632,7 +638,7 @@ def _good_dump():
         "plateZ": -PLATE_EXTRA,
       }
     )
-  return _with_layer_fields(dump)
+  return slab.decorate(_with_layer_fields(dump), thickness=0)
 
 
 def _with_layer_fields(dump, layer=1.0):

@@ -1,75 +1,73 @@
 #!/usr/bin/env python3
-"""Pure oracle clauses for the window SLAB (ADR-028 amendment 2026-11-28,
-rebuilt from zero), stdlib only. Sits apart from layers_contract.py the way
-the slab sits on top of the ladder: the ladder/rank/plate/hole clauses stay
-there; this module mirrors the thickness/edge resolvers of layerGeometry.js
-and pins the live box against the dump check-layers.py takes from the real
-Cube (via check-layers.qml).
+"""Pure oracle clauses for the window SLAB (ADR-028 amendment 2026-11-28;
+calibration pivot the SAME day: the visible rect is MEASURED, never derived
+— the nested retest of 2026-11-28 disproved the fourth mental model of the
+thumbnail: boundsMax, geometry-vs-frameGeometry, crop-comprimido, cero-crop
+all fell to measurement or to the user's eyes). Stdlib only; sits apart
+from layers_contract.py the way the slab sits on top of the ladder: the
+ladder/rank/plate/hole clauses stay there.
 
 Clauses:
-  (h) thickness chain: the resolved request (0-300, unset -> schema default
-      24 — the measured bug of the reverted attempt was a default that never
-      read AND an unset key coerced to 0), the EFFECTIVE value
-      min(request, fittedGap / 2) (two slabs can never intersect), eff 0 ->
-      the exact flat path (source "#Rectangle", no geometry, z-scale 1,
-      NoCulling — the pixel-parity contract), eff > 0 with the mesh ready ->
-      the closed box sized to the FRAME rect x eff, front pinned on the
-      ladder (the z mirror itself lives in layers_contract, which subtracts
-      eff/2 here).
-  (i) crop identity: positionU/positionV == 0 and scaleU/scaleV == 1 on
-      every textured layer, boxed or flat. The thumbnail item is sized to
-      the frame rect and the REAL WindowThumbnailItem maps the frame's
-      content exactly onto that rect (verified in
-      src/scripting/windowthumbnailitem.cpp:400-406 + :407-428 — the same
-      class org.kde.kwin WindowThumbnail registers, QML_NAMED_ELEMENT at
-      windowthumbnailitem.h:73, symbols in /usr/lib/libkwin.so 6.8.3), so
-      cropping the already-aligned capture AGAIN is exactly the
-      proportional shrink the reverted attempt shipped (A1). Rule: the crop
-      is exact or there is no crop — and here the exact crop IS identity.
-  (j) box material contract: THREE materials (subset order front/back/sides
-      of SlabMesh.qml), materials[1] IS materials[0] (one capture, the
-      mirrored back by static UVs + viewpoint — A4, never a dark panel);
-      front NoLighting (the grab contract), sides Fragment-lit with roughness
-      0.7 / metalness 0 and the RESOLVED edge colour (A5); a live box culls
-      BackFace on front AND sides (NoCulling leaked the black interior
-      through the buffer's transparent pixels — the measured bezel,
-      2026-11-28); the sides share the front's alphaMode threshold.
-  (k) A1 twin parity: the quad's rect equals the DESKTOPVIEW thumbnail item
-      of the same id (the flat twin the flag-off cube paints through: live
-      x/y/width/height from the stub mirroring the real implicit-size rule),
-      centre and size — not merely the model rows.
-  (l) frame == grab == visible (A6): the scripting class exposes ONE rect
-      (window.h:143-164 == :612, the stub mirrors it), so the box dims must
-      equal the row's width/height AND the twin's live size; frameSource
-      reads "frameGeometry" unless the noframe knob cut the property (then
-      "grab" — the geometry NEVER branches on it, the box is identical).
-  (m) Loader never-relax: with the flag on and an effective thickness above
-      0 the SlabMesh Loader must be Ready (status 1); Error FAILS unless the
-      message really is "QtQuick3D.Helpers ... not installed" (the only
-      documented relaxation, a visible NOTE, flat degradation). An
-      invented-API SlabMesh once sat in permanent Error while a false
-      missing-module relaxation hid it (measured, twice).
-  (n) headlight parity (A5): the harness's Repeater3D mirror — the same
-      model expression ScreenView.qml holds on the real camera — counts
-      exactly 1 light node with the flag on, 0 with the flag off: a virgin
-      cube never instantiates a light.
+  (h) thickness chain: resolved request (0-300, unset -> schema default 24);
+      EFFECTIVE = min(request, fittedGap / 2) (two slabs never intersect);
+      eff 0 -> the exact flat path (parity). A live box: z-scale eff/100 and
+      the FRONT pinned on the ladder (z = (rank + 1) * fitted + EPSILON -
+      eff/2), sized and centred by the MEASURED body rect (clause (l)).
+  (i) crop == MEASURED bbox: the live Texture's positionU/scaleU/
+      positionV/scaleV equal the normalised alpha-bbox of the stub's
+      contentRect (bottom-left V flip) — never a fixed formula, never a
+      second guess. Identity ONLY in the legitimate states: pending, failed,
+      full (frameless A6) — and whenever the layer is NOT boxed (a crop on
+      the flat item would stretch the content away from the twin, measured
+      in the pre-calibration runs).
+  (j) box material contract: THREE materials in the subset order
+      (front/back/sides); materials[1] IS materials[0] (one capture, the
+      mirrored back by static UVs + viewpoint, A4); front NoLighting, sides
+      Fragment-lit 0.7/0.0 with the RESOLVED edge colour; a live box culls
+      BackFace (the measured black-interior bezel); sides share the front's
+      alphaMode.
+  (k) A1 twin parity: the calibrated box covers the same body rect the
+      DesktopView twin shows — both from the twin's live x/y plus the
+      measured bbox; the twin's own rect stays the row rect (an ATTACHED
+      row carries it as its size, A6 frame == grab == visible).
+  (l) bbox truth: the measured bbox == the stub's contentRect by
+      construction (Breeze-inset 20/10/40/35, or full under stubNoShadow).
+      frameSource stays the live provenance (frameGeometry present or not).
+  (m) Loader never-relax: flag on + thickness > 0 -> SlabMesh Loader Ready;
+      Error FAILS unless QtQuick3D.Helpers is really absent on the engine's
+      import paths (disk probe; the message match is the future-Qt
+      fallback); flag off / thickness 0 -> Loader inactive.
+  (n) headlight parity: the harness Repeater3D mirror counts 1 light node
+      with the flag on, 0 with the flag off (A5 virgin tree).
+  (o) calibration states and cost: each shown delegate is measured | full |
+      pending | failed; pending and failed render FLAT (boxActive false —
+      never a detached canto); a failure is legal only with the
+      stubBboxFail knob (NOTE, never a silent OK); and the measurement runs
+      at most MAX_MEASURES_PER_LAYER times per layer (one grab per SIZE
+      change, debounced — more is the per-frame cost regression).
 """
 
-# The layerGeometry.js thickness constants (drift fails the gate — the point
-# of mirroring them here, same rule as CAP/EPSILON in layers_contract.py).
 THICK_MIN, THICK_MAX, THICK_DEFAULT = 0, 300, 24
 EDGE_DEFAULT = "#141719"
-
-LOADER_NULL, LOADER_READY, LOADER_ERROR = 0, 1, 3
-# the built-in flat source (WindowLayers keeps it whenever eff == 0)
+# the built-in flat source (WindowLayers keeps it whenever there is no
+# calibrated box: eff 0, pending, failed or mesh-less)
 FLAT_SOURCE = "#Rectangle"
-# layerGeometry.LAYER_EPSILON: the boxed FRONT (not the centre) lands on the
-# ladder, z = (rank + 1) * fitted + EPSILON - eff/2 (the cap and the
-# no-intersection guarantee are measured at the front).
+LOADER_NULL, LOADER_READY, LOADER_ERROR = 0, 1, 3
+# layerGeometry.LAYER_EPSILON (the boxed FRONT, not the centre, on the
+# ladder).
 EPSILON = 0.01
+# The stub's inset model (qml_check_harness "visible" mode): the row rect IS
+# the full visible rect (window + asymmetric Breeze shadow), the opaque body
+# is inset by these margins; stubNoShadow zeroes them (A6).
+STUB_MARGINS = (20, 10, 40, 35)
+# layerGeometry.ALPHA_THRESHOLD, justified on a measured QImage (halo alpha
+# 6 excluded at 8 and 32, body recovered exactly; 4 swallowed the halo).
+ALPHA_THRESHOLD = 8
+# One debounced measurement per size change plus the harness re-arm.
+MAX_MEASURES_PER_LAYER = 3
 
-# float32 scene positions (the ladder's POSITION_TOL, same value).
 POSITION_TOL = 1e-3
+UV_TOL = 1e-3
 
 
 def close(actual, expected, tolerance=1e-6):
@@ -97,8 +95,7 @@ def expected_effective(raw, fitted):
 
 
 def expected_edge(raw):
-  """Mirror of layerGeometry.edgeColor: lower-cased 3/6-digit hex survives
-  (3 expands), anything else is the default."""
+  """Mirror of layerGeometry.edgeColor."""
   if not isinstance(raw, str):
     return EDGE_DEFAULT
   value = raw.strip().lower()
@@ -114,8 +111,6 @@ def is_hex(text):
 
 
 def normalize_live_color(value):
-  """QML stringifies a colour as "#rrggbb" or "#aarrggbb" (alpha first):
-  strip a leading full alpha, lower-case the rest."""
   if (
     isinstance(value, str)
     and len(value) == 9
@@ -128,12 +123,93 @@ def normalize_live_color(value):
   return value
 
 
+def stub_row_index(win_id):
+  parts = str(win_id).rsplit("-", 1)
+  try:
+    return int(parts[1])
+  except (TypeError, ValueError, IndexError):
+    return -1
+
+
+def stub_row_size(win_id):
+  k = stub_row_index(win_id)
+  return 320 - 40 * k, 200 + 30 * k
+
+
+def expected_bbox(win_w, win_h, stub_no_shadow):
+  """The body rect in item px the stub paints: the measurement's ground
+  truth by construction (inset by the Breeze margins; full when there is no
+  shadow — frame == grab == visible, A6)."""
+  if stub_no_shadow:
+    return {"x": 0.0, "y": 0.0, "w": float(win_w), "h": float(win_h)}
+  l, t, r, b = STUB_MARGINS
+  return {
+    "x": float(l),
+    "y": float(t),
+    "w": max(0.0, float(win_w) - l - r),
+    "h": max(0.0, float(win_h) - t - b),
+  }
+
+
+def bbox_to_uv(bbox, item_w, item_h):
+  """Mirror of layerGeometry.bboxToUv (Texture transform, bottom-left V)."""
+  x0 = max(0.0, min(float(item_w), bbox["x"]))
+  x1 = max(0.0, min(float(item_w), bbox["x"] + bbox["w"]))
+  y0 = max(0.0, min(float(item_h), bbox["y"]))
+  y1 = max(0.0, min(float(item_h), bbox["y"] + bbox["h"]))
+  if x1 - x0 <= 0 or y1 - y0 <= 0:
+    return None
+  return {
+    "u0": x0 / float(item_w),
+    "su": (x1 - x0) / float(item_w),
+    "v0": (float(item_h) - y1) / float(item_h),
+    "sv": (y1 - y0) / float(item_h),
+  }
+
+
+def bbox_is_full(bbox, item_w, item_h, tol=1.001):
+  return (
+    abs(bbox["x"]) <= tol
+    and abs(bbox["y"]) <= tol
+    and abs(bbox["w"] - float(item_w)) <= tol
+    and abs(bbox["h"] - float(item_h)) <= tol
+  )
+
+
+def bbox_scene_rect(bbox, local_x, local_y, item_w, item_h):
+  """Mirror of layerGeometry.bboxSceneRect (face-local px, Y up)."""
+  return {
+    "x": local_x + (bbox["x"] + bbox["w"] / 2 - float(item_w) / 2),
+    "y": local_y + (float(item_h) / 2 - (bbox["y"] + bbox["h"] / 2)),
+    "w": bbox["w"],
+    "h": bbox["h"],
+  }
+
+
+def item_center(win_id, dump):
+  """The ITEM-rect centre in face coords (mirror of the delegate's
+  localX/localY at the harness's 1000x700 face, screen origin 0)."""
+  w, h = stub_row_size(win_id)
+  k = stub_row_index(win_id)
+  return (
+    100 + 150 * k + w / 2 - float(dump["faceWidth"]) / 2,
+    float(dump["faceHeight"]) / 2 - (80 + 120 * k + h / 2),
+  )
+
+
+def layering_requested(thickness):
+  return resolved_thickness(thickness) > 0
+
+
+def mesh_ready(dump):
+  return int(dump.get("slabLoaderStatus", LOADER_NULL)) == LOADER_READY
+
+
 def helpers_missing(dump):
-  """The only legitimate slab degradation (clause (m)): the module really
-  is absent. Truth order: check-layers.py's probe of the ENGINE's own
-  import paths on disk (Loader.errorString does not exist on the QtQuick
-  Loader of Qt 6.12 — measured), then the message match as the future-Qt
-  fallback."""
+  """The only legitimate degradation (clause (m)): the module really is
+  absent. Truth order: check-layers.py's disk probe of the ENGINE's own
+  import paths (Loader.errorString does not exist on this Qt's QtQuick
+  Loader — measured), then the message match for future Qt versions."""
   if int(dump.get("slabLoaderStatus", LOADER_NULL)) != LOADER_ERROR:
     return False
   if "helpersAbsentOnDisk" in dump:
@@ -142,15 +218,16 @@ def helpers_missing(dump):
   return "QtQuick3D.Helpers" in error and "not installed" in error
 
 
-def layering_requested(thickness):
-  """The Cube Loader rule mirrored: active with the flag on (the dump is a
-  layered scenario here) and a thickness request above 0."""
-  return resolved_thickness(thickness) > 0
-
-
-def mesh_ready(dump):
-  """The shared unit box exists iff Cube's Loader reached Ready."""
-  return int(dump.get("slabLoaderStatus", LOADER_NULL)) == LOADER_READY
+def quad_state(quad):
+  """The calibration state of one shown delegate."""
+  if quad.get("bboxFailed"):
+    return "failed"
+  bbox = quad.get("bbox")
+  if bbox is None:
+    return "pending"
+  if bbox_is_full(bbox, quad["winW"], quad["winH"]):
+    return "full"
+  return "measured"
 
 
 def validate_root(dump, problems):
@@ -169,15 +246,14 @@ def validate_root(dump, problems):
         )
     elif status != LOADER_READY:
       problems.append(
-        f"loader: SlabMesh Loader status {status}, expected Ready (1) with "
-        f"the flag on and thickness {thickness} (clause (m))"
+        f"loader: SlabMesh Loader status {status}, expected Ready (1) with the "
+        f"flag on and thickness {thickness} (clause (m))"
       )
   elif status != LOADER_NULL:
     problems.append(
       f"loader: the SlabMesh Loader must stay inactive (status {LOADER_NULL}) "
       f"with flag {layering} and thickness {thickness} (clause (m))"
     )
-  # (n) the mirror of ScreenView's headlight gate: 1 light iff the flag is on.
   expected_lights = 1 if layering else 0
   if int(dump.get("headlightCount", -1)) != expected_lights:
     problems.append(
@@ -188,13 +264,11 @@ def validate_root(dump, problems):
 
 
 def face_thickness(dump, face):
-  """The mirrored effective thickness of one face (its own fitted step)."""
   return expected_effective(dump.get("thicknessRaw"), face["fittedGap"])
 
 
 def validate_face(dump, face, shown, problems):
-  """The slab clauses of one ACTIVE face. eff/box mirrors, per quad: crop
-  identity, geometry/material contract, twin parity, provenance."""
+  """The slab clauses of one ACTIVE face."""
   label = f"face {face['index']} (desktop {face['desktopNumber']})"
   eff = face_thickness(dump, face)
   if not close(face["slabEffNow"], eff, POSITION_TOL):
@@ -202,8 +276,11 @@ def validate_face(dump, face, shown, problems):
       f"{label}: slabEffNow {face['slabEffNow']} != mirrored min(resolved, "
       f"fitted/2) = {eff} for fitted {face['fittedGap']} (clause (h))"
     )
-  boxed = eff > 0 and mesh_ready(dump)
-  expected_boxes = len(shown) if boxed else 0
+  can_box = eff > 0 and mesh_ready(dump)
+  states = {q["id"]: quad_state(q) for q in shown}
+  expected_boxes = (
+    len([q for q in shown if states[q["id"]] in ("measured", "full")]) if can_box else 0
+  )
   if int(face.get("boxLiveCount", -1)) != expected_boxes:
     problems.append(
       f"{label}: boxLiveCount {face.get('boxLiveCount')} != {expected_boxes} "
@@ -211,120 +288,179 @@ def validate_face(dump, face, shown, problems):
     )
   twins = {row["id"]: row for row in face["grabs"]}
   for quad in shown:
-    _quad_problems(label, dump, quad, twins, boxed, eff, face, problems)
+    _quad_problems(label, dump, quad, twins, can_box, eff, face, problems)
 
 
-def _quad_problems(label, dump, quad, twins, boxed, eff, face, problems):
-  """One live layer: crop (i), geometry (h), frame agreement (l), twin parity
-  (k), material contract (j), front-pin z. Splits for cognitive complexity
-  (Sonar S3776); the clause order is the original one."""
-  _crop_identity_problems(label, quad, problems)
-  _geometry_problems(label, dump, quad, boxed, eff, face, problems)
-  _frame_agreement_problems(label, dump, quad, problems)
-  _twin_problems(label, dump, quad, twins, problems)
-  if boxed:
-    _box_material_problems(label, dump, quad, problems)
-
-
-def _crop_identity_problems(label, quad, problems):
-  """(i) flat and boxed alike: the texture never lies."""
-  if (
-    not close(quad["texPosU"], 0)
-    or not close(quad["texScaleU"], 1)
-    or not close(quad["texPosV"], 0)
-    or not close(quad["texScaleV"], 1)
-  ):
-    problems.append(
-      f"{label}: quad {quad['id']} texture crop {quad['texPosU']}+"
-      f"{quad['texScaleU']}u x {quad['texPosV']}+{quad['texScaleV']}v != "
-      "identity — the capture is already frame-aligned, ANY crop is the "
-      "shrunk-content regression (clause (i), A1)"
-    )
-
-
-def _geometry_problems(label, dump, quad, boxed, eff, face, problems):
-  """(h) the path switch: boxActive mirror, source/geometry, z-scale, and
-  the front-pin z (the centre sits eff/2 INBOARD of the ladder so the FRONT
-  lands ON it; pinning the CENTRE instead overshoots the cap by eff/2)."""
-  if quad["boxActive"] is not boxed:
+def _quad_problems(label, dump, quad, twins, can_box, eff, face, problems):
+  """One live layer: cost (o), box mirror, crop (i), bbox truth (l), rect
+  (h/k), twin (k), materials (j)."""
+  state = quad_state(quad)
+  _cost_problems(label, quad, state, problems)
+  boxable = can_box and state in ("measured", "full")
+  if bool(quad["boxActive"]) is not boxable:
     problems.append(
       f"{label}: quad {quad['id']} boxActive {quad['boxActive']} != mirrored "
-      f"{boxed} (eff {eff}, loader status {dump.get('slabLoaderStatus')})"
+      f"{boxable} (state {state}, eff {eff}, loader {dump.get('slabLoaderStatus')}) "
+      "— pending/failed layers must render FLAT (clause (o))"
     )
   if not close(quad["slabEff"], eff, POSITION_TOL):
     problems.append(
       f"{label}: quad {quad['id']} slabEff {quad['slabEff']} != face eff {eff}"
     )
-  expected_source = "" if boxed else FLAT_SOURCE
-  if quad["sourceName"] != expected_source:
+  ground = expected_bbox(quad["winW"], quad["winH"], dump.get("stubNoShadow"))
+  measured = quad.get("bbox")
+  if measured is not None:
+    _bbox_truth_problems(label, dump, quad, ground, measured, problems)
+  _crop_problems(label, quad, state, boxable, ground, problems)
+  if state == "failed" and not dump.get("stubBboxFail"):
     problems.append(
-      f"{label}: quad {quad['id']} source {quad['sourceName']!r} != "
-      f"{expected_source!r} for the {'boxed' if boxed else 'flat'} path"
+      f"{label}: quad {quad['id']} fell back to FLAT with a failed calibration "
+      "outside the stubBboxFail scenario — never a silent OK (clause (o))"
     )
-  if quad["hasGeometry"] is not boxed:
+  _rect_problems(label, dump, quad, state, boxable, ground, eff, face, problems)
+  _twin_problems(label, dump, quad, twins, state, ground, problems)
+  if quad["boxActive"]:
+    _box_material_problems(label, dump, quad, problems)
+
+
+def _cost_problems(label, quad, state, problems):
+  """(o) one debounced measurement per size change — never per frame."""
+  calls = int(quad.get("measureCalls", 0))
+  if calls > MAX_MEASURES_PER_LAYER:
     problems.append(
-      f"{label}: quad {quad['id']} hasGeometry {quad['hasGeometry']} != {boxed}"
+      f"{label}: quad {quad['id']} measured {calls} times (> "
+      f"{MAX_MEASURES_PER_LAYER}) — calibration re-runs per FRAME, the cost "
+      "regression clause (o) exists to reject"
     )
-  _path_scale_problems(label, quad, boxed, eff, problems)
-  # The stub ordering has rank == order; the z mirror is (rank+1)*fitted +
-  # EPSILON (layerDepthOut), minus eff/2 for a boxed centre.
-  ladder = (int(quad["order"]) + 1) * float(face["fittedGap"]) + EPSILON
-  expected_z = ladder - eff / 2 if boxed else ladder
-  if not close(quad["z"], expected_z, POSITION_TOL):
+  if state in ("measured", "full", "failed") and calls < 1:
     problems.append(
-      f"{label}: quad {quad['id']} z {quad['z']} != "
-      f"{'front-pinned' if boxed else 'ladder'} {expected_z} (rank {int(quad['order'])}, "
-      f"fitted {face['fittedGap']}, eff {eff})"
+      f"{label}: quad {quad['id']} has state {state} with 0 measure calls"
     )
 
 
-def _path_scale_problems(label, quad, boxed, eff, problems):
-  """The z-scale half of clause (h), split for cognitive complexity."""
-  if boxed:
-    if not close(quad["sz"] * 100, eff, POSITION_TOL):
+def _bbox_truth_problems(label, dump, quad, ground, measured, problems):
+  """(l) the measurement recovers the stub's contentRect by construction."""
+  for key in ("x", "y", "w", "h"):
+    if not close(measured[key], ground[key], 1.0):
       problems.append(
-        f"{label}: quad {quad['id']} z-scale {quad['sz'] * 100} != eff {eff} "
-        "(the unit box carries the depth through the scale, clause (h))"
+        f"{label}: quad {quad['id']} measured bbox {measured} != stub "
+        f"contentRect {ground} (key {key!r}, clause (l)) — the calibration is "
+        "not reading what the item paints"
       )
-    return
-  # Flat parity: the exact quad of HEAD (z-scale 1, two-sided NoCulling).
-  if not close(quad["sz"], 1):
-    problems.append(f"{label}: quad {quad['id']} flat path z-scale {quad['sz']} != 1")
-  if quad["frontCull"] != "none":
+      return
+  expected = "grab" if dump.get("stubNoFrameGeometry") else "frameGeometry"
+  if quad.get("frameSource") != expected:
     problems.append(
-      f"{label}: quad {quad['id']} flat path cull {quad['frontCull']} != "
-      "none (the two-sided mirror of the flat model)"
+      f"{label}: quad {quad['id']} frameSource {quad.get('frameSource')!r} != "
+      f"{expected!r} (noframe knob) — the provenance the overlay prints must "
+      "be live-true"
     )
 
 
-def _frame_agreement_problems(label, dump, quad, problems):
-  """(l) the box spans the window (frame) rect on x/y — never the shadow-
-  bearing halo, never an inset: sx*100 == winW, sy*100 == winH."""
+def _crop_problems(label, quad, state, boxable, ground, problems):
+  """(i) crop == measured bbox while boxed; identity otherwise (pending,
+  failed, full, flat item)."""
+  uv = (
+    bbox_to_uv(ground, quad["winW"], quad["winH"])
+    if boxable and state == "measured"
+    else None
+  )
+  exp_u0, exp_su = (uv["u0"], uv["su"]) if uv else (0.0, 1.0)
+  exp_v0, exp_sv = (uv["v0"], uv["sv"]) if uv else (0.0, 1.0)
+  if (
+    not close(quad["texPosU"], exp_u0, UV_TOL)
+    or not close(quad["texScaleU"], exp_su, UV_TOL)
+    or not close(quad["texPosV"], exp_v0, UV_TOL)
+    or not close(quad["texScaleV"], exp_sv, UV_TOL)
+  ):
+    problems.append(
+      f"{label}: quad {quad['id']} crop {quad['texPosU']}+{quad['texScaleU']}u "
+      f"x {quad['texPosV']}+{quad['texScaleV']}v != the measured bbox "
+      f"({exp_u0}+{exp_su}u x {exp_v0}+{exp_sv}) for state {state!r} boxed="
+      f"{boxable} — the crop is DERIVED from the measurement, never a fixed "
+      "formula nor a stretch on the flat item (clause (i), A1/A2)"
+    )
+
+
+def _rect_problems(label, dump, quad, state, boxable, ground, eff, face, problems):
+  """(h) the box rect from the measurement; the flat path keeps the exact
+  item rect of the amended model (split for cognitive complexity)."""
+  lx, ly = item_center(quad["id"], dump)
+  if quad["boxActive"] and boxable:
+    _boxed_rect_problems(label, quad, ground, lx, ly, eff, face, problems)
+    return
+  if quad["boxActive"]:
+    problems.append(f"{label}: quad {quad['id']} boxed in state {state} (clause (o))")
+  _flat_rect_problems(label, quad, state, lx, ly, problems)
+
+
+def _boxed_rect_problems(label, quad, ground, lx, ly, eff, face, problems):
+  """The calibrated box: size == bbox, centre == bbox scene rect, z-scale ==
+  eff, FRONT pinned on the ladder (centre half a thickness inboard)."""
+  rect = bbox_scene_rect(ground, lx, ly, quad["winW"], quad["winH"])
+  if not close(quad["sx"] * 100, rect["w"], POSITION_TOL) or not close(
+    quad["sy"] * 100, rect["h"], POSITION_TOL
+  ):
+    problems.append(
+      f"{label}: quad {quad['id']} box {quad['sx'] * 100}x{quad['sy'] * 100} "
+      f"!= measured body {rect['w']}x{rect['h']} — the rim hugs the "
+      "MEASURED body, never the item/halo (clause (l), A2)"
+    )
+  if not close(quad["x"], rect["x"], POSITION_TOL) or not close(
+    quad["y"], rect["y"], POSITION_TOL
+  ):
+    problems.append(
+      f"{label}: quad {quad['id']} position ({quad['x']}, {quad['y']}) != "
+      f"body rect centre ({rect['x']}, {rect['y']}) (clause (k), A1)"
+    )
+  if not close(quad["sz"] * 100, eff, POSITION_TOL):
+    problems.append(
+      f"{label}: quad {quad['id']} z-scale {quad['sz'] * 100} != eff {eff} "
+      "(the unit box carries the depth through the scale, clause (h))"
+    )
+  ladder = (int(quad["order"]) + 1) * float(face["fittedGap"]) + EPSILON
+  if not close(quad["z"], ladder - eff / 2, POSITION_TOL):
+    problems.append(
+      f"{label}: quad {quad['id']} z {quad['z']} != front-pinned "
+      f"{ladder - eff / 2} (rank {int(quad['order'])}, eff {eff})"
+    )
+
+
+def _flat_rect_problems(label, quad, state, lx, ly, problems):
+  """Flat parity: the exact quad of the amended model — item rect, z-scale
+  1, built-in source, two-sided NoCulling."""
   if not close(quad["sx"] * 100, quad["winW"], POSITION_TOL) or not close(
     quad["sy"] * 100, quad["winH"], POSITION_TOL
   ):
     problems.append(
-      f"{label}: quad {quad['id']} box {quad['sx'] * 100}x{quad['sy'] * 100} "
-      f"!= frame rect {quad['winW']}x{quad['winH']} — the rim must hug the "
-      "visible edge by exactly the frame rect (clause (l), A2/A6)"
+      f"{label}: quad {quad['id']} flat box {quad['sx'] * 100}x{quad['sy'] * 100} "
+      f"!= item {quad['winW']}x{quad['winH']} (state {state}) — the flat path "
+      "keeps the item rect exactly (parity)"
     )
-  expected = "grab" if dump.get("stubNoFrameGeometry") else "frameGeometry"
-  if quad["frameSource"] != expected:
+  if not close(quad["x"], lx, POSITION_TOL) or not close(quad["y"], ly, POSITION_TOL):
     problems.append(
-      f"{label}: quad {quad['id']} frameSource {quad['frameSource']!r} != "
-      f"{expected!r} (stub knob stubNoFrameGeometry) — the provenance the "
-      "overlay prints must be live-true"
+      f"{label}: quad {quad['id']} flat centre ({quad['x']}, {quad['y']}) != "
+      f"item centre ({lx}, {ly}) (state {state})"
+    )
+  if not close(quad["sz"], 1):
+    problems.append(f"{label}: quad {quad['id']} flat path z-scale {quad['sz']} != 1")
+  if quad["sourceName"] != FLAT_SOURCE or quad["hasGeometry"]:
+    problems.append(
+      f"{label}: quad {quad['id']} flat path source {quad['sourceName']!r}/"
+      f"geometry {quad['hasGeometry']} != the built-in quad"
+    )
+  if quad["frontCull"] != "none":
+    problems.append(
+      f"{label}: quad {quad['id']} flat path cull {quad['frontCull']} != none "
+      "(the two-sided mirror of the flat model)"
     )
 
 
-def _twin_problems(label, dump, quad, twins, problems):
-  """(k) the FLAT twin: the same id's grab-row, live. x/y come from the
-  model even while the row is RELEASED for the hole; the frame rect is
-  fw/fh (the scripting Window's width/height, == frameGeometry). An
-  ATTACHED item (the flag-off parity case, wId == id) must carry exactly
-  that rect as its own size (updateImplicitSize, wti.cpp:400-406) — that
-  is what A6 measures ("frame == grab == visible"); a released item is
-  0x0 by the same class (the hole) and says nothing about the rect."""
+def _twin_problems(label, dump, quad, twins, state, ground, problems):
+  """(k) the FLAT twin: the same id's DesktopView row, live. An ATTACHED
+  row carries the row rect as its size (A6); the twin's BODY rect (row x/y
+  + the inset the stub paints) is exactly what the calibrated front must
+  cover — the stub and the measurement must agree or A1 is fiction."""
   row = twins.get(quad["id"])
   if row is None:
     return
@@ -334,31 +470,38 @@ def _twin_problems(label, dump, quad, twins, problems):
     fh, quad["winH"], POSITION_TOL
   ):
     problems.append(
-      f"{label}: twin {quad['id']} frame {fw}x{fh} != box window "
+      f"{label}: twin {quad['id']} row rect {fw}x{fh} != box row "
       f"{quad['winW']}x{quad['winH']} (clause (k))"
     )
   if row.get("wId") == row.get("id") and (
     not close(row["tw"], fw, POSITION_TOL) or not close(row["th"], fh, POSITION_TOL)
   ):
     problems.append(
-      f"{label}: attached twin {quad['id']} item {row['tw']}x{row['th']} "
-      f"!= frame {fw}x{fh} — the implicit size mirrors the scripting frame "
-      "rect (A6: frame == grab == visible, halo clipped by the capture)"
+      f"{label}: attached twin {quad['id']} item {row['tw']}x{row['th']} != "
+      f"row rect {fw}x{fh} (A6 frame == grab == visible)"
     )
-  center_x = row["tx"] + fw / 2 - float(dump["faceWidth"]) / 2
-  center_y = float(dump["faceHeight"]) / 2 - (row["ty"] + fh / 2)
-  if not close(quad["x"], center_x, POSITION_TOL) or not close(
-    quad["y"], center_y, POSITION_TOL
+  body_x = row["tx"] + ground["x"] + ground["w"] / 2 - float(dump["faceWidth"]) / 2
+  body_y = float(dump["faceHeight"]) / 2 - (row["ty"] + ground["y"] + ground["h"] / 2)
+  lx, ly = item_center(quad["id"], dump)
+  exp = bbox_scene_rect(ground, lx, ly, quad["winW"], quad["winH"])
+  if not close(exp["x"], body_x, POSITION_TOL) or not close(
+    exp["y"], body_y, POSITION_TOL
   ):
     problems.append(
-      f"{label}: quad {quad['id']} centre ({quad['x']}, {quad['y']}) != "
-      f"twin centre ({center_x}, {center_y}) — the front must sit exactly "
-      "over the flat window it replaces (clause (k), A1 ±0)"
+      f"{label}: quad {quad['id']} body rect ({exp['x']}, {exp['y']}) != twin "
+      f"body rect ({body_x}, {body_y}) — the stub drawing and the calibrated "
+      f"front disagree (clause (k), A1); state {state}"
     )
 
 
 def _box_material_problems(label, dump, quad, problems):
   """(j) the material contract of a live box."""
+  if quad["sourceName"] != "":
+    problems.append(
+      f"{label}: quad {quad['id']} boxed source {quad['sourceName']!r} != ''"
+    )
+  if not quad["hasGeometry"]:
+    problems.append(f"{label}: quad {quad['id']} boxed without geometry")
   if int(quad["matCount"]) != 3:
     problems.append(
       f"{label}: quad {quad['id']} {quad['matCount']} materials != 3 "
@@ -372,20 +515,19 @@ def _box_material_problems(label, dump, quad, problems):
     )
   if quad["frontCull"] != "backface" or quad["sidesCull"] != "backface":
     problems.append(
-      f"{label}: quad {quad['id']} culling {quad['frontCull']}/"
-      f"{quad['sidesCull']} != backface/backface — NoCulling leaks the "
-      "black interior (the measured bezel, clause (j))"
+      f"{label}: quad {quad['id']} culling {quad['frontCull']}/{quad['sidesCull']} "
+      "!= backface/backface — NoCulling leaks the black interior "
+      "(the measured bezel, clause (j))"
     )
   if quad["frontLight"] != "none":
     problems.append(
-      f"{label}: quad {quad['id']} front lighting {quad['frontLight']} != "
-      "none — the textured grab is never re-illuminated (ADR-026)"
+      f"{label}: quad {quad['id']} front lighting {quad['frontLight']} != none "
+      "— the textured grab is never re-illuminated (ADR-026)"
     )
   if quad["sidesLight"] != "fragment":
     problems.append(
       f"{label}: quad {quad['id']} edge lighting {quad['sidesLight']} != "
-      "fragment — an unlit rim reads as flat shadow, not volume "
-      "(clause (j), A5)"
+      "fragment — an unlit rim reads as flat shadow, not volume (clause (j), A5)"
     )
   if not close(quad["sidesRoughness"], 0.7) or not close(quad["sidesMetalness"], 0.0):
     problems.append(
@@ -401,9 +543,8 @@ def _box_material_problems(label, dump, quad, problems):
     )
   if quad["sidesAlphaMode"] != quad["alphaMode"]:
     problems.append(
-      f"{label}: quad {quad['id']} edge alphaMode {quad['sidesAlphaMode']} "
-      f"!= front {quad['alphaMode']} — the whole box shares the "
-      "Mask/Blend threshold"
+      f"{label}: quad {quad['id']} edge alphaMode {quad['sidesAlphaMode']} != "
+      f"front {quad['alphaMode']} — the whole box shares the Mask/Blend threshold"
     )
 
 
@@ -411,11 +552,15 @@ def _box_material_problems(label, dump, quad, problems):
 # selftest support: decorate a synthetic dump with consistent slab fields.
 
 
-def decorate(dump, boxed=None, thickness=0, edge=None):
-  """Stamp the slab fields of the live engine onto a synthetic dump.
-  boxed=None: derive (eff > 0 and the Loader is Ready). thickness is the
-  raw request; every face gets its own eff/fitted mirror. Also stamps the
-  root fields the clauses read (loader status, headlight mirror)."""
+def _stub_no_shadow(dump):
+  return bool(dump.get("stubNoShadow"))
+
+
+def decorate(dump, thickness=24, edge=None):
+  """Stamp the slab fields of the live engine onto a synthetic dump: eff
+  per face from the fitted step, shown quads calibrated (bbox == the stub's
+  contentRect, crop/rect derived from it, front pinned on the ladder).
+  Also stamps the root fields the clauses read."""
   dump["thicknessRaw"] = thickness
   dump["edgeColorRaw"] = edge
   dump["slabLoaderStatus"] = (
@@ -424,105 +569,197 @@ def decorate(dump, boxed=None, thickness=0, edge=None):
   dump["slabLoaderError"] = ""
   dump["headlightCount"] = 1 if dump["layering"] else 0
   dump.setdefault("stubNoFrameGeometry", False)
+  dump.setdefault("stubNoShadow", False)
+  dump.setdefault("stubBboxFail", False)
+  dump.setdefault("stubBboxPending", False)
   for face in dump["faces"]:
     eff = expected_effective(thickness, face["fittedGap"]) if face["active"] else 0
-    is_boxed = eff > 0 if boxed is None else boxed
     face["slabEffNow"] = eff
     shown = [q for q in face["quads"] if q.get("showLayer")]
-    face["boxLiveCount"] = len(shown) if (is_boxed and face["active"]) else 0
-    for quad in face["quads"]:
-      _stamp_quad(quad, face, dump, eff, is_boxed)
+    _stamp_face(dump, face, shown, eff, edge)
     for row in face["grabs"]:
       stamp_stub_twin(row)
   return dump
 
 
-def _stamp_quad(quad, face, dump, eff, is_boxed):
-  """One synthetic layer, stamped to the documented stub-row geometry
-  (qml_check_harness: row k has x=100+150k, y=80+120k, w=320-40k,
-  h=200+30k) when the fixture did not carry it: the twin/frame clauses then
-  see a self-consistent scene (the live dump reads all of it from the
-  engine)."""
+def _stamp_face(dump, face, shown, eff, edge):
+  face["boxLiveCount"] = len(shown) if eff > 0 and mesh_ready(dump) else 0
+  for quad in face["quads"]:
+    _stamp_quad(dump, face, quad, eff, edge)
+
+
+def _stamp_quad(dump, face, quad, eff, edge):
+  """One synthetic layer: the calibrated path when eff > 0, the flat parity
+  path otherwise. Ground-truth bbox from the stub rows."""
   stamp_stub_row(quad)
+  lx, ly = item_center(quad["id"], dump)
   rank = int(quad.get("order", 0))
-  quad["z"] = (
-    (rank + 1) * float(face["fittedGap"]) + EPSILON - (eff / 2 if is_boxed else 0)
-  )
-  quad["texPosU"] = 0
-  quad["texScaleU"] = 1
-  quad["texPosV"] = 0
-  quad["texScaleV"] = 1
-  quad.setdefault("sx", 3.2)
-  quad.setdefault("sy", 2.0)
-  quad["sz"] = eff / 100 if is_boxed else 1
-  quad["boxActive"] = is_boxed
+  ladder = (rank + 1) * float(face["fittedGap"]) + EPSILON
+  color = expected_edge(edge)
+  quad["sidesColor"] = color
   quad["slabEff"] = eff
-  quad["frameSource"] = "grab" if dump["stubNoFrameGeometry"] else "frameGeometry"
-  quad["winW"] = quad.get("winW", quad["sx"] * 100)
-  quad["winH"] = quad.get("winH", quad["sy"] * 100)
-  quad["sourceName"] = "" if is_boxed else FLAT_SOURCE
-  quad["hasGeometry"] = is_boxed
+  quad["bboxFailed"] = False
   quad["matCount"] = 3
   quad["backSame"] = True
-  quad["frontCull"] = "backface" if is_boxed else "none"
   quad["frontLight"] = "none"
   quad["sidesCull"] = "backface"
   quad["sidesLight"] = "fragment"
   quad["sidesRoughness"] = 0.7
   quad["sidesMetalness"] = 0.0
-  quad["sidesColor"] = expected_edge(dump["edgeColorRaw"])
   quad["sidesAlphaMode"] = quad["alphaMode"]
-
-
-def stub_row_index(win_id):
-  parts = str(win_id).rsplit("-", 1)
-  try:
-    return int(parts[1])
-  except (TypeError, ValueError, IndexError):
-    return -1
-
-
-def stub_frame(win_id):
-  k = stub_row_index(win_id)
-  if k < 0:
-    return None
-  return 100 + 150 * k, 80 + 120 * k, 320 - 40 * k, 200 + 30 * k
+  quad["frameSource"] = "grab" if dump["stubNoFrameGeometry"] else "frameGeometry"
+  if eff <= 0:
+    quad["bbox"] = None
+    quad["measureCalls"] = 0
+    quad["boxActive"] = False
+    quad["texPosU"], quad["texScaleU"] = 0.0, 1.0
+    quad["texPosV"], quad["texScaleV"] = 0.0, 1.0
+    quad["sx"], quad["sy"] = quad["winW"] / 100, quad["winH"] / 100
+    quad["sz"] = 1
+    quad["x"], quad["y"] = lx, ly
+    quad["z"] = ladder if quad.get("showLayer") else quad.get("z", EPSILON)
+    quad["sourceName"] = FLAT_SOURCE
+    quad["hasGeometry"] = False
+    quad["frontCull"] = "none"
+    return
+  ground = expected_bbox(quad["winW"], quad["winH"], _stub_no_shadow(dump))
+  quad["bbox"] = dict(ground)
+  quad["measureCalls"] = 1
+  quad["boxActive"] = True
+  uv = bbox_to_uv(ground, quad["winW"], quad["winH"])
+  if uv is None or bbox_is_full(ground, quad["winW"], quad["winH"]):
+    quad["texPosU"], quad["texScaleU"] = 0.0, 1.0
+    quad["texPosV"], quad["texScaleV"] = 0.0, 1.0
+  else:
+    quad["texPosU"], quad["texScaleU"] = uv["u0"], uv["su"]
+    quad["texPosV"], quad["texScaleV"] = uv["v0"], uv["sv"]
+  rect = bbox_scene_rect(ground, lx, ly, quad["winW"], quad["winH"])
+  quad["sx"], quad["sy"] = rect["w"] / 100, rect["h"] / 100
+  quad["sz"] = eff / 100
+  quad["x"], quad["y"] = rect["x"], rect["y"]
+  quad["z"] = ladder - eff / 2 if quad.get("showLayer") else quad.get("z", EPSILON)
+  quad["sourceName"] = ""
+  quad["hasGeometry"] = True
+  quad["frontCull"] = "backface"
 
 
 def stamp_stub_row(quad):
-  frame = stub_frame(quad.get("id"))
-  if frame is None:
-    return
-  _, _, w, h = frame
-  quad.setdefault("sx", w / 100)
-  quad.setdefault("sy", h / 100)
+  w, h = stub_row_size(quad.get("id"))
   quad.setdefault("winW", w)
   quad.setdefault("winH", h)
 
 
 def stamp_stub_twin(row):
-  frame = stub_frame(row.get("id"))
-  if frame is None:
+  k = stub_row_index(row.get("id"))
+  if k < 0:
     return
-  tx, ty, tw, th = frame
-  row.setdefault("tx", tx)
-  row.setdefault("ty", ty)
-  # Synthetic good dumps model the ATTACHED state (flag-off parity, the
-  # rows layers_contract keeps intact); live dumps override with the reads.
-  row.setdefault("tw", tw)
-  row.setdefault("th", th)
-  row.setdefault("fw", tw)
-  row.setdefault("fh", th)
+  w, h = stub_row_size(row.get("id"))
+  row.setdefault("tx", 100 + 150 * k)
+  row.setdefault("ty", 80 + 120 * k)
+  row.setdefault("tw", w)
+  row.setdefault("th", h)
+  row.setdefault("fw", w)
+  row.setdefault("fh", h)
+
+
+def _boxed_fixture():
+  """The smallest consistent slab dump: one active face, two shown rows
+  (ids following the stub layout), fitted 20 -> eff min(24, 10) = 10. The
+  geometry fields are stamped by decorate from the stub constants, so this
+  fixture only carries the ladder-independent truth."""
+  face = {
+    "index": 0,
+    "desktopNumber": 1,
+    "active": True,
+    "maxRank": 1,
+    "fittedGap": 20,
+    "layeredIds": ["stub-1-0", "stub-1-1"],
+    "quads": [],
+    "grabs": [],
+  }
+  for i in (0, 1):
+    face["quads"].append(
+      {
+        "id": f"stub-1-{i}",
+        "order": i,
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "showLayer": True,
+        "visible": True,
+        "alphaMode": "mask",
+      }
+    )
+    face["grabs"].append({"id": f"stub-1-{i}", "wId": ""})
+  dump = {"layering": True, "faceWidth": 1000, "faceHeight": 700, "faces": [face]}
+  return dump
+
+
+def _pending_factory():
+  dump = decorate(_boxed_fixture(), thickness=24)
+  dump["stubBboxPending"] = True
+  for face in dump["faces"]:
+    face["boxLiveCount"] = 0
+    for quad in face["quads"]:
+      quad["bbox"] = None
+      quad["boxActive"] = False
+      quad["measureCalls"] = 0
+      quad["sz"] = 1
+      quad["sx"], quad["sy"] = quad["winW"] / 100, quad["winH"] / 100
+      lx, ly = item_center(quad["id"], dump)
+      quad["x"], quad["y"] = lx, ly
+      rank = int(quad["order"])
+      quad["z"] = (rank + 1) * float(face["fittedGap"]) + EPSILON
+      quad["sourceName"] = "#Rectangle"
+      quad["hasGeometry"] = False
+      quad["frontCull"] = "none"
+      quad["texPosU"], quad["texScaleU"] = 0.0, 1.0
+      quad["texPosV"], quad["texScaleV"] = 0.0, 1.0
+  return dump
+
+
+def _failed_factory():
+  dump = _pending_factory()
+  dump["stubBboxPending"] = False
+  dump["stubBboxFail"] = True
+  for face in dump["faces"]:
+    for quad in face["quads"]:
+      quad["bboxFailed"] = True
+      quad["measureCalls"] = 1
+  return dump
+
+
+def _frameless_factory():
+  dump = decorate(_boxed_fixture(), thickness=24)
+  dump["stubNoShadow"] = True
+  for face in dump["faces"]:
+    for quad in face["quads"]:
+      ground = expected_bbox(quad["winW"], quad["winH"], True)
+      quad["bbox"] = dict(ground)
+      quad["texPosU"], quad["texScaleU"] = 0.0, 1.0
+      quad["texPosV"], quad["texScaleV"] = 0.0, 1.0
+      rect = bbox_scene_rect(
+        ground, *item_center(quad["id"], dump), quad["winW"], quad["winH"]
+      )
+      quad["sx"], quad["sy"] = rect["w"] / 100, rect["h"] / 100
+      quad["x"], quad["y"] = rect["x"], rect["y"]
+  return dump
+
+
+def _validate_slab(dump):
+  problems = []
+  validate_root(dump, problems)
+  for face in dump["faces"]:
+    if not face["active"]:
+      continue
+    shown = [q for q in face["quads"] if q.get("showLayer")]
+    validate_face(dump, face, shown, problems)
+  return problems
 
 
 def selftest():
-  """Every historical slab regression, mutated from a GOOD boxed dump (and
-  the twin fields must reject the flat regressions too). Self-contained:
-  layers_contract.selftest merges its failures into the shared verdict."""
+  """Positive dumps pass; every historical slab regression is rejected."""
   failures = []
-
-  def boxed_dump():
-    return decorate(_boxed_fixture(), boxed=None, thickness=24, edge=None)
 
   def expects_rejection(name, mutate, factory):
     dump = factory()
@@ -530,56 +767,56 @@ def selftest():
     if not _validate_slab(dump):
       failures.append(f"{name}: a broken scene passed the slab oracle")
 
+  def boxed_dump():
+    return decorate(_boxed_fixture(), thickness=24)
+
   good = boxed_dump()
   problems = _validate_slab(good)
   if problems:
     failures.append(f"the good boxed dump was rejected: {problems}")
-  flat = decorate(_boxed_fixture(), boxed=False, thickness=0)
+  flat = decorate(_boxed_fixture(), thickness=0)
   problems = _validate_slab(flat)
   if problems:
     failures.append(f"the good flat (thickness 0) dump was rejected: {problems}")
-  # Unset raw: the schema default 24 survives the whole chain (the measured
-  # coercion bug of the reverted attempt).
   unset = boxed_dump()
   unset["thicknessRaw"] = None
   problems = _validate_slab(unset)
   if problems:
     failures.append(f"the unset-thickness dump was rejected: {problems}")
-  # The ONLY relaxation, positive: QtQuick3D.Helpers really absent -> the
-  # Loader is in Error with its own message, the box degrades to the flat
-  # quad and every boxed clause flips to the flat contract (never a silent
-  # OK: the NOTE is check-layers.py's job; here the clauses stay exact).
-  missing = _boxed_fixture()
-  decorate(missing, boxed=False, thickness=24)
-  missing["slabLoaderStatus"] = LOADER_ERROR
-  missing["slabLoaderError"] = 'module "QtQuick3D.Helpers" is not installed'
-  for face in missing["faces"]:
-    face["boxLiveCount"] = 0
-    for quad in face["quads"]:
-      quad["boxActive"] = False
-      quad["sz"] = 1
-      quad["sourceName"] = "#Rectangle"
-      quad["hasGeometry"] = False
-      quad["frontCull"] = "none"
-      rank = int(quad["order"])
-      quad["z"] = (rank + 1) * float(face["fittedGap"]) + EPSILON
-  problems = _validate_slab(missing)
+  pending = _pending_factory()
+  problems = _validate_slab(pending)
   if problems:
-    failures.append(f"the helpers-missing degradation dump was rejected: {problems}")
+    failures.append(f"the calibration-pending dump was rejected: {problems}")
+  failed = _failed_factory()
+  problems = _validate_slab(failed)
+  if problems:
+    failures.append(f"the documented-fallback dump was rejected: {problems}")
+  frameless = _frameless_factory()
+  problems = _validate_slab(frameless)
+  if problems:
+    failures.append(f"the frameless (A6) dump was rejected: {problems}")
 
+  # The regressions.
   expects_rejection(
-    "crop shrinks the front",
+    "fixed-formula crop off the measured bbox",
     lambda d: d["faces"][0]["quads"][0].__setitem__("texScaleU", 0.81),
     boxed_dump,
   )
   expects_rejection(
-    "crop offset (wallpaper band regression)",
+    "crop offset (the wallpaper-band regression)",
     lambda d: d["faces"][0]["quads"][0].__setitem__("texPosU", 0.06),
     boxed_dump,
   )
   expects_rejection(
-    "rim sized to the grab halo",
-    lambda d: d["faces"][0]["quads"][0].__setitem__("sx", 3.8),
+    "crop stretched on the unboxed flat item",
+    lambda d: d["faces"][0]["quads"][0].__setitem__("texScaleU", 0.75),
+    _pending_factory,
+  )
+  expects_rejection(
+    "rim sized to the item/halo instead of the measured body",
+    lambda d: d["faces"][0]["quads"][0].__setitem__(
+      "sx", d["faces"][0]["quads"][0]["winW"] / 100
+    ),
     boxed_dump,
   )
   expects_rejection(
@@ -592,6 +829,11 @@ def selftest():
     lambda d: d["faces"][0]["quads"][0].__setitem__(
       "z", d["faces"][0]["quads"][0]["z"] + d["faces"][0]["slabEffNow"] / 2
     ),
+    boxed_dump,
+  )
+  expects_rejection(
+    "measured bbox off the stub body (wrong calibration)",
+    lambda d: d["faces"][0]["quads"][0]["bbox"].__setitem__("x", 99),
     boxed_dump,
   )
   expects_rejection(
@@ -629,11 +871,27 @@ def selftest():
     lambda d: (
       d.__setitem__("slabLoaderStatus", LOADER_ERROR),
       d.__setitem__("slabLoaderError", "SlabMesh.qml: syntax error"),
+      d.__setitem__("helpersAbsentOnDisk", False),
     ),
     boxed_dump,
   )
   expects_rejection(
-    "row frame off the box (A6: frame must BE the box rect)",
+    "boxed while calibration is pending (detached canto)",
+    lambda d: d["faces"][0]["quads"][0].__setitem__("boxActive", True),
+    _pending_factory,
+  )
+  expects_rejection(
+    "silent fallback (failed without the knob)",
+    lambda d: d["faces"][0]["quads"][0].__setitem__("bboxFailed", True),
+    boxed_dump,
+  )
+  expects_rejection(
+    "per-frame recalibration",
+    lambda d: d["faces"][0]["quads"][0].__setitem__("measureCalls", 9),
+    boxed_dump,
+  )
+  expects_rejection(
+    "row frame off the box (A6: frame must BE the row rect)",
     lambda d: d["faces"][0]["grabs"][0].__setitem__("fw", 999),
     boxed_dump,
   )
@@ -646,74 +904,11 @@ def selftest():
     boxed_dump,
   )
   expects_rejection(
-    "quad centred off its twin (A1)",
+    "quad shifted off its twin body (A1)",
     lambda d: d["faces"][0]["quads"][0].__setitem__("x", 4321),
     boxed_dump,
   )
   return failures
-
-
-def _validate_slab(dump):
-  """Run every slab clause over a synthetic dump (what the check-layers
-  oracle calls for the faces too; kept standalone for the selftest)."""
-  problems = []
-  validate_root(dump, problems)
-  for face in dump["faces"]:
-    if not face["active"]:
-      continue
-    shown = [q for q in face["quads"] if q.get("showLayer")]
-    validate_face(dump, face, shown, problems)
-  return problems
-
-
-def _boxed_fixture():
-  """The smallest consistent face dump the slab selftest decorates (one
-  face, two shown rows with real stub geometry, plus their twin grabs). The
-  ladder values follow the HEAD formula: fitted 20 -> z = (rank+1)*20+EPS."""
-  face = {
-    "index": 0,
-    "desktopNumber": 1,
-    "active": True,
-    "maxRank": 1,
-    "fittedGap": 20,
-    "layeredIds": ["stub-1-0", "stub-1-1"],
-    "quads": [],
-    "grabs": [],
-  }
-  for i in (0, 1):
-    w = 320 - 40 * i
-    h = 200 + 30 * i
-    face["quads"].append(
-      {
-        "id": f"stub-1-{i}",
-        "order": i,
-        "x": 100 + 150 * i + w / 2 - 500,
-        "y": 350 - (80 + 120 * i + h / 2),
-        "z": (i + 1) * 20 + 0.01,
-        "sx": w / 100,
-        "sy": h / 100,
-        "showLayer": True,
-        "visible": True,
-        "alphaMode": "mask",
-      }
-    )
-    face["grabs"].append(
-      {
-        "id": f"stub-1-{i}",
-        "wId": "",
-        "tx": 100 + 150 * i,
-        "ty": 80 + 120 * i,
-        "tw": w,
-        "th": h,
-      }
-    )
-  dump = {
-    "layering": True,
-    "faceWidth": 1000,
-    "faceHeight": 700,
-    "faces": [face],
-  }
-  return dump
 
 
 if __name__ == "__main__":

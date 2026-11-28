@@ -65,12 +65,17 @@ the ADR-028 "Puertas" (amended):
                                    grab and share the desktop's
                                    transparency.
 
+  # Calibration pivot (ADR-028, second amendment the same day): the visible
+  # body is MEASURED (grabToImage alpha bbox), never derived.
   thick    gap 40, request    -> (h) eff = min(300, 40/2) = 20: the layer is
            300                    ONE closed box (source "", geometry,
                                   z-scale eff/100, FRONT pinned on the
                                   ladder — z = ladder - eff/2), sized to the
-                                  FRAME rect (sx*100 == winW: the rim hugs
-                                  the visible edge, A2).
+                                  MEASURED body rect (sx*100 == bbox.w: the
+                                  stub paints the body inset 20/10/40/35
+                                  inside the 320x200 row, so the box must
+                                  read 260x155 — the rim follows the
+                                  measurement, not any rect name, A2).
   thickdefault  raw UNSET      -> the fresh-kwinrc path: the schema default
                                   24 survives the whole chain (a typed
                                   property coercing undefined to 0 silently
@@ -89,8 +94,15 @@ the ADR-028 "Puertas" (amended):
                                   geometry is IDENTICAL (window.h:143-164:
                                   x/y/w/h ARE the frame — the box never
                                   branches on the name).
-  maximized  stubNoShadow      -> A6: frame == grab == visible (margins 0),
-                                  twin item size == frame == box size.
+  maximized  stubNoShadow      -> A6: frame == grab == visible (margins 0):
+                                  the measurement comes back FULL, the crop
+                                  stays identity and box == row == twin size.
+  bboxpending seam never       -> every layer renders FLAT (pending state,
+           answers               boxLiveCount 0): an un-calibrated scene
+                                  shows no canto at all, never a detached one.
+  bboxfail   seam returns null -> the documented FLAT fallback with the
+                                  bboxFailed flag (the only legal failure,
+                                  printed as a NOTE — never a silent OK).
 
 NEVER-RELAX (the class of bug that made the reverted gate green while the
 box never existed): with the flag on and a resolved thickness above 0 the
@@ -102,12 +114,22 @@ front/back/sides subset order, materials[1] IS materials[0] (one capture,
 the mirrored back — never a dark panel, A4), front NoLighting + BackFace
 culling (NoCulling leaked the black interior, measured bezel), sides
 Fragment-lit 0.7/0.0 with the resolved colour and the front's alphaMode.
-Clause (i) pins the CROP IDENTITY on every layer (positionU/V 0, scaleU/V
-1): the stub thumbnail now mirrors windowthumbnailitem.cpp paintedRect
-(frame-sized implicit item, visibleGeometry block offset by the Breeze-
-asymmetric margins), so the frame's content lands exactly on the item
-rect and ANY crop would shrink it again — the A1 regression is now
-detectable, not arguable. Clause (k) compares the live box against the
+Clause (i) is the CALIBRATION PIVOT (the nested retest of 2026-11-28
+disproved the "cero-crop" derivation — the fourth failed mental model of
+the thumbnail class): the visible body is MEASURED (grabToImage alpha
+bbox; threshold 8 justified on a measured QImage — halo alpha 6 excluded,
+body recovered exactly) and crop/box FOLLOW the measurement. Offscreen the
+real grab is impossible by construction (no window; a Texture.sourceItem
+belongs to QtQuick3D's render control — measured), so the harness injects
+the stub's contentRect through the bboxProbe seam and the oracle pins the
+whole chain: measured bbox == stub contentRect by construction, crop ==
+bbox (V flipped bottom-left), box rect == bbox, twin body == bbox. States:
+pending renders FLAT (never a box with a detached canto); FULL (noShadow
+knob = frameless/maximized) is identity crop + box == item (A6); failed
+renders FLAT flagged, legal ONLY in the bboxfail scenario. Cost clause (o)
+caps the measurement at MAX_MEASURES_PER_LAYER per layer (one grab per
+SIZE change, debounced — never per frame). Clause (k) compares the live box
+against the
 face grab's OWN thumbnail item (the flat twin), and the harness mirrors
 the ScreenView headlight gate (Repeater3D model 1/0): flag off = ZERO
 light nodes (A5); check-layers.py additionally greps the real files for
@@ -144,6 +166,7 @@ import os
 import re
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 try:
@@ -447,8 +470,9 @@ _SCENARIOS = [
       "noFrameGeometry": True,
     },
   ),
-  # A6: frameless/maximized — margins 0, frame == grab == visible, the twin
-  # item and the box carry the identical rect.
+  # A6: frameless/maximized — margins 0, frame == grab == visible: the
+  # measurement comes back FULL, the crop stays identity and the box IS the
+  # item rect.
   (
     "maximized",
     {
@@ -460,6 +484,36 @@ _SCENARIOS = [
       "current": 1,
       "thickness": 24,
       "noShadow": True,
+    },
+  ),
+  # The calibration never resolves: every layer renders FLAT (pending state,
+  # boxLiveCount 0) — never a box with an unmeasured (detached) canto.
+  (
+    "bboxpending",
+    {
+      "desktops": 3,
+      "layering": True,
+      "gap": 40,
+      "lod": 0,
+      "plate": 0.25,
+      "current": 1,
+      "thickness": 24,
+      "bboxPending": True,
+    },
+  ),
+  # The calibration FAILS: the documented flat fallback with a visible flag
+  # (never a silent OK outside this scenario).
+  (
+    "bboxfail",
+    {
+      "desktops": 3,
+      "layering": True,
+      "gap": 40,
+      "lod": 0,
+      "plate": 0.25,
+      "current": 1,
+      "thickness": 24,
+      "bboxFail": True,
     },
   ),
 ]
@@ -475,6 +529,15 @@ def helpers_absent_on_disk(engine):
     if (Path(path) / "QtQuick3D" / "Helpers" / "qmldir").exists():
       return False
   return True
+
+
+def _pump(application, seconds):
+  """Let the debounced calibration timers fire (the harness arm() re-arms
+  every delegate; the dump must be read AFTER the measurement settles)."""
+  deadline = time.monotonic() + seconds
+  while time.monotonic() < deadline:
+    application.processEvents()
+    time.sleep(0.01)
 
 
 def _instantiate(application, import_root, scenario):
@@ -519,6 +582,16 @@ def _instantiate(application, import_root, scenario):
   engine.rootContext().setContextProperty(
     "stubNoShadow", bool(scenario.get("noShadow"))
   )
+  # Calibration-state knobs (second pivot): "pending" never resolves (the
+  # layer must render FLAT), "fail" returns a null bbox (documented flat
+  # fallback with a flag). Default false: the seam returns the stub's
+  # inset contentRect, the measured path.
+  engine.rootContext().setContextProperty(
+    "stubBboxPending", bool(scenario.get("bboxPending"))
+  )
+  engine.rootContext().setContextProperty(
+    "stubBboxFail", bool(scenario.get("bboxFail"))
+  )
   component = QQmlComponent(engine)
   component.loadUrl(QUrl.fromLocalFile(str(ROOT / "scripts/check-layers.qml")))
   if component.isError():
@@ -527,6 +600,8 @@ def _instantiate(application, import_root, scenario):
   if harness is None:
     return None, None, [f"create: {component.errorString()}"]
   application.processEvents()
+  harness.arm()
+  _pump(application, 0.6)
   dump = json.loads(str(harness.property("dumpJson")))
   dump["helpersAbsentOnDisk"] = helpers_absent_on_disk(engine)
   return harness, dump, (engine, component)
@@ -572,6 +647,58 @@ def static_wiring_problems():
   return problems
 
 
+def _scenario_notes(name, dump):
+  """The visible NOTEs (never silent): the ONLY two documented relaxations
+  — the real missing-QtQuick3D.Helpers degradation and the calibration
+  pending/failed scenarios."""
+  if dump.get("slabLoaderStatus") == 3 and (
+    dump.get("helpersAbsentOnDisk")
+    or "QtQuick3D.Helpers" in str(dump.get("slabLoaderError", ""))
+  ):
+    print(
+      name
+      + ": NOTE QtQuick3D.Helpers is not installed — slab degraded to flat (allowed)"
+    )
+  if any(
+    q.get("bboxState") == "pending" for face in dump["faces"] for q in face["quads"]
+  ):
+    print(
+      name
+      + ": NOTE calibration pending — layers render FLAT until the bbox resolves (scenario knob)"
+    )
+  if any(
+    q.get("bboxState") == "failed" for face in dump["faces"] for q in face["quads"]
+  ):
+    print(name + ": NOTE calibration failed — documented FLAT fallback (scenario knob)")
+
+
+def _run_scenario(application, import_root, name, scenario, problems, kept):
+  """One scenario: instantiate, validate, print the summary line and the
+  visible NOTEs."""
+  messages.clear()
+  _harness, dump, keep = _instantiate(application, import_root, scenario)
+  if dump is None:
+    problems.extend(f"{name}: {problem}" for problem in keep)
+    return
+  kept.append(keep)
+  problems.extend(f"{name}: {problem}" for problem in validate(dump))
+  for message in messages:
+    problems.append(f"{name} qml: {message.strip()}")
+  counts = [len(face["quads"]) for face in dump["faces"]]
+  print(
+    name
+    + ": faces="
+    + str(len(counts))
+    + " quads="
+    + str(counts)
+    + " eff="
+    + str(dump["faces"][0]["slabEffNow"] if dump["faces"] else "-")
+    + " | "
+    + str(dump.get("slabSummary", ""))
+  )
+  _scenario_notes(name, dump)
+
+
 def main():
   os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
   # Bindings run; nothing is rendered, so the software backend suffices.
@@ -584,34 +711,7 @@ def main():
   with tempfile.TemporaryDirectory(prefix="kube-stub-") as temporary:
     import_root = write_stub_module(temporary)
     for name, scenario in _SCENARIOS:
-      messages.clear()
-      _harness, dump, keep = _instantiate(application, import_root, scenario)
-      if dump is None:
-        problems.extend(f"{name}: {problem}" for problem in keep)
-        continue
-      kept.append(keep)
-      problems.extend(f"{name}: {problem}" for problem in validate(dump))
-      for message in messages:
-        problems.append(f"{name} qml: {message.strip()}")
-      counts = [len(face["quads"]) for face in dump["faces"]]
-      print(
-        name
-        + ": faces="
-        + str(len(counts))
-        + " quads="
-        + str(counts)
-        + " eff="
-        + str(dump["faces"][0]["slabEffNow"] if dump["faces"] else "-")
-        + " | "
-        + str(dump.get("slabSummary", ""))
-      )
-      if dump.get("slabLoaderStatus") == 3 and "QtQuick3D.Helpers" in str(
-        dump.get("slabLoaderError", "")
-      ):
-        print(
-          name
-          + ": NOTE QtQuick3D.Helpers is not installed — slab degraded to flat (allowed)"
-        )
+      _run_scenario(application, import_root, name, scenario, problems, kept)
   if problems:
     print("check-layers: FAIL")
     for problem in problems:
@@ -628,9 +728,10 @@ def main():
     "layerOpacity (rest Mask + pinned cutoff + opacity 1, turning Blend, "
     "key 1.0 solid Mask, plate Blend x plate-opacity times the fade), the "
     "face-material parity with the flag off at any rotation value, AND the "
-    "slab family (h)-(n): frame-sized box with the FRONT pinned on the "
+    "slab family (h)-(o): measured-body box with the FRONT pinned on the "
     "ladder, eff = min(request, fitted/2) with the default 24 surviving an "
-    "unset key, identity crop on the live Texture, back == front material "
+    "unset key, MEASURED crop on the live Texture (bboxProbe seam; the "
+    "pending/full/failed states pinned with it), back == front material "
     "(one mirrored capture), BackFace culling, Fragment-lit edge with the "
     "resolved colour, the never-relax SlabMesh Loader (only the real "
     "missing-module note relaxes), the headlight mirror 1/0 and the "

@@ -333,32 +333,48 @@ tambor).
   Las capas usan la convención de su cara sin `/100` extra (si no, todas las
   ventanas se apilan en el centro de la cara).
 
-### Slab (grosor, enmienda 2026-11-28 reconstruida desde cero)
+### Slab (grosor, enmienda 2026-11-28 reconstruida desde cero; calibración MEDIDA el mismo día)
 
 ```
 request       = clamp(WindowLayerThickness, 0, 300)          (clave sin grabar → default 24, nunca el suelo del rango)
 eff           = min(request, fittedGap / 2)                  (dos losas nunca se atraviesan)
-box.scale     = (win.width/100, win.height/100, eff/100)     (caja unitaria 100³: 1 unidad = 1 px)
-box.position  = (localX, localY, layerDepthOut − eff/2)      (el FRENTE pisa el ladder; el centro, medio grosor dentro)
-subsets       = 0 frente (texturizado) · 1 dorso (EL MISMO objeto de material) · 2 cantos (edge color, Fragment)
-eff == 0 o Loader sin mesh → "#Rectangle" plano con NoCulling (paridad píxel exacta)
+bbox          = MEDIDO por capa: grabToImage del item + alfa > 8 (umbral justificado con QImage medido: halo 6 fuera, cuerpo exacto)
+crop          = bbox normalizado al Texture (positionU/V + scaleU/V, V invertida bottom-left) — el crop VUELVE, pero medido, no adivinado
+box.scale     = (bbox.w/100, bbox.h/100, eff/100)            (caja unitaria 100³: 1 unidad = 1 px)
+box.position  = (centre del bbox en face px, layerDepthOut − eff/2) (el FRENTE pisa el ladder; el centro, medio grosor dentro)
+subsets       = 0 frente (texturizado) · 1 dorso (EL MISMO objeto de material, mismo crop: espejo intacto) · 2 cantos (edge color, Fragment)
+eff == 0, pending (sin medir), failed (grab fallido) o Loader sin mesh → "#Rectangle" plano con NoCulling (paridad píxel exacta)
 ```
 
-- **El crop debe ser EXACTO o NO HA DE HABER crop** (trampa que mató la
-  versión anterior): el `WindowThumbnail` del efecto dimensiona su item al
-  frame y pinta la captura (visibleGeometry) desplazada (item − frame) de modo
-  que el sub-rect del frame cae EXACTO sobre el rect del item
-  (windowthumbnailitem.cpp:407-428); la captura de `Texture.sourceItem` ya es
-  el contenido alineado. Recortarla UNA VEZ MÁS por el sub-rect «creído» del
-  grab encoge el contenido proporcionalmente (A1 roto, medido). Regla viva:
-  positionU/V = 0 y scaleU/V = 1 SIEMPRE (gate (i)).
-- **El stub espeja la CLASE DEL MODELO** (trampa-hermana): `model.window` es
-  el Window de scripting (window.h, QML_ELEMENT :105); x/y/width/height SON el
-  frameGeometry (:143-164 == :612); NO existe `geometry` (eso es EffectWindow,
-  otra clase) ni `visibleGeometry` expuesto a QML. El stub del harness pinta
-  además el paintedRect real (márgenes Breeze asimétricos 20/10/40/35, item de
-  tamaño implícito = frame): sin esa fidelidad el gate celebra cajas sobre una
-  textura ficticia (el «gate en vacío» de las tres rondas perdidas).
+- **El rect visible se MIDE, no se deriva** (la trampa definitiva: CUATRO
+  modelos mentales del thumbnail fallaron — boundsMax inventado,
+  geometry-vs-frameGeometry, crop-comprimido, cero-crop; el re-test del
+  anidado 2026-11-28 volvió a medir el canto separado del contenido con sesgo
+  derecha/abajo, asimetría Breeze). La calibración corre por capa:
+  `grabToImage` del item de la captura (reducida, ≤128 px) → bbox de alfa >
+  `ALPHA_THRESHOLD` (8: elegido sobre un QImage medido — alfa 4 se traga el
+  halo difuso, 8/32/128 recuperan el cuerpo exacto; 8 es el más permisivo
+  correcto) → alimenta crop Y caja a la vez. Estados: pending → plano sin
+  canto (jamás una caja con canto despegado); full (frameless/maximizada,
+  bbox == item) → crop identidad + caja == frame (A6); failed → plano con
+  flag visible (NOTE en el gate, `bb=failed` en el overlay), nunca OK
+  silencioso. Coste: una captura extra por RESIZE (debounce 120 ms), jamás
+  por frame (gate (o) cuenta las mediciones); el LOD sigue mandando en el
+  coste vivo.
+- **Evidencia del motor sobre el grab** (medida): `grabToImage` exige item
+  adjunto a ventana propia y UN solo render control por item (un
+  `Texture.sourceItem` pertenece al de QtQuick3D); fuera de una sesión
+  gráfica falla hasta sobre un `Rectangle` plano. Por eso el gate offscreen
+  no graba: inyecta el bbox del stub por el seam `bboxProbe` y el oráculo
+  valida la cadena end-to-end (bbox == contentRect del stub por construcción,
+  crop == bbox, caja == rect medido, gemelo == rect medido); la ruta real la
+  decide el usuario en el anidado en una pasada, con el fallback plano ya a
+  prueba. El stub pinta COMO OBSERVADO (item = rect visible completo, cuerpo
+  opaco inseto por los márgenes Breeze 20/10/40/35; `stubPaintMode` conserva
+  los modos alternativos legados). La lección del stub sigue valiendo:
+  `model.window` es el Window de scripting (sin `geometry` pelado ni
+  `visibleGeometry` QML) — pero NINGÚN nombre decide ya la geometría: manda
+  la medición.
 - **Culling del box cerrado**: los tres materiales van `BackFaceCulling`; el
   `NoCulling` del quad plano (necesario para su dorso espejado) dejó ver la
   pared interior NEGRA de la caja a través de los píxeles alfa del buffer —

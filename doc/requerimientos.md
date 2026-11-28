@@ -301,19 +301,24 @@ se ve por los bordes del hueco (parallax). Con el flag apagado (default) una car
 Reglas de grosor (slab, reconstruido desde cero 2026-11-28 — aceptaciones A1–A6):
 
 - **A1 paridad del frente**: el contenido del frente de la losa se ve al MISMO
-  tamaño y posición que el gemelo plano (flag off), tolerancia ±2 px. Se
-  garantiza SIN crop: el thumbnail (org.kde.kwin WindowThumbnail =
-  KWin::WindowThumbnailItem) dimensiona su item al frame (x/y/width/height del
-  scripting Window SON el frameGeometry, window.h:143-164) y pinta su captura
-  (visibleGeometry, con sombra) en paintedRect de modo que el sub-rect del
-  frame cae EXACTO sobre el rect del item (windowthumbnailitem.cpp:407-428);
-  la captura de Texture recorta al item => la textura ya es el contenido
-  alineado. **El crop debe ser identidad o no hay crop** (gate (i)): recortar
-  una segunda vez encoge el contenido proporcionalmente — la regresión medida
-  de la versión revertida.
-- **A2 canto al borde visible**: la caja mide exactamente el rect del frame
-  por los 4 lados (±3 px): sin franja de wallpaper/sombra entre contenido y
-  canto (el halo de sombra cae FUERA del item y la captura lo recorta).
+  tamaño y posición que el gemelo plano (flag off), tolerancia ±2 px (medido
+  en el probe: 0 px). Se garantiza por **MEDICIÓN, no por modelo**: cuatro
+  derivaciones del thumbnail fallaron (la última, «cero crop», desmentida por
+  el re-test del anidado 2026-11-28: el canto volvió a separarse del
+  contenido, sesgado derecha/abajo — asimetría Breeze). Cada capa calibra su
+  rect visible con `grabToImage` + bounding-box de alfa (umbral 8,
+  justificado sobre un QImage medido: halo alfa 6 queda fuera, cuerpo exacto;
+  con 4 se traga el halo) y usa ESE rect para el crop del Texture y para la
+  caja; el gemelo plano (grab de la cara) no se toca.
+- **A2 canto al borde visible (por medición)**: la caja mide el rect del
+  CUERPO medido (no el item, no ningún rect derivado) por los 4 lados
+  (±3 px): el canto abraza lo que el ojo ve de ventana, simétrico o
+  asimétrico — es lo que hay. Estados: sin medir aún → la capa se pinta
+  PLANA (nunca un canto despegado); frameless/maximizada (cuerpo == item) →
+  crop identidad y caja == frame; grab fallido → plano con flag visible
+  (NOTE en el gate, `bb=failed` en el overlay), nunca un OK silencioso.
+  Coste de calibración: una captura extra por CAMBIO DE TAMAÑO (debounce
+  120 ms), jamás por frame; el LOD sigue mandando en el coste vivo.
 - **A3 grosor**: default 24 px (2 px no se leía, medido); efectivo =
   min(request, fittedGap/2) => dos losas nunca se atraviesan; el FRENTE pisa el
   ladder (centro = profundidad − eff/2); 0 = plano exacto (paridad píxel con
@@ -328,9 +333,10 @@ Reglas de grosor (slab, reconstruido desde cero 2026-11-28 — aceptaciones A1�
   (`WindowLayering`) encendido (Repeater3D model 1/0): flag off = cero nodos
   de luz y las caras intactas (paridad del cubo virgen). Frentes, caras,
   plate y tapas siguen NoLighting.
-- **A6 maximizadas/frameless**: sin decoraciones ni sombra los márgenes valen
-  0 => frame == grab == visible; la caja usa SIEMPRE el rect del frame, así
-  que no hay recortes raros en ninguno de los dos casos.
+- **A6 maximizadas/frameless**: sin decoraciones ni sombra la MEDICIÓN
+  devuelve el cuerpo cubriendo el item entero (bbox == item): crop identidad y
+  caja == frame == grab == visible; en ambos casos el canto sale de la misma
+  medición, sin recortes raros.
 
 Reglas:
 

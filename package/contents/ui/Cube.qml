@@ -418,6 +418,12 @@ Node {
   property var windowLayerEdgeColor: LayerGeometry.EDGE_COLOR_DEFAULT
   readonly property real windowLayerThicknessResolved: LayerGeometry.thicknessUnits(cube.windowLayerThickness)
   readonly property string windowLayerEdgeResolved: LayerGeometry.edgeColor(cube.windowLayerEdgeColor)
+  // Test seam for the CALIBRATION source (ADR-028 second pivot): null at
+  // runtime (delegates grab the real capture); scripts/check-layers.qml
+  // injects the stub's contentRect so the gate verifies the measurement
+  // STATE MACHINE and its arithmetic offscreen (grabToImage belongs to the
+  // render control of a live window — impossible without one, measured).
+  property var layerBboxProbe: null
   // The effective opacity of the pile, animated in ScreenView exactly like
   // faceOpacity (rest 1, rotation WindowLayerRotationOpacity).
   property real layerOpacity: 1
@@ -551,6 +557,7 @@ Node {
       layerThickness: cube.windowLayerThicknessResolved
       layerEdgeColor: cube.windowLayerEdgeResolved
       slabBox: cube.slabMesh
+      layerBboxProbe: cube.layerBboxProbe
       // Flat sheet (ADR-024): both quads at the centre, one facing each
       // way (0 deg / 180 deg), separated by +/-sheetGap in z
       // (proportional, >= 2 units total) so the near-coplanar triangles

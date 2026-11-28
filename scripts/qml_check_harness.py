@@ -295,12 +295,21 @@ ListModel {
             win.width = 320 - 40 * i;
             win.height = 200 + 30 * i;
             if (!(typeof stubNoFrameGeometry === "boolean" && stubNoFrameGeometry)) {
-                // THE SAME rect as x/y/width/height (window.h:143-164 vs
-                // :612) — deliberately NOT an inset sub-rect: that wrong
-                // model (grab-sized x/y/w/h with an inner frame) is what
-                // the reverted stub mirrored, and what made its "crop" and
-                // "band" numbers fiction.
-                win.frameGeometry = Qt.rect(win.x, win.y, win.width, win.height);
+                // EMPIRICAL model (nested retest 2026-11-28, the fourth
+                // failed mental model of the thumbnail): the row's
+                // x/y/width/height carry the FULL VISIBLE rect (window +
+                // asymmetric Breeze shadow) and the opaque content sits
+                // INSET inside it. frameGeometry, when present, is that
+                // inset rect. The scene code must NOT derive the box from
+                // either name — it MEASURES the content (grabToImage alpha
+                // bbox) and the oracle checks the measurement against the
+                // stub drawing, which is exact by construction here.
+                // Margins Breeze-measured in the nested session: left 20,
+                // top 10, right 40, bottom 35; stubNoShadow = frameless/
+                // maximized -> the frame IS the row rect (A6).
+                win.frameGeometry = (typeof stubNoShadow === "boolean" && stubNoShadow)
+                    ? Qt.rect(win.x, win.y, win.width, win.height)
+                    : Qt.rect(win.x + 20, win.y + 10, win.width - 60, win.height - 45);
             }
             win.stackingOrder = i;
             win.minimized = i === 3;
@@ -311,88 +320,115 @@ ListModel {
     }
 }
 """,
-  # The thumbnail stub mirrors the REAL class the effect imports
+  # The thumbnail stub reproduces the REAL class the effect imports
   # (org.kde.kwin WindowThumbnail == KWin::WindowThumbnailItem,
-  # QML_NAMED_ELEMENT at src/scripting/windowthumbnailitem.h:73; symbols
-  # "KWin::WindowThumbnailItem"/"WindowThumbnail" in /usr/lib/libkwin.so,
-  # 6.8.3): the capture is the WHOLE visibleGeometry (wti.cpp:119-125) but
-  # it is PAINTED at paintedRect (wti.cpp:344, 407-428): the frame scaled
-  # into the item's boundingRect (KeepAspectRatio) and centred, then moved
-  # by (vg − fg) — the shadow margin (asymmetric, Breeze-measured: left 20,
-  # top 10, right 40, bottom 35) toward the item's top-left — and the
-  # implicit size is the FRAME (wti.cpp:400-406). Consequence the reverted
-  # attempt missed: an item sized to the frame (what DesktopView and the
-  # layer Model do) shows EXACTLY the frame's aligned content inside its
-  # bounds; the halo falls OUTSIDE the bounds (visible in the 2D composite,
-  # clipped away by a Texture.sourceItem capture). So the slab needs NO
-  # crop and NONE is legal (gate clause (i) pins identity UVs).
-  # stubPaintMode (context property): "paintedRect" (default, faithful) or
-  # "fill" (the legacy full-face colour block). Row geometry mirrors the
-  # WindowFilterModel layout (trailing id digit i: x=100+150i, y=80+120i,
-  # w=320-40i, h=200+30i).
+  # QML_NAMED_ELEMENT at src/scripting/windowthumbnailitem.h:73; symbols in
+  # /usr/lib/libkwin.so 6.8.3) AS OBSERVED IN THE NESTED SESSION, not as
+  # derived from any header reading: the nested retest of 2026-11-28 proved
+  # for the FOURTH time that every mental model of this item's painting is
+  # unreliable (boundsMax, geometry-vs-frameGeometry, crop-comprimido,
+  # cero-crop). What the user measured again: the opaque window sits INSET
+  # inside the item with Breeze-asymmetric margins (the gap grows to the
+  # right/bottom) — so the scene code must MEASURE the visible content
+  # (grabToImage + alpha bounding box, calibration per resize) and the
+  # gate validates that measurement end-to-end against a stub whose
+  # contentRect is exact by construction.
+  # stubPaintMode (context property):
+  #   "visible" (DEFAULT, faithful to the observed class): the item carries
+  #     the full visible rect (window + shadow); the halo paints over the
+  #     whole item at alpha 6 (below the measurement threshold 8, so the
+  #     alpha bbox ignores it) and the opaque content is inset by the
+  #     Breeze margins (left 20, top 10, right 40, bottom 35, scaled with
+  #     the item). Exposes "contentRect" (item-local px) — the bbox the
+  #     measurement MUST recover.
+  #   "aligned": the derived model of the previous attempt (item = frame,
+  #     content aligned, halo outside the bounds) — kept as the alternate
+  #     painting knob so the oracle can prove the measurement, not a
+  #     formula, drives the crop.
+  #   "fill": legacy full-face colour block (retired render gates).
+  # Row geometry mirrors the WindowFilterModel layout (trailing id digit k:
+  # x=100+150k, y=80+120k, width=320-40k, height=200+30k — the FULL VISIBLE
+  # rect; stubNoShadow = frameless/maximized: no margins, contentRect ==
+  # item, A6).
   "WindowThumbnail.qml": """import QtQuick
 Item {
     id: thumb
     property var wId
-    // Legacy knob (applies in "fill" mode only): <1 leaves an alpha-0
-    // border around the face-covering block (the retired transparency
-    // probe kept the wallpaper visible around the grab colour that way).
+    // Legacy knob ("fill" mode only): <1 leaves an alpha-0 border.
     readonly property real cover: (typeof stubFaceCoverage === "number" && stubFaceCoverage > 0) ? stubFaceCoverage : 1
-    readonly property string paintMode: (typeof stubPaintMode === "string" && stubPaintMode.length > 0) ? stubPaintMode : "paintedRect"
+    readonly property string paintMode: (typeof stubPaintMode === "string" && stubPaintMode.length > 0) ? stubPaintMode : "visible"
     readonly property int rowId: {
         const parts = String(thumb.wId).split("-");
         const n = parseInt(parts[parts.length - 1], 10);
         return isNaN(n) ? -1 : n;
     }
-    readonly property real frameW: thumb.rowId >= 0 ? 320 - 40 * thumb.rowId : 0
-    readonly property real frameH: thumb.rowId >= 0 ? 200 + 30 * thumb.rowId : 0
-    // Breeze-asymmetric shadow margins (measured on the real session
-    // 2026-11-28, bigger right/bottom). stubNoShadow = frameless/maximized:
-    // margins 0, frame == grab == visible.
+    readonly property real rowW: thumb.rowId >= 0 ? 320 - 40 * thumb.rowId : 0
+    readonly property real rowH: thumb.rowId >= 0 ? 200 + 30 * thumb.rowId : 0
     readonly property bool noShadow: typeof stubNoShadow === "boolean" && stubNoShadow
     readonly property real mL: thumb.noShadow || thumb.rowId < 0 ? 0 : 20
     readonly property real mT: thumb.noShadow || thumb.rowId < 0 ? 0 : 10
     readonly property real mR: thumb.noShadow || thumb.rowId < 0 ? 0 : 40
     readonly property real mB: thumb.noShadow || thumb.rowId < 0 ? 0 : 35
-    // updateImplicitSize (wti.cpp:400-406): the FRAME, not the grab.
-    implicitWidth: thumb.frameW
-    implicitHeight: thumb.frameH
-    width: thumb.paintMode === "fill" ? (parent !== null ? parent.width * thumb.cover : 0) : thumb.frameW
-    height: thumb.paintMode === "fill" ? (parent !== null ? parent.height * thumb.cover : 0) : thumb.frameH
-    readonly property real s: thumb.frameW > 0 && thumb.frameH > 0 ? Math.min(width / thumb.frameW, height / thumb.frameH) : 1
-    // paintedRect (wti.cpp:407-428) verbatim, item-local.
-    readonly property real paintX: (width - thumb.frameW * s) / 2 - thumb.mL * s
-    readonly property real paintY: (height - thumb.frameH * s) / 2 - thumb.mT * s
-    // The vg image: transparent shadow margins + aligned frame content.
-    // clip stays FALSE exactly like the real item: in the DesktopView
-    // composite the halo paints outside the item bounds (the grab shows the
-    // window WITH its shadow), while a Texture.sourceItem capture (size =
-    // item bounds) sees only the aligned frame content — pixel parity
-    // between the flat twin and the slab front by construction.
-    Item {
-        visible: thumb.paintMode === "paintedRect"
-        x: thumb.paintX
-        y: thumb.paintY
-        width: (thumb.frameW + thumb.mL + thumb.mR) * thumb.s
-        height: (thumb.frameH + thumb.mT + thumb.mB) * thumb.s
+    // "visible" mode: implicit size is the full visible rect (the observed
+    // class behaviour that broke the "frame-sized item" assumption); the
+    // frame rect is inset by the margins.
+    implicitWidth: thumb.paintMode === "aligned" ? Math.max(0, thumb.rowW - thumb.mL - thumb.mR) : thumb.rowW
+    implicitHeight: thumb.paintMode === "aligned" ? Math.max(0, thumb.rowH - thumb.mT - thumb.mB) : thumb.rowH
+    // Instance assignments (WindowLayers sizes the item to the row rect; a
+    // DesktopView delegate leaves the implicit size) REPLACE these bindings
+    // — the standard QML rule, mirroring the real class.
+    width: thumb.paintMode === "fill" ? (parent !== null ? parent.width * thumb.cover : 0) : implicitWidth
+    height: thumb.paintMode === "fill" ? (parent !== null ? parent.height * thumb.cover : 0) : implicitHeight
+    readonly property real sx: thumb.rowW > 0 ? width / thumb.rowW : 1
+    readonly property real sy: thumb.rowH > 0 ? height / thumb.rowH : 1
+    readonly property real bodyW: Math.max(0, thumb.rowW - thumb.mL - thumb.mR) * thumb.sx
+    readonly property real bodyH: Math.max(0, thumb.rowH - thumb.mT - thumb.mB) * thumb.sy
+    // The bbox the alpha measurement MUST recover (item-local px, y down):
+    // exact by construction, the oracle's ground truth.
+    readonly property rect contentRect: Qt.rect(thumb.mL * thumb.sx, thumb.mT * thumb.sy, thumb.bodyW, thumb.bodyH)
+    // "visible": diffuse halo (alpha 6, below the threshold) + inset body.
+    Rectangle {
+        visible: thumb.paintMode === "visible"
+        anchors.fill: parent
+        color: "#06000000"
+    }
+    Rectangle {
+        visible: thumb.paintMode === "visible"
+        x: thumb.mL * thumb.sx
+        y: thumb.mT * thumb.sy
+        width: thumb.bodyW
+        height: thumb.bodyH
+        color: String(thumb.wId).endsWith("-1") ? "#ff0000"
+            : String(thumb.wId).endsWith("-2") ? "#00ff00"
+            : String(thumb.wId).endsWith("-3") ? "#0000ff"
+            : "#ffa500"
+        // Title band: pins the v orientation (top of the window content)
+        // for the pixel probe.
         Rectangle {
-            x: thumb.mL * thumb.s
-            y: thumb.mT * thumb.s
-            width: thumb.frameW * thumb.s
-            height: thumb.frameH * thumb.s
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            height: 12 * thumb.sy
+            color: "#ffffff"
+        }
+    }
+    // "aligned": the derived model of the last attempt (kept as the
+    // alternate knob; content fills the item, halo outside its bounds).
+    Item {
+        visible: thumb.paintMode === "aligned"
+        x: -(thumb.mL * thumb.sx)
+        y: -(thumb.mT * thumb.sy)
+        width: thumb.rowW * thumb.sx
+        height: thumb.rowH * thumb.sy
+        Rectangle {
+            x: thumb.mL * thumb.sx
+            y: thumb.mT * thumb.sy
+            width: thumb.bodyW
+            height: thumb.bodyH
             color: String(thumb.wId).endsWith("-1") ? "#ff0000"
                 : String(thumb.wId).endsWith("-2") ? "#00ff00"
                 : String(thumb.wId).endsWith("-3") ? "#0000ff"
                 : "#ffa500"
-            // Title band: pins the v orientation (top of the window
-            // content) for the pixel probe.
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                height: 12 * thumb.s
-                color: "#ffffff"
-            }
         }
     }
     Rectangle {
