@@ -1,54 +1,20 @@
 #!/usr/bin/env python3
-"""Pure oracle clauses for the window SLAB (ADR-028 amendment 2026-11-28;
-calibration pivot the SAME day: the visible rect is MEASURED, never derived
-— the nested retest of 2026-11-28 disproved the fourth mental model of the
-thumbnail: boundsMax, geometry-vs-frameGeometry, crop-comprimido, cero-crop
-all fell to measurement or to the user's eyes). Stdlib only; sits apart
-from layers_contract.py the way the slab sits on top of the ladder: the
-ladder/rank/plate/hole clauses stay there.
-
-Clauses:
-  (h) thickness chain: resolved request (0-300, unset -> schema default 24);
-      EFFECTIVE = min(request, fittedGap / 2) (two slabs never intersect);
-      eff 0 -> the exact flat path (parity). A live box: z-scale eff/100 and
-      the FRONT pinned on the ladder (z = (rank + 1) * fitted + EPSILON -
-      eff/2), sized and centred by the MEASURED body rect (clause (l)).
-  (i) crop == MEASURED bbox: the live Texture's positionU/scaleU/
-      positionV/scaleV equal the normalised alpha-bbox of the stub's
-      contentRect (bottom-left V flip) — never a fixed formula, never a
-      second guess. Identity ONLY in the legitimate states: pending, failed,
-      full (frameless A6) — and whenever the layer is NOT boxed (a crop on
-      the flat item would stretch the content away from the twin, measured
-      in the pre-calibration runs).
-  (j) box material contract: THREE materials in the subset order
-      (front/back/sides); materials[1] IS materials[0] (one capture, the
-      mirrored back by static UVs + viewpoint, A4); front NoLighting, sides
-      Fragment-lit 0.7/0.0 with the RESOLVED edge colour; a live box culls
-      BackFace (the measured black-interior bezel); sides share the front's
-      alphaMode.
-  (k) A1 twin parity: the calibrated box covers the same body rect the
-      DesktopView twin shows — both from the twin's live x/y plus the
-      measured bbox; the twin's own rect stays the row rect (an ATTACHED
-      row carries it as its size, A6 frame == grab == visible).
-  (l) bbox truth: the measured bbox == the stub's contentRect by
-      construction (Breeze-inset 20/10/40/35, or full under stubNoShadow).
-      frameSource stays the live provenance (frameGeometry present or not).
-  (m) Loader never-relax: flag on + thickness > 0 -> SlabMesh Loader Ready;
-      Error FAILS unless QtQuick3D.Helpers is really absent on the engine's
-      import paths (disk probe; the message match is the future-Qt
-      fallback); flag off / thickness 0 -> Loader inactive.
-  (n) headlight parity: the harness Repeater3D mirror counts 1 light node
-      with the flag on, 0 with the flag off (A5 virgin tree).
-  (o) calibration states and cost: each shown delegate is measured | full |
-      pending | failed; pending and failed render FLAT (boxActive false —
-      never a detached canto); a failure is legal only with the
-      stubBboxFail knob (NOTE, never a silent OK); and the measurement runs
-      at most MAX_MEASURES_PER_LAYER times per layer (one grab per SIZE
-      change, debounced — more is the per-frame cost regression).
+"""Pure oracle for the window SLAB (ADR-028, clauses h-q).
+Runtime derives the visible rect by formula from windowthumbnailitem.cpp
+(v6.8.3 paintedRect); grabToImage on a Texture.sourceItem is forbidden
+(field 2026-11-28). Stdlib only, separate from layers_contract.py: the
+rank/plate/hole clauses live there. The authoritative prose of every clause
+is doc/ARQUITECTURA.md section 2.4 and doc/ADR.md ADR-028; the rejection
+selftest below pins each one against synthetic dumps.
 """
 
-THICK_MIN, THICK_MAX, THICK_DEFAULT = 0, 300, 24
+import math
+
+THICK_MIN, THICK_MAX, THICK_DEFAULT = 0, 300, 0
 EDGE_DEFAULT = "#141719"
+# WindowLayerShadow (the crop band): 0-120 px, unset -> 0 (no crop at all,
+# the exact behaviour before the band existed).
+SHADOW_MIN, SHADOW_MAX, SHADOW_DEFAULT = 0, 120, 0
 # the built-in flat source (WindowLayers keeps it whenever there is no
 # calibrated box: eff 0, pending, failed or mesh-less)
 FLAT_SOURCE = "#Rectangle"
@@ -56,13 +22,33 @@ LOADER_NULL, LOADER_READY, LOADER_ERROR = 0, 1, 3
 # layerGeometry.LAYER_EPSILON (the boxed FRONT, not the centre, on the
 # ladder).
 EPSILON = 0.01
+# The rim's side fade (layerGeometry.facingFade, mirrored here line for
+# line): the sides read while the face faces the camera and the box DEPTH
+# collapses on faces turned away (field 2026-11-28: detached black bars =
+# other faces' boxes seen edge-on; the front/back and the ladder never
+# change). Keep the two constants in sync with layerGeometry.js.
+FACING_FADE_MIN = 0.2
+FACING_FADE_FULL = 0.65
+
+
+def facing_fade(cos_facing):
+  """layerGeometry.facingFade: smoothstep between MIN and FULL, 1 on null."""
+  if cos_facing is None:
+    return 1.0
+  t = (float(cos_facing) - FACING_FADE_MIN) / (FACING_FADE_FULL - FACING_FADE_MIN)
+  t = min(1.0, max(0.0, t))
+  return t * t * (3.0 - 2.0 * t)
+
+
+def expected_slab_depth(eff, facing):
+  """The live box depth: eff scaled by the facing fade (layerGeometry)."""
+  return eff * facing_fade(facing)
+
+
 # The stub's inset model (qml_check_harness "visible" mode): the row rect IS
 # the full visible rect (window + asymmetric Breeze shadow), the opaque body
 # is inset by these margins; stubNoShadow zeroes them (A6).
 STUB_MARGINS = (20, 10, 40, 35)
-# layerGeometry.ALPHA_THRESHOLD, justified on a measured QImage (halo alpha
-# 6 excluded at 8 and 32, body recovered exactly; 4 swallowed the halo).
-ALPHA_THRESHOLD = 8
 # One debounced measurement per size change plus the harness re-arm.
 MAX_MEASURES_PER_LAYER = 3
 
@@ -76,7 +62,7 @@ def close(actual, expected, tolerance=1e-6):
 
 def resolved_thickness(raw):
   """Mirror of layerGeometry.thicknessUnits: unset/non-finite -> the SCHEMA
-  DEFAULT 24 (never the range floor, the ADR-022 rule), else clamp 0..300."""
+  DEFAULT 0 (2026-11-29), else clamp 0..300."""
   try:
     value = float(raw)
   except (TypeError, ValueError):
@@ -92,6 +78,20 @@ def expected_effective(raw, fitted):
     step = float(THICK_MAX)
   limit = max(0.0, step) / 2
   return min(resolved_thickness(raw), limit)
+
+
+def shadow_units(raw):
+  """Mirror of layerGeometry.shadowUnits: unset/non-finite -> the schema
+  default 0; anything else clamped to 0-120. Never a negative crop."""
+  if raw is None:
+    return float(SHADOW_DEFAULT)
+  try:
+    value = float(raw)
+  except (TypeError, ValueError):
+    return float(SHADOW_DEFAULT)
+  if math.isnan(value):
+    return float(SHADOW_DEFAULT)
+  return min(float(SHADOW_MAX), max(float(SHADOW_MIN), value))
 
 
 def expected_edge(raw):
@@ -218,8 +218,136 @@ def helpers_missing(dump):
   return "QtQuick3D.Helpers" in error and "not installed" in error
 
 
-def quad_state(quad):
-  """The calibration state of one shown delegate."""
+def inset_shadow(box, band):
+  """layerGeometry.insetShadow: shrink by the band on every side, and keep
+  the rect untouched when the band would eat it (a crop of nothing is
+  worse than no crop)."""
+  if box is None or band <= 0:
+    return box
+  w = box["w"] - 2 * band
+  h = box["h"] - 2 * band
+  if w <= 0 or h <= 0:
+    return box
+  return {"x": box["x"] + band, "y": box["y"] + band, "w": w, "h": h}
+
+
+def formula_box(win_w, win_h, fg_w, fg_h, band=0.0):
+  """Mirror of layerGeometry.visibleSubRect (RUNTIME calibration, the
+  v6.8.3 paintedRect algebra) inset by WindowLayerShadow: the shadow span
+  (row − frame) splits evenly around the painted body — the L/R asymmetry
+  cancels against the item's own centering term. extra 0 (frameless/
+  maximized) -> the full item (the identity state, A6), then shrunk by the
+  band. Null only on degenerate input."""
+  try:
+    iw, ih = float(win_w), float(win_h)
+    fw, fh = float(fg_w), float(fg_h)
+  except (TypeError, ValueError):
+    return None
+  if iw <= 0 or ih <= 0 or fw <= 0 or fh <= 0:
+    return None
+  ex = max(0.0, iw - fw)
+  ey = max(0.0, ih - fh)
+  box = {"x": ex / 2, "y": ey / 2, "w": min(fw, iw), "h": min(fh, ih)}
+  return inset_shadow(box, float(band))
+
+
+def face_shadow(dump):
+  """The resolved WindowLayerShadow band in force (Cube clamps it through
+  layerGeometry.shadowUnits; the dump carries the raw key per scenario)."""
+  return shadow_units(dump.get("shadowRaw"))
+
+
+def shadow_for(dump, quad):
+  """The band THIS row gets: zero for maximized / fullscreen / borderless
+  windows (they carry no shadow — cropping them would cut real content),
+  the resolved key otherwise. Mirror of WindowLayers.shadowBand."""
+  if int(quad.get("winMax", 0)) > 0 or quad.get("winFull") or quad.get("winNoBorder"):
+    return 0.0
+  return face_shadow(dump)
+
+
+RIM_MODE_PIXELS, RIM_MODE_PERCENT = 0, 1
+RIM_PERCENT_DEFAULT, RIM_PERCENT_MIN, RIM_PERCENT_MAX = 100.0, 0.0, 100.0
+
+
+def rim_mode(raw):
+  """Mirror of layerGeometry.rimMode: unset -> pixels; percent only on 1."""
+  if raw is None:
+    return RIM_MODE_PIXELS
+  try:
+    return (
+      RIM_MODE_PERCENT if round(float(raw)) == RIM_MODE_PERCENT else RIM_MODE_PIXELS
+    )
+  except (TypeError, ValueError):
+    return RIM_MODE_PIXELS
+
+
+def rim_percent(raw):
+  """Mirror of layerGeometry.rimPercent: unset -> 100, else clamped 0-100."""
+  if raw is None:
+    return RIM_PERCENT_DEFAULT
+  try:
+    value = float(raw)
+  except (TypeError, ValueError):
+    return RIM_PERCENT_DEFAULT
+  if math.isnan(value):
+    return RIM_PERCENT_DEFAULT
+  return min(RIM_PERCENT_MAX, max(RIM_PERCENT_MIN, value))
+
+
+def scale_rect(box, f):
+  """Mirror of layerGeometry.scaleRect: scale about the centre; f <= 0 is
+  the full rect (a point-sized box would blank the layer)."""
+  if box is None or f <= 0 or not math.isfinite(f):
+    return box
+  w = box["w"] * f
+  h = box["h"] * f
+  return {
+    "x": box["x"] + (box["w"] - w) / 2,
+    "y": box["y"] + (box["h"] - h) / 2,
+    "w": w,
+    "h": h,
+  }
+
+
+def apply_rim_inset(box, mode, px, percent):
+  """Mirror of layerGeometry.applyRimInset: percent scales about the centre,
+  pixels insets per side. Crop and box always move together."""
+  if box is None:
+    return None
+  if rim_mode(mode) == RIM_MODE_PERCENT:
+    return scale_rect(box, rim_percent(percent) / 100.0)
+  return inset_shadow(box, shadow_units(px))
+
+
+def ground_box(dump, quad):
+  """The expected body rect for one layer: the seam's measured ground truth
+  (the stub contentRect) or the FORMULA's (runtime, stubBboxOff)."""
+  if dump.get("stubBboxOff"):
+    # The inset is applied ONCE, by apply_rim_inset below (px or percent);
+    # formula_box itself stays the pure row-vs-frame algebra.
+    box = formula_box(
+      quad["winW"],
+      quad["winH"],
+      quad.get("winFW", -1),
+      quad.get("winFH", -1),
+    )
+    if box is None:
+      box = {"x": 0.0, "y": 0.0, "w": float(quad["winW"]), "h": float(quad["winH"])}
+  else:
+    box = expected_bbox(quad["winW"], quad["winH"], dump.get("stubNoShadow"))
+  # The rim inset (mode px / percent) shrinks crop AND box together.
+  return apply_rim_inset(
+    box, dump.get("rimModeRaw"), shadow_for(dump, quad), dump.get("rimPercentRaw")
+  )
+
+
+def quad_state(dump, quad):
+  """The calibration state of one shown delegate. Without a probe (the
+  runtime, stubBboxOff in the gate) there is no measurement at all: the
+  state is "off" and the geometry follows the formula."""
+  if dump.get("stubBboxOff"):
+    return "off"
   if quad.get("bboxFailed"):
     return "failed"
   bbox = quad.get("bbox")
@@ -230,8 +358,189 @@ def quad_state(quad):
   return "measured"
 
 
+MARKER_SIZE = 24
+MARKER_Z = 1
+MARKER_COLOR = "#ff2222"
+# The dotted diagonals (same diagnostic): DASH_STEPS segments per corner of
+# the row rect, DASH_Z units in front (coplanar with the dot they would
+# z-fight), unlit DefaultMaterial in yellow.
+DASH_Z = 2
+DASH_COLOR = "#ffee00"
+
+
+def _dot_geometry_problems(label, dump, face, quad, dot, problems):
+  """The dot sits where the layer is: row centre (the slab's own formula),
+  ladder depth + MARKER_Z, MARKER_SIZE px."""
+  lx, ly = item_center(quad["id"], dump)
+  if not close(dot["x"], lx, POSITION_TOL) or not close(dot["y"], ly, POSITION_TOL):
+    problems.append(
+      f"{label}: dot {quad['id']} ({dot['x']}, {dot['y']}) != row centre "
+      f"({lx}, {ly}) — the marker must reuse the slab's own centre formula "
+      "(clause (p))"
+    )
+  ladder = (int(quad["order"]) + 1) * float(face["fittedGap"]) + EPSILON
+  if not close(dot["z"], ladder + MARKER_Z, POSITION_TOL):
+    problems.append(
+      f"{label}: dot {quad['id']} z {dot['z']} != ladder+{MARKER_Z} "
+      f"{ladder + MARKER_Z} (clause (p))"
+    )
+  if not close(dot["sx"] * 100, MARKER_SIZE, POSITION_TOL) or not close(
+    dot["sy"] * 100, MARKER_SIZE, POSITION_TOL
+  ):
+    problems.append(
+      f"{label}: dot {quad['id']} size {dot['sx'] * 100}x{dot['sy'] * 100} != "
+      f"{MARKER_SIZE} px (clause (p))"
+    )
+
+
+def _dot_material_problems(label, quad, dot, problems):
+  """Unlit, OPAQUE (a diagnostic writes depth instead of floating over the
+  pile) and the fixed red."""
+  if dot["alphaMode"] != "opaque" or dot["lighting"] != "none":
+    problems.append(
+      f"{label}: dot {quad['id']} pass {dot['alphaMode']}/{dot['lighting']} != "
+      "opaque/none — a diagnostic writes depth and is never lit (clause (p))"
+    )
+  if normalize_live_color(dot["color"]) != MARKER_COLOR:
+    problems.append(
+      f"{label}: dot {quad['id']} colour {normalize_live_color(dot['color'])!r} "
+      f"!= {MARKER_COLOR} (clause (p))"
+    )
+
+
+def _dot_row_problems(label, dump, face, quad, dot, problems):
+  """One dot against its row: dropped rows stay dotless, shown rows get the
+  full geometry + material contract."""
+  if not quad.get("showLayer"):
+    if dot["visible"]:
+      problems.append(
+        f"{label}: dot visible on a dropped row {quad['id']} (clause (p): the "
+        "ADR-028 discards get no marker)"
+      )
+    return
+  if not dot["visible"]:
+    problems.append(
+      f"{label}: dot {quad['id']} hidden while its layer shows (clause (p))"
+    )
+  _dot_geometry_problems(label, dump, face, quad, dot, problems)
+  _dot_material_problems(label, quad, dot, problems)
+
+
+def _dash_row_problems(label, dump, face, quad, line, problems):
+  """One dotted-diagonal model against its row: the SAME centre formula as
+  the dot, the row rect as scale, in front of the dot, unlit yellow."""
+  if not line["hasGeometry"] or line["sourceName"] != "":
+    problems.append(
+      f"{label}: dash {quad['id']} source {line['sourceName']!r}/geometry "
+      f"{line['hasGeometry']} != the shared line mesh (clause (p))"
+    )
+  lx, ly = item_center(quad["id"], dump)
+  if not close(line["x"], lx, POSITION_TOL) or not close(line["y"], ly, POSITION_TOL):
+    problems.append(
+      f"{label}: dash {quad['id']} ({line['x']}, {line['y']}) != row centre "
+      f"({lx}, {ly}) (clause (p))"
+    )
+    return
+  if not close(line["sx"] * 100, quad["winW"], POSITION_TOL) or not close(
+    line["sy"] * 100, quad["winH"], POSITION_TOL
+  ):
+    problems.append(
+      f"{label}: dash {quad['id']} rect {line['sx'] * 100}x{line['sy'] * 100} != "
+      f"row {quad['winW']}x{quad['winH']} — the X must reach the corners of the "
+      "row the slab is built on (clause (p))"
+    )
+  ladder = (int(quad["order"]) + 1) * float(face["fittedGap"]) + EPSILON
+  if not close(line["z"], ladder + DASH_Z, POSITION_TOL):
+    problems.append(
+      f"{label}: dash {quad['id']} z {line['z']} != ladder+{DASH_Z} "
+      f"{ladder + DASH_Z} (clause (p))"
+    )
+  if line["lighting"] != "none" or normalize_live_color(line["color"]) != DASH_COLOR:
+    problems.append(
+      f"{label}: dash {quad['id']} {line['lighting']}/{line['color']!r} != "
+      f"none/{DASH_COLOR} (clause (p))"
+    )
+
+
+def _dash_rows_problems(label, dump, face, by_id, problems):
+  """Per row: dropped rows get no X, shown rows the full geometry and
+  material contract."""
+  for quad in face["quads"]:
+    line = by_id.get(quad["id"])
+    if line is None:
+      problems.append(
+        f"{label}: quad {quad['id']} has no dotted diagonals (clause (p))"
+      )
+      continue
+    if not quad.get("showLayer"):
+      if line["visible"]:
+        problems.append(
+          f"{label}: dashes visible on a dropped row {quad['id']} (clause (p))"
+        )
+      continue
+    if not line["visible"]:
+      problems.append(f"{label}: dashes hidden while {quad['id']} shows (clause (p))")
+    _dash_row_problems(label, dump, face, quad, line, problems)
+
+
+def dash_problems(dump, face, problems):
+  """(p) the dotted diagonals: one model per row while the marker is on and
+  the line mesh exists (no QtQuick3D.Helpers -> zero nodes, the dots alone
+  still diagnose)."""
+  lines = face.get("dashes")
+  if lines is None:
+    return  # pre-diagonal dumps (synthetic fixtures without the field)
+  label = f"face {face['index']} (desktop {face['desktopNumber']})"
+  want = bool(dump.get("markerRaw")) and bool(face["active"]) and bool(dump["layering"])
+  # The mesh comes from the same Loader as the box: without Helpers there is
+  # nothing to instance and zero nodes is the documented degradation.
+  mesh_ready = int(dump.get("slabLoaderStatus", LOADER_NULL)) == LOADER_READY
+  if not want or not mesh_ready:
+    if lines:
+      reason = "the diagnostic off" if not want else "no line mesh ready"
+      problems.append(
+        f"{label}: {len(lines)} dash nodes with {reason} (clause (m)/(p))"
+      )
+    return
+  if len(lines) != len(face["quads"]):
+    problems.append(
+      f"{label}: {len(lines)} dashes != {len(face['quads'])} rows (clause (p))"
+    )
+  _dash_rows_problems(label, dump, face, {l["id"]: l for l in lines}, problems)
+
+
+def marker_problems(dump, face, problems):
+  """(p) the diagnostic dot (WindowLayerMarker): ZERO nodes unless the key is
+  on; with it on, one dot per row at the row centre the slab itself uses
+  (the same formula, never a second one), one unit in front of the ladder
+  depth, MARKER_SIZE px, unlit, OPAQUE and red. Dropped rows get no dot."""
+  dots = face.get("markers")
+  if dots is None:
+    return  # pre-marker dumps (synthetic fixtures without the field)
+  label = f"face {face['index']} (desktop {face['desktopNumber']})"
+  want = bool(dump.get("markerRaw")) and bool(face["active"]) and bool(dump["layering"])
+  if not want:
+    if dots:
+      problems.append(
+        f"{label}: {len(dots)} marker nodes with the diagnostic off — the key "
+        "off (or the face inactive) instantiates ZERO dots (clause (p))"
+      )
+    return
+  by_id = {d["id"]: d for d in dots}
+  if len(dots) != len(face["quads"]):
+    problems.append(
+      f"{label}: {len(dots)} markers != {len(face['quads'])} rows (clause (p))"
+    )
+  for quad in face["quads"]:
+    dot = by_id.get(quad["id"])
+    if dot is None:
+      problems.append(f"{label}: quad {quad['id']} has no diagnostic dot (clause (p))")
+      continue
+    _dot_row_problems(label, dump, face, quad, dot, problems)
+
+
 def validate_root(dump, problems):
-  """(m) Loader never-relax + (n) headlight parity, once per scenario."""
+  """(m) Loader never-relax + (n) headlight parity + (p) the marker family."""
   status = int(dump.get("slabLoaderStatus", LOADER_NULL))
   layering = bool(dump["layering"])
   thickness = resolved_thickness(dump.get("thicknessRaw"))
@@ -254,6 +563,9 @@ def validate_root(dump, problems):
       f"loader: the SlabMesh Loader must stay inactive (status {LOADER_NULL}) "
       f"with flag {layering} and thickness {thickness} (clause (m))"
     )
+  for face in dump["faces"]:
+    marker_problems(dump, face, problems)
+    dash_problems(dump, face, problems)
   expected_lights = 1 if layering else 0
   if int(dump.get("headlightCount", -1)) != expected_lights:
     problems.append(
@@ -277,9 +589,11 @@ def validate_face(dump, face, shown, problems):
       f"fitted/2) = {eff} for fitted {face['fittedGap']} (clause (h))"
     )
   can_box = eff > 0 and mesh_ready(dump)
-  states = {q["id"]: quad_state(q) for q in shown}
+  states = {q["id"]: quad_state(dump, q) for q in shown}
   expected_boxes = (
-    len([q for q in shown if states[q["id"]] in ("measured", "full")]) if can_box else 0
+    len([q for q in shown if states[q["id"]] in ("measured", "full", "off")])
+    if can_box
+    else 0
   )
   if int(face.get("boxLiveCount", -1)) != expected_boxes:
     problems.append(
@@ -294,9 +608,9 @@ def validate_face(dump, face, shown, problems):
 def _quad_problems(label, dump, quad, twins, can_box, eff, face, problems):
   """One live layer: cost (o), box mirror, crop (i), bbox truth (l), rect
   (h/k), twin (k), materials (j)."""
-  state = quad_state(quad)
-  _cost_problems(label, quad, state, problems)
-  boxable = can_box and state in ("measured", "full")
+  state = quad_state(dump, quad)
+  _cost_problems(label, dump, quad, state, problems)
+  boxable = can_box and state in ("measured", "full", "off")
   if bool(quad["boxActive"]) is not boxable:
     problems.append(
       f"{label}: quad {quad['id']} boxActive {quad['boxActive']} != mirrored "
@@ -307,10 +621,15 @@ def _quad_problems(label, dump, quad, twins, can_box, eff, face, problems):
     problems.append(
       f"{label}: quad {quad['id']} slabEff {quad['slabEff']} != face eff {eff}"
     )
-  ground = expected_bbox(quad["winW"], quad["winH"], dump.get("stubNoShadow"))
+  ground = ground_box(dump, quad)
   measured = quad.get("bbox")
-  if measured is not None:
+  if measured is not None and not dump.get("stubBboxOff"):
     _bbox_truth_problems(label, dump, quad, ground, measured, problems)
+  if dump.get("stubBboxOff") and measured is not None:
+    problems.append(
+      f"{label}: quad {quad['id']} carries a measured bbox in the stubBboxOff "
+      "(runtime formula) scenario — the seam must be OFF there (clause (o))"
+    )
   _crop_problems(label, quad, state, boxable, ground, problems)
   if state == "failed" and not dump.get("stubBboxFail"):
     problems.append(
@@ -323,9 +642,21 @@ def _quad_problems(label, dump, quad, twins, can_box, eff, face, problems):
     _box_material_problems(label, dump, quad, problems)
 
 
-def _cost_problems(label, quad, state, problems):
-  """(o) one debounced measurement per size change — never per frame."""
+def _cost_problems(label, dump, quad, state, problems):
+  """(o) THE RUNTIME (stubBboxOff) NEVER MEASURES: a single grab call there
+  is the field-proven regression (grabToImage on a Texture.sourceItem never
+  completes AND disturbs the shared texture — pending forever + jumping
+  quads during rotation, 2026-11-28). Seam scenarios: at most
+  MAX_MEASURES_PER_LAYER calls (one per size change, never per frame)."""
   calls = int(quad.get("measureCalls", 0))
+  if dump.get("stubBboxOff"):
+    if calls != 0:
+      problems.append(
+        f"{label}: quad {quad['id']} ran {calls} calibration measures in the "
+        "RUNTIME (stubBboxOff) scenario — grabToImage on a Texture.sourceItem "
+        "is forbidden (clause (o))"
+      )
+    return
   if calls > MAX_MEASURES_PER_LAYER:
     problems.append(
       f"{label}: quad {quad['id']} measured {calls} times (> "
@@ -358,11 +689,13 @@ def _bbox_truth_problems(label, dump, quad, ground, measured, problems):
 
 
 def _crop_problems(label, quad, state, boxable, ground, problems):
-  """(i) crop == measured bbox while boxed; identity otherwise (pending,
-  failed, full, flat item)."""
+  """(i) crop == the ground-truth rect while boxed: the measured bbox (seam
+  "measured") or the formula box (runtime "off" — the full-item case
+  normalises to identity on its own, covering A6). Identity otherwise
+  (pending, failed, flat item)."""
   uv = (
     bbox_to_uv(ground, quad["winW"], quad["winH"])
-    if boxable and state == "measured"
+    if boxable and state in ("measured", "off")
     else None
   )
   exp_u0, exp_su = (uv["u0"], uv["su"]) if uv else (0.0, 1.0)
@@ -391,12 +724,14 @@ def _rect_problems(label, dump, quad, state, boxable, ground, eff, face, problem
     return
   if quad["boxActive"]:
     problems.append(f"{label}: quad {quad['id']} boxed in state {state} (clause (o))")
-  _flat_rect_problems(label, quad, state, lx, ly, problems)
+  _flat_rect_problems(label, quad, state, lx, ly, face, problems)
 
 
 def _boxed_rect_problems(label, quad, ground, lx, ly, eff, face, problems):
   """The calibrated box: size == bbox, centre == bbox scene rect, z-scale ==
-  eff, FRONT pinned on the ladder (centre half a thickness inboard)."""
+  the facing-scaled depth, FRONT pinned on the ladder (centre half of that
+  depth inboard). A face turned away collapses the depth to 0 (no bare
+  side bar) while the front stays exactly on the ladder."""
   rect = bbox_scene_rect(ground, lx, ly, quad["winW"], quad["winH"])
   if not close(quad["sx"] * 100, rect["w"], POSITION_TOL) or not close(
     quad["sy"] * 100, rect["h"], POSITION_TOL
@@ -413,22 +748,43 @@ def _boxed_rect_problems(label, quad, ground, lx, ly, eff, face, problems):
       f"{label}: quad {quad['id']} position ({quad['x']}, {quad['y']}) != "
       f"body rect centre ({rect['x']}, {rect['y']}) (clause (k), A1)"
     )
-  if not close(quad["sz"] * 100, eff, POSITION_TOL):
+  facing = face.get("facing", 1.0)
+  depth = expected_slab_depth(eff, facing)
+  live_depth = face.get("slabDepth", depth)
+  if not close(live_depth, depth, POSITION_TOL):
     problems.append(
-      f"{label}: quad {quad['id']} z-scale {quad['sz'] * 100} != eff {eff} "
-      "(the unit box carries the depth through the scale, clause (h))"
+      f"{label}: face {face.get('index')} slabDepth {live_depth} != "
+      f"eff x facing fade {depth} (facing {facing}) — the depth collapse "
+      "mirrors layerGeometry.facingFade (clause (h))"
+    )
+  if not close(quad["sz"] * 100, depth, POSITION_TOL):
+    problems.append(
+      f"{label}: quad {quad['id']} z-scale {quad['sz'] * 100} != depth {depth} "
+      "(eff scaled by the facing fade; the unit box carries it through the "
+      "scale, clause (h))"
     )
   ladder = (int(quad["order"]) + 1) * float(face["fittedGap"]) + EPSILON
-  if not close(quad["z"], ladder - eff / 2, POSITION_TOL):
+  if not close(quad["z"], ladder - depth / 2, POSITION_TOL):
     problems.append(
       f"{label}: quad {quad['id']} z {quad['z']} != front-pinned "
-      f"{ladder - eff / 2} (rank {int(quad['order'])}, eff {eff})"
+      f"{ladder - depth / 2} (rank {int(quad['order'])}, depth {depth})"
     )
 
 
-def _flat_rect_problems(label, quad, state, lx, ly, problems):
+def _flat_rect_problems(label, quad, state, lx, ly, face, problems):
   """Flat parity: the exact quad of the amended model — item rect, z-scale
-  1, built-in source, two-sided NoCulling."""
+  1, built-in source, two-sided NoCulling — AND THE LADDER ALWAYS ON Z:
+  pending/failed/off-flat/meshless layers keep strict rank separation
+  (field rule 2026-11-28: coupling the order to the canto calibration
+  collapsed every layer onto one plane and killed the feature in runtime;
+  'pending collapses the ladder' is now a named regression)."""
+  ladder = (int(quad["order"]) + 1) * float(face["fittedGap"]) + EPSILON
+  if not close(quad["z"], ladder, POSITION_TOL):
+    problems.append(
+      f"{label}: quad {quad['id']} flat path z {quad['z']} != ladder "
+      f"{ladder} (rank {int(quad['order'])}, state {state}) — the ORDER is "
+      "law in every calibration state (clause (o), the field regression)"
+    )
   if not close(quad["sx"] * 100, quad["winW"], POSITION_TOL) or not close(
     quad["sy"] * 100, quad["winH"], POSITION_TOL
   ):
@@ -572,6 +928,7 @@ def decorate(dump, thickness=24, edge=None):
   dump.setdefault("stubNoShadow", False)
   dump.setdefault("stubBboxFail", False)
   dump.setdefault("stubBboxPending", False)
+  dump.setdefault("stubBboxOff", False)
   for face in dump["faces"]:
     eff = expected_effective(thickness, face["fittedGap"]) if face["active"] else 0
     face["slabEffNow"] = eff
@@ -695,6 +1052,57 @@ def _boxed_fixture():
   return dump
 
 
+def _marker_factory():
+  """The boxed dump plus one consistent dot per row (clause (p) positive)."""
+  dump = decorate(_boxed_fixture(), thickness=24)
+  dump["markerRaw"] = True
+  for face in dump["faces"]:
+    dots = []
+    for quad in face["quads"]:
+      lx, ly = item_center(quad["id"], dump)
+      ladder = (int(quad["order"]) + 1) * float(face["fittedGap"]) + EPSILON
+      dots.append(
+        {
+          "id": quad["id"],
+          "visible": bool(quad.get("showLayer")),
+          "showLayer": bool(quad.get("showLayer")),
+          "x": lx,
+          "y": ly,
+          "z": ladder + MARKER_Z,
+          "sx": MARKER_SIZE / 100,
+          "sy": MARKER_SIZE / 100,
+          "depth": ladder,
+          "alphaMode": "opaque",
+          "lighting": "none",
+          "color": MARKER_COLOR,
+        }
+      )
+    face["markers"] = dots
+    lines = []
+    for quad in face["quads"]:
+      lx, ly = item_center(quad["id"], dump)
+      ladder = (int(quad["order"]) + 1) * float(face["fittedGap"]) + EPSILON
+      lines.append(
+        {
+          "id": quad["id"],
+          "visible": bool(quad.get("showLayer")),
+          "showLayer": bool(quad.get("showLayer")),
+          "x": lx,
+          "y": ly,
+          "z": ladder + DASH_Z,
+          "sx": quad["winW"] / 100,
+          "sy": quad["winH"] / 100,
+          "hasGeometry": True,
+          "sourceName": "",
+          "lighting": "none",
+          "color": DASH_COLOR,
+        }
+      )
+    face["dashes"] = lines
+  dump["slabLoaderStatus"] = LOADER_READY
+  return dump
+
+
 def _pending_factory():
   dump = decorate(_boxed_fixture(), thickness=24)
   dump["stubBboxPending"] = True
@@ -729,6 +1137,69 @@ def _failed_factory():
   return dump
 
 
+def _stamp_off(dump):
+  """Flip a decorated (seam-measured) dump to the RUNTIME formula path:
+  no probe, no measurement calls, crop/box derived from the row vs the
+  scripting frameGeometry sizes (visibleSubRect mirror)."""
+  dump["stubBboxOff"] = True
+  for face in dump["faces"]:
+    shown = [q for q in face["quads"] if q.get("showLayer")]
+    for quad in face["quads"]:
+      _stamp_off_quad(dump, face, quad)
+    face["boxLiveCount"] = (
+      len(shown) if mesh_ready(dump) and face["slabEffNow"] > 0 else 0
+    )
+  return dump
+
+
+def _stamp_off_quad(dump, face, quad):
+  quad["bbox"] = None
+  quad["bboxFailed"] = False
+  quad["measureCalls"] = 0
+  quad["winFW"] = quad["winW"] - (0 if dump.get("stubNoShadow") else 60)
+  quad["winFH"] = quad["winH"] - (0 if dump.get("stubNoShadow") else 45)
+  quad["winMax"] = 3 if dump.get("stubNoShadow") else 0
+  quad["winFull"] = False
+  quad["winNoBorder"] = False
+  box = ground_box(dump, quad)
+  full = bbox_is_full(box, quad["winW"], quad["winH"])
+  quad["boxActive"] = face["slabEffNow"] > 0 and mesh_ready(dump)
+  uv = None if full else bbox_to_uv(box, quad["winW"], quad["winH"])
+  if uv is None:
+    quad["texPosU"], quad["texScaleU"] = 0.0, 1.0
+    quad["texPosV"], quad["texScaleV"] = 0.0, 1.0
+  else:
+    quad["texPosU"], quad["texScaleU"] = uv["u0"], uv["su"]
+    quad["texPosV"], quad["texScaleV"] = uv["v0"], uv["sv"]
+  if not quad["boxActive"]:
+    return
+  lx, ly = item_center(quad["id"], dump)
+  rect = bbox_scene_rect(box, lx, ly, quad["winW"], quad["winH"])
+  quad["sx"], quad["sy"] = rect["w"] / 100, rect["h"] / 100
+  quad["x"], quad["y"] = rect["x"], rect["y"]
+  rank = int(quad["order"])
+  quad["z"] = (rank + 1) * float(face["fittedGap"]) + EPSILON - face["slabEffNow"] / 2
+  quad["sz"] = face["slabEffNow"] / 100
+
+
+def _shadow_factory(band=30):
+  """The runtime formula path with WindowLayerShadow: crop AND box inset by
+  the band (clause (q) positive)."""
+  dump = decorate(_boxed_fixture(), thickness=24)
+  dump["shadowRaw"] = band
+  return _stamp_off(dump)
+
+
+def _formula_factory():
+  return _stamp_off(decorate(_boxed_fixture(), thickness=24))
+
+
+def _formula_frameless_factory():
+  dump = _formula_factory()
+  dump["stubNoShadow"] = True
+  return dump
+
+
 def _frameless_factory():
   dump = decorate(_boxed_fixture(), thickness=24)
   dump["stubNoShadow"] = True
@@ -757,161 +1228,9 @@ def _validate_slab(dump):
   return problems
 
 
-def selftest():
-  """Positive dumps pass; every historical slab regression is rejected."""
-  failures = []
-
-  def expects_rejection(name, mutate, factory):
-    dump = factory()
-    mutate(dump)
-    if not _validate_slab(dump):
-      failures.append(f"{name}: a broken scene passed the slab oracle")
-
-  def boxed_dump():
-    return decorate(_boxed_fixture(), thickness=24)
-
-  good = boxed_dump()
-  problems = _validate_slab(good)
-  if problems:
-    failures.append(f"the good boxed dump was rejected: {problems}")
-  flat = decorate(_boxed_fixture(), thickness=0)
-  problems = _validate_slab(flat)
-  if problems:
-    failures.append(f"the good flat (thickness 0) dump was rejected: {problems}")
-  unset = boxed_dump()
-  unset["thicknessRaw"] = None
-  problems = _validate_slab(unset)
-  if problems:
-    failures.append(f"the unset-thickness dump was rejected: {problems}")
-  pending = _pending_factory()
-  problems = _validate_slab(pending)
-  if problems:
-    failures.append(f"the calibration-pending dump was rejected: {problems}")
-  failed = _failed_factory()
-  problems = _validate_slab(failed)
-  if problems:
-    failures.append(f"the documented-fallback dump was rejected: {problems}")
-  frameless = _frameless_factory()
-  problems = _validate_slab(frameless)
-  if problems:
-    failures.append(f"the frameless (A6) dump was rejected: {problems}")
-
-  # The regressions.
-  expects_rejection(
-    "fixed-formula crop off the measured bbox",
-    lambda d: d["faces"][0]["quads"][0].__setitem__("texScaleU", 0.81),
-    boxed_dump,
-  )
-  expects_rejection(
-    "crop offset (the wallpaper-band regression)",
-    lambda d: d["faces"][0]["quads"][0].__setitem__("texPosU", 0.06),
-    boxed_dump,
-  )
-  expects_rejection(
-    "crop stretched on the unboxed flat item",
-    lambda d: d["faces"][0]["quads"][0].__setitem__("texScaleU", 0.75),
-    _pending_factory,
-  )
-  expects_rejection(
-    "rim sized to the item/halo instead of the measured body",
-    lambda d: d["faces"][0]["quads"][0].__setitem__(
-      "sx", d["faces"][0]["quads"][0]["winW"] / 100
-    ),
-    boxed_dump,
-  )
-  expects_rejection(
-    "box z-scale ignores the clip",
-    lambda d: d["faces"][0]["quads"][0].__setitem__("sz", 0.5),
-    boxed_dump,
-  )
-  expects_rejection(
-    "front off the ladder (centre pinned instead)",
-    lambda d: d["faces"][0]["quads"][0].__setitem__(
-      "z", d["faces"][0]["quads"][0]["z"] + d["faces"][0]["slabEffNow"] / 2
-    ),
-    boxed_dump,
-  )
-  expects_rejection(
-    "measured bbox off the stub body (wrong calibration)",
-    lambda d: d["faces"][0]["quads"][0]["bbox"].__setitem__("x", 99),
-    boxed_dump,
-  )
-  expects_rejection(
-    "back became its own dark panel",
-    lambda d: d["faces"][0]["quads"][0].__setitem__("backSame", False),
-    boxed_dump,
-  )
-  expects_rejection(
-    "NoCulling box (interior leak)",
-    lambda d: d["faces"][0]["quads"][0].__setitem__("frontCull", "none"),
-    boxed_dump,
-  )
-  expects_rejection(
-    "unlit edge (flat shadow)",
-    lambda d: d["faces"][0]["quads"][0].__setitem__("sidesLight", "none"),
-    boxed_dump,
-  )
-  expects_rejection(
-    "edge colour drift from the resolver",
-    lambda d: d["faces"][0]["quads"][0].__setitem__("sidesColor", "#ff00ff"),
-    boxed_dump,
-  )
-  expects_rejection(
-    "thickness beyond half the step",
-    lambda d: d["faces"][0].__setitem__("slabEffNow", 24),
-    boxed_dump,
-  )
-  expects_rejection(
-    "light with the flag off",
-    lambda d: (d.__setitem__("layering", False), d.__setitem__("headlightCount", 1)),
-    boxed_dump,
-  )
-  expects_rejection(
-    "Loader Error without the missing-module note",
-    lambda d: (
-      d.__setitem__("slabLoaderStatus", LOADER_ERROR),
-      d.__setitem__("slabLoaderError", "SlabMesh.qml: syntax error"),
-      d.__setitem__("helpersAbsentOnDisk", False),
-    ),
-    boxed_dump,
-  )
-  expects_rejection(
-    "boxed while calibration is pending (detached canto)",
-    lambda d: d["faces"][0]["quads"][0].__setitem__("boxActive", True),
-    _pending_factory,
-  )
-  expects_rejection(
-    "silent fallback (failed without the knob)",
-    lambda d: d["faces"][0]["quads"][0].__setitem__("bboxFailed", True),
-    boxed_dump,
-  )
-  expects_rejection(
-    "per-frame recalibration",
-    lambda d: d["faces"][0]["quads"][0].__setitem__("measureCalls", 9),
-    boxed_dump,
-  )
-  expects_rejection(
-    "row frame off the box (A6: frame must BE the row rect)",
-    lambda d: d["faces"][0]["grabs"][0].__setitem__("fw", 999),
-    boxed_dump,
-  )
-  expects_rejection(
-    "attached twin item size off the frame (A6 live implicit)",
-    lambda d: (
-      d["faces"][0]["grabs"][0].__setitem__("wId", "stub-1-0"),
-      d["faces"][0]["grabs"][0].__setitem__("tw", 999),
-    ),
-    boxed_dump,
-  )
-  expects_rejection(
-    "quad shifted off its twin body (A1)",
-    lambda d: d["faces"][0]["quads"][0].__setitem__("x", 4321),
-    boxed_dump,
-  )
-  return failures
-
-
 if __name__ == "__main__":
+  from slab_selftest import selftest
+
   _failures = selftest()
   print("slab_contract --selftest:", "OK" if not _failures else "FAIL")
   for _failure in _failures:

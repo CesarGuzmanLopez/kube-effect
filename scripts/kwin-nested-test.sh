@@ -645,9 +645,8 @@ else
     KCM_STATUS="abierto dentro del anidado (log: $KCM_LOG)"
     SAY "lanzando kcmshell6 kcm_kube_effect_plus dentro del anidado"
     (
-      # ECM's prefix.sh expands variables unguarded
-      the harness runs with
-      # 'set -u', so relax it while sourcing.
+      # ECM's prefix.sh expands variables unguarded, so relax 'set -u'
+      # while sourcing it in this subshell only.
       set +u
       # shellcheck source=/dev/null
       . "$KUBE_DATA/prefix.sh"

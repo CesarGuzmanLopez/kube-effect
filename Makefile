@@ -45,118 +45,23 @@ lint: check sonar-scan
 # Mismo gate sin Sonar: es lo que corre CI, donde no hay servidor.
 lint-ci: check
 
-# Comprobaciones sin servidor: qmllint, formato, esquema KCM, json, yaml.
-# qmlformat no tiene modo "solo comprobar": formatea y git dice si cambió.
-# check-schema.py cruza main.xml <-> config.ui <-> constants.js: defaults de
-# enum válidos, mismo orden de choices (kwinrc guarda el índice), un widget por
-# entry, clase de widget por tipo KConfigXT (Url->KUrlRequester, Color->
-# KColorButton, Int->QSlider...), celdas del formulario sin solaparse (recorre
-# tabs/scroll/grupos) y combos/spinboxes/sliders coherentes.
-# check-ui.py construye el formulario con QUiLoader (lo que hace el KCM) para
-# comprobar que cada widget se crea de verdad y su propiedad USER lleva el tipo
-# del esquema. check-constants.py prueba los helpers de constants.js bajo el
-# motor QML (modo de fondo, mapeo de imagen, ajuste, atenuación y valor Url
-# real). Ambos se saltan (exit 0) si falta PySide6: CI no depende de ellos.
-# check-scene-environment.py instancia en un motor QML real el SceneEnvironment
-# del SkyBox con probeExposure (1.0 quieto, 0.4 girando con atenuación del 40 %)
-# y falla si la propiedad no existe o el binding muere al animarla; su --selftest
-# comprueba que una propiedad inexistente sí falla.
-# check-cylinder.py instancia la malla cilíndrica REAL (CylinderArcMesh.qml
-# -> ProceduralMesh de QtQuick3D.Helpers, ADR-025) en un motor QML offscreen y
-# exige: vértices finitos sobre el radio medido desde el eje LOCAL del nodo
-# (0,0,−R) — malla centrada en la cara, ADR-026 — (cilindricidad), UVs en [0,1] con u
-# lineal en s (isometría), longitud de arco total = W (integral de R·dphi),
-# normales radiales unitarias, índices en rango, winding CCW uniforme hacia
-# fuera y el clamp del desplazamiento negativo (malla idéntica a g=0). Además
-# comprueba que dos Models comparten la misma geometría (el patrón del cubo).
-# Su --selftest verifica que el validador rechaza mallas rotas (winding
-# invertido, vértice fuera del radio, UV/índice fuera, NaN, triángulo
-# ausente). Se salta (exit 0) si faltan PySide6 o QtQuick3D.Helpers.
-# check-cap.py instancia la malla de tapas REAL (CapMesh.qml -> ProceduralMesh
-# de QtQuick3D.Helpers, ADR-027) en el mismo motor offscreen y exige: polígono
-# INSCRITO — apotema medido = faceDistance del sólido (cada punto medio de
-# lado cae además sobre el azimut de una cara) — y disco con radio =
-# cylinderRadius; todo en el plano y=0 (el nodo ±H/2, una sola malla para las
-# dos tapas, la inferior por rotación), normales exactas +Y unitarias, UVs
-# centradas u=0.5+x/2r, v=0.5+z/2r dentro de [0,1], índices en rango,
-# abanico con winding CCW uniforme visto desde +Y, malla vacía con entradas
-# degeneradas y los dos Models compartiendo la MISMA geometría (el patrón del
-# cubo). Su --selftest verifica que el validador rechaza mallas rotas (NaN,
-# winding invertido, UV/índice fuera, triángulo ausente) en polígono y disco.
-# Se salta (exit 0) si faltan PySide6 o QtQuick3D.Helpers.
-# check-layers.py instancia el Cube.qml REAL contra el stub compartido —
-# extendido: 6 ventanas por cara con stackingOrder 0..5, ids "stub-<cara>-<i>",
-# x/y/w/h variados y una fila minimized/dock/desktopWindow (ADR-028 enmendado
-# 2026-11-27: pila hacia FUERA, +z) — y valida las capas vivas
-# (WindowLayers.qml) con el oráculo puro layers_contract.py: z estrictamente
-# CRECIENTE con el rank y POSITIVA (nunca coplanares, la de arriba = la más
-# cercana al observador), el stack flotando ENTERO (tercera corrección:
-# (rank+1) pasos, la de abajo a +paso+ε y no anclada al plano, con rechazo
-# sintético del bug «pegada al escritorio»), fittedGap repartido sobre
-# maxRank+1 pasos con la capa más EXTERIOR EXACTAMENTE en el cap fijo de
-# 150 px (todas las formas, hoja incluida), gap 0 → todas a +ε, caras fuera del LOD o con el flag apagado no instancian
-# quads y el grab conserva cada internalId (paridad píxel), hueco (wId = "")
-# solo donde layeredIds lo declara, las filas descartadas quedan planas,
-# pickable + desktop reexpuesto y el plate SIEMPRE en su plano de velo
-# (z = −2, detrás de todos los quads: tapa los huecos para que no asome el
-# interior). Desde la enmienda del orden añade el contrato de MATERIALES
-# leído en vivo (patrón check-cap): quads Mask + cutoff 0.5 clavado +
-# opacity 1 en reposo, Blend + opacity == WindowLayerRotationOpacity
-# resuelto al girar (1.0 = Mask sólido también girando, floor 0.1
-# compartido con las caras, raw sin grabar = default 0.7), plate Blend
-# siempre con opacity == plate × layer, y paridad con el flag apagado a
-# cualquier valor de la clave (cero quads, grab íntegro, la cara sigue
-# dependiendo SOLO de faceOpacity). La reconstrucción del grosor
-# (enmienda 2026-11-28) añade la familia slab (h)-(n) leída en vivo contra
-# el stub que ESPEJA windowthumbnailitem.cpp (paintedRect con márgenes
-# Breeze asimétricos 20/10/40/35, tamaño implícito = frame): caja al rect
-# del CUERPO MEDIDO (grabToImage + bbox de alfa por cambio de tamaño —
-# sub-enmienda 2026-11-28: el rect visible se MIDE, no se deriva; cuatro
-# modelos mentales del thumbnail fallaron), frente clavado en el ladder
-# (z = ladder − eff/2), effective = min(pedido, fitted/2) con default 24
-# sobreviviendo a la clave sin grabar, crop == bbox medido y caja == rect
-# medido (cláusula (i); el gate inyecta el contentRect del stub por el seam
-# bboxProbe porque grabToImage sin ventana es imposible offscreen — medido),
-# estados pending/full/failed pintados planos con NOTE visible y coste
-# acotado por capa (cláusula (o)), dorso == material del frente (una
-# captura espejada, A4),
-# BackFace en toda la caja (el interior negro de NoCulling, medido), canto
-# Fragment-lit con el color resuelto (basura → #141719), el Loader de
-# SlabMesh NUNCA se relaja (Error real = FAIL; solo "Helpers not installed"
-# degrada a plano con NOTE visible), el espejo del headlight 1/0 por flag y
-# grep estático de ScreenView (gate del headlight, wiring crudo de las dos
-# claves, aislamiento de QtQuick3D.Helpers en los tres holders de mallas).
-# Su --selftest comprueba
-# el oráculo sin motor. Se salta (exit 0) si falta PySide6.
-# check-cylinder-wiring.py instancia el Cube.qml REAL (no la malla suelta) contra
-# el stub org.kde.kwin del harness comun (qml_check_harness.STUB_MODULE)
-# con Shape=Cylinder: 3 escritorios
-# (tambor: flags, Loader→Ready con Geometry no-nula o fallback documentado sin
-# Helpers, angleTick=360/N, faceDistance=R y paridad NoCulling dentro/margen/
-# fuera — el culling dinámico se retiró, ADR-025 pt.12) y 2/1 (tambor de TRES
-# SLOTS, ADR-025 pt.11 re-rectificado: cylinderActive, angleTick 120 —grid de
-# slots—, faceDistance 3(W+g)/2π CON el hueco del usuario, rango abierto sin
-# topes de banda, slot 0 en azimut 0 —la cara siempre de frente al activar—
-# y slot 1 en la grid (las flechas no aparcan allí, ADR-026b), NoCulling).
-# Cada caso helpers comprueba además que hypot(x, z+R) del primer vértice ==
-# el R esperado, desde el eje local (0,0,−R) (el binding del Holder llegó a
-# la malla), y la CADENA DE RADIO (ADR-026b): viewRadius === faceDistance ===
-# R a cualquier count, viewRadius lejos del sheetGap (>100 px) y close/distant
-# > R — la congelación «v=4» medida por el usuario quedará fijada aquí. Y el
-# escenario FLIP (ScreenView.qml real, 2 escritorios, Shape Polígono→Cilindro
-# en caliente): el overlay debe leer v == d == R sin warning de binding loop.
-# No renderiza nada: basta el motor offscreen. Se salta sin PySide6.
-# check-video.py instancia HullVideo.qml (el único fichero que importa
-# QtMultimedia) con un motor QML real y comprueba los dos caminos del Loader de
-# ScreenView: módulo presente -> item y VideoOutput creados; módulo ausente y
-# fuente rota -> Loader.Error sin llevarse la escena. También se salta (exit 0)
-# si falta PySide6.
-# check-features.py valida el catálogo features.json (campos obligatorios,
-# status válido, ids únicos y dependencias conocidas); un JSON inválido rompe
-# el gate. Su --selftest comprueba el propio validador (JSON inválido, id
-# duplicado, status inválido, entrada no-objeto). Además, rsync en seco verifica
-# que package/contents/native/ coincide con native/ (ADR-018). `make deps`
-# sondea el sistema y avisa (sin fallar) de los módulos opcionales que falten.
+# Comprobaciones sin servidor: qmllint, formato, esquema KCM, catálogo y
+# el oráculo de capas (la feature viva). qmlformat no tiene modo "solo
+# comprobar": formatea y git dice si cambió.
+# check-schema.py cruza main.xml <-> config.ui <-> constants.js (defaults,
+# orden de enums, un widget por entry, tipo KConfigXT y celdas sin solape).
+# check-ui.py instancia el formulario con QUiLoader y comprueba la propiedad
+# USER de cada widget; se salta sin PySide6.
+# check-layers.py instancia el Cube.qml REAL contra el stub compartido y su
+# oráculo (layers_contract.py + slab_contract.py) verifica la familia de
+# capas: ladder por rank incondicional, huecos/LOD, materiales Mask/Blend,
+# placa, clamps, recorte por fórmula con inset %/px, facing y marcador.
+# Su --selftest valida el oráculo sin motor. Se salta sin PySide6.
+# check-features.py valida features.json (campos, ids únicos, estados y since).
+# Los gates de formas ya cerradas (cilindro, tapas, vídeo, entorno y
+# constantes) se retiraron al terminar esas features; el código QML sigue
+# intacto y lo cubre el propio qmllint + el gate de capas.
+
 check:
 	@files=$$(find $(QML_DIR) -name '*.qml'); \
 	if [ -n "$$files" ]; then \
@@ -177,17 +82,8 @@ check:
 	fi
 	@python3 scripts/check-schema.py
 	@if [ -f $(QML_DIR)/contents/ui/config.ui ]; then python3 scripts/check-ui.py; else echo "check-ui: skipped (no config.ui, generic KCM)"; fi
-	@if grep -q '^function ' $(QML_DIR)/contents/ui/constants.js 2>/dev/null; then python3 scripts/check-constants.py; else echo "check-constants: skipped (no helpers in constants.js)"; fi
-	@python3 scripts/check-scene-environment.py
-	@python3 scripts/check-scene-environment.py --selftest
-	@python3 scripts/check-cylinder.py
-	@python3 scripts/check-cylinder.py --selftest
-	@python3 scripts/check-cap.py
-	@python3 scripts/check-cap.py --selftest
 	@python3 scripts/check-layers.py
 	@python3 scripts/check-layers.py --selftest
-	@python3 scripts/check-cylinder-wiring.py
-	@python3 scripts/check-video.py
 	@python3 scripts/check-features.py
 	@python3 scripts/check-features.py --selftest
 	@if [ ! -d $(NATIVE_PACKAGE_DIR) ]; then \

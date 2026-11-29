@@ -252,7 +252,10 @@
       <default>false</default>
     </entry>
     <entry name="WindowLayerGap" type="Int">
-      <default>120</default>
+      <!-- Default 30 px: the pile only FLOATS A LITTLE off the face (the
+           user's 2026-11-29 request). 0 = flat parity, 600 = the old
+           far-flying look. -->
+      <default>30</default>
       <min>0</min>
       <max>600</max>
     </entry>
@@ -262,7 +265,7 @@
       <max>8</max>
     </entry>
     <entry name="WindowLayerPlateOpacity" type="Double">
-      <default>0.25</default>
+      <default>0</default>
       <min>0</min>
       <max>1</max>
     </entry>
@@ -308,8 +311,8 @@
     </entry>
     <!-- WindowLayerThickness (ADR-028 amendment 2026-11-28, rebuilt from zero):
              the slab's REQUEST depth in px (Int 0-300, KConfigXT plain Int —
-             never an enum). Default 24: the first attempt defaulted to 2 and
-             nothing read on screen (measured). The EFFECTIVE thickness is
+             never an enum). Default 0 since 2026-11-29: no rim out of the
+             box; opt in with a positive value. The EFFECTIVE thickness is
              min(raw, fittedGap / 2), resolved in layerGeometry.js so a stack
              can never be crossed by its own slabs; 0 = exactly the flat quad
              (pixel parity). WindowLayerEdgeColor (Color): the rim tone of the
@@ -317,9 +320,64 @@
              layerGeometry.edgeColor so a hand-edited garbage value can never
              reach the paint. Appended last: the convention for new entries. -->
     <entry name="WindowLayerThickness" type="Int">
-      <default>24</default>
+      <!-- Default 0: NO rim out of the box (the user's 2026-11-29 request).
+           The pile still floats a little thanks to WindowLayerGap=30. -->
+      <default>0</default>
       <min>0</min>
       <max>300</max>
+    </entry>
+    <!-- WindowLayerShadow (ADR-028 sub-amendment 5): the band the window
+             capture carries AROUND the visible body inside the thumbnail
+             item (the decoration's shadow, painted inside the item's
+             texture). Field proof 2026-11-28 with the diagnostic X: the X
+             (row rect) and the rim coincide with each other and both sit
+             OUTSIDE the visible window on the four axes — the row rect is
+             right and the texture's body is inset. The margins are not
+             readable from QML (window.h has no visibleGeometry and no
+             shadow properties), so the user dials this: the crop and the
+             box shrink by it. Default 0 = no crop, exactly the previous
+             behaviour. -->
+    <entry name="WindowLayerShadow" type="Int">
+      <default>0</default>
+      <min>0</min>
+      <max>120</max>
+    </entry>
+    <!-- WindowLayerMarker (ADR-028 sub-amendment 4, diagnostic tool, NOT a
+             feature): an unlit red 24 px square at the GEOMETRIC CENTRE of
+             every layer (the very formula the slab uses) plus dotted yellow
+             diagonals from that centre to the FOUR CORNERS of the row rect
+             (ProceduralMesh.Lines over the same unit square as the box). It
+             answers one question by eye, with the test wallpaper's 100 px
+             grid: is the rim offset because the window capture carries the
+             shadow INSIDE the thumbnail item (the X ends somewhere else than
+             the visible body) or because of the outward stack's perspective
+             (the X sits on the body)? It paints NOTHING unless
+             WindowLayering is on, so the virgin cube stays pixel-identical
+             either way; the KCM switch lives in Advanced (ADR-014). -->
+    <entry name="WindowLayerMarker" type="Bool">
+      <!-- Decision 2026-11-29: the diagnostic X ships OFF. The user turns it
+           on from Advanced only while measuring; no marks in the normal
+           look, and zero nodes while WindowLayering is off. -->
+      <default>false</default>
+    </entry>
+    <!-- WindowLayerRimMode / WindowLayerRimPercent: how the rim rect is
+             inset from the row rect, user-selectable. Pixels (0) uses
+             WindowLayerShadow (N px per side, the shadow band); Percent (1)
+             scales the rect about its own centre by P/100 (100 = full rect,
+             50 = rim corners halfway between centre and row corners). Crop
+             and box move together; the X keeps marking the full row rect.
+             Enum stored as INTEGER (the KConfigXT rule). -->
+    <entry name="WindowLayerRimMode" type="Enum">
+      <default>Pixels</default>
+      <choices>
+        <choice name="Pixels"/>
+        <choice name="Percent"/>
+      </choices>
+    </entry>
+    <entry name="WindowLayerRimPercent" type="Double">
+      <default>100</default>
+      <min>0</min>
+      <max>100</max>
     </entry>
     <entry name="WindowLayerEdgeColor" type="Color">
       <default>#141719</default>

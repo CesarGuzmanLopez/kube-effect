@@ -33,7 +33,7 @@ import "../package/contents/ui/layerGeometry.js" as LayerGeo
 //     parity clause reads the live FACE materials and expects them to
 //     follow ONLY this value, never layerOpacity.
 //   stubThickness      the raw WindowLayerThickness Int (None/undefined =
-//     never saved: the schema default 24 must survive the whole chain — the
+//     never saved: the schema default 0 must survive the whole chain — the
 //     measured unset-key regression of the reverted attempt).
 //   stubEdgeColor      the raw WindowLayerEdgeColor string (None = default;
 //     garbage = the resolver must fall back to #141719).
@@ -58,6 +58,23 @@ Item {
   readonly property bool knobNoShadow: typeof stubNoShadow === "boolean" && stubNoShadow
   readonly property bool knobBboxPending: typeof stubBboxPending === "boolean" && stubBboxPending
   readonly property bool knobBboxFail: typeof stubBboxFail === "boolean" && stubBboxFail
+  // stubBboxOff: NO probe at all — the delegates take the RUNTIME FORMULA
+  // path (visibleSubRect over the row vs frameGeometry, exactly what KWin
+  // runs after the field test killed the grab). Clause (o) demands zero
+  // measurement calls in this scenario.
+  readonly property bool knobBboxOff: typeof stubBboxOff === "boolean" && stubBboxOff
+  // Live camera yaw (degrees) for the slabs' side fade: 0 = face 0 is the
+  // one being looked at (cos = 1), 180 = face 1, 60 = every face oblique.
+  // The runtime value comes from ScreenView's cameraController; the harness
+  // pins it so the facing math is deterministic.
+  readonly property real rawCameraYaw: typeof stubCameraYaw === "number" ? stubCameraYaw : 0
+  // WindowLayerMarker (diagnostic dot): false by default — zero marker nodes.
+  readonly property bool knobMarker: typeof stubMarker === "boolean" && stubMarker
+  readonly property var rawRimMode: typeof stubRimMode === "number" ? stubRimMode : null
+  readonly property var rawRimPercent: typeof stubRimPercent === "number" ? stubRimPercent : null
+  // WindowLayerShadow (0-120 px, default 0): raw on purpose — Cube must
+  // resolve it through layerGeometry.js and the oracle mirrors that.
+  readonly property var rawShadow: typeof stubShadow === "number" ? stubShadow : null
 
   // The CALIBRATION seam (ADR-028 second pivot). Offscreen the grabToImage
   // path is impossible by construction (no window; a Texture.sourceItem
@@ -151,8 +168,13 @@ Item {
     windowLayerPlateOpacity: harness.rawPlate
     windowLayerThickness: harness.rawThickness
     windowLayerEdgeColor: harness.rawEdgeColor
-    layerBboxProbe: harness.bboxProvider
+    windowLayerShadow: harness.rawShadow
+    windowLayerMarker: harness.knobMarker
+    windowLayerRimMode: harness.rawRimMode
+    windowLayerRimPercent: harness.rawRimPercent
+    layerBboxProbe: harness.knobBboxOff ? null : harness.bboxProvider
     currentDesktop: harness.currentStub
+    cameraYawLive: harness.rawCameraYaw
     faceOpacity: harness.knobFaceOpacity
     // The runtime ScreenView chain, mirrored (see the knob comment): the
     // layerGeometry resolver clamps the raw key and Constants.faceOpacity
@@ -250,6 +272,15 @@ Item {
           frameSource: quad.frameSource,
           winW: quad.win !== null ? quad.win.width : -1,
           winH: quad.win !== null ? quad.win.height : -1,
+          // The scripting frameGeometry size the FORMULA runs on (-1 when
+          // the wrapper does not expose the property).
+          winFW: quad.fgW,
+          winFH: quad.fgH,
+          // The shadow-band guard's inputs (maximized/fullscreen/borderless
+          // windows carry no shadow: the band must not crop them).
+          winMax: quad.win !== null && quad.win.maximizeMode !== undefined ? quad.win.maximizeMode : 0,
+          winFull: quad.win !== null && quad.win.fullScreen === true,
+          winNoBorder: quad.win !== null && quad.win.noBorder === true,
           sourceName: String(quad.source),
           hasGeometry: quad.geometry !== null && quad.geometry !== undefined,
           matCount: quad.materials.length,
@@ -273,6 +304,55 @@ Item {
           bboxFailed: quad.bboxFailed,
           bboxState: quad.bboxState,
           measureCalls: quad.measureCalls
+        });
+      }
+      // The diagnostic dots, live (clause (p)): the oracle compares each one
+      // against the quad of the SAME row — same centre, ladder depth + 1.
+      const dots = [];
+      for (let d = 0; d < wl.markerCount; ++d) {
+        const dot = wl.markerAt(d);
+        if (dot === null || dot === undefined) {
+          continue;
+        }
+        dots.push({
+          id: dot.win !== null ? String(dot.win.internalId) : null,
+          visible: dot.visible,
+          showLayer: dot.showLayer,
+          x: dot.position.x,
+          y: dot.position.y,
+          z: dot.position.z,
+          sx: dot.scale.x,
+          sy: dot.scale.y,
+          depth: dot.depth,
+          alphaMode: modeName(dot.materials[0].alphaMode),
+          lighting: lightName(dot.materials[0].lighting),
+          color: String(dot.materials[0].baseColor)
+        });
+      }
+      // The dotted diagonals of the same diagnostic (clause (p)): one line
+      // model per row, same centre as the dot, the row rect as scale.
+      const lines = [];
+      for (let d = 0; d < wl.dashCount; ++d) {
+        const line = wl.dashAt(d);
+        if (line === null || line === undefined) {
+          continue;
+        }
+        lines.push({
+          id: line.win !== null ? String(line.win.internalId) : null,
+          visible: line.visible,
+          showLayer: line.showLayer,
+          x: line.position.x,
+          y: line.position.y,
+          z: line.position.z,
+          sx: line.scale.x,
+          sy: line.scale.y,
+          hasGeometry: line.geometry !== null && line.geometry !== undefined,
+          sourceName: String(line.source),
+          lighting: lightName(line.materials[0].lighting),
+          // DefaultMaterial names its colour diffuseColor (the property-name
+          // trap; baseColor would read undefined and the oracle would catch
+          // it as a wrong colour — it did).
+          color: String(line.materials[0].diffuseColor)
         });
       }
       const grabs = [];
@@ -310,6 +390,8 @@ Item {
         fittedGap: wl.fittedGap,
         layeredIds: Object.keys(wl.layeredIds),
         quads: quads,
+        markers: dots,
+        dashes: lines,
         grabs: grabs,
         plateVisible: wl.plateVisibleNow,
         plateZ: wl.plateZNow,
@@ -319,6 +401,12 @@ Item {
         faceOpacityLive: face.faceMatOpacityNow,
         faceCutoffLive: face.faceMatCutoffNow,
         slabEffNow: wl.slabEffNow,
+        // The rim's side fade (field 2026-11-28): facing = cos(face normal
+        // vs live camera yaw); slabDepth is the live effective depth the
+        // box scale/position use, which MUST equal slabEff x facing fade.
+        facing: face.faceFacing,
+        slabDepth: wl.slabDepth,
+        shadowResolved: wl.shadowResolved,
         boxLiveCount: wl.boxLiveCount
       });
     }
@@ -335,6 +423,10 @@ Item {
       layerRotationRaw: harness.rawLayerRotation,
       thicknessRaw: harness.rawThickness,
       edgeColorRaw: harness.rawEdgeColor,
+      shadowRaw: harness.rawShadow,
+      markerRaw: harness.knobMarker,
+      rimModeRaw: harness.rawRimMode,
+      rimPercentRaw: harness.rawRimPercent,
       rotating: harness.knobRotating,
       faceOpacityLive: cube.faceOpacity,
       layerOpacityLive: cube.layerOpacity,
@@ -344,6 +436,7 @@ Item {
       stubNoShadow: harness.knobNoShadow,
       stubBboxPending: harness.knobBboxPending,
       stubBboxFail: harness.knobBboxFail,
+      stubBboxOff: harness.knobBboxOff,
       headlightCount: headlightProbe.count,
       slabSummary: cube.layerBoxSummary(),
       faces: faces

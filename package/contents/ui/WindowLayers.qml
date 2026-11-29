@@ -55,18 +55,24 @@ import "layerGeometry.js" as LayerGeometry
 // content, zero crop" derivation (the fourth failed mental model of the
 // thumbnail class), the rim again separated from the visible body toward the
 // right/bottom (Breeze asymmetry). So each delegate calibrates its own
-// visible rect once per size change — grabToImage of the capture item +
-// the alpha bounding box (layerGeometry.alphaBBox, threshold justified on
-// a measured QImage) — and applies it as BOTH the texture crop (measured
-// UVs, front and back share the one Texture so the mirror survives) and
-// the box rect (the canto hugs the body by the four sides, A2; the front
-// covers exactly the content the flat twin shows at the same place and
-// size, A1). States: pending -> flat (no rim, never a detached canto);
+// visible rect — and after the field test the SAME day it is DERIVED by
+// formula, never grabbed: grabToImage on a Texture.sourceItem never
+// completes in KWin AND disturbs the shared texture (the quads jumped
+// during rotation; bb stayed pending forever — the overlay is what proved
+// it). layerGeometry.visibleSubRect holds the algebra of the real class's
+// paintedRect (v6.8.3, lines cited there): the painted frame lands centered
+// on the item inset by (row − frame)/2 per side, both numbers QML-visible
+// (row = x/y/width/height, frame = frameGeometry). The sub-rect drives
+// BOTH the texture crop (front/back share the one Texture so the mirror
+// survives) and the box rect (the canto hugs the painted body, A2; the
+// front covers exactly the content the flat twin shows at the same place
+// and size, A1). Seam states (gate only): pending -> flat (no rim);
 // full body == item (frameless/maximized) -> identity crop, box == item
 // (A6); failed grab -> flat with a visible flag (never a silent OK). The
-// measurement is one extra capture per RESIZE (debounced), never per
-// frame; the face grab twin is untouched, the LOD still rules the live
-// cost. The box CENTRES so its FRONT lands on the ladder (z =
+// runtime formula costs NOTHING per frame (pure arithmetic on two QML
+// rects, re-evaluated on size changes through bindings); the face grab
+// twin is untouched, the LOD still rules the live cost. The box CENTRES so
+// its FRONT lands on the ladder (z =
 // layerDepthOut - eff/2): the cap and the no-crossing guarantee are
 // measured at the front, and eff <= fittedGap/2
 // (layerGeometry.thicknessEffective) makes two consecutive slabs
@@ -149,7 +155,7 @@ Node {
   property real layerGap: LayerGeometry.GAP_DEFAULT
   property real plateOpacity: LayerGeometry.PLATE_OPACITY_DEFAULT
   // Slab (ADR-028 amendment 2026-11-28): the thickness REQUEST already
-  // clamped 0-300 by Cube (default 24 when the kwinrc key was never saved),
+  // clamped 0-300 by Cube (default 0 when the kwinrc key was never saved),
   // the resolved edge colour and the shared unit box Cube's Loader exposes
   // (null without QtQuick3D.Helpers -> every layer stays the flat quad). The
   // EFFECTIVE thickness is computed HERE because the clip is half the FITTED
@@ -159,16 +165,42 @@ Node {
   // the resolver-is-the-first-contact rule again.
   property var layerThickness: LayerGeometry.THICKNESS_DEFAULT
   property color edgeColor: LayerGeometry.EDGE_COLOR_DEFAULT
+  // Diagnostic (WindowLayerMarker, ADR-028): an unlit red square at the
+  // GEOMETRIC CENTRE of every layer — the same row-centre formula the slab
+  // uses, one pixel in front of the layer's own face. With false the markers
+  // Repeater3D has model 0: zero nodes, pixel parity. It exists to answer by
+  // eye whether a rim that looks offset is offset in the geometry (the dot
+  // misses the visible body) or only in perspective (the dot is centred).
+  property bool marker: false
+  // The rim inset, two modes (WindowLayerRimMode): pixels per side
+  // (layerShadow) or percent of the centre->corner distance
+  // (rimPercent: 100 = full rect, 50 = halfway). Raw vars: an unsaved key
+  // lands on the schema default, never on the range floor.
+  property var rimMode: LayerGeometry.RIM_MODE_PIXELS
+  property var rimPercent: LayerGeometry.RIM_PERCENT_DEFAULT
+  readonly property real rimModeResolved: LayerGeometry.rimMode(root.rimMode)
+  readonly property real rimPercentResolved: LayerGeometry.rimPercent(root.rimPercent)
+  // The dotted-diagonals mesh built by SlabMesh.qml (ProceduralMesh.Lines,
+  // 4 x DASH_STEPS segments from the centre to the corners of the unit
+  // square). null without QtQuick3D.Helpers: the dots stay, the dashes
+  // simply do not exist (the diagnostic degrades, the effect survives).
+  property Geometry dashMesh: null
   property Geometry slabBox: null
-  // Test seam for the CALIBRATION source (ADR-028 second pivot): when set,
-  // delegates call it instead of grabToImage (scripts/check-layers.qml
-  // injects the stub's contentRect — the offscreen gate has no window and a
-  // Texture.sourceItem belongs to QtQuick3D's render control, so the real
-  // grab is verified at runtime / in the nested session, the STATE MACHINE
-  // and its arithmetic are verified here). Null at runtime: real
-  // grabToImage with the documented flat fallback.
+  // How much this face faces the camera, cos of the angle between its
+  // normal and the live camera yaw (Cube computes it per delegate; 1 = the
+  // face is the one being looked at, <= 0 = it points away). Only the rim's
+  // SIDES read it (field 2026-11-28: the closed box of a face turned away
+  // leaves just its dark sides on screen — floating black bars over the
+  // neighbouring faces). Front, back, crop and the ladder never read it.
+  property real faceFacing: 1
+  // Test seam for the CALIBRATION, used ONLY by scripts/check-layers.qml:
+  // with a probe the delegates take their bbox from it (the gate exercises
+  // the measured/pending/failed states deterministically); with null — the
+  // RUNTIME always — they use the FORMULA (visibleSubRect). Grabbing a
+  // Texture.sourceItem is poison (render-control clash + texture disturbs
+  // position; field 2026-11-28), so no runtime path touches grabToImage.
   property var bboxProbe: null
-  // Re-arm every shown delegate's debounced measurement (used by the gate
+  // Re-arm every shown delegate's seam measurement (used by the gate
   // and the pixel probe after injecting the seam on an already-built tree).
   function rearmMeasurement() {
     for (let i = 0; i < quads.count; ++i) {
@@ -179,6 +211,22 @@ Node {
     }
   }
   readonly property real layerSlabEff: LayerGeometry.thicknessEffective(root.layerThickness, root.fittedGap)
+  // The shadow band resolved (0-120 px, default 0 = no crop change). var on
+  // the raw property: an unsaved key must land on the schema default, never
+  // on the range floor (the measured unset-key bug of the reverted attempt).
+  property var layerShadow: LayerGeometry.SHADOW_DEFAULT
+  readonly property real shadowResolved: LayerGeometry.shadowUnits(root.layerShadow)
+  // The rim's SIDES visibility (0..1, smoothstep in layerGeometry.js): the
+  // thickness reads while its face reads; a face at ~90 deg or turned away
+  // keeps the textured front/back (still correct) and drops the bar.
+  readonly property real slabFacing: LayerGeometry.facingFade(root.faceFacing)
+  // The EFFECTIVE depth of the box on screen: the resolved thickness scaled
+  // by the facing. Collapsing the DEPTH (never the material pass: the whole
+  // box stays in one Mask/Blend pass, ADR-026) flattens the slab into its
+  // own front/back pair on oblique faces — no bare side bar survives — and
+  // the front still lands exactly on the ladder because position.z shifts
+  // by half of THIS depth below.
+  readonly property real slabDepth: root.layerSlabEff * root.slabFacing
   // The EFFECTIVE opacity of the pile, animated by ScreenView with the very
   // faceOpacity mechanism (Constants.faceOpacity(1, resolved
   // WindowLayerRotationOpacity, cubeMoving) + FaceFadeMs): 1 at rest, the
@@ -237,6 +285,23 @@ Node {
     root.layeredIds = next;
   }
 
+  // The row centre in face pixels (Y flipped like the face texture): the
+  // single source of truth for BOTH the layer quad and the marker, so the
+  // diagnostic can never measure a different formula than the slab uses.
+  function rowCenterX(w) {
+    if (w === null || w === undefined) {
+      return 0;
+    }
+    return w.x - root.screenGeometry.x + w.width / 2 - root.faceSize.width / 2;
+  }
+
+  function rowCenterY(w) {
+    if (w === null || w === undefined) {
+      return 0;
+    }
+    return root.faceSize.height / 2 - (w.y - root.screenGeometry.y + w.height / 2);
+  }
+
   // rank = how many layered windows of this face stack BELOW the given id.
   function rankOf(id) {
     const mine = root.orderById[id];
@@ -270,6 +335,91 @@ Node {
     desktop: root.desktop
     screenName: root.screenName
     windowModel: KWinComponents.WindowModel {}
+  }
+
+  // The diagnostic markers (WindowLayerMarker): one unlit red square per
+  // LAYERED row, at the row centre the slab itself uses (root.rowCenterX/Y)
+  // and one unit in front of that layer's ladder depth. Separate Repeater3D
+  // on purpose: a child of the quad would inherit its scale (a 1600 px row
+  // would blow the dot up 16x). With the key off the model is 0 — zero
+  // nodes, pixel parity, nothing to measure.
+  Repeater3D {
+    id: markers
+    model: root.marker && root.active ? windowFilter : 0
+    delegate: Model {
+      id: mark
+
+      required property var model
+
+      readonly property QtObject win: model.window !== null && model.window !== undefined ? model.window : null
+      // Exactly the row the quad layer takes (ADR-028 discards): a hidden
+      // row has no dot either.
+      readonly property bool showLayer: win !== null && win.minimized !== true && win.width > 0 && win.height > 0 && win.dock !== true && win.desktopWindow !== true
+      // The same ladder as the quad (revision read registers the rank map).
+      readonly property real depth: root.revision >= 0 ? LayerGeometry.layerDepthOut(win !== null ? root.rankOf(win.internalId) : 0, root.fittedGap) : LayerGeometry.LAYER_EPSILON
+
+      visible: showLayer
+      pickable: false
+      castsShadows: false
+      receivesShadows: false
+      source: "#Rectangle"
+      position: Qt.vector3d(root.rowCenterX(win), root.rowCenterY(win), depth + LayerGeometry.MARKER_Z)
+      scale: Qt.vector3d(LayerGeometry.MARKER_SIZE / 100, LayerGeometry.MARKER_SIZE / 100, 1)
+      materials: [
+        PrincipledMaterial {
+          lighting: PrincipledMaterial.NoLighting
+          cullMode: Material.NoCulling
+          // Opaque: the dot writes depth like the windows around it, so it
+          // is occluded by nearer geometry instead of floating over all of
+          // them — a diagnostic must not lie about depth.
+          alphaMode: PrincipledMaterial.Opaque
+          baseColor: "#ff2222"
+          opacity: 1
+        }
+      ]
+    }
+  }
+
+  // The dotted diagonals of the same diagnostic: from the row centre to the
+  // four corners of the row rect, so the picture itself says where the
+  // window's geometry actually is (a rim that does not meet the corner of
+  // the X is a rim placed on a different rect — measured, not argued).
+  // Same row-centre formula as the dot and the slab; the mesh is the unit
+  // square scaled to the row, so the dashes stretch with the window.
+  Repeater3D {
+    id: dashes
+    // No mesh (QtQuick3D.Helpers missing) -> the dots stay and the dashes
+    // simply do not exist: the diagnostic degrades, the effect survives.
+    model: root.marker && root.active && root.dashMesh !== null && root.dashMesh !== undefined ? windowFilter : 0
+    delegate: Model {
+      id: dash
+
+      required property var model
+
+      readonly property QtObject win: model.window !== null && model.window !== undefined ? model.window : null
+      readonly property bool showLayer: win !== null && win.minimized !== true && win.width > 0 && win.height > 0 && win.dock !== true && win.desktopWindow !== true
+      readonly property real depth: root.revision >= 0 ? LayerGeometry.layerDepthOut(win !== null ? root.rankOf(win.internalId) : 0, root.fittedGap) : LayerGeometry.LAYER_EPSILON
+
+      visible: showLayer
+      pickable: false
+      castsShadows: false
+      receivesShadows: false
+      source: ""
+      geometry: root.dashMesh
+      position: Qt.vector3d(root.rowCenterX(win), root.rowCenterY(win), depth + LayerGeometry.DASH_Z)
+      scale: Qt.vector3d(win !== null && win.width > 0 ? win.width / 100 : 1, win !== null && win.height > 0 ? win.height / 100 : 1, 1)
+      materials: [
+        DefaultMaterial {
+          // Unlit solid: a diagnostic must not react to the headlight the
+          // rim uses, and it must never be cropped by an alpha cutoff.
+          lighting: DefaultMaterial.NoLighting
+          // DefaultMaterial's colour name is diffuseColor (baseColor belongs
+          // to PrincipledMaterial): the property-name trap the project has
+          // already paid twice. A wrong name here fails the whole load.
+          diffuseColor: "#ffee00"
+        }
+      ]
+    }
   }
 
   // The veil just behind the face plane (z = -2, the amended ARQUITECTURA
@@ -324,14 +474,17 @@ Node {
       // thumbnail's own painting (the rim separated right/bottom, Breeze
       // asymmetry) — the fourth failed mental model of this class
       // (boundsMax, geometry-vs-frameGeometry, crop-comprimido, cero-crop).
-      // Conclusion pinned by ADR-028: THE VISIBLE RECT IS NEVER DERIVED, it
-      // is MEASURED per layer (bbox state below); the row rect only anchors
-      // the measurement (identity when it already covers it, A6).
-      readonly property real localX: win !== null ? win.x - root.screenGeometry.x + win.width / 2 - root.faceSize.width / 2 : 0
-      readonly property real localY: win !== null ? root.faceSize.height / 2 - (win.y - root.screenGeometry.y + win.height / 2) : 0
+      // Conclusion pinned by ADR-028: the visible rect is DERIVED by formula
+      // (visibleSubRect below, the paintedRect algebra), never grabbed; the
+      // bbox state below exists only for the gate seam. The row rect anchors
+      // it (identity when it already covers the frame, A6).
+      // ONE formula for the row centre, shared with the marker diagnostic
+      // (root.rowCenterX/Y): the dot and the slab can never drift apart.
+      readonly property real localX: root.rowCenterX(win)
+      readonly property real localY: root.rowCenterY(win)
       // Diagnostic for the overlay and the gate: does the wrapper expose a
       // usable frameGeometry Q_PROPERTY at all? Pure provenance (the
-      // geometry never branches on it — the MEASUREMENT decides); a wrapper
+      // geometry never branches on it — the FORMULA decides); a wrapper
       // without it (the noframe scenario) reads "grab".
       readonly property bool framePropAgrees: win !== null && win.frameGeometry !== undefined && win.frameGeometry !== null && win.frameGeometry.width > 0 && win.frameGeometry.height > 0
       readonly property string frameSource: framePropAgrees ? "frameGeometry" : "grab"
@@ -355,34 +508,70 @@ Node {
       // quad of the amended model (source "#Rectangle", NoCulling, z on the
       // ladder). eff 0 is flat parity by definition (A3).
       readonly property real slabEff: root.layerSlabEff
-      // CALIBRATION state (ADR-028 second pivot 2026-11-28, EMPIRICAL): the
-      // visible body of the window is MEASURED, never derived. bbox holds
-      // the measured rect in ITEM px (y down, {x,y,w,h}); the states:
-      //   pending  (first frames) -> the FLAT render (no rim at all), so a
-      //            half-calibrated scene never shows a detached canto;
-      //   measured -> crop + box follow the MEASURED rect (front/back share
-      //            the one Texture and therefore the one crop, mirror kept);
+      // CALIBRATION state (ADR-028, FINAL form 2026-11-28 after the field
+      // test): runtime uses the FORMULA (formulaBox below), never a grab
+      // (grabToImage on a sourceItem never completes and disturbs the
+      // shared texture — position jumps, bb=pending forever, both measured
+      // in the nested session). bbox/bboxFailed/measureCalls exist ONLY
+      // for the harness seam (scripts/check-layers.qml exercises the
+      // gate states):
+      //   pending  (seam has not answered) -> FLAT, never a detached canto;
+      //   measured -> crop + box follow the seam rect (front/back share the
+      //            one Texture and therefore the one crop, mirror kept);
       //   full     (frameless/maximized, A6) -> identity crop, box == item;
-      //   failed   (no grab, empty result) -> FLAT fallback with a visible
-      //            NOTE (bboxFailed exported; never a silent OK).
-      // Re-measurement rides on size/frameGeometry changes with a short
-      // debounce — one extra capture per RESIZE, never per frame (the LOD
-      // keeps ruling the live cost, ADR-028 rule 3).
+      //   failed   (seam returned null) -> FLAT with a visible flag.
       property var bbox: null
       property bool bboxFailed: false
       property int measureCalls: 0
+      // The runtime frame size for the formula (the scripting
+      // frameGeometry Q_PROPERTY, window.h:612; a wrapper without it keeps
+      // the row size -> extra 0 -> identity, the frame=grab fallback).
+      readonly property real fgW: win !== null && win.frameGeometry !== undefined && win.frameGeometry !== null && win.frameGeometry.width > 0 ? win.frameGeometry.width : win !== null ? win.width : 0
+      readonly property real fgH: win !== null && win.frameGeometry !== undefined && win.frameGeometry !== null && win.frameGeometry.height > 0 ? win.frameGeometry.height : win !== null ? win.height : 0
+      // The FORMULA sub-rect (visibleSubRect, v6.8.3 paintedRect algebra:
+      // the painted frame lands centered on the item inset by (row − frame)/
+      // 2 per side, the L/R split cancelling): the runtime calibration —
+      // NEVER a grab (field: grabToImage on a Texture.sourceItem never
+      // completes and disturbs the shared texture, so the quads jumped).
+      // extra 0 (frameless/maximized) returns the full item -> identity
+      // crop + box == item (A6); a degenerate row returns null -> flat.
+      // The band only applies where a shadow EXISTS: a maximized,
+      // fullscreen or borderless window has none (window.h: maximizeMode
+      // :673, fullScreen :412, noBorder :645), and cropping it would cut
+      // real content. A wrapper without the properties reads "not
+      // maximized" (undefined > 0 is false) — the band then applies, which
+      // is the safe side for the ordinary decorated window.
+      readonly property real shadowBand: win !== null && (win.maximizeMode > 0 || win.fullScreen === true || win.noBorder === true) ? 0 : root.shadowResolved
+      // The size-mismatch probe (the user's hypothesis: "the size is applied
+      // at a different moment"): the C++ class sets the item's IMPLICIT size
+      // from frameGeometry (updateImplicitSize, wti.cpp:399-405) while our
+      // binding sets its EXPLICIT width/height from the row. If those two
+      // ever differ, the texture's FBO and the painted rect disagree and the
+      // body lands inset — the overlay prints both so the hypothesis is
+      // answered with numbers, not argued.
+      readonly property size itemSize: Qt.size(thumbItem.width, thumbItem.height)
+      readonly property size implicitSize: Qt.size(thumbItem.implicitWidth, thumbItem.implicitHeight)
+      readonly property var formulaBox: win !== null && win.width > 0 && win.height > 0 ? LayerGeometry.visibleSubRect(win.width, win.height, layer.fgW, layer.fgH) : null
+      readonly property bool seamActive: root.bboxProbe !== null && root.bboxProbe !== undefined
       readonly property bool bboxMeasured: bbox !== null && bbox !== undefined && !bboxFailed
-      readonly property bool bboxFull: bboxMeasured && win !== null && LayerGeometry.bboxIsFull(bbox, win.width, win.height)
-      readonly property bool bboxPending: slabEff > 0 && showLayer && !bboxMeasured && !bboxFailed
-      readonly property string bboxState: bboxFailed ? "failed" : bboxMeasured ? (bboxFull ? "full" : "measured") : slabEff > 0 ? (showLayer ? "pending" : "off") : "idle"
-      // The slab decision of THIS delegate: box only with real thickness,
-      // the shared mesh loaded (Cube's Loader) AND a fresh measurement;
-      // otherwise the exact flat quad of the amended model (source
-      // "#Rectangle", NoCulling, z on the ladder). eff 0 is flat parity by
-      // definition (A3); pending/failed are flat too (safe side).
-      readonly property bool boxActive: root.slabBox !== null && root.slabBox !== undefined && layer.slabEff > 0 && layer.bboxMeasured
-      readonly property var texUv: layer.boxActive && !layer.bboxFull && win !== null ? LayerGeometry.bboxToUv(bbox, win.width, win.height) : null
-      readonly property var boxRect: layer.boxActive && win !== null ? LayerGeometry.bboxSceneRect(bbox, localX, localY, win.width, win.height) : null
+      // The box that drives crop/rect: the seam measurement when a probe is
+      // wired (gate scenarios keep pending/failed semantics), the formula
+      // otherwise (runtime: always ready, bb=off).
+      readonly property var calibBox: LayerGeometry.applyRimInset(seamActive ? (bboxMeasured ? bbox : null) : formulaBox, root.rimModeResolved, layer.shadowBand, root.rimPercentResolved)
+      readonly property bool calibrated: calibBox !== null && calibBox !== undefined
+      readonly property bool bboxFull: calibrated && win !== null && LayerGeometry.bboxIsFull(calibBox, win.width, win.height)
+      readonly property string bboxState: seamActive ? (bboxFailed ? "failed" : bboxMeasured ? (bboxFull ? "full" : "measured") : slabEff > 0 ? (showLayer ? "pending" : "off") : "idle") : calibrated ? (bboxFull ? "off-full" : "off") : "idle"
+      // The SHAPE decision (box vs flat quad) reads the calibration state;
+      // the DEPTH decision does not (see the position binding — the ladder
+      // is law in every state). box only with real thickness, the shared
+      // mesh (Cube's Loader), a SHOWN row and a calibrated rect: runtime
+      // (formula) ready from the first frame; seam scenarios keep
+      // pending/failed as flat. eff 0 is flat parity by definition (A3).
+      // showLayer in the conjunction: hidden dropped rows must never count
+      // as boxes (the boxLiveCount mirror reads this property).
+      readonly property bool boxActive: root.slabBox !== null && root.slabBox !== undefined && layer.slabEff > 0 && layer.showLayer && layer.calibrated
+      readonly property var texUv: layer.boxActive && !layer.bboxFull && win !== null ? LayerGeometry.bboxToUv(layer.calibBox, win.width, win.height) : null
+      readonly property var boxRect: layer.boxActive && win !== null ? LayerGeometry.bboxSceneRect(layer.calibBox, localX, localY, win.width, win.height) : null
       // Captured while the window still exists: onDestruction may already
       // face a null row, and the id is still needed to prune the map.
       property var trackedId: null
@@ -407,17 +596,19 @@ Node {
         }
       }
 
-      // Re-measure on SIZE changes only, debounced (calibration, not a
-      // per-frame cost). The probe seam (root.bboxProbe) replaces the grab
-      // in scripts/check-layers.qml — the offscreen gate has no window and
-      // a Texture.sourceItem cannot be grabbed by a second render control
-      // by design; the runtime path (KWin's real window) is verified in
-      // the nested session and falls back visibly when it fails.
+      // THE RUNTIME NEVER CALLS grabToImage (field 2026-11-28: on a
+      // Texture.sourceItem it never completes AND disturbs the shared
+      // texture — the quads jumped during rotation). Only the seam feeds
+      // measurements, for scripts/check-layers.qml; without a probe this
+      // does nothing at all (clause (o) pins measureCalls == 0 runtime).
       function scheduleMeasure() {
+        if (root.bboxProbe === null || root.bboxProbe === undefined) {
+          return;
+        }
         if (root.layerSlabEff <= 0 || !layer.showLayer) {
           return;
         }
-        bboxDebounce.restart();
+        measure();
       }
 
       // undefined = "not measured yet" (the grab has not answered); null or
@@ -442,37 +633,7 @@ Node {
 
       function measure() {
         layer.measureCalls += 1;
-        if (root.bboxProbe !== null && root.bboxProbe !== undefined) {
-          applyBox(root.bboxProbe(layer));
-          return;
-        }
-        if (layer.win === null || !layer.showLayer) {
-          return;
-        }
-        const size = LayerGeometry.bboxGrabSize(layer.win.width, layer.win.height);
-        if (size === null) {
-          layer.bboxFailed = true;
-          return;
-        }
-        try {
-          thumbItem.grabToImage(function (result) {
-            if (result.success !== true) {
-              layer.bboxFailed = true;
-              return;
-            }
-            applyBox(LayerGeometry.alphaBBox(result.image, layer.win.width, layer.win.height));
-          }, Qt.size(size.w, size.h));
-        } catch (grabError) {
-          // grabToImage is unavailable (no window / render-control clash):
-          // the documented FLAT fallback with a visible flag, never silent.
-          layer.bboxFailed = true;
-        }
-      }
-
-      Timer {
-        id: bboxDebounce
-        interval: LayerGeometry.BBOX_DEBOUNCE_MS
-        onTriggered: layer.measure()
+        applyBox(root.bboxProbe(layer));
       }
 
       visible: showLayer
@@ -485,22 +646,24 @@ Node {
       source: layer.boxActive ? "" : "#Rectangle"
       geometry: layer.boxActive ? root.slabBox : null
       // The flat quad keeps the full item rect (pixel parity with the twin
-      // of the last commits). The box spans the MEASURED body rect in face
+      // of the last commits). The box spans the DERIVED body rect in face
       // units (1 unit = 1 px) x the EFFECTIVE thickness (the unit depth is
       // 100, so scale eff/100); a full (frameless) bbox gives the item rect
       // back, A6 identity. The flat quad's z scale stays 1 — unused.
-      scale: Qt.vector3d(layer.boxActive && layer.boxRect !== null ? layer.boxRect.w / 100 : win !== null && win.width > 0 ? win.width / 100 : 1, layer.boxActive && layer.boxRect !== null ? layer.boxRect.h / 100 : win !== null && win.height > 0 ? win.height / 100 : 1, layer.boxActive ? layer.slabEff / 100 : 1)
-      // Outwards (+z is the face normal), the whole stack floating: the
-      // bottom sits one fitted step + epsilon off the face, the top window
-      // is the outermost (exactly cap + epsilon when the stack overflows).
-      // The epsilon inside layerDepthOut keeps every quad strictly in
-      // front of the face plane even at gap 0. The box centres half a
-      // thickness INBOARD of the ladder so its FRONT lands exactly ON the
-      // ladder depth: the cap and the no-intersection guarantee are
-      // measured at the front, never at the centre (A3). x/y follow the
-      // measured rect (the canto hugs the visible body, A2); the flat path
-      // keeps the item centre (parity).
-      position: Qt.vector3d(layer.boxActive && layer.boxRect !== null ? layer.boxRect.x : localX, layer.boxActive && layer.boxRect !== null ? layer.boxRect.y : localY, layer.boxActive ? layerDepthOut - layer.slabEff / 2 : layerDepthOut)
+      scale: Qt.vector3d(layer.boxActive && layer.boxRect !== null ? layer.boxRect.w / 100 : win !== null && win.width > 0 ? win.width / 100 : 1, layer.boxActive && layer.boxRect !== null ? layer.boxRect.h / 100 : win !== null && win.height > 0 ? win.height / 100 : 1, layer.boxActive ? root.slabDepth / 100 : 1)
+      // THE LADDER IS UNCONDITIONAL (field rule 2026-11-28, the hard lesson:
+      // coupling the ORDER to the canto calibration killed the whole feature
+      // in runtime — pending layers fell to one plane, no rank separation,
+      // no parallax, no stacking order). position.z is ALWAYS layerDepthOut
+      // (rank ladder, fitted step, cap, strict monotony); the ONLY state
+      // influence on z is the box's own half-thickness shift (the FRONT
+      // still lands ON the ladder, A3: cap and no-intersection measured at
+      // the front). x/y, source and crop are the state-dependent parts:
+      // off/pending/failed keep the item centre and rect (the flat quad of
+      // the amended model, ordered by rank); measured/full move the canto
+      // onto the calibrated body (A2). Gap 0 collapses every rank onto
+      // +epsilon (flat parity, gate (e)) — in every state alike.
+      position: Qt.vector3d(layer.boxActive && layer.boxRect !== null ? layer.boxRect.x : localX, layer.boxActive && layer.boxRect !== null ? layer.boxRect.y : localY, layer.boxActive ? layerDepthOut - root.slabDepth / 2 : layerDepthOut)
       // The textured material lives on a delegate PROPERTY because the box
       // lists it TWICE (subsets 0 = front and 1 = back share the exact same
       // material object — and through it the exact same Texture): the mirror
@@ -536,21 +699,23 @@ Node {
         opacity: root.layerOpacity
         baseColorMap: Texture {
           id: winTex
-          // The crop is the MEASURED bbox, normalised to this Texture's
-          // coordinate transform (uv = position + meshUV * scale, origin
-          // bottom-left: bboxToUv flips V). Identity (0/1) while pending,
-          // failed or full (A6) — a never-derived, fixed-formula crop is
-          // exactly the shrunk-content regression (clause (i), gate-checked
-          // against the stub's contentRect by construction).
+          // The crop is the runtime FORMULA rect (optionally inset by the
+          // user's %/px rim setting), normalised to this Texture's transform
+          // (uv = position + meshUV * scale, origin bottom-left: bboxToUv
+          // flips V). Identity (0/1) while pending, failed or full (A6).
+          // In the gate the seam can inject a measured bbox; the runtime
+          // NEVER grabs (clause (o)).
           positionU: layer.texUv !== null && layer.texUv !== undefined ? layer.texUv.u0 : 0
           scaleU: layer.texUv !== null && layer.texUv !== undefined ? layer.texUv.su : 1
           positionV: layer.texUv !== null && layer.texUv !== undefined ? layer.texUv.v0 : 0
           scaleV: layer.texUv !== null && layer.texUv !== undefined ? layer.texUv.sv : 1
+          // ONE WindowThumbnail per layer, shared by the front and the
+          // back subset of the box: the mirror is static UVs + viewpoint,
+          // never a second capture. (The alpha-rim ShaderEffect was tried
+          // and removed: Qt 6 needs a preprocessed .qsb, which would add a
+          // compile step — see ADR-028.)
           sourceItem: KWinComponents.WindowThumbnail {
             id: thumbItem
-            // A dropped window (hidden while the delegate still exists,
-            // e.g. it just became a dock) releases the capture too: the
-            // null QUuid as the EMPTY STRING, never an integer 0.
             wId: layer.showLayer && layer.win !== null ? layer.win.internalId : ""
             width: layer.win !== null && layer.win.width > 0 ? layer.win.width : 1
             height: layer.win !== null && layer.win.height > 0 ? layer.win.height : 1
@@ -592,7 +757,8 @@ Node {
         // ListModel-created object — measured: "Duplicate signal name"),
         // while every RESIZE that matters reaches the capture item anyway:
         // its width/height are bound to the row and the Connections below
-        // re-arms the debounced measurement from that change.
+        // re-arms the seam measurement from that change (a runtime no-op —
+        // the formula path is pure binding, no imperative state).
       }
 
       // A resize re-arms the calibration (the item's size bindings follow
@@ -626,6 +792,15 @@ Node {
   readonly property int quadCount: quads.count
   function quadAt(i) {
     return quads.objectAt(i);
+  }
+  // The marker diagnostic family (clause (p)): dots and their dashes.
+  readonly property int markerCount: markers.count
+  function markerAt(i) {
+    return markers.objectAt(i);
+  }
+  readonly property int dashCount: dashes.count
+  function dashAt(i) {
+    return dashes.objectAt(i);
   }
   readonly property bool plateVisibleNow: plate.visible
   readonly property real plateZNow: plate.position.z
@@ -662,9 +837,9 @@ Node {
     for (let i = 0; i < quads.count; ++i) {
       const quad = quads.objectAt(i);
       if (quad !== null && quad !== undefined && quad.showLayer) {
-        const b = quad.bbox;
-        const bb = quad.bboxState === "measured" && b !== null && b !== undefined ? Math.round(b.x) + "," + Math.round(b.y) + " " + Math.round(b.w) + "x" + Math.round(b.h) : quad.bboxState;
-        return "box=" + Math.round(quad.scale.x * 100) + "x" + Math.round(quad.scale.y * 100) + " grab=" + (quad.win !== null ? quad.win.width + "x" + quad.win.height : "?") + " frame=" + quad.frameSource + " eff=" + root.layerSlabEff.toFixed(1) + " mesh=" + (root.slabBox !== null && root.slabBox !== undefined ? 1 : 0) + " bb=" + bb;
+        const b = quad.bboxState === "measured" || quad.bboxState === "off" ? quad.calibBox : null;
+        const bb = b !== null && b !== undefined ? Math.round(b.x) + "," + Math.round(b.y) + " " + Math.round(b.w) + "x" + Math.round(b.h) : quad.bboxState;
+        return "box=" + Math.round(quad.scale.x * 100) + "x" + Math.round(quad.scale.y * 100) + " grab=" + (quad.win !== null ? quad.win.width + "x" + quad.win.height : "?") + " item=" + Math.round(quad.itemSize.width) + "x" + Math.round(quad.itemSize.height) + " impl=" + Math.round(quad.implicitSize.width) + "x" + Math.round(quad.implicitSize.height) + " frame=" + quad.frameSource + " eff=" + root.layerSlabEff.toFixed(1) + " mesh=" + (root.slabBox !== null && root.slabBox !== undefined ? 1 : 0) + " bb=" + bb;
       }
     }
     return "layers eff=" + root.layerSlabEff.toFixed(1) + " mesh=" + (root.slabBox !== null && root.slabBox !== undefined ? 1 : 0);

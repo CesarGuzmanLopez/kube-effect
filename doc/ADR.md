@@ -1547,7 +1547,7 @@ posición tal que el FRENTE pisa el ladder (z = layerDepthOut − eff/2).
   mapping que el gemelo plano (quad #Rectangle de HEAD) ⇒ paridad ±0 px; el
   canto envuelve el rect visible por los 4 lados; maximizada/frameless:
   márgenes 0 ⇒ frame == grab == visible.
-- **A3**: `WindowLayerThickness` (Int 0-300, default 24);
+- **A3**: `WindowLayerThickness` (Int 0-300, default 0 desde 2026-11-29: sin canto);
   eff = min(raw, fittedGap/2) — dos losas nunca se atraviesan; 0 = plano
   exacto (paridad píxel).
 - **A4**: subsets 0 y 1 comparten el MISMO objeto de material (una sola
@@ -1606,6 +1606,180 @@ la calibración pasa a ser EMPIRICA.
   frente calibrado vs gemelo plano idéntico a 0 px en los 4 bordes;
   canto a 1 px del contenido con 0 px de wallpaper en los cantos
   orientados a cámara.
+
+### Sub-enmienda 2 (campo 2026-11-28, build bd36263) — el grab sale del runtime; el ladder es incondicional; el velo pasa a opt-in
+
+El anidado confirmó la predicción del render-control y añadió dos lecciones:
+
+- **grabToImage sobre un item que es `Texture.sourceItem` de QtQuick3D:
+  nunca completa y toca la textura — medido en campo 2026-11-28**: el overlay
+  quedó en `bb=pending` eterno y las ventanas saltaban de posición al girar
+  (prioridad del usuario). El runtime no graba NUNCA: sin probe no hay
+  Timer, ni llamada, ni estado pendiente (cláusula (o): 0 measures fuera del
+  harness). La medición queda solo como seam del gate.
+- **El ORDEN es incondicional**: con pending acoplado a la forma, las capas
+  caían a un plano sin rank, sin parallax — la feature entera muerta.
+  Regla dura: el ladder (z = layerDepthOut, monotonía, cap, fitted) se aplica
+  en TODOS los estados; el estado solo decide FORMA (caja vs quad plano) y
+  crop. Pending/failed = plano CON ladder. Gate: rechazos sintéticos nuevos
+  «pending collapses the ladder» / «failed collapses the ladder» y
+  verificación en vivo de z monótona en los escenarios bboxpending/bboxfail.
+- **Calibración de runtime = FÓRMULA derivada de la fuente real** (KDE/kwin
+  v6.8.3, src/scripting/windowthumbnailitem.cpp): captura = visibleGeometry
+  (119-121), pintado en paintedRect (344, 407-428), implícito = frame
+  (399-405). Con el item al rect de la fila (s = 1), el término de centrado
+  hace caer el cuerpo pintado en (row − frame)/2 por lado: el split L/R de
+  la sombra se cancela y solo sobrevive la suma, ambas cantidades visibles
+  en QML (row = x/y/width/height; frame = frameGeometry). helper puro
+  `visibleSubRect` en layerGeometry.js; residual documentado = asimetría/2
+  ≈ 10 px Breeze (propiedad del pintado de la clase, no del slab; medible
+  con la rejilla). row == frame (maximizada/frameless) → extra 0 → identidad
+  (A6).
+- **Plate (velo) a default 0**: la maquinaria queda (un quad por cara,
+  coste cero) pero el velo es OPT-IN — medido que con la losa al rect
+  calculado el interior solo asoma en oblicuo marcado; el usuario lo sube
+  si le molesta. Gates: escenario `plateunset` (clave sin grabar → 0 →
+  invisible, plano z = −2 intacto) y los valores explícitos 0.25 siguen
+  probando la rama visible.
+
+### Sub-enmienda 3 (campo 2026-11-28, con los rects reales de las ventanas) — el canto de una cara girada se COLAPSA, no se pinta
+
+El usuario reportó «barras negras flotando, pareciera ser el error» sobre una
+captura del anidado. Verificado con la lista real de ventanas
+(KWin scripting sobre el bus del anidado: `width/height == frameGeometry` en
+todas, así que `visibleSubRect` da identidad y la caja es EXACTAMENTE el
+rect de su ventana) y reproducido offscreen con el Cube real + esas mismas
+geometrías (gap 210, grosor 10): **cada canto es su ventana; las barras
+sueltas son las cajas de las OTRAS caras.**
+
+- Causa: el prisma tiene las caras a 120°. Una cara girada ~90–120° deja su
+  frente en una línea (foreshortening total) y el box cerrado solo enseña
+  sus **caras laterales** de 10 px — un barra vertical alta, sin contenido
+  al lado. Con LOD=1 y 3 escritorios TODAS las caras llevan quads, así que
+  el campo se llenaba de cantos ajenos flotando sobre la cara mirada.
+- Arreglo (mínimo, sin tocar el ladder ni la calibración): **el GROSOR se
+  escala con el facing de la cara** — `slabDepth = eff × facingFade(cos)`,
+  `position.z = layerDepthOut − slabDepth/2` (el FRENTE sigue clavado en el
+  ladder exacto), `scale.z = slabDepth/100`. `facingFade` (smoothstep entre
+  cos 0.20 y 0.65) vive en `layerGeometry.js` y el oráculo lo espeja. Una
+  cara a 90–120° colapsa la profundidad a 0: el box queda frente=dorso
+  (ambos texturados; el de atrás sigue dando el espejo A4) y no sobrevive
+  ningún canto suelto. La cara mirada conserva el grosor entero.
+- Por qué NO se toca el material: bajar la opacidad de las caras laterales
+  las partía en la pasada transparente (Blend) mientras el frente seguía en
+  Mask — el contrato ADR-026 «todo el box comparte umbral» define el orden
+  por escritura de profundidad. Colapsar la GEOMETRÍA mantiene los tres
+  subsets en la misma pasada y no introduce artefactos de orden.
+- Facing = `cos(faceAzimuth(index) − cameraYawLive)`; `cameraYawLive` lo
+  sirve ScreenView desde `cameraController.rotation` (solo con
+  WindowLayering; inert con el flag off). Gate: escenarios `camerayaw120`
+  (cara 1 al frente: profundidad entera allí, 0 en las demás) y
+  `camerayaw60` (fade parcial + colapso en el mismo dump); rechazos
+  nuevos «sides left visible on a face facing away» y «depth collapse moved
+  the front off the ladder»; el oráculo recalcula `facingFade` y
+  `eff × fade` de forma independiente.
+
+### Sub-enmienda 4 (2026-11-28) — herramienta de diagnóstico: el punto de la discordia (`WindowLayerMarker`)
+
+Queda una pregunta sin cerrar y no es derivable desde QML: **el canto ¿está
+desplazado en la geometría o solo en la perspectiva?** Lo que la clase hace
+con la sombra dentro del item no es consultable (`window.h` expone
+`bufferGeometry` :115, `clientGeometry` :122, `frameGeometry` :612, `size`
+:136; `visibleGeometry` es C++-only y los márgenes de sombra no existen como
+propiedad). Así que la respuesta se mide a ojo, con una herramienta que no
+puede mentir:
+
+- `WindowLayerMarker` (Bool, default **false** desde 2026-11-29: el usuario
+  decidió que la X no se vea de normal; se enciende en **Advanced** con el resto de
+  diagnósticos, ADR-014). Dos familias de nodos, ambas con modelo 0 si la
+  clave está off o la cara no instaura capas — **sin `WindowLayering` no
+  pinta nada**, así que la paridad píxel del cubo virgen no depende de esta
+  clave:
+  - **punto**: cuadrado rojo de 24 px, **sin luz** y **Opaque** (escribe
+    profundidad: un diagnóstico que flota sobre la geometría cercana sería
+    peor que nada) en el centro de la fila, `ladder + 1`.
+  - **X punteada**: `dashDiagonals` (layerGeometry.js) genera
+    `DASH_STEPS` segmentos del centro a cada una de las cuatro esquinas del
+    cuadrado unitario 100×100; la malla vive en SlabMesh.qml como segundo
+    `ProceduralMesh` con `primitiveMode: Lines` (el mismo Loader aislado:
+    sin QtQuick3D.Helpers se quedan solo los puntos — degradación
+    documentada, nunca un fallo). El Modelo se escala al rect de la fila, así
+    que la X termina EXACTAMENTE donde termina el rect que usa la caja, y
+    vive en `ladder + DASH_Z` (1 unidad por delante del punto: coplanares
+    harían z-fighting). `DefaultMaterial` sin luz con `diffuseColor` —
+    `color` no existe en esa clase y la carga completa del efecto moría con
+    «Cannot assign to non-existent property "color"» (medido; la trampa de
+    nombres de propiedad ya se pagó dos veces en este proyecto).
+- **No hay segunda fórmula**: `root.rowCenterX/Y` es la misma función que
+  usan el delegate del quad, el punto y la X; el oráculo (cláusula (p))
+  compara cada nodo con el centro de su fila, con su ladder y con el rect de
+  la fila, y rechaza «marker off the row centre», «marker dot not on the
+  ladder», «marker nodes with the key off», «marker blended or lit»,
+  «dashed diagonals on a different rect than the row», «dashed diagonals not
+  reaching the row centre», «dashed diagonals with the key off» y «dashed
+  diagonals without the line mesh». Escenarios `marker`/`markeroff` y el
+  default `true` clavado por el gate estático de `main.xml`.
+- Lectura en el anidado (rejilla de 100 px del wallpaper de prueba): X
+  **centrada sobre el cuerpo visible con las esquinas en el borde del canto**
+  ⇒ la separación que se ve es perspectiva del apilado hacia fuera (se
+  arregla con gap / dirección, no con la caja). X **cuyas esquinas no
+  coinciden con el canto**, o centro desplazado hacia la derecha/abajo
+  respecto al cuerpo ⇒ la captura trae la sombra dentro del item y ningún
+  canto puede abrazar sin medir: la salida honesta es canto como placa
+  posterior (detrás y más grande) o renunciar al grosor.
+
+### Sub-enmienda 5 (campo 2026-11-28, probada con la X de diagnóstico) — la sombra vive DENTRO de la textura: `WindowLayerShadow`
+
+La X contestó la pregunta que la cuarta y la quinta modelo mental dejaron
+abierta, y la respuesta no era ninguna de las dos hipótesis:
+
+- **La X (rect de la fila) y el canto coinciden entre sí.** La geometría del
+  slab es correcta: caja, crop y diagonales salen todos del mismo rect.
+- **Ambos quedan fuera de la ventana visible por los cuatro ejes.** Luego lo
+  encojido no es la caja: es el **cuerpo pintado dentro de la textura** del
+  item. `WindowThumbnail` se dimensiona al frame, pero lo que Qt Quick 3D
+  captura del item es la imagen completa (frame + sombra), de modo que el
+  cuerpo ocupa una sub-rect interior — más holgado abajo/derecha (asimetría
+  Breeze), y por eso el canto "se despega" de la ventana.
+- Consecuencia: **el canto no puede abrazar sin saber ese margen**, y el
+  margen no es consultable desde QML (`window.h`: `bufferGeometry` :115,
+  `clientGeometry` :122, `frameGeometry` :612, `size` :136 — no hay
+  `visibleGeometry` ni propiedades de sombra). Tampoco se puede medir en
+  runtime (sub-enmienda 2: `grabToImage` sobre un `Texture.sourceItem` no
+  completa y perturba la textura).
+- Decisión: clave **`WindowLayerShadow`** (Int 0-120 px, default **0** =
+  paridad exacta con lo que había) que el usuario ajusta a ojo con la X y la
+  rejilla del wallpaper. Se aplica **una sola vez y a las dos cosas**:
+  `formulaBox = visibleSubRect(row, frame, shadow)` → el mismo rect recortado
+  alimenta el crop del `Texture` y el rect de la caja. Rechazos nuevos del
+  oráculo: banda aplicada al crop sin encoger la caja, banda negativa sin
+  resolver (el resolver aterriza en 0), banda que se comería el rect (se
+  ignora: mejor no recortar que recortar la nada).
+- Residual aceptado y documentado: la sombra es asimétrica, así que una banda
+  simétrica deja (asimetría/2) ≈ 10 px por eje. Bajarlo exigiría cuatro
+  márgenes medidos, y medir en runtime está prohibido por la lección anterior.
+
+### Sub-enmienda 6 (2026-11-29) — el recorte del canto, configurable en % o px
+
+La sonda «canto a la mitad» funcionó pero cortaba de más: el cuerpo visible
+está entre la mitad y el rect completo. Decisión del usuario: el recorte del
+canto deja de ser una sonda fija y pasa a ser **configurable con selector**:
+
+- `WindowLayerRimMode` (Enum, entero en kwinrc): **Pixels** (0, default) usa
+  `WindowLayerShadow` (N px por lado, la banda de sombra); **Percent** (1)
+  escala el rect respecto a su propio centro con `WindowLayerRimPercent`
+  (Double 0-100, default 100 = rect completo; 50 = esquinas del canto a mitad
+  de camino centro→esquina).
+- `applyRimInset` / `scaleRect` / `insetShadow` en layerGeometry.js: **el
+  recorte de la textura y la caja se encogen SIEMPRE juntos**, en cualquiera
+  de los dos modos; la X punteada sigue marcando el rect completo de la fila
+  para poder comparar a ojo. El oráculo rechaza «rim inset shrank the box but
+  left the crop at the full rect».
+- KCM: combo de modo + `QStackedWidget` con el spinbox de px y el de % (el
+  patrón `bgModeStack`), habilitados solo con capas activas; reconfigurable
+  en caliente vía reconfigure.
+- Escenarios `rimhalf` (percent 50) y `rimpercent90`; `shadowcrop` sigue
+  probando el modo px. Con modo px y banda 0, o percent 100: paridad exacta.
 
 ## ADR-029 — El modelo interior lo trae el usuario: glTF local, cargado en runtime.
 

@@ -403,6 +403,13 @@ Node {
   // the animated value as layerOpacity below — inert while the flag is off
   // (WindowLayers reads it only for quads and plate).
   property bool windowLayering: false
+  // The diagnostic marker (WindowLayerMarker): forwarded to every face; with
+  // false the markers Repeater3D has model 0 (zero nodes, pixel parity).
+  property bool windowLayerMarker: false
+  // The rim inset forwarded to every face: mode (0 px / 1 percent) and the
+  // percent value; raw here, resolved in WindowLayers through layerGeometry.
+  property var windowLayerRimMode: LayerGeometry.RIM_MODE_PIXELS
+  property var windowLayerRimPercent: LayerGeometry.RIM_PERCENT_DEFAULT
   property int windowLayerGap: LayerGeometry.GAP_DEFAULT
   property int windowLayerLodFaces: LayerGeometry.LOD_FACES_DEFAULT
   property real windowLayerPlateOpacity: LayerGeometry.PLATE_OPACITY_DEFAULT
@@ -410,14 +417,19 @@ Node {
   // (var, not real: an unsaved key must reach the resolver as undefined/
   // null, NOT coerced to 0 — the measured unset-key bug that silently
   // flattened the reverted attempt) and are RESOLVED below through
-  // layerGeometry.js: thicknessUnits clamps 0-300 with schema default 24,
+  // layerGeometry.js: thicknessUnits clamps 0-300 with schema default 0,
   // edgeColor accepts only a 3/6-digit hex and falls back to #141719. The
   // EFFECTIVE thickness (min with half the fitted step) is per face — it
   // belongs to WindowLayers, not here.
   property var windowLayerThickness: LayerGeometry.THICKNESS_DEFAULT
   property var windowLayerEdgeColor: LayerGeometry.EDGE_COLOR_DEFAULT
+  // WindowLayerShadow (Int 0-120 px, default 0): the band the capture
+  // carries around the window inside the thumbnail item. Raw here, resolved
+  // below, forwarded resolved (the resolver-is-the-first-contact rule).
+  property var windowLayerShadow: LayerGeometry.SHADOW_DEFAULT
   readonly property real windowLayerThicknessResolved: LayerGeometry.thicknessUnits(cube.windowLayerThickness)
   readonly property string windowLayerEdgeResolved: LayerGeometry.edgeColor(cube.windowLayerEdgeColor)
+  readonly property real windowLayerShadowResolved: LayerGeometry.shadowUnits(cube.windowLayerShadow)
   // Test seam for the CALIBRATION source (ADR-028 second pivot): null at
   // runtime (delegates grab the real capture); scripts/check-layers.qml
   // injects the stub's contentRect so the gate verifies the measurement
@@ -477,12 +489,22 @@ Node {
   // needs compiling. Active as soon as a slab COULD be needed (flag on and
   // a thickness request above 0; the per-face half-step clip happens in
   // WindowLayers).
+  // Live camera yaw in degrees, bound by ScreenView whenever window layers
+  // exist (0 otherwise: no quads read it). The slabs' sides fade with the
+  // face's facing — cos(faceAzimuth(index) - cameraYawLive) — so the rim
+  // reads on the face being looked at and never leaves a bare dark side
+  // floating over a neighbouring face (field 2026-11-28).
+  property real cameraYawLive: 0
   Loader {
     id: slabMeshLoader
-    active: cube.windowLayering && cube.windowLayerThicknessResolved > 0
+    // The mesh holder is needed by the slab AND by the diagnostic dashes
+    // (WindowLayerMarker): with the flag on and either of them wanted, the
+    // Loader runs; without QtQuick3D.Helpers both degrade (one warn).
+    active: cube.windowLayering && (cube.windowLayerThicknessResolved > 0 || cube.windowLayerMarker)
     source: "SlabMesh.qml"
   }
   readonly property Geometry slabMesh: slabMeshLoader.status === Loader.Ready && slabMeshLoader.item !== null && slabMeshLoader.item !== undefined ? slabMeshLoader.item.mesh : null
+  readonly property Geometry slabDashMesh: slabMeshLoader.status === Loader.Ready && slabMeshLoader.item !== null && slabMeshLoader.item !== undefined ? slabMeshLoader.item.dashMesh : null
   readonly property int slabLoaderStatus: slabMeshLoader.status
   readonly property string slabLoaderError: slabMeshLoader.status === Loader.Error ? slabMeshLoader.errorString : ""
   property bool slabWarned: false
@@ -519,6 +541,9 @@ Node {
     delegate: CubeFace {
       faceSize: cube.faceSize
       faceOpacity: cube.faceOpacity
+      // The rim's sides fade with this (WindowLayers.slabFacing): +1 = the
+      // face the camera looks at, <= 0 = it points away.
+      faceFacing: Math.cos((cube.faceAzimuth(index) - cube.cameraYawLive) * Math.PI / 180)
       screenName: cube.screenName
       screenGeometry: cube.screenGeometry
       // Curved arc while the cylinder drum is active (every slot
@@ -556,7 +581,12 @@ Node {
       // the shared unit box (null -> flat quad, the Loader never threw).
       layerThickness: cube.windowLayerThicknessResolved
       layerEdgeColor: cube.windowLayerEdgeResolved
+      layerShadow: cube.windowLayerShadowResolved
+      layerMarker: cube.windowLayerMarker
+      layerRimMode: cube.windowLayerRimMode
+      layerRimPercent: cube.windowLayerRimPercent
       slabBox: cube.slabMesh
+      layerDashMesh: cube.slabDashMesh
       layerBboxProbe: cube.layerBboxProbe
       // Flat sheet (ADR-024): both quads at the centre, one facing each
       // way (0 deg / 180 deg), separated by +/-sheetGap in z

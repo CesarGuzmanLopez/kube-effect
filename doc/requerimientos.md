@@ -291,35 +291,61 @@ se ve por los bordes del hueco (parallax). Con el flag apagado (default) una car
 | Clave                     | Tipo   | Rango    | Default   | Requerimiento                                                                                     |
 | ------------------------- | ------ | -------- | --------- | ------------------------------------------------------------------------------------------------- |
 | `WindowLayering`          | Bool   | —        | **false** | Cada ventana como capa 3D (si false, una cara = un compuesto plano; paridad píxel con el virgen)   |
-| `WindowLayerGap`          | Int    | 0–600 px | 120       | Paso de profundidad entre capas (hacia fuera, +z); 0 = todas a +ε, paridad con el plano                 |
+| `WindowLayerGap`          | Int    | 0–600 px | **30**   | Paso de profundidad entre capas (hacia fuera, +z); 0 = todas a +ε, paridad con el plano                 |
 | `WindowLayerLodFaces`     | Int    | 0–8      | 1         | Caras alrededor del escritorio actual con capas (distancia por índice; 0 = todas)                  |
-| `WindowLayerPlateOpacity` | Double | 0–1      | 0.25      | Velo oscuro justo detrás del plano de la cara (z = −2): vela los huecos para que no asome el interior del sólido (0 = sin velo)      |
+| `WindowLayerPlateOpacity` | Double | 0–1      | **0**       | Velo oscuro justo detrás del plano de la cara (z = −2): vela los huecos para que no asome el interior del sólido. Default 0 = sin velo (opt-in: con la losa al rect calculado el residual es pequeño; el interior solo asoma en oblicuo marcado y el usuario lo sube si le molesta)      |
 | `WindowLayerRotationOpacity` | Double | 0–1   | 0.7       | Opacidad ABSOLUTA de las capas al girar (en reposo valen SIEMPRE 1); 1.0 = ventanas sólidas también al girar, ordenadas por profundidad; default = paridad con el fundido de la cara |
-| `WindowLayerThickness`       | Int    | 0–300 px | **24**   | Grosor de la losa (request; efectivo = min(pedido, fittedGap/2)); 0 = plano exacto (paridad píxel) (ADR-028 enmienda 2026-11-28) |
+| `WindowLayerThickness`       | Int    | 0–300 px | **0**    | Grosor de la losa (request; efectivo = min(pedido, fittedGap/2)); 0 = plano exacto (paridad píxel) (ADR-028 enmienda 2026-11-28) |
 | `WindowLayerEdgeColor`       | Color  | —      | #141719   | Tono del canto de la losa (se ilumina con el headlight anclado a la cámara; solo con capas activas) |
+| `WindowLayerShadow`          | Int    | 0–120 px | 0       | (medido en campo con la X: ≈32 px por lado en Breeze; la asimetría aparente derecha/abajo es perspectiva, no margen distinto). **No se aplica a ventanas maximizadas / pantalla completa / sin borde** (`maximizeMode`/`fullScreen`/`noBorder`): esas no llevan sombra y recortarlas cortaría contenido real. Margen (px) que la captura trae **dentro** del item alrededor del cuerpo visible (la sombra de la decoración). Recorta la textura Y encoge la caja ese margen por cada lado, de modo que el canto abraza el borde real de la ventana. 0 = no recorta nada (comportamiento anterior, paridad píxel). Medido en campo 2026-11-28 con la X de diagnóstico: la X y el canto coincidían entre sí y ambos quedaban FUERA de la ventana por los cuatro ejes |
+| `WindowLayerRimMode`         | Enum   | Pixels 0 / Percent 1 | **Pixels** | Selector del recorte del canto: **Pixels** usa `WindowLayerShadow` (N px por lado); **Percent** escala el rect respecto a su centro con `WindowLayerRimPercent`. Recorte y caja se encogen siempre juntos; la X sigue marcando el rect completo |
+| `WindowLayerRimPercent`      | Double | 0–100 % | 100       | Tamaño del rect del canto como % del rect de la fila desde el centro hacia las esquinas: 100 = rect completo, 90 = un 10 % menos por lado, 50 = esquinas del canto a mitad de camino centro→esquina, 0 = rect completo (guardia: un rect de tamaño cero dejaría la capa invisible) |
+| `WindowLayerMarker`          | Bool   | —      | **false** | **Diagnóstico, no efecto** (pestaña Advanced): punto rojo de 24 px en el centro geométrico de cada capa (la MISMA fórmula que usa el slab, `rowCenterX/Y`) y líneas punteadas amarillas de ese centro a las CUATRO ESQUINAS del rect de la fila (malla `Lines` sobre el mismo cuadrado unitario que la caja), delante del frente. Mide a ojo, con la rejilla de 100 px del wallpaper: si la X no acaba donde acaba el canto ⇒ el canto está en otro rect (la captura trae la sombra dentro del item); si la X coincide con el cuerpo visible pero el canto parece separado ⇒ lo separa la perspectiva del apilado hacia fuera. Default **false** desde 2026-11-29 (decisión del usuario): se enciende solo al medir; sin `WindowLayering` no pinta nada (paridad píxel intacta) |
 
-Reglas de grosor (slab, reconstruido desde cero 2026-11-28 — aceptaciones A1–A6):
+Reglas de grosor (slab, reconstruido desde cero 2026-11-28; forma FINAL
+tras el test de campo del mismo día — aceptaciones A1–A6):
 
-- **A1 paridad del frente**: el contenido del frente de la losa se ve al MISMO
-  tamaño y posición que el gemelo plano (flag off), tolerancia ±2 px (medido
-  en el probe: 0 px). Se garantiza por **MEDICIÓN, no por modelo**: cuatro
-  derivaciones del thumbnail fallaron (la última, «cero crop», desmentida por
-  el re-test del anidado 2026-11-28: el canto volvió a separarse del
-  contenido, sesgado derecha/abajo — asimetría Breeze). Cada capa calibra su
-  rect visible con `grabToImage` + bounding-box de alfa (umbral 8,
-  justificado sobre un QImage medido: halo alfa 6 queda fuera, cuerpo exacto;
-  con 4 se traga el halo) y usa ESE rect para el crop del Texture y para la
-  caja; el gemelo plano (grab de la cara) no se toca.
-- **A2 canto al borde visible (por medición)**: la caja mide el rect del
-  CUERPO medido (no el item, no ningún rect derivado) por los 4 lados
-  (±3 px): el canto abraza lo que el ojo ve de ventana, simétrico o
-  asimétrico — es lo que hay. Estados: sin medir aún → la capa se pinta
-  PLANA (nunca un canto despegado); frameless/maximizada (cuerpo == item) →
-  crop identidad y caja == frame; grab fallido → plano con flag visible
-  (NOTE en el gate, `bb=failed` en el overlay), nunca un OK silencioso.
-  Coste de calibración: una captura extra por CAMBIO DE TAMAÑO (debounce
-  120 ms), jamás por frame; el LOD sigue mandando en el coste vivo.
-- **A3 grosor**: default 24 px (2 px no se leía, medido); efectivo =
+- **El ORDEN nunca depende de la calibración** (regla dura, lección de campo
+  2026-11-28: acoplar el ladder al canto mató la feature en runtime — las
+  capas pending caían a un plano sin separación ni parallax): el ladder
+  (z = layerDepthOut por rank, monotonía estricta, fittedGap, cap) se aplica
+  SIEMPRE que la capa exista, en TODOS los estados (off/pending/measured/
+  full/failed). Lo único que depende del estado es la FORMA: caja con canto
+  frente a quad plano, y el crop.
+- **A1 paridad del frente**: el contenido del frente de la losa se ve al
+  MISMO tamaño y posición que el gemelo plano (flag off), tolerancia ±2 px
+  (medido en el probe: 0 px). El runtime NO mide nada: el rect visible se
+  CALCULA con la fórmula derivada de la fuente real de la clase (KDE/kwin
+  v6.8.3 src/scripting/windowthumbnailitem.cpp: la captura es el
+  visibleGeometry completo —líneas 119-121—, se pinta en paintedRect —344,
+  407-428—, tamaño implícito el frame —399-405). El término de centrado del
+  item cancela el split L/R de la sombra: el cuerpo pintado cae CENTRADO en
+  el item, inseto (row − frame)/2 por lado — dos números QML-visibles (row =
+  x/y/width/height, frame = frameGeometry, window.h:612). crop = ese
+  sub-rect normalizado; caja = ese rect; el gemelo plano (grab de la cara)
+  no se toca.
+- **A2 canto al borde visible (por fórmula)**: la caja encaja el cuerpo
+  CALCULADO por los 4 lados. Límite conocido y documentado: si la sombra real
+  no es simétrica (Breeze), el centro calculado se desvía como mucho
+  (asimetría/2) ≈ 10 px respecto al frame global — una propiedad del pintado
+  de la propia clase, medible con la rejilla del wallpaper. Estados de
+  forma: runtime (bb=off) → caja desde el primer frame; escenario pending →
+  quad plano CON ladder (nunca canto despegado); full (frameless/maximizada,
+  row == frame) → crop identidad + caja == item (A6); failed → plano con
+  ladder y flag visible. En runtime NO hay grab: grabToImage sobre un
+  Texture.sourceItem no completa y perturba la textura compartida (campo
+  2026-11-28); la medición por seam queda solo para el gate.
+- **A2.b el canto de una cara girada se COLAPSA (campo 2026-11-28)**: el
+  grosor efectivo se multiplica por el facing de la cara
+  (`eff × facingFade(cos)`, cos entre la normal de la cara y el yaw vivo de
+  la cámara) y el box se desplaza medio grosor para que el FRENTE siga
+  clavado en el ladder. Una cara a ~90–120° queda con profundidad 0 (frente y
+  dorso texturados, sin canto suelto); la cara que se mira conserva el grosor
+  entero. Motivo medido: el box cerrado de una cara girada solo dejaba ver su
+  lateral de 10 px — barras negras flotando sobre las caras vecinas. Gate:
+  escenarios `camerayaw120`/`camerayaw60` y rechazos «sides left visible on a
+  face facing away» / «depth collapse moved the front off the ladder».
+- **A3 grosor**: default 0 px (sin canto por defecto, decisión 2026-11-29) (2 px no se leía, medido); efectivo =
   min(request, fittedGap/2) => dos losas nunca se atraviesan; el FRENTE pisa el
   ladder (centro = profundidad − eff/2); 0 = plano exacto (paridad píxel con
   el modelo sin grosor, Loader del SlabMesh inactivo).
@@ -333,10 +359,9 @@ Reglas de grosor (slab, reconstruido desde cero 2026-11-28 — aceptaciones A1�
   (`WindowLayering`) encendido (Repeater3D model 1/0): flag off = cero nodos
   de luz y las caras intactas (paridad del cubo virgen). Frentes, caras,
   plate y tapas siguen NoLighting.
-- **A6 maximizadas/frameless**: sin decoraciones ni sombra la MEDICIÓN
-  devuelve el cuerpo cubriendo el item entero (bbox == item): crop identidad y
-  caja == frame == grab == visible; en ambos casos el canto sale de la misma
-  medición, sin recortes raros.
+- **A6 maximizadas/frameless**: sin decoraciones ni sombra el cálculo da
+  extra 0 (row == frame): crop identidad y caja == frame == grab == visible;
+  en ambos casos la forma sale de la misma fórmula, sin recortes raros.
 
 Reglas:
 

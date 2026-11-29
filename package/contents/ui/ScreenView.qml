@@ -646,11 +646,19 @@ Item {
       windowLayerPlateOpacity: effect.configuration.WindowLayerPlateOpacity
       // Slab (ADR-028 amendment 2026-11-28): raw kwinrc values again (the
       // caps' pattern); Cube resolves both through layerGeometry.js — the
-      // thickness to 0-300 with schema default 24, the edge colour to a
+      // thickness to 0-300 with schema default 0, the edge colour to a
       // valid hex or #141719 — so a hand-edited kwinrc cannot reach the
       // scene with garbage and an unsaved key still lands on the default.
       windowLayerThickness: effect.configuration.WindowLayerThickness
       windowLayerEdgeColor: effect.configuration.WindowLayerEdgeColor
+      // Shadow band (ADR-028 sub-amendment 5): raw kwinrc value, resolved
+      // by Cube through layerGeometry.shadowUnits (0-120, unset -> 0).
+      windowLayerShadow: effect.configuration.WindowLayerShadow
+      // Diagnostic marker (ADR-028): the geometric X-ray of the layers.
+      windowLayerMarker: effect.configuration.WindowLayerMarker === true
+      // The rim inset: mode selector (pixels / percent) + the percent value.
+      windowLayerRimMode: effect.configuration.WindowLayerRimMode
+      windowLayerRimPercent: effect.configuration.WindowLayerRimPercent
       currentDesktop: root.currentDesktop
       // Live camera distance for the culling seed kept ready
       // (ADR-025 point 12 reverted): the runtime ignores it
@@ -660,6 +668,11 @@ Item {
       // this same component — QML ids resolve component-wide, the
       // binding re-evaluates like the gradient-yaw one.
       cameraRadius: cameraController.radius
+      // Live yaw for the slabs' side fade (WindowLayers.slabFacing). Bound
+      // only while the layers exist; the quads of a face turned away keep
+      // their textured front/back and lose the bare side bar. cameraController
+      // resolves component-wide like cameraRadius above.
+      cameraYawLive: cube.windowLayering ? cameraController.rotation.toEulerAngles().y : 0
       faceSize: Qt.size(root.width, root.height)
       // The yaw feeds only the debug overlay now that the face LOD is
       // retired (ADR-023): debugEuler decomposes the quaternion once,

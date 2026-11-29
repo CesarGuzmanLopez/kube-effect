@@ -22,14 +22,12 @@
 //   subset 2 = SIDES  (sideCount)  -> materials[2]: the lit edge colour
 //             (Fragment + the camera-anchored headlight of ScreenView)
 //
-// NO texture crop lives here (or anywhere): the thumbnail item is sized to
-// the FRAME rect and the real WindowThumbnailItem paints its visibleGeometry
-// capture so the frame's sub-rect lands EXACTLY on the item rect (verified
-// in src/scripting/windowthumbnailitem.cpp:400-406 and :407-428 — the
-// ADR-028 amendment). The front and back UVs therefore stay the static
-// identity mapping (u along x, v along y — the "#Rectangle" convention);
-// cropping the already-aligned capture again is exactly what shrank the
-// content in the reverted attempt (acceptance A1/A2).
+// The texture crop is NOT in the mesh: layerGeometry.visibleSubRect derives
+// the painted body from the row and frameGeometry rects (v6.8.3 paintedRect),
+// then WindowLayers feeds it to the Texture transform AND the box scale.
+// The mesh's UVs stay static (u along x, v along y — the "#Rectangle"
+// convention) and the back reuses them for the mirror; acceptance A1/A2 pins
+// crop and box to the SAME derived rect, never to two different guesses.
 //
 // Like CylinderArcMesh.qml and CapMesh.qml this is one of the ONLY files
 // importing QtQuick3D.Helpers, reached through a Loader source URL compiled
@@ -62,6 +60,20 @@ Item {
   // The unit box: pure generator in layerGeometry.js (the same module the
   // Python oracle mirrors), evaluated ONCE.
   readonly property var box: LayerGeometry.slabVertices(100, 100, 100)
+
+  // The diagnostic's dotted diagonals (WindowLayerMarker): 4 x DASH_STEPS
+  // line segments from the centre to the corners of the SAME unit square
+  // the box uses, so one Model scale turns them into the window's rect.
+  // primitiveMode Lines: two vertices per dash, no subsets, no lighting.
+  readonly property var dashes: LayerGeometry.dashDiagonals(100)
+
+  property ProceduralMesh dashMesh: ProceduralMesh {
+    primitiveMode: ProceduralMesh.Lines
+    positions: slabHolder.dashes.positions
+    normals: slabHolder.dashes.normals
+    uv0s: slabHolder.dashes.uvs
+    indexes: slabHolder.dashes.indexes
+  }
 
   property ProceduralMesh mesh: ProceduralMesh {
     primitiveMode: ProceduralMesh.Triangles

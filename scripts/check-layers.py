@@ -65,8 +65,19 @@ the ADR-028 "Puertas" (amended):
                                    grab and share the desktop's
                                    transparency.
 
-  # Calibration pivot (ADR-028, second amendment the same day): the visible
-  # body is MEASURED (grabToImage alpha bbox), never derived.
+  # Calibration FINAL form (field 2026-11-28, build bd36263): the RUNTIME
+  # NEVER grabs — grabToImage on a Texture.sourceItem never completes (bb
+  # pending forever) AND disturbs the shared texture (quads jumped while
+  # turning). The runtime rect comes from visibleSubRect, the algebra of the
+  # real v6.8.3 paintedRect (the painted body lands (row − frame)/2 per
+  # side; the split cancels, the sum is QML-visible). The bboxProbe seam
+  # stays gate-only (states measured/pending/failed/full). HARD RULE, now a
+  # named regression: the LADDER (z by rank) applies in EVERY bbox state —
+  # pending/failed render FLAT but with strict rank separation (the field
+  # bug coupled the order to the calibration and killed the feature:
+  # slab_contract rejects 'pending/failed collapses the ladder'). Clause (o)
+  # additionally pins measureCalls == 0 in the stubBboxOff scenario (a grab
+  # on the runtime path is THE rejected regression).
   thick    gap 40, request    -> (h) eff = min(300, 40/2) = 20: the layer is
            300                    ONE closed box (source "", geometry,
                                   z-scale eff/100, FRONT pinned on the
@@ -103,6 +114,22 @@ the ADR-028 "Puertas" (amended):
   bboxfail   seam returns null -> the documented FLAT fallback with the
                                   bboxFailed flag (the only legal failure,
                                   printed as a NOTE — never a silent OK).
+  camerayaw  live camera yaw    -> the rim's SIDE FADE: a face turned away
+           120/60                collapses its box DEPTH (no bare bar left
+                                  floating over the neighbours) while the
+                                  front stays pinned on the ladder.
+  marker     WindowLayerMarker   -> clause (p): one red dot per row, at the
+             on                   row centre the slab uses, ladder+1, 24 px,
+                                  unlit opaque #ff2222 (the diagnostic that
+                                  decides by eye whether a rim is offset in
+                                  geometry or only in perspective).
+  shadowcrop WindowLayerShadow    -> clause (q): the crop AND the box shrink
+             30                    by the band the capture carries inside
+                                  the item (box 200x95 of a 320x200 row).
+  shadow-    key -50 (hand-edited) -> the resolver lands on 0: no crop at
+  garbage                          all, box back at the formula rect.
+  markeroff  key on, flag OFF     -> zero marker nodes (the key is inert
+                                  without layers).
 
 NEVER-RELAX (the class of bug that made the reverted gate green while the
 box never existed): with the flag on and a resolved thickness above 0 the
@@ -116,14 +143,13 @@ culling (NoCulling leaked the black interior, measured bezel), sides
 Fragment-lit 0.7/0.0 with the resolved colour and the front's alphaMode.
 Clause (i) is the CALIBRATION PIVOT (the nested retest of 2026-11-28
 disproved the "cero-crop" derivation — the fourth failed mental model of
-the thumbnail class): the visible body is MEASURED (grabToImage alpha
-bbox; threshold 8 justified on a measured QImage — halo alpha 6 excluded,
-body recovered exactly) and crop/box FOLLOW the measurement. Offscreen the
-real grab is impossible by construction (no window; a Texture.sourceItem
-belongs to QtQuick3D's render control — measured), so the harness injects
-the stub's contentRect through the bboxProbe seam and the oracle pins the
-whole chain: measured bbox == stub contentRect by construction, crop ==
-bbox (V flipped bottom-left), box rect == bbox, twin body == bbox. States:
+the thumbnail class): the empirical grab failed IN FIELD (grabToImage on a
+Texture.sourceItem never completes), so the RUNTIME DERIVES the visible
+body from the row vs frameGeometry rects (v6.8.3 paintedRect algebra) and
+crop/box FOLLOW that one formula. Offscreen the bboxProbe seam exercises
+the measured/pending/failed states deterministically: injected bbox ==
+stub contentRect by construction, crop == bbox (V flipped bottom-left),
+box rect == bbox, twin body == bbox. States:
 pending renders FLAT (never a box with a detached canto); FULL (noShadow
 knob = frameless/maximized) is identity crop + box == item (A6); failed
 renders FLAT flagged, legal ONLY in the bboxfail scenario. Cost clause (o)
@@ -387,7 +413,7 @@ _SCENARIOS = [
       "thickness": 300,
     },
   ),
-  # raw UNSET (no context property at all): the schema default 24 must
+  # raw UNSET (no context property at all): the schema default 0 must
   # survive ScreenView->Cube->WindowLayers (the coercion bug flattened the
   # reverted slab); fitted 50 (gap 120, three rows) keeps eff 24.
   (
@@ -486,6 +512,51 @@ _SCENARIOS = [
       "noShadow": True,
     },
   ),
+  # The RUNTIME path (field 2026-11-28: the seam exists for the gate ONLY;
+  # KWin runs the formula): crop/box from row vs frameGeometry, ZERO
+  # measurement calls, the canto exists from the first frame.
+  (
+    "formula",
+    {
+      "desktops": 3,
+      "layering": True,
+      "gap": 40,
+      "lod": 0,
+      "plate": 0.25,
+      "current": 1,
+      "thickness": 24,
+      "bboxOff": True,
+    },
+  ),
+  # Runtime formula + frameless (stubNoShadow): extra 0 -> identity crop,
+  # box == item (A6), still zero grabs.
+  (
+    "formulaframeless",
+    {
+      "desktops": 3,
+      "layering": True,
+      "gap": 40,
+      "lod": 0,
+      "plate": 0.25,
+      "current": 1,
+      "thickness": 24,
+      "bboxOff": True,
+      "noShadow": True,
+    },
+  ),
+  # Plate key NEVER saved: the schema default (0 since the 2026-11-28
+  # opt-in pivot) answers -> the veil exists but is invisible; raising it
+  # is the user's choice (the plate0 family mirrors the explicit values).
+  (
+    "plateunset",
+    {
+      "desktops": 3,
+      "layering": True,
+      "gap": 120,
+      "lod": 0,
+      "current": 1,
+    },
+  ),
   # The calibration never resolves: every layer renders FLAT (pending state,
   # boxLiveCount 0) — never a box with an unmeasured (detached) canto.
   (
@@ -514,6 +585,173 @@ _SCENARIOS = [
       "current": 1,
       "thickness": 24,
       "bboxFail": True,
+    },
+  ),
+  # The rim's SIDE FADE (field 2026-11-28: a box on a face turned away left
+  # its dark side floating alone over the neighbouring faces). Camera yaw
+  # 120 = face 1 front: full depth there (cos 1), faces 0/2 at cos -0.5
+  # collapse to depth 0 with the FRONT still on the ladder; the oracle
+  # recomputes layerGeometry.facingFade independently.
+  (
+    "camerayaw120",
+    {
+      "desktops": 3,
+      "layering": True,
+      "gap": 40,
+      "lod": 0,
+      "plate": 0.25,
+      "current": 1,
+      "thickness": 24,
+      "cameraYaw": 120,
+    },
+  ),
+  # An oblique camera (yaw 60): every face sits at cos 0.5 or -1, so one
+  # partial fade (0.63) and one full collapse are exercised in one dump.
+  (
+    "camerayaw60",
+    {
+      "desktops": 3,
+      "layering": True,
+      "gap": 40,
+      "lod": 0,
+      "plate": 0.25,
+      "current": 1,
+      "thickness": 24,
+      "cameraYaw": 60,
+    },
+  ),
+  # WindowLayerShadow 30 px: the crop AND the box shrink by the band the
+  # capture carries inside the item (field proof 2026-11-28: the rim sits
+  # outside the visible body on all four axes). Clause (q) mirrors the
+  # arithmetic: sub-rect = visibleSubRect inset by 30 per side.
+  (
+    "shadowcrop",
+    {
+      "desktops": 3,
+      "layering": True,
+      "gap": 40,
+      "lod": 0,
+      "plate": 0.25,
+      "current": 1,
+      "thickness": 24,
+      "bboxOff": True,
+      "shadow": 30,
+    },
+  ),
+  # Percent mode at 50: the layer renders at HALF the calibration rect about
+  # its centre (rim corners halfway between centre and row corners); crop and
+  # box move together, the X keeps the full row rect.
+  (
+    "rimhalf",
+    {
+      "desktops": 3,
+      "layering": True,
+      "gap": 40,
+      "lod": 0,
+      "plate": 0.25,
+      "current": 1,
+      "thickness": 24,
+      "bboxOff": True,
+      "rimMode": 1,
+      "rimPercent": 50,
+    },
+  ),
+  # Percent mode at 90: a tenth off each side, the realistic rim inset.
+  (
+    "rimpercent90",
+    {
+      "desktops": 3,
+      "layering": True,
+      "gap": 40,
+      "lod": 0,
+      "plate": 0.25,
+      "current": 1,
+      "thickness": 24,
+      "bboxOff": True,
+      "rimMode": 1,
+      "rimPercent": 90,
+    },
+  ),
+  # Percent mode at 0 would collapse the rect to a point; the guard keeps
+  # the full rect so the layer never blanks (same guard as an eating band).
+  (
+    "rimzero",
+    {
+      "desktops": 3,
+      "layering": True,
+      "gap": 40,
+      "lod": 0,
+      "plate": 0.25,
+      "current": 1,
+      "thickness": 24,
+      "bboxOff": True,
+      "rimMode": 1,
+      "rimPercent": 0,
+    },
+  ),
+  # Band 32 on a MAXIMIZED (frameless) window: the guard must skip it —
+  # there is no shadow there, so the crop stays identity and the box stays
+  # the whole row (A6). Cropping a shadowless window would cut real content.
+  (
+    "shadowmax",
+    {
+      "desktops": 3,
+      "layering": True,
+      "gap": 40,
+      "lod": 0,
+      "plate": 0.25,
+      "current": 1,
+      "thickness": 24,
+      "bboxOff": True,
+      "noShadow": True,
+      "shadow": 32,
+    },
+  ),
+  # A hand-edited kwinrc with garbage / out-of-range shadow: the resolver
+  # lands on the schema default or the clamp, never on a negative crop.
+  (
+    "shadowgarbage",
+    {
+      "desktops": 3,
+      "layering": True,
+      "gap": 40,
+      "lod": 0,
+      "plate": 0.25,
+      "current": 1,
+      "thickness": 24,
+      "bboxOff": True,
+      "shadow": -50,
+    },
+  ),
+  # The diagnostic dot ON (WindowLayerMarker): one red square per layered row
+  # at the row centre the slab uses, one unit in front of the ladder depth.
+  # Clause (p) compares every dot with its quad live.
+  (
+    "marker",
+    {
+      "desktops": 3,
+      "layering": True,
+      "gap": 40,
+      "lod": 0,
+      "plate": 0.25,
+      "current": 1,
+      "thickness": 24,
+      "bboxOff": True,
+      "marker": True,
+    },
+  ),
+  # The dot with the flag OFF must instantiate nothing (the key is inert
+  # without layers; clause (p) rejects marker nodes here).
+  (
+    "markeroff",
+    {
+      "desktops": 3,
+      "layering": False,
+      "gap": 40,
+      "lod": 0,
+      "current": 1,
+      "thickness": 24,
+      "marker": True,
     },
   ),
 ]
@@ -554,7 +792,7 @@ def _instantiate(application, import_root, scenario):
   engine.rootContext().setContextProperty("stubLayering", scenario["layering"])
   engine.rootContext().setContextProperty("stubGap", scenario["gap"])
   engine.rootContext().setContextProperty("stubLod", scenario["lod"])
-  engine.rootContext().setContextProperty("stubPlate", scenario["plate"])
+  engine.rootContext().setContextProperty("stubPlate", scenario.get("plate", 0.25))
   # The rotation-opacity family (the ORDER amendment): raw key, simulated
   # cubeMoving and the FACE opacity knob for the parity clause. Absent
   # keys arrive as None -> the QML typeof guard answers null/False and
@@ -592,6 +830,29 @@ def _instantiate(application, import_root, scenario):
   engine.rootContext().setContextProperty(
     "stubBboxFail", bool(scenario.get("bboxFail"))
   )
+  # stubBboxOff: NO seam — the delegates run the RUNTIME FORMULA path
+  # (visibleSubRect, zero measurement calls; clause (o) rejects any grab
+  # attempted there — the field regression of 2026-11-28).
+  engine.rootContext().setContextProperty("stubBboxOff", bool(scenario.get("bboxOff")))
+  # WindowLayerShadow (the crop band): raw on purpose, Cube resolves it and
+  # the oracle mirrors the resolution. Absent = never saved = default 0.
+  if "shadow" in scenario:
+    engine.rootContext().setContextProperty("stubShadow", scenario["shadow"])
+  # WindowLayerMarker (diagnostic dot at every layer's row centre): default
+  # false — clause (p) pins ZERO marker nodes unless a scenario asks for them.
+  # WindowLayerShadow (the crop band): raw on purpose — Cube resolves it
+  # through layerGeometry.shadowUnits and the oracle mirrors that. Absent
+  # means the key was never saved: the schema default 0 must survive.
+  if "shadow" in scenario:
+    engine.rootContext().setContextProperty("stubShadow", scenario["shadow"])
+  engine.rootContext().setContextProperty("stubMarker", bool(scenario.get("marker")))
+  if "rimMode" in scenario:
+    engine.rootContext().setContextProperty("stubRimMode", scenario["rimMode"])
+  if "rimPercent" in scenario:
+    engine.rootContext().setContextProperty("stubRimPercent", scenario["rimPercent"])
+  # Live camera yaw for the rim's side fade (WindowLayers.slabFacing): 0
+  # keeps the historical scenarios (face 0 front) byte-identical.
+  engine.rootContext().setContextProperty("stubCameraYaw", scenario.get("cameraYaw", 0))
   component = QQmlComponent(engine)
   component.loadUrl(QUrl.fromLocalFile(str(ROOT / "scripts/check-layers.qml")))
   if component.isError():
@@ -629,9 +890,28 @@ def static_wiring_problems():
   for line in (
     "windowLayerThickness: effect.configuration.WindowLayerThickness",
     "windowLayerEdgeColor: effect.configuration.WindowLayerEdgeColor",
+    "windowLayerShadow: effect.configuration.WindowLayerShadow",
+    "windowLayerMarker: effect.configuration.WindowLayerMarker === true",
   ):
     if line not in screen:
       problems.append(f"ScreenView.qml: raw wiring missing ({line})")
+  # The diagnostic ships ON while the layers are being tested (the user's
+  # request 2026-11-28): it paints nothing without WindowLayering, so the
+  # virgin cube stays intact either way. Pinned here because the live
+  # scenarios drive the value by knob, not by schema default.
+  schema = (ROOT / "package/contents/config/main.xml").read_text(encoding="utf-8")
+  marker_entry = re.search(
+    r'<entry name="WindowLayerMarker" type="Bool">.*?</entry>', schema, re.DOTALL
+  )
+  if marker_entry is None or "<default>false</default>" not in marker_entry.group(0):
+    problems.append(
+      "main.xml: WindowLayerMarker must default FALSE (the diagnostic X is "
+      "opt-in from Advanced; the normal look has no marks)"
+    )
+  ui = ROOT / "package/contents/ui"
+  cfg = (ui / "config.ui").read_text(encoding="utf-8")
+  if 'name="kcfg_WindowLayerMarker"' not in cfg:
+    problems.append("config.ui: no kcfg_WindowLayerMarker switch in Advanced")
   for name in (
     "WindowLayers.qml",
     "Cube.qml",
@@ -728,13 +1008,18 @@ def main():
     "layerOpacity (rest Mask + pinned cutoff + opacity 1, turning Blend, "
     "key 1.0 solid Mask, plate Blend x plate-opacity times the fade), the "
     "face-material parity with the flag off at any rotation value, AND the "
-    "slab family (h)-(o): measured-body box with the FRONT pinned on the "
-    "ladder, eff = min(request, fitted/2) with the default 24 surviving an "
-    "unset key, MEASURED crop on the live Texture (bboxProbe seam; the "
-    "pending/full/failed states pinned with it), back == front material "
-    "(one mirrored capture), BackFace culling, Fragment-lit edge with the "
-    "resolved colour, the never-relax SlabMesh Loader (only the real "
-    "missing-module note relaxes), the headlight mirror 1/0 and the "
+    "slab family (h)-(q): runtime FORMULA box (visibleSubRect algebra of "
+    "the real v6.8.3 paintedRect; the bboxProbe seam exercises "
+    "measured/pending/failed/full for the state machine only, ZERO grabs "
+    "in the runtime scenario) with the FRONT pinned on the ladder, eff = "
+    "min(request, fitted/2) with the default 0 surviving an unset key, "
+    "crop == the state's rect (formula/measured) or identity "
+    "(pending/failed/full), the LADDER (z by rank) unconditional in every "
+    "state (pending/failed render FLAT with strict monotony), back == "
+    "front material (one mirrored capture), BackFace culling, Fragment-lit "
+    "edge with the resolved colour, the never-relax SlabMesh Loader (only "
+    "the real missing-module note relaxes), the headlight mirror 1/0, the "
+    "plate default 0 (opt-in veil, plateunset vs explicit branches) and the "
     "ScreenView/Helpers static wiring)"
   )
   return 0

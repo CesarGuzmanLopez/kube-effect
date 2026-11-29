@@ -477,7 +477,7 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                                             <bool>false</bool>
                                                         </property>
                                                         <property name="toolTip">
-                                                            <string>Velo oscuro justo detrás del plano de la cara (z = -2): tapa los huecos para que no se vea el interior del sólido y queda siempre detrás de todas las capas. 0 = sin velo (los huecos dejarían asomar dentro del cubo).</string>
+                                                            <string>Velo oscuro justo detrás del plano de la cara (z = -2): tapa los huecos para que no se vea el interior del sólido y queda siempre detrás de todas las capas. Por defecto 0 (sin velo): opt-in — con la losa al rect calculado el interior solo asoma en oblicuo marcado; súbelo si te molesta.</string>
                                                         </property>
                                                         <property name="minimum">
                                                             <double>0</double>
@@ -535,7 +535,7 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                                             <bool>false</bool>
                                                         </property>
                                                         <property name="toolTip">
-                                                            <string>Grosor simulado de cada ventana-capa (default 24). La cara frontal muestra la ventana EXACTAMENTE al tamaño y posición del cubo plano (sin encogimiento); el canto abraza el borde visible por los 4 lados y el dorso es la misma ventana espejada (cristal). Efectivo = min(pedido, mitad del paso entre capas): dos losas nunca se atraviesan. 0 = plano exacto (paridad píxel con el cubo sin grosor).</string>
+                                                            <string>Grosor simulado de cada ventana-capa (default 0). La cara frontal muestra la ventana EXACTAMENTE al tamaño y posición del cubo plano (sin encogimiento); el canto abraza el borde visible por los 4 lados y el dorso es la misma ventana espejada (cristal). Efectivo = min(pedido, mitad del paso entre capas): dos losas nunca se atraviesan. 0 = plano exacto (paridad píxel con el cubo sin grosor).</string>
                                                         </property>
                                                         <property name="minimum">
                                                             <number>0</number>
@@ -565,6 +565,80 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                                         </property>
                                                     </widget>
                                                 </item>
+                                                <item row="5" column="0">
+                                                    <widget class="QComboBox" name="kcfg_WindowLayerRimMode">
+                                                        <property name="enabled">
+                                                            <bool>false</bool>
+                                                        </property>
+                                                        <property name="toolTip">
+                                                            <string>Cómo se recorta el rect del canto respecto al rect de la fila: «Píxeles por lado» mete el canto N px por cada borde (la banda de sombra que la captura trae dentro del item); «Porcentaje centro→esquina» escala el rect respecto a su centro (100 % = rect completo, 50 % = las esquinas del canto a mitad de camino entre el centro y las esquinas de la fila). El recorte de la textura y la caja se encogen SIEMPRE juntos; la X punteada sigue marcando el rect completo para poder comparar.</string>
+                                                        </property>
+                                                        <item>
+                                                            <property name="text">
+                                                                <string>Pixels</string>
+                                                            </property>
+                                                        </item>
+                                                        <item>
+                                                            <property name="text">
+                                                                <string>Percent</string>
+                                                            </property>
+                                                        </item>
+                                                    </widget>
+                                                </item>
+                                                <item row="5" column="1">
+                                                    <widget class="QStackedWidget" name="rimInsetStack">
+                                                        <property name="enabled">
+                                                            <bool>false</bool>
+                                                        </property>
+                                                        <widget class="QWidget" name="rimInsetPxPage">
+                                                            <layout class="QVBoxLayout" name="rimInsetPxLayout">
+                                                                <item>
+                                                                    <widget class="QSpinBox" name="kcfg_WindowLayerShadow">
+                                                                        <property name="toolTip">
+                                                                            <string>La captura de cada ventana llega con su sombra DENTRO del item: el cuerpo visible está metido hacia adentro por todos los bordes y por eso el canto se ve separado de la ventana. Esta clave recorta la textura por ese margen y encoge la caja lo mismo, de modo que el canto abraza el cuerpo visible. 0 = no recorta nada. Rango 0-120 px; con la rejilla de 100 px del wallpaper de prueba y la X de diagnóstico se ajusta a ojo.</string>
+                                                                        </property>
+                                                                        <property name="minimum">
+                                                                            <number>0</number>
+                                                                        </property>
+                                                                        <property name="maximum">
+                                                                            <number>120</number>
+                                                                        </property>
+                                                                        <property name="suffix">
+                                                                            <string> px</string>
+                                                                        </property>
+                                                                    </widget>
+                                                                </item>
+                                                            </layout>
+                                                        </widget>
+                                                        <widget class="QWidget" name="rimInsetPercentPage">
+                                                            <layout class="QVBoxLayout" name="rimInsetPercentLayout">
+                                                                <item>
+                                                                    <widget class="QDoubleSpinBox" name="kcfg_WindowLayerRimPercent">
+                                                                        <property name="toolTip">
+                                                                            <string>Tamaño del rect del canto como porcentaje del rect de la fila, medido desde el centro hacia las esquinas: 100 % = rect completo (sin recorte), 90 % = un 10 % menos por lado, 50 % = las esquinas del canto a mitad de camino entre el centro y las esquinas de la fila. Recorte y caja se encogen juntos; la X sigue marcando el rect completo.</string>
+                                                                        </property>
+                                                                        <property name="minimum">
+                                                                            <double>0</double>
+                                                                        </property>
+                                                                        <property name="maximum">
+                                                                            <double>100</double>
+                                                                        </property>
+                                                                        <property name="singleStep">
+                                                                            <double>1</double>
+                                                                        </property>
+                                                                        <property name="decimals">
+                                                                            <number>1</number>
+                                                                        </property>
+                                                                        <property name="suffix">
+                                                                            <string> %</string>
+                                                                        </property>
+                                                                    </widget>
+                                                                </item>
+                                                            </layout>
+                                                        </widget>
+                                                    </widget>
+                                                </item>
+
                                             </layout>
                                         </item>
                                     </layout>
@@ -1348,6 +1422,32 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                                 </property>
                                             </widget>
                                         </item>
+                                        <item>
+                                            <!-- WindowLayerMarker (ADR-028 sub-enmienda 4): the
+                                 geometric X-ray of the window layers.
+                                 Lives in Advanced with the other
+                                 diagnostics (ADR-014); it paints nothing
+                                 unless WindowLayering is on, so the virgin
+                                 cube stays pixel-identical either way. -->
+                                            <widget class="QCheckBox" name="kcfg_WindowLayerMarker">
+                                                <property name="text">
+                                                    <string>Marca geométrica de las capas (punto + líneas punteadas a las esquinas)</string>
+                                                </property>
+                                                <property name="toolTip">
+                                                    <string>Herramienta de medida, no un efecto. En el CENTRO GEOMÉTRICO de cada ventana-capa pinta un cuadrado rojo de 24 px y, de ese centro a las CUATRO ESQUINAS del rect de la fila, líneas punteadas amarillas (mismo rect que usa la losa). Así, a ojo y con la rejilla de 100 px del wallpaper de prueba, se ve dónde está realmente la geometría de cada ventana: si el canto no acaba donde termina la X, el canto está en otro rect (la captura trae la sombra dentro del item); si la X coincide con el cuerpo visible pero el canto parece separado, lo separa la perspectiva del apilado hacia fuera. Solo actúa con «Capas de ventana» activado; sin capas no pinta nada.</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item>
+                                            <widget class="QLabel" name="advancedMarkerHint">
+                                                <property name="text">
+                                                    <string>Apagado por defecto: enciéndelo solo mientras mides la geometría. Con las capas apagadas no muestra nada.</string>
+                                                </property>
+                                                <property name="wordWrap">
+                                                    <bool>true</bool>
+                                                </property>
+                                            </widget>
+                                        </item>
                                     </layout>
                                 </widget>
                             </item>
@@ -1587,5 +1687,24 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
             <receiver>kcfg_WindowLayerEdgeColor</receiver>
             <slot>setEnabled(bool)</slot>
         </connection>
+        <connection>
+            <sender>kcfg_WindowLayering</sender>
+            <signal>toggled(bool)</signal>
+            <receiver>kcfg_WindowLayerRimMode</receiver>
+            <slot>setEnabled(bool)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_WindowLayering</sender>
+            <signal>toggled(bool)</signal>
+            <receiver>rimInsetStack</receiver>
+            <slot>setEnabled(bool)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_WindowLayerRimMode</sender>
+            <signal>currentIndexChanged(int)</signal>
+            <receiver>rimInsetStack</receiver>
+            <slot>setCurrentIndex(int)</slot>
+        </connection>
+
     </connections>
 </ui>

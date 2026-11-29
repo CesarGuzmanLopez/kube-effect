@@ -65,6 +65,10 @@ Node {
   // would let a future Qt change silently move the hard/soft edge of the
   // face holes.
   property real faceOpacity: 1
+  // cos(face normal vs live camera yaw), forwarded from Cube: the rim's
+  // sides fade with it (WindowLayers.slabFacing) so a face seen edge-on or
+  // from behind never leaves its dark 10 px side floating alone.
+  property real faceFacing: 1
   // Curved geometry for the cylinder shape (ADR-025): the ONE ProceduralMesh
   // shared by every face (same arc, different rotation), or null for the
   // flat built-in rectangle. Qt requires an empty source when a custom
@@ -94,6 +98,17 @@ Node {
   // untouched; WindowLayers derives the per-face EFFECTIVE thickness.
   property real layerThickness: 24
   property color layerEdgeColor: "#141719"
+  // Resolved shadow band (WindowLayerShadow, 0-120 px): forwarded already
+  // clamped by Cube.
+  property real layerShadow: 0
+  // Diagnostic marker (WindowLayerMarker): forwarded untouched; false = the
+  // markers Repeater3D instantiates zero nodes.
+  property bool layerMarker: false
+  property var layerRimMode: 0
+  property var layerRimPercent: 100
+  // The dotted-diagonals mesh (same holder as the box; null without
+  // QtQuick3D.Helpers -> the diagnostic simply shows the dots).
+  property Geometry layerDashMesh: null
   property Geometry slabBox: null
   // Calibration seam (check-layers only; null at runtime).
   property var layerBboxProbe: null
@@ -156,8 +171,14 @@ Node {
     layerOpacity: faceRoot.layerOpacity
     layerThickness: faceRoot.layerThickness
     edgeColor: faceRoot.layerEdgeColor
+    layerShadow: faceRoot.layerShadow
+    marker: faceRoot.layerMarker
+    rimMode: faceRoot.layerRimMode
+    rimPercent: faceRoot.layerRimPercent
+    dashMesh: faceRoot.layerDashMesh
     slabBox: faceRoot.slabBox
     bboxProbe: faceRoot.layerBboxProbe
+    faceFacing: faceRoot.faceFacing
   }
 
   // --- gate accessors (scripts/check-layers.py reads the live tree) --------

@@ -83,13 +83,13 @@ const PLATE_COLOR = "#141719";
 // Resolvers for the raw kwinrc entries (same rule as the constants.js
 // resolvers: an unset or hand-edited garbage value falls back to the schema
 // DEFAULT, never to the range floor, and everything else is clamped).
-const GAP_DEFAULT = 120;
+const GAP_DEFAULT = 30;
 const GAP_MIN = 0;
 const GAP_MAX = 600;
 const LOD_FACES_DEFAULT = 1;
 const LOD_FACES_MIN = 0;
 const LOD_FACES_MAX = 8;
-const PLATE_OPACITY_DEFAULT = 0.25;
+const PLATE_OPACITY_DEFAULT = 0;
 // WindowLayerRotationOpacity (Double 0-1): the ABSOLUTE opacity of the pile
 // while the cube moves. 0.7 is the schema default and equals the face
 // rotation default (FaceRotationOpacity), so the turn fade matches the
@@ -201,89 +201,172 @@ function layerWithinLod(index, currentFaceIndex, faceCount, lod) {
 }
 
 // ---------------------------------------------------------------------------
-// Slab CALIBRATION (ADR-028 amendment 2026-11-28, second pivot: EMPIRICAL).
-// Four mental models of the thumbnail have now failed (the invented subset
-// boundsMax, geometry-vs-frameGeometry, the fixed-formula crop, the
-// "cero-crop" aligned-item assumption): the nested retest of 2026-11-28
-// measured the rim still separated from the visible content, biased
-// right/bottom (the asymmetry of the Breeze shadow). The visible rect is no
-// longer DERIVED from any model — it is MEASURED: grabToImage of the
-// capture item + the bounding box of pixels whose alpha exceeds
-// ALPHA_THRESHOLD. The helpers below are the pure half of that machinery
-// (the oracle mirrors them); the grab itself lives in WindowLayers.qml.
+// Slab CALIBRATION (ADR-028 amendment 2026-11-28; FINAL form after the
+// field test the SAME day). The empirical grab pivot FAILED IN FIELD:
+// grabToImage on an item that is a Texture.sourceItem of QtQuick3D never
+// completes (KWin's overlay kept bb=pending forever) and it disturbs the
+// shared texture — the quads jumped during rotation (user, 2026-11-28).
+// Lesson pinned in the ADR: NEVER call grabToImage on the runtime path of
+// a sourceItem. The runtime calibration is therefore the FORMULA derived
+// from the real class source (KDE/kwin tag v6.8.3, the installed version —
+// src/scripting/windowthumbnailitem.cpp):
+//   update()       : the capture is the WHOLE visibleGeometry (line 119:
+//                    const RectF geometry = m_handle->visibleGeometry();
+//                    textureSize = geometry.size * dpr, line 121).
+//   updatePaintNode: node->setRect(paintedRect()) (line 344).
+//   paintedRect()  : lines 407-428 — scaled = fg.scaled(boundingRect,
+//                    KeepAspectRatio) (415); the vg-sized rect is centred
+//                    by (item − fg·s)/2 (420-421) then moved by
+//                    (vg − fg)·s (425-426).
+//   implicit size  : the FRAME (updateImplicitSize, 399-405).
+// Where it bites: the wrapper's x/y/width/height (window.h:143-164) proved
+// to carry the FULL visible rect in the field (the gap biased right/bottom
+// = Breeze's L=20/R=40 split, and the maximized row box==grab==1920x1006
+// with no shadow). With item = the row rect (what WindowLayers assigns)
+// and s = 1, the painted vg image puts the opaque FRAME at item-local
+// [L + (R−L)/2, ...] = [(L+R)/2, (L+R)/2 + fw] — the SPLIT CANCELS and
+// only the SUM survives: the frame lands centered on the item, inset by
+// (item − frame)/2 per side. Both are QML-visible numbers:
+//   extra  = row − frameGeometry            (the full shadow span, per axis)
+//   sub-rect = (extra/2, extra/2, fgW, fgH) (item px — visibleSubRect)
+// crop = the normalised sub-rect (bboxToUv), box = the same rect placed in
+// the face (bboxSceneRect): the rim hugs the painted body; the residual
+// against the TRUE global frame is at most (asymmetry/2) per side (Breeze
+// 10 px here) — an artifact of the class's own painting, measurable with
+// the wallpaper grid, not of the slab. extra 0 (frameless/maximized) ->
+// identity crop + box == item (A6).
 //
-// Threshold justification (measured 2026-11-28 on a QImage reproducing the
-// stub's paint: halo alpha 6 + opaque body, bbox at 4/8/32): alpha > 4
-// swallowed the diffuse halo (bbox 240x260 instead of the body), > 8 and
-// > 32 both recovered the body rect exactly. 8 is the loosest value that
-// excludes the halo — Breeze's outer shadow band fades below it, while the
-// opaque window body (even of translucent windows) sits far above. If a
-// real session ever shows the rim ON the shadow, raise this one constant.
-const ALPHA_THRESHOLD = 8;
-// A measured bbox that covers the item within this tolerance IS the whole
-// item (frameless/maximized without shadow): identity crop, box == frame
-// rect (acceptance A6).
-const BBOX_IDENTITY_TOL = 1;
-// Debounce of the re-measurement (ms): calibration rides on SIZE changes
-// (onWidthChanged/onHeightChanged/frameGeometryChanged), never per frame —
-// the grab is one extra capture per resize, the LOD keeps ruling the live
-// per-frame cost.
-const BBOX_DEBOUNCE_MS = 120;
-// Target of grabToImage: the item at most this many px on its long side.
-// The bbox only needs the SHAPE (10k pixels scanned once per resize, and
-// the halo/body alpha survives the downscale).
-const BBOX_GRAB_MAX = 128;
+// The harness seam feeds bbox rects straight into applyRimInset; NOTHING in
+// the runtime path calls grabToImage (clause (o) pins measureCalls == 0
+// without the seam).
+//
+// The diagnostic marker (WindowLayerMarker): a square of MARKER_SIZE face
+// pixels at the row centre, MARKER_Z units IN FRONT of the layer's own face
+// so the slab never swallows it. Unlit and opaque: it writes depth like the
+// windows around it, so it behaves like real geometry instead of floating
+// over everything.
+const MARKER_SIZE = 24;
+const MARKER_Z = 1;
 
-// The bbox of the pixels with alpha > threshold of a grabbed QImage,
-// returned in ITEM pixels (the image may be a downscaled grab: the scales
-// undo it). Null when nothing passes (all-transparent: the caller treats
-// it as a failed measurement, never as an empty box).
-function alphaBBox(image, itemWidth, itemHeight) {
-  const iw = image.width;
-  const ih = image.height;
-  if (iw <= 0 || ih <= 0) {
+// A sub-rect that covers the item within this tolerance IS the whole item
+// (frameless/maximized without shadow, extra 0): identity crop, box ==
+// frame rect (acceptance A6).
+const BBOX_IDENTITY_TOL = 1;
+
+// The DERIVED visible sub-rect (item px, y down) of the capture, the
+// runtime calibration: row rect (win.x/y/width/height = what the item is
+// sized to) vs the scripting frameGeometry rect. extra = row − frame per
+// axis (the shadow span the class paints AROUND the frame inside the
+// item); the paintedRect centering term puts half of it on each side
+// regardless of the L/R split (see the block comment). Null only on
+// degenerate input; extra <= tol answers the FULL item rect (identity
+// crop downstream, A6).
+function visibleSubRect(rowWidth, rowHeight, frameWidth, frameHeight, shadow) {
+  const iw = finiteOr(rowWidth);
+  const ih = finiteOr(rowHeight);
+  const fw = finiteOr(frameWidth);
+  const fh = finiteOr(frameHeight);
+  if (iw === null || ih === null || fw === null || fh === null || iw <= 0 || ih <= 0 || fw <= 0 || fh <= 0) {
     return null;
   }
-  const fx = itemWidth / iw;
-  const fy = itemHeight / ih;
-  let x0 = iw;
-  let x1 = -1;
-  let y0 = ih;
-  let y1 = -1;
-  for (let y = 0; y < ih; ++y) {
-    for (let x = 0; x < iw; ++x) {
-      if (image.pixelColor(x, y).alpha > ALPHA_THRESHOLD) {
-        x0 = Math.min(x0, x);
-        x1 = Math.max(x1, x);
-        y0 = Math.min(y0, y);
-        y1 = Math.max(y1, y);
-      }
-    }
+  const ex = Math.max(0, iw - fw);
+  const ey = Math.max(0, ih - fh);
+  const box = {
+    x: ex / 2,
+    y: ey / 2,
+    w: Math.min(fw, iw),
+    h: Math.min(fh, ih)
+  };
+  return insetShadow(box, shadowUnits(shadow));
+}
+
+// WindowLayerShadow (Int 0-120 px, default 0): the band the capture carries
+// AROUND the window inside the thumbnail item (the shadow the decoration
+// draws and the class paints inside the item's texture). Field proof
+// 2026-11-28 with the diagnostic X: the X (row rect) and the rim coincide
+// with each other but BOTH sit outside the visible window on the four axes —
+// so the row rect is right and the texture's body is inset. The margins are
+// not readable from QML (no visibleGeometry, no shadow properties in
+// window.h), so the user dials this key; 0 keeps today's exact behaviour.
+const SHADOW_DEFAULT = 0;
+const SHADOW_MIN = 0;
+const SHADOW_MAX = 120;
+
+function shadowUnits(rawShadow) {
+  return clamped(rawShadow, SHADOW_MIN, SHADOW_MAX, SHADOW_DEFAULT);
+}
+
+// The sub-rect inset by shadow on each side. Never degenerate: a band that
+// would eat the whole rect answers the rect untouched (a crop of nothing is
+// worse than no crop — it would blank the layer).
+function insetShadow(box, shadow) {
+  if (box === null || box === undefined || shadow <= 0) {
+    return box;
   }
-  if (x1 < x0 || y1 < y0) {
-    return null;
+  const w = box.w - 2 * shadow;
+  const h = box.h - 2 * shadow;
+  if (w <= 0 || h <= 0) {
+    return box;
   }
   return {
-    x: x0 * fx,
-    y: y0 * fy,
-    w: (x1 - x0 + 1) * fx,
-    h: (y1 - y0 + 1) * fy
+    x: box.x + shadow,
+    y: box.y + shadow,
+    w: w,
+    h: h
   };
 }
 
-// The grab size of an item: at most BBOX_GRAB_MAX on the long side (never
-// below 24 so tiny windows keep a usable sample).
-function bboxGrabSize(itemWidth, itemHeight) {
-  const w = finiteOr(itemWidth);
-  const h = finiteOr(itemHeight);
-  if (w === null || h === null || w <= 0 || h <= 0) {
-    return null;
+// The rim inset, user-configurable in TWO modes (WindowLayerRimMode):
+//   Pixels  (0): inset N px per side (WindowLayerShadow) — the shadow band.
+//   Percent (1): scale the rect about its OWN centre by P/100
+//                (WindowLayerRimPercent): P=100 is the full rect, P=50 puts
+//                the rim corners halfway between centre and row corners.
+// Both move crop AND box together (never one without the other). The X keeps
+// marking the full row rect, so the inset is always readable against it.
+const RIM_MODE_PIXELS = 0;
+const RIM_MODE_PERCENT = 1;
+const RIM_PERCENT_DEFAULT = 100;
+const RIM_PERCENT_MIN = 0;
+const RIM_PERCENT_MAX = 100;
+
+function rimMode(rawMode) {
+  const m = finiteOr(rawMode);
+  if (m === null) {
+    return RIM_MODE_PIXELS;
   }
-  const scale = Math.min(1, BBOX_GRAB_MAX / Math.max(w, h));
+  return Math.round(m) === RIM_MODE_PERCENT ? RIM_MODE_PERCENT : RIM_MODE_PIXELS;
+}
+
+function rimPercent(rawPercent) {
+  return clamped(rawPercent, RIM_PERCENT_MIN, RIM_PERCENT_MAX, RIM_PERCENT_DEFAULT);
+}
+
+// The rect scaled about its own centre by f (f=1 untouched, f=0.5 half).
+// f <= 0 would collapse the rect to a point and blank the layer: keep the
+// full rect instead, the same guard insetShadow uses for an eating band.
+function scaleRect(box, f) {
+  if (box === null || box === undefined || f <= 0 || !Number.isFinite(f)) {
+    return box;
+  }
+  const w = box.w * f;
+  const h = box.h * f;
   return {
-    w: Math.max(24, Math.round(w * scale)),
-    h: Math.max(24, Math.round(h * scale))
+    x: box.x + (box.w - w) / 2,
+    y: box.y + (box.h - h) / 2,
+    w: w,
+    h: h
   };
+}
+
+// The calibration rect after the user's rim inset, in the selected mode.
+function applyRimInset(box, mode, px, percent) {
+  if (box === null || box === undefined) {
+    return box;
+  }
+  if (rimMode(mode) === RIM_MODE_PERCENT) {
+    return scaleRect(box, rimPercent(percent) / 100);
+  }
+  return insetShadow(box, shadowUnits(px));
 }
 
 // Normalise a measured bbox (item px, y DOWN) to the Texture's coordinate
@@ -344,11 +427,10 @@ function bboxSceneRect(bbox, localX, localY, itemWidth, itemHeight) {
 // Slab (ADR-028 amendment 2026-11-28, rebuilt from zero): the depth of the
 // window BODY. Every rule below is pinned by scripts/layers_contract.py.
 //
-// WindowLayerThickness (Int 0-300 px): the REQUEST. The default is 24, not a
-// token value: the first attempt defaulted to 2 px and nothing read on
-// screen (measured 2026-11-28). 0 is a real value: exactly the flat quad
-// model (pixel parity with the amended cube of HEAD).
-const THICKNESS_DEFAULT = 24;
+// WindowLayerThickness (Int 0-300 px): the REQUEST. The user's 2026-11-29
+// default is 0: no rim out of the box, exactly the flat quad model. The
+// earlier 24 px default is no longer in force; any non-zero value is opt-in.
+const THICKNESS_DEFAULT = 0;
 const THICKNESS_MIN = 0;
 const THICKNESS_MAX = 300;
 // WindowLayerEdgeColor default: the same dark tone as the plate — the rim
@@ -368,6 +450,29 @@ function thicknessEffective(rawThickness, fitted) {
   const step = finiteOr(fitted);
   const limit = step === null ? THICKNESS_MAX : Math.max(0, step) / 2;
   return Math.min(thicknessUnits(rawThickness), limit);
+}
+
+// The slab's SIDES are the thickness cue, and they only READ while the
+// window they wrap is readable: as a face turns away from the camera its
+// front foreshortens to a hairline and the closed box leaves ONLY the dark
+// side faces on screen — measured in the nested session 2026-11-28 and
+// reproduced offscreen with the live window rects: detached black bars
+// floating over the neighbouring faces (the user's report, with the real
+// window list: the rims were exactly at their windows' rects, the bars were
+// OTHER faces' boxes seen edge-on). The sides therefore fade with the
+// face's facing = cos(angle between the face normal and the camera yaw):
+// full from FACING_FADE_FULL, gone below FACING_FADE_MIN. Front, back, crop
+// and ladder are untouched — this is rim opacity only, never geometry.
+const FACING_FADE_MIN = 0.2;
+const FACING_FADE_FULL = 0.65;
+
+function facingFade(cosFacing) {
+  const c = finiteOr(cosFacing);
+  if (c === null) {
+    return 1;
+  }
+  const t = clamped((c - FACING_FADE_MIN) / (FACING_FADE_FULL - FACING_FADE_MIN), 0, 1, 1);
+  return t * t * (3 - 2 * t);
 }
 
 // WindowLayerEdgeColor (Color): the rim tone. KConfig hands back the saved
@@ -410,17 +515,74 @@ function edgeColor(rawColor) {
 // thickness arrive through the Model scale, NEVER through vertices.
 //
 // UVs are STATIC by design and the front's match the built-in "#Rectangle"
-// mapping (u grows with x, v grows with y): the thumbnail item is sized to
-// the FRAME rect, and the real WindowThumbnailItem paints its capture so the
-// frame's sub-rect lands exactly on the item rect (verified in
-// src/scripting/windowthumbnailitem.cpp:407-428 + :400-406, see the ADR-028
-// amendment 2026-11-28) - so NO texture crop is needed and NONE may be
-// applied: cropping an already frame-aligned capture is what shrank the
-// content proportionally in the reverted attempt (acceptance A1/A2). The
-// back carries the SAME uvs as the front, so seen from behind the image
-// reads horizontally mirrored - "la misma pantalla al revés", like the flat
-// NoCulling quad today. The sides get a mid-texel uv (solid baseColor, the
-// map never binds for them).
+// mapping (u grows with x, v grows with y): the visible body lands on the
+// DERIVED sub-rect of the item (visibleSubRect, the v6.8.3 paintedRect
+// algebra), so the runtime applies that crop through the Texture transform
+// and scales the box to the same rect (A1/A2). The crop is NOT identity in
+// general - only when the row already equals the frame (frameless/maximized,
+// A6). The back carries the SAME uvs as the front, so seen from behind the
+// image reads horizontally mirrored - "la misma pantalla al revés", like the
+// flat NoCulling quad today. The sides get a mid-texel uv (solid baseColor,
+// the map never binds for them).
+// Dotted diagonals for the diagnostic (WindowLayerMarker): DASH_STEPS dashes
+// per diagonal from the CENTRE of a unit square (100 x 100, the "#Rectangle"
+// pixel convention, z = 0) to each of its four corners, each dash shortened
+// by DASH_GAP of its step so the line reads as dotted. Meant for
+// ProceduralMesh.Lines: two vertices per dash, two indexes per dash. Built
+// ONCE (SlabMesh.qml); the per-window size arrives through the Model scale,
+// exactly like the box.
+const DASH_STEPS = 8;
+const DASH_GAP = 0.35;
+// One unit further in front than the dot itself: the first dash starts at
+// the centre, and two coplanar primitives at the same z would z-fight.
+const DASH_Z = 2;
+
+function dashVertex(positions, normals, uvs, corner, t) {
+  positions.push(Qt.vector3d(corner[0] * t, corner[1] * t, 0));
+  normals.push(Qt.vector3d(0, 0, 1));
+  uvs.push(Qt.vector2d(0.5, 0.5));
+}
+
+function dashDiagonals(size) {
+  const s = finiteOr(size);
+  const empty = {
+    positions: [],
+    normals: [],
+    uvs: [],
+    indexes: [],
+    dashCount: 0
+  };
+  if (s === null || s <= 0 || DASH_STEPS <= 0) {
+    return empty;
+  }
+  const half = s / 2;
+  const corners = [
+    [-half, -half],
+    [half, -half],
+    [half, half],
+    [-half, half]
+  ];
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  const indexes = [];
+  for (const corner of corners) {
+    for (let k = 0; k < DASH_STEPS; ++k) {
+      const base = positions.length;
+      dashVertex(positions, normals, uvs, corner, (k + DASH_GAP / 2) / DASH_STEPS);
+      dashVertex(positions, normals, uvs, corner, (k + 1 - DASH_GAP / 2) / DASH_STEPS);
+      indexes.push(base, base + 1);
+    }
+  }
+  return {
+    positions: positions,
+    normals: normals,
+    uvs: uvs,
+    indexes: indexes,
+    dashCount: positions.length
+  };
+}
+
 function slabVertices(width, height, depth) {
   const w = finiteOr(width);
   const h = finiteOr(height);

@@ -1,64 +1,9 @@
 #!/usr/bin/env python3
-"""Pure oracle for the window layers (ADR-028, model H as amended 2026-11-27),
-stdlib only.
-
-check-layers.py instantiates the REAL Cube.qml (and through it CubeFace,
-WindowLayers, DesktopView and the extended stub WindowFilterModel) in an
-offscreen engine, dumps the live quads/grab/plate as JSON and validates
-everything here against an INDEPENDENT re-derivation of the amended ADR-028
-formulas — the cap_contract.py pattern for the caps. The oracle never trusts
-the engine for the math: expected depths, ranks, fitted steps, holes and the
-plate position are recomputed from the mirrored kwinrc clamps plus the FIXED
-cap (the amendment pushes the stack outwards, so there is no per-shape
-budget left to mirror).
-
-Clause families (the five innegociable asserts of the ADR-028 "Puertas",
-updated by the amendment):
-  (a) strict monotony: z STRICTLY INCREASING with rank and POSITIVE (the
-      top window is the outermost; no two layers of a face coplanar);
-  (b) budget: the WHOLE stack floats (third amendment: z = (rank + 1) *
-      fitted + epsilon — rank 0 one step off the face, never parked on the
-      bare epsilon while the gap is positive), every (rank+1)*fitted <=
-      cap and a stack that does not fit lands the OUTERMOST layer EXACTLY
-      on cap (maxRank + 1 steps span the budget; one fitted step for all,
-      no per-layer clamp, no stretch when the configured gap already fits)
-      — the same fixed cap for every shape, sheet included;
-  (c) LOD off and flag off: zero quads instantiated and the grab keeps
-      every internalId (pixel parity with the cube of before);
-  (d) every id in layeredIds has wId == "" in its face grab, and every id
-      NOT layered (minimized/dock/desktopWindow) keeps its internalId;
-  (e) gap 0: every layer of a face shares z == +epsilon;
-  (f) plate: z == -2 (the veil just behind the face plane), strictly behind
-      EVERY quad (-2 < +epsilon) so it veils the holes without covering
-      the windows;
-  (g) material contract (the ORDER amendment, measured 2026-11-27: a quad's
-      sort centroid carries the window's lateral offset and does NOT follow
-      the rank — the opaque pass fixes it): with the pile effectively opaque
-      (layerOpacity >= 0.99: at rest, or WindowLayerRotationOpacity 1.0
-      while turning) every shown quad is Mask with alphaCutoff pinned at
-      0.5 and material opacity == layerOpacity; below the threshold it is
-      Blend with the same opacity (the turn fade, ADR-021 pattern with the
-      pile's own key). The plate is Blend ALWAYS (uniform veil, nothing to
-      order) with opacity == resolved(plate) x layerOpacity. And the two
-      parity clauses the user confirmed: (g1) flag OFF makes
-      WindowLayerRotationOpacity inert at ANY value (0.2/0.7/1.0 tested):
-      zero quads, zero layeredIds, the grab intact, and the live FACE
-      materials still follow ONLY faceOpacity (never layerOpacity —
-      without layers the windows are pixels of the grab and share the
-      desktop's transparency); (g2) flag ON at rest (faceOpacity 1, not
-      rotating) gives every shown quad opacity 1 and Mask — a layered
-      window looks exactly like the flat window it replaces, hole aside.
-      The rotation resolver parity is numeric too: expected layerOpacity
-      while turning is Constants.faceOpacity(1, resolved(key), true),
-      i.e. the same value the face fade answers with the same key (the
-      default 0.7 equals FaceRotationOpacity's default: parity by
-      construction).
-
-Stub window layout (mirrored from qml_check_harness.STUB_MODULE; keep the
-two in sync when the stub changes): desktop n has rows i = 0..5 with
-internalId "stub-<n>-<i>", stackingOrder i, x = 100+150i, y = 80+120i,
-width = 320-40i, height = 200+30i; i=3 minimized, i=4 dock, i=5
-desktopWindow. The ordinary rows 0..2 must win quads; 3..5 must never.
+"""Pure oracle for the window LADDER and face contract (ADR-028 clauses
+a-g): rank depths, fitted gap/cap, gap-0 parity, LOD/holes, plate plane,
+materials and twin parity. The slab clauses (h-q) live in slab_contract.py
+and are called from here. The authoritative prose is doc/ARQUITECTURA.md
+section 2.4 and doc/ADR.md ADR-028; selftest() rejects synthetic dumps.
 """
 
 import sys
@@ -72,9 +17,9 @@ import slab_contract as slab
 CAP = 150.0
 EPSILON = 0.01
 PLATE_EXTRA = 2
-GAP_MIN, GAP_MAX, GAP_DEFAULT = 0, 600, 120
+GAP_MIN, GAP_MAX, GAP_DEFAULT = 0, 600, 30
 LOD_MIN, LOD_MAX, LOD_DEFAULT = 0, 8, 1
-PLATE_MIN, PLATE_MAX, PLATE_DEFAULT = 0.0, 1.0, 0.25
+PLATE_MIN, PLATE_MAX, PLATE_DEFAULT = 0.0, 1.0, 0.0
 ROT_MIN, ROT_MAX, ROT_DEFAULT = 0.0, 1.0, 0.7
 # The fade floor of constants.js Constants.faceOpacity (MIN_FACE_OPACITY):
 # the layer chain reuses that machinery (rest=1, rotation=this key), so
@@ -883,7 +828,9 @@ def selftest():
   _material_cases(expects_rejection, failures)
 
   _ladder_cases(failures)
-  failures.extend(slab.selftest())
+  from slab_selftest import selftest as slab_selftest
+
+  failures.extend(slab_selftest())
   return failures
 
 

@@ -201,7 +201,7 @@ y para el fallback sin `QtQuick3D.Helpers`.
   re-alinea (slot 0) y fuerza el radius nuevo (R del tambor), mismo
   mecanismo ADR-024.
 
-## 2.4 Capas de ventana (z-index / separación) — cómo se aplicará (ADR-028)
+## 2.4 Capas de ventana (z-index / separación) — cómo se aplica (ADR-028)
 
 `WindowLayering` (Bool, default **false** → paridad píxel con el cubo virgen;
 patrón opt-in de las tapas, ADR-027). Cada ventana de una cara = un quad propio
@@ -269,7 +269,7 @@ forma (`min(faceDistance · 0.5, cap)`) muere con la enmienda: hacia fuera no ha
 paredes que proteger y el cap aplica directo a todas las formas (polígono, hoja y
 tambor).
 
-### Cómo se aplicará
+### Cómo se aplica
 
 - **Orden determinista**: un mapa `internalId → stackingOrder` + un contador
   `revision` que re-evalúa las posiciones. No depende del orden de creación de los
@@ -333,48 +333,113 @@ tambor).
   Las capas usan la convención de su cara sin `/100` extra (si no, todas las
   ventanas se apilan en el centro de la cara).
 
-### Slab (grosor, enmienda 2026-11-28 reconstruida desde cero; calibración MEDIDA el mismo día)
+### Slab (grosor, enmienda 2026-11-28 reconstruida desde cero; forma FINAL tras el campo del mismo día)
 
 ```
-request       = clamp(WindowLayerThickness, 0, 300)          (clave sin grabar → default 24, nunca el suelo del rango)
+request       = clamp(WindowLayerThickness, 0, 300)          (clave sin grabar → default 0, nunca el suelo del rango: sin canto por defecto, 2026-11-29)
 eff           = min(request, fittedGap / 2)                  (dos losas nunca se atraviesan)
-bbox          = MEDIDO por capa: grabToImage del item + alfa > 8 (umbral justificado con QImage medido: halo 6 fuera, cuerpo exacto)
-crop          = bbox normalizado al Texture (positionU/V + scaleU/V, V invertida bottom-left) — el crop VUELVE, pero medido, no adivinado
-box.scale     = (bbox.w/100, bbox.h/100, eff/100)            (caja unitaria 100³: 1 unidad = 1 px)
-box.position  = (centre del bbox en face px, layerDepthOut − eff/2) (el FRENTE pisa el ladder; el centro, medio grosor dentro)
+sub           = visibleSubRect(row, frameGeometry)           = {x:(rowW−fw)/2, y:(rowH−fh)/2, w:fw, h:fh} — FÓRMULA del cpp real (v6.8.3), cero grab, cero coste por frame
+crop          = sub normalizado al Texture (positionU/V + scaleU/V, V invertida bottom-left); row == frame → identidad (A6)
+box.scale     = (sub.w/100, sub.h/100, eff/100)              (caja unitaria 100³: 1 unidad = 1 px)
+position.z    = layerDepthOut − (box ? eff/2 : 0)            (EL LADDER ES INCONDICIONAL: siempre por rank; solo la caja desplaza medio grosor para clavar el FRENTE en el ladder)
 subsets       = 0 frente (texturizado) · 1 dorso (EL MISMO objeto de material, mismo crop: espejo intacto) · 2 cantos (edge color, Fragment)
-eff == 0, pending (sin medir), failed (grab fallido) o Loader sin mesh → "#Rectangle" plano con NoCulling (paridad píxel exacta)
+eff == 0 o Loader sin mesh → "#Rectangle" plano con NoCulling (paridad píxel exacta)
+plate         = WindowLayerPlateOpacity default 0 (opt-in; un quad por cara, coste cero)
 ```
 
-- **El rect visible se MIDE, no se deriva** (la trampa definitiva: CUATRO
-  modelos mentales del thumbnail fallaron — boundsMax inventado,
-  geometry-vs-frameGeometry, crop-comprimido, cero-crop; el re-test del
-  anidado 2026-11-28 volvió a medir el canto separado del contenido con sesgo
-  derecha/abajo, asimetría Breeze). La calibración corre por capa:
-  `grabToImage` del item de la captura (reducida, ≤128 px) → bbox de alfa >
-  `ALPHA_THRESHOLD` (8: elegido sobre un QImage medido — alfa 4 se traga el
-  halo difuso, 8/32/128 recuperan el cuerpo exacto; 8 es el más permisivo
-  correcto) → alimenta crop Y caja a la vez. Estados: pending → plano sin
-  canto (jamás una caja con canto despegado); full (frameless/maximizada,
-  bbox == item) → crop identidad + caja == frame (A6); failed → plano con
-  flag visible (NOTE en el gate, `bb=failed` en el overlay), nunca OK
-  silencioso. Coste: una captura extra por RESIZE (debounce 120 ms), jamás
-  por frame (gate (o) cuenta las mediciones); el LOD sigue mandando en el
-  coste vivo.
-- **Evidencia del motor sobre el grab** (medida): `grabToImage` exige item
-  adjunto a ventana propia y UN solo render control por item (un
-  `Texture.sourceItem` pertenece al de QtQuick3D); fuera de una sesión
-  gráfica falla hasta sobre un `Rectangle` plano. Por eso el gate offscreen
-  no graba: inyecta el bbox del stub por el seam `bboxProbe` y el oráculo
-  valida la cadena end-to-end (bbox == contentRect del stub por construcción,
-  crop == bbox, caja == rect medido, gemelo == rect medido); la ruta real la
-  decide el usuario en el anidado en una pasada, con el fallback plano ya a
-  prueba. El stub pinta COMO OBSERVADO (item = rect visible completo, cuerpo
-  opaco inseto por los márgenes Breeze 20/10/40/35; `stubPaintMode` conserva
-  los modos alternativos legados). La lección del stub sigue valiendo:
-  `model.window` es el Window de scripting (sin `geometry` pelado ni
-  `visibleGeometry` QML) — pero NINGÚN nombre decide ya la geometría: manda
-  la medición.
+- **El ORDEN no depende de la calibración — regla dura** (campo 2026-11-28:
+  acoplar el ladder al canto mató la feature: pending caía a un plano sin
+  rank, sin parallax, sin orden). El ladder (z = layerDepthOut por rank,
+  monotonía estricta, fitted, cap) se aplica en TODOS los estados
+  (off/pending/measured/full/failed); el estado solo decide FORMA (caja vs
+  quad plano) y crop. Gates: los escenarios bboxpending/bboxfail exigen ahora
+  z monótona por rank con source "#Rectangle", y los rechazos sintéticos
+  «pending collapses the ladder»/«failed collapses the ladder» están en el
+  selftest.
+- **Runtime = FÓRMULA, jamás grab** (la trampa definitiva: CUATRO modelos
+  mentales del thumbnail cayeron — boundsMax, geometry-vs-frameGeometry,
+  crop-comprimido, cero-crop — y el intento de medirlos con grabToImage
+  añadió la quinta: en campo, grabToImage sobre un `Texture.sourceItem` no
+  completa (bb=pending eterno) Y perturba la textura compartida (las ventanas
+  saltaban al girar; el render control del grab choca con el de QtQuick3D,
+  un render control por item es diseño de Qt)). La forma correcta SÍ es
+  derivable de la fuente real (KDE/kwin tag v6.8.3
+  src/scripting/windowthumbnailitem.cpp): la captura es el visibleGeometry
+  completo (119-121: `geometry = m_handle->visibleGeometry(); textureSize =
+  geometry.size * dpr`), se pinta en paintedRect (344 `node->setRect`;
+  407-428: centrado (item − fg·s)/2 + desplazamiento (vg − fg)·s, tamaño
+  vg·s), implícito = frame (399-405). Con el item al rect de la fila y s = 1,
+  el cuerpo pintado aterriza en (row − frame)/2 por lado: **el split L/R se
+  cancela contra el centrado y solo sobrevive la suma**, y ambas cantidades
+  son QML-visibles (row = x/y/width/height; frame = frameGeometry,
+  window.h:612). Helper puro `visibleSubRect` en layerGeometry.js. Límite
+  documentado: el centro calculado coincide con el cuerpo PINTADO (lo que el
+  ojo ve — A1/A2 exactos contra el gemelo); contra el frame GLOBAL de la
+  ventana queda una desviación ≤ (asimetría Breeze)/2 ≈ 10 px, propiedad del
+  pintado de la clase, medible en campo con la rejilla del wallpaper.
+- **La medición queda solo como seam del harness** (`bboxProbe`): el gate
+  offscreen no tiene ventana y valida así la máquina de estados completa
+  (measured/pending/failed/full) y su aritmética; el stub pinta COMO OBSERVÓ
+  el usuario (item = rect visible completo, cuerpo inseto 20/10/40/35,
+  `contentRect` por construcción como verdad de referencia). Cláusula (o)
+  dura: en el escenario runtime (stubBboxOff) `measureCalls` vale 0 — cualquier
+  grab en el camino runtime es rechazo.
+- **La captura trae la sombra DENTRO del item → `WindowLayerShadow`**
+  (campo 2026-11-28, prueba visual con la X de diagnóstico): la X (rect de
+  la fila) y el canto coincidían entre sí, y **ambos** quedaban fuera de la
+  ventana visible por los cuatro ejes. Es decir: el rect es correcto y lo
+  que está encojido es el **cuerto pintado dentro de la textura** del
+  `WindowThumbnail`. Los márgenes de sombra no son consultables desde QML
+  (`window.h` no expone `visibleGeometry` ni sombras), así que la clave
+  `WindowLayerShadow` (Int 0-120 px, default **0** = paridad exacta con el
+  comportamiento anterior) los aplica: `formulaBox = visibleSubRect(row,
+  frame, shadow)` → la misma caja recortada alimenta **crop y rect**
+  (nunca uno sin el otro: recortar sin encoger, o encoger sin recortar, son
+  los dos rechazos del oráculo). `insetShadow` no permite bandas que se
+  coman el rect (devuelve el rect intacto) y el resolver nunca deja una
+  banda negativa. Límite documentado: la sombra real es asimétrica (Breeze
+  ~20/10/40/35), así que con una banda simétrica queda un residual de
+  (asimetría/2) por eje — visible con la rejilla de 100 px del wallpaper.
+  Gate: escenarios `shadowcrop` (30 → caja 200x95 de una fila 320x200) y
+  `shadowgarbage` (−50 → 0, sin recorte); cláusula (q) del oráculo.
+- **El canto de una cara girada se COLAPSA** (campo 2026-11-28; el usuario
+  vio «barras negras flotando»): verificado con los rects reales
+  (`width == frameGeometry` en todas las ventanas → `visibleSubRect` =
+  identidad, caja = rect de su ventana) y reproducido offscreen, cada barra
+  suelta era el LATERAL de la caja de OTRA cara: con el prisma a 120° una
+  cara girada deja su frente en una línea y el box cerrado solo enseña sus
+  10 px de canto. El grosor se escala por el facing de la cara
+  (`slabDepth = eff × facingFade(cos(normal, cameraYaw))`, smoothstep
+  0.20→0.65 en layerGeometry.js) y `z = ladder − slabDepth/2` mantiene el
+  FRENTE exacto en el ladder; `scale.z = slabDepth/100`. A 90–120° la
+  profundidad es 0 (frente y dorso texturados, espejo A4 intacto) y no queda
+  canto suelto; la cara mirada conserva el grosor. NO se baja la opacidad de
+  los laterales: los partiría en la pasada Blend contra el frente Mask
+  (contrato ADR-026 de umbral compartido); colapsar geometría conserva la
+  pasada única. Gate: `camerayaw120`/`camerayaw60` + rechazos del oráculo.
+- **Diagnóstico geométrico (`WindowLayerMarker`, default **false** desde
+  2026-11-29: se enciende solo al medir; pestaña Advanced)**: dos `Repeater3D`
+  propios, uno de cuadrados rojos de 24 px (`MARKER_SIZE`/`MARKER_Z`/
+  `#ff2222`) en el centro de fila que usa el slab — la MISMA fórmula
+  (`root.rowCenterX/Y`, compartida con el delegate del quad: no puede
+  derivar) y `ladder + 1`, material Opaque sin luz (escribe profundidad: un
+  diagnóstico no puede mentir sobre el orden) — y otro con las **diagonales
+  punteadas** (`dashDiagonals` en layerGeometry.js: `DASH_STEPS` segmentos
+  por esquina sobre el cuadrado unitario 100×100, `ProceduralMesh.Lines` en
+  SlabMesh.qml, escalado al rect de la fila, `ladder + DASH_Z`,
+  `DefaultMaterial.NoLighting` con `diffuseColor` — el nombre correcto:
+  `color` no existe ahí y la carga entera fallaba). La X va del centro a las
+  cuatro esquinas del rect: si el canto no acaba donde acaba la X, el canto
+  está en otro rect; si la X coincide con el cuerpo visible, la separación es
+  perspectiva del apilado. Sin `WindowLayering` no pinta nada; sin
+  QtQuick3D.Helpers se quedan solo los puntos (degradación documentada).
+  Cláusula (p) del oráculo + escenarios `marker`/`markeroff` + el default
+  true clavado por el gate estático.
+- **Plate opt-in (default 0)**: la maquinaria del velo queda (un quad por
+  cara z = −2, coste cero) pero apagada por defecto: con la losa al rect
+  calculado el interior solo asoma en oblicuo marcado y el usuario decide.
+  `plateunset` (clave sin grabar → 0 → invisible, plano intacto) y los 0.25
+  explícitos (rama visible) conviven en el gate.
 - **Culling del box cerrado**: los tres materiales van `BackFaceCulling`; el
   `NoCulling` del quad plano (necesario para su dorso espejado) dejó ver la
   pared interior NEGRA de la caja a través de los píxeles alfa del buffer —
@@ -759,69 +824,3 @@ restart plasma-kwin_wayland.service` en el portapapeles para un TTY;
      instalación por defecto.
 - El KCM dice en qué caso está: la sección «Instalación nativa» muestra siempre
   la línea de instalación de sistema y, solo si `metaData().fileName()` **no**
-  empieza por `/usr` (`KubeInstall::isSystemInstall`, /usr cubre /usr/local),
-  un aviso destacado de que el módulo es solo del usuario y no sale en
-  Preferencias. Debajo, la sección **«Comandos»** ofrece un bloque
-  `QPlainTextEdit` read-only (fuente fija, sin `wordWrap`) con dos variantes
-  según el campo `source` del stamp: desde el repo, `cd <repo>` + `make native`
-  - `make native-install` + `make native-status`; desde la copia del paquete,
-    `cd ~/.local/share/kwin/effects/kube-effect/contents/native` + `./build.sh` +
-    `./build.sh --system` + `./build.sh --clean`. El botón **«Copiar comandos»**
-    (`QApplication::clipboard()`) pega la secuencia sin escribir rutas. Si el
-    stamp es antiguo y no tiene `source`, se imprime la ruta de la copia instalada
-    con un aviso de que hay que ajustarla. La ruta del stamp se **entrecomilla**
-    para la shell (`shellQuote()` en `kube_effect_install.*`, ADR-022: `cd %1` a
-    pelo permitía inyectar comandos con una ruta con `'` del stamp) y solo se
-    acepta si es absoluta; el `commandsBlock()` es función pura testeada con
-    ctest.
-- `native-stamp.json` (`plasma`, `qt`, `pkg`, `built`, `prefix`, `source`) lo
-  escribe `build.sh` con las versiones que CMake registró en
-  `kube-native-info.json`, no con una consulta posterior: el stamp no puede
-  mentir sobre el `.so`. `source` es la ruta absoluta desde la que se ejecutó
-  `build.sh`: la raíz del repo cuando hay `Makefile` + `package/metadata.json`
-  al lado, o la propia carpeta `contents/native` cuando corre desde la copia
-  instalada. Alimenta el bloque de comandos del KCM; los stamps viejos sin ese
-  campo siguen siendo válidos (el KCM cae al placeholder).
-  `make native-status` compara ese stamp con el sistema y devuelve 1 si falta o
-  no coincide.
-- Comandos: `make native` (privado, sin root; se prueba con `prefix.sh`),
-  `make native-install` (sistema; es el único que aparece en Preferencias →
-  Gestión de ventanas → «Kube Effect Plus»), `make native-clean`,
-  `make native-status`. El target `native-install` compila como el usuario que
-  lo lanza y solo invoca `sudo` en `cmake --install` (la contraseña se pide una
-  vez, al final): no hay que anteponer `sudo` y el árbol de build no queda con
-  artefactos de root.
-- Arnés (`scripts/kwin-nested-test.sh`): compila `make native` antes de arrancar
-  y aborta si falla; si el KCM está en el prefijo privado, lo abre con
-  `kcmshell6 kcm_kube_effect_plus` en el bus y el `XDG_CONFIG_HOME` del anidado, así
-  que escribe en el kwinrc del test, nunca en el del host.
-- Qué NO rompe si falta el `.so`: nada del efecto QML. Kube Effect Plus es
-  independiente (ver ADR-011/012).
-
-## 7.2 features.json
-
-`package/contents/config/features.json` — catálogo de features y dependencias.
-
-- Campos: `id`, `label`, `requires[]`, `native` (bool), `notes`,
-  `status` (stable/planned/needs-native), `since`.
-- Consumidores: `scripts/check-features.py` (validación del JSON, también en
-  `make check`) y `scripts/check-deps.sh` / `make deps` (sondeo del sistema,
-  informativo) y el KCM nativo (palomitas de dependencias). **El QML no lo lee**
-  (sin validación en runtime ni avisos en pantalla).
-
-## 8. Verificación
-
-- `make lint` (estático).
-- Nativo en prefijo privado: la página avisa de que es una instalación de
-  usuario; `DESTDIR=<stage> cmake --install native/build-system` (prefijo
-  `/usr`) deja el `.so` en `<stage>/usr/lib/qt6/plugins/plasma/kcms/systemsettings/`,
-  la ruta que System Settings escanea sin `prefix.sh`.
-- Nativo: `ctest --test-dir native/build` (smoke test del KCM + unit test de
-  `kube_effect_reload`, incluida la detección del anidado y del árbol de
-  procesos). Lo ejecutan `build.sh` / `make native` antes de instalar
-  (`KUBE_SKIP_TESTS=1` lo salta). Además
-  `kcmshell6 --smoke-test kcm_kube_effect_plus` con `WAYLAND_DISPLAY=kube-effect-nested-0`
-  para comprobar que el módulo carga y que la guarda no lanza nada.
-- KWin anidado (`scripts/kwin-nested-test.sh`): el usuario prueba a mano. KWin
-  cachea el QML; hay que usar un proceso nuevo (anidado) o reiniciar el
-  compositor con el botón del KCM.

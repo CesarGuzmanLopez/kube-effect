@@ -288,7 +288,7 @@ ListModel {
         const number = desktop.x11DesktopNumber;
         for (let i = 0; i < 6; ++i) {
             // createQmlObject: a ListModel parses any nested element as a ListElement.
-            const win = Qt.createQmlObject("import QtQuick; QtObject { property string internalId; property real x; property real y; property real width; property real height; property var frameGeometry; property int stackingOrder; property bool minimized; property bool dock; property bool desktopWindow }", wfm);
+            const win = Qt.createQmlObject("import QtQuick; QtObject { property string internalId; property real x; property real y; property real width; property real height; property var frameGeometry; property int stackingOrder; property bool minimized; property bool dock; property bool desktopWindow; property int maximizeMode; property bool fullScreen; property bool noBorder }", wfm);
             win.internalId = "stub-" + number + "-" + i;
             win.x = 100 + 150 * i;
             win.y = 80 + 120 * i;
@@ -312,6 +312,13 @@ ListModel {
                     : Qt.rect(win.x + 20, win.y + 10, win.width - 60, win.height - 45);
             }
             win.stackingOrder = i;
+            // The shadow-band guard reads these (window.h: maximizeMode :673,
+            // fullScreen :412, noBorder :645): a maximized/frameless window
+            // has NO shadow, so the band must not crop it. stubNoShadow is
+            // exactly that case (frame == grab == visible, A6).
+            win.maximizeMode = (typeof stubNoShadow === "boolean" && stubNoShadow) ? 3 : 0;
+            win.fullScreen = false;
+            win.noBorder = false;
             win.minimized = i === 3;
             win.dock = i === 4;
             win.desktopWindow = i === 5;

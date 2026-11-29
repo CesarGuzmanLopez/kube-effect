@@ -58,6 +58,14 @@ const Shape = {
   Cylinder: 1,
 };
 
+// Matches the WindowLayerRimMode enum in config/main.xml: the rim inset is
+// either a fixed number of pixels per side or a percentage of the centre ->
+// corner distance. Integer in kwinrc (the KConfigXT enum rule).
+const WindowLayerRimMode = {
+  Pixels: 0,
+  Percent: 1,
+};
+
 // An unknown value (kwinrc edited by hand) falls back to a solid colour
 // instead of leaving the hull unpainted.
 function backgroundMode(value) {
