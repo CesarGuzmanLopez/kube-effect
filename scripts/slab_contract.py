@@ -368,175 +368,18 @@ DASH_Z = 2
 DASH_COLOR = "#ffee00"
 
 
-def _dot_geometry_problems(label, dump, face, quad, dot, problems):
-  """The dot sits where the layer is: row centre (the slab's own formula),
-  ladder depth + MARKER_Z, MARKER_SIZE px."""
-  lx, ly = item_center(quad["id"], dump)
-  if not close(dot["x"], lx, POSITION_TOL) or not close(dot["y"], ly, POSITION_TOL):
-    problems.append(
-      f"{label}: dot {quad['id']} ({dot['x']}, {dot['y']}) != row centre "
-      f"({lx}, {ly}) — the marker must reuse the slab's own centre formula "
-      "(clause (p))"
-    )
-  ladder = (int(quad["order"]) + 1) * float(face["fittedGap"]) + EPSILON
-  if not close(dot["z"], ladder + MARKER_Z, POSITION_TOL):
-    problems.append(
-      f"{label}: dot {quad['id']} z {dot['z']} != ladder+{MARKER_Z} "
-      f"{ladder + MARKER_Z} (clause (p))"
-    )
-  if not close(dot["sx"] * 100, MARKER_SIZE, POSITION_TOL) or not close(
-    dot["sy"] * 100, MARKER_SIZE, POSITION_TOL
-  ):
-    problems.append(
-      f"{label}: dot {quad['id']} size {dot['sx'] * 100}x{dot['sy'] * 100} != "
-      f"{MARKER_SIZE} px (clause (p))"
-    )
+def marker_problems(dump, face, problems):
+  """Lazy bridge to the split diagnostic clause (p)."""
+  from slab_diagnostics import marker_problems as impl
 
-
-def _dot_material_problems(label, quad, dot, problems):
-  """Unlit, OPAQUE (a diagnostic writes depth instead of floating over the
-  pile) and the fixed red."""
-  if dot["alphaMode"] != "opaque" or dot["lighting"] != "none":
-    problems.append(
-      f"{label}: dot {quad['id']} pass {dot['alphaMode']}/{dot['lighting']} != "
-      "opaque/none — a diagnostic writes depth and is never lit (clause (p))"
-    )
-  if normalize_live_color(dot["color"]) != MARKER_COLOR:
-    problems.append(
-      f"{label}: dot {quad['id']} colour {normalize_live_color(dot['color'])!r} "
-      f"!= {MARKER_COLOR} (clause (p))"
-    )
-
-
-def _dot_row_problems(label, dump, face, quad, dot, problems):
-  """One dot against its row: dropped rows stay dotless, shown rows get the
-  full geometry + material contract."""
-  if not quad.get("showLayer"):
-    if dot["visible"]:
-      problems.append(
-        f"{label}: dot visible on a dropped row {quad['id']} (clause (p): the "
-        "ADR-028 discards get no marker)"
-      )
-    return
-  if not dot["visible"]:
-    problems.append(
-      f"{label}: dot {quad['id']} hidden while its layer shows (clause (p))"
-    )
-  _dot_geometry_problems(label, dump, face, quad, dot, problems)
-  _dot_material_problems(label, quad, dot, problems)
-
-
-def _dash_row_problems(label, dump, face, quad, line, problems):
-  """One dotted-diagonal model against its row: the SAME centre formula as
-  the dot, the row rect as scale, in front of the dot, unlit yellow."""
-  if not line["hasGeometry"] or line["sourceName"] != "":
-    problems.append(
-      f"{label}: dash {quad['id']} source {line['sourceName']!r}/geometry "
-      f"{line['hasGeometry']} != the shared line mesh (clause (p))"
-    )
-  lx, ly = item_center(quad["id"], dump)
-  if not close(line["x"], lx, POSITION_TOL) or not close(line["y"], ly, POSITION_TOL):
-    problems.append(
-      f"{label}: dash {quad['id']} ({line['x']}, {line['y']}) != row centre "
-      f"({lx}, {ly}) (clause (p))"
-    )
-    return
-  if not close(line["sx"] * 100, quad["winW"], POSITION_TOL) or not close(
-    line["sy"] * 100, quad["winH"], POSITION_TOL
-  ):
-    problems.append(
-      f"{label}: dash {quad['id']} rect {line['sx'] * 100}x{line['sy'] * 100} != "
-      f"row {quad['winW']}x{quad['winH']} — the X must reach the corners of the "
-      "row the slab is built on (clause (p))"
-    )
-  ladder = (int(quad["order"]) + 1) * float(face["fittedGap"]) + EPSILON
-  if not close(line["z"], ladder + DASH_Z, POSITION_TOL):
-    problems.append(
-      f"{label}: dash {quad['id']} z {line['z']} != ladder+{DASH_Z} "
-      f"{ladder + DASH_Z} (clause (p))"
-    )
-  if line["lighting"] != "none" or normalize_live_color(line["color"]) != DASH_COLOR:
-    problems.append(
-      f"{label}: dash {quad['id']} {line['lighting']}/{line['color']!r} != "
-      f"none/{DASH_COLOR} (clause (p))"
-    )
-
-
-def _dash_rows_problems(label, dump, face, by_id, problems):
-  """Per row: dropped rows get no X, shown rows the full geometry and
-  material contract."""
-  for quad in face["quads"]:
-    line = by_id.get(quad["id"])
-    if line is None:
-      problems.append(
-        f"{label}: quad {quad['id']} has no dotted diagonals (clause (p))"
-      )
-      continue
-    if not quad.get("showLayer"):
-      if line["visible"]:
-        problems.append(
-          f"{label}: dashes visible on a dropped row {quad['id']} (clause (p))"
-        )
-      continue
-    if not line["visible"]:
-      problems.append(f"{label}: dashes hidden while {quad['id']} shows (clause (p))")
-    _dash_row_problems(label, dump, face, quad, line, problems)
+  impl(dump, face, problems)
 
 
 def dash_problems(dump, face, problems):
-  """(p) the dotted diagonals: one model per row while the marker is on and
-  the line mesh exists (no QtQuick3D.Helpers -> zero nodes, the dots alone
-  still diagnose)."""
-  lines = face.get("dashes")
-  if lines is None:
-    return  # pre-diagonal dumps (synthetic fixtures without the field)
-  label = f"face {face['index']} (desktop {face['desktopNumber']})"
-  want = bool(dump.get("markerRaw")) and bool(face["active"]) and bool(dump["layering"])
-  # The mesh comes from the same Loader as the box: without Helpers there is
-  # nothing to instance and zero nodes is the documented degradation.
-  mesh_ready = int(dump.get("slabLoaderStatus", LOADER_NULL)) == LOADER_READY
-  if not want or not mesh_ready:
-    if lines:
-      reason = "the diagnostic off" if not want else "no line mesh ready"
-      problems.append(
-        f"{label}: {len(lines)} dash nodes with {reason} (clause (m)/(p))"
-      )
-    return
-  if len(lines) != len(face["quads"]):
-    problems.append(
-      f"{label}: {len(lines)} dashes != {len(face['quads'])} rows (clause (p))"
-    )
-  _dash_rows_problems(label, dump, face, {l["id"]: l for l in lines}, problems)
+  """Lazy bridge to the split dotted-diagonals clause (p)."""
+  from slab_diagnostics import dash_problems as impl
 
-
-def marker_problems(dump, face, problems):
-  """(p) the diagnostic dot (WindowLayerMarker): ZERO nodes unless the key is
-  on; with it on, one dot per row at the row centre the slab itself uses
-  (the same formula, never a second one), one unit in front of the ladder
-  depth, MARKER_SIZE px, unlit, OPAQUE and red. Dropped rows get no dot."""
-  dots = face.get("markers")
-  if dots is None:
-    return  # pre-marker dumps (synthetic fixtures without the field)
-  label = f"face {face['index']} (desktop {face['desktopNumber']})"
-  want = bool(dump.get("markerRaw")) and bool(face["active"]) and bool(dump["layering"])
-  if not want:
-    if dots:
-      problems.append(
-        f"{label}: {len(dots)} marker nodes with the diagnostic off — the key "
-        "off (or the face inactive) instantiates ZERO dots (clause (p))"
-      )
-    return
-  by_id = {d["id"]: d for d in dots}
-  if len(dots) != len(face["quads"]):
-    problems.append(
-      f"{label}: {len(dots)} markers != {len(face['quads'])} rows (clause (p))"
-    )
-  for quad in face["quads"]:
-    dot = by_id.get(quad["id"])
-    if dot is None:
-      problems.append(f"{label}: quad {quad['id']} has no diagnostic dot (clause (p))")
-      continue
-    _dot_row_problems(label, dump, face, quad, dot, problems)
+  impl(dump, face, problems)
 
 
 def validate_root(dump, problems):
@@ -908,315 +751,6 @@ def _box_material_problems(label, dump, quad, problems):
 # selftest support: decorate a synthetic dump with consistent slab fields.
 
 
-def _stub_no_shadow(dump):
-  return bool(dump.get("stubNoShadow"))
-
-
-def decorate(dump, thickness=24, edge=None):
-  """Stamp the slab fields of the live engine onto a synthetic dump: eff
-  per face from the fitted step, shown quads calibrated (bbox == the stub's
-  contentRect, crop/rect derived from it, front pinned on the ladder).
-  Also stamps the root fields the clauses read."""
-  dump["thicknessRaw"] = thickness
-  dump["edgeColorRaw"] = edge
-  dump["slabLoaderStatus"] = (
-    LOADER_READY if layering_requested(thickness) else LOADER_NULL
-  )
-  dump["slabLoaderError"] = ""
-  dump["headlightCount"] = 1 if dump["layering"] else 0
-  dump.setdefault("stubNoFrameGeometry", False)
-  dump.setdefault("stubNoShadow", False)
-  dump.setdefault("stubBboxFail", False)
-  dump.setdefault("stubBboxPending", False)
-  dump.setdefault("stubBboxOff", False)
-  for face in dump["faces"]:
-    eff = expected_effective(thickness, face["fittedGap"]) if face["active"] else 0
-    face["slabEffNow"] = eff
-    shown = [q for q in face["quads"] if q.get("showLayer")]
-    _stamp_face(dump, face, shown, eff, edge)
-    for row in face["grabs"]:
-      stamp_stub_twin(row)
-  return dump
-
-
-def _stamp_face(dump, face, shown, eff, edge):
-  face["boxLiveCount"] = len(shown) if eff > 0 and mesh_ready(dump) else 0
-  for quad in face["quads"]:
-    _stamp_quad(dump, face, quad, eff, edge)
-
-
-def _stamp_quad(dump, face, quad, eff, edge):
-  """One synthetic layer: the calibrated path when eff > 0, the flat parity
-  path otherwise. Ground-truth bbox from the stub rows."""
-  stamp_stub_row(quad)
-  lx, ly = item_center(quad["id"], dump)
-  rank = int(quad.get("order", 0))
-  ladder = (rank + 1) * float(face["fittedGap"]) + EPSILON
-  color = expected_edge(edge)
-  quad["sidesColor"] = color
-  quad["slabEff"] = eff
-  quad["bboxFailed"] = False
-  quad["matCount"] = 3
-  quad["backSame"] = True
-  quad["frontLight"] = "none"
-  quad["sidesCull"] = "backface"
-  quad["sidesLight"] = "fragment"
-  quad["sidesRoughness"] = 0.7
-  quad["sidesMetalness"] = 0.0
-  quad["sidesAlphaMode"] = quad["alphaMode"]
-  quad["frameSource"] = "grab" if dump["stubNoFrameGeometry"] else "frameGeometry"
-  if eff <= 0:
-    quad["bbox"] = None
-    quad["measureCalls"] = 0
-    quad["boxActive"] = False
-    quad["texPosU"], quad["texScaleU"] = 0.0, 1.0
-    quad["texPosV"], quad["texScaleV"] = 0.0, 1.0
-    quad["sx"], quad["sy"] = quad["winW"] / 100, quad["winH"] / 100
-    quad["sz"] = 1
-    quad["x"], quad["y"] = lx, ly
-    quad["z"] = ladder if quad.get("showLayer") else quad.get("z", EPSILON)
-    quad["sourceName"] = FLAT_SOURCE
-    quad["hasGeometry"] = False
-    quad["frontCull"] = "none"
-    return
-  ground = expected_bbox(quad["winW"], quad["winH"], _stub_no_shadow(dump))
-  quad["bbox"] = dict(ground)
-  quad["measureCalls"] = 1
-  quad["boxActive"] = True
-  uv = bbox_to_uv(ground, quad["winW"], quad["winH"])
-  if uv is None or bbox_is_full(ground, quad["winW"], quad["winH"]):
-    quad["texPosU"], quad["texScaleU"] = 0.0, 1.0
-    quad["texPosV"], quad["texScaleV"] = 0.0, 1.0
-  else:
-    quad["texPosU"], quad["texScaleU"] = uv["u0"], uv["su"]
-    quad["texPosV"], quad["texScaleV"] = uv["v0"], uv["sv"]
-  rect = bbox_scene_rect(ground, lx, ly, quad["winW"], quad["winH"])
-  quad["sx"], quad["sy"] = rect["w"] / 100, rect["h"] / 100
-  quad["sz"] = eff / 100
-  quad["x"], quad["y"] = rect["x"], rect["y"]
-  quad["z"] = ladder - eff / 2 if quad.get("showLayer") else quad.get("z", EPSILON)
-  quad["sourceName"] = ""
-  quad["hasGeometry"] = True
-  quad["frontCull"] = "backface"
-
-
-def stamp_stub_row(quad):
-  w, h = stub_row_size(quad.get("id"))
-  quad.setdefault("winW", w)
-  quad.setdefault("winH", h)
-
-
-def stamp_stub_twin(row):
-  k = stub_row_index(row.get("id"))
-  if k < 0:
-    return
-  w, h = stub_row_size(row.get("id"))
-  row.setdefault("tx", 100 + 150 * k)
-  row.setdefault("ty", 80 + 120 * k)
-  row.setdefault("tw", w)
-  row.setdefault("th", h)
-  row.setdefault("fw", w)
-  row.setdefault("fh", h)
-
-
-def _boxed_fixture():
-  """The smallest consistent slab dump: one active face, two shown rows
-  (ids following the stub layout), fitted 20 -> eff min(24, 10) = 10. The
-  geometry fields are stamped by decorate from the stub constants, so this
-  fixture only carries the ladder-independent truth."""
-  face = {
-    "index": 0,
-    "desktopNumber": 1,
-    "active": True,
-    "maxRank": 1,
-    "fittedGap": 20,
-    "layeredIds": ["stub-1-0", "stub-1-1"],
-    "quads": [],
-    "grabs": [],
-  }
-  for i in (0, 1):
-    face["quads"].append(
-      {
-        "id": f"stub-1-{i}",
-        "order": i,
-        "x": 0,
-        "y": 0,
-        "z": 0,
-        "showLayer": True,
-        "visible": True,
-        "alphaMode": "mask",
-      }
-    )
-    face["grabs"].append({"id": f"stub-1-{i}", "wId": ""})
-  dump = {"layering": True, "faceWidth": 1000, "faceHeight": 700, "faces": [face]}
-  return dump
-
-
-def _marker_factory():
-  """The boxed dump plus one consistent dot per row (clause (p) positive)."""
-  dump = decorate(_boxed_fixture(), thickness=24)
-  dump["markerRaw"] = True
-  for face in dump["faces"]:
-    dots = []
-    for quad in face["quads"]:
-      lx, ly = item_center(quad["id"], dump)
-      ladder = (int(quad["order"]) + 1) * float(face["fittedGap"]) + EPSILON
-      dots.append(
-        {
-          "id": quad["id"],
-          "visible": bool(quad.get("showLayer")),
-          "showLayer": bool(quad.get("showLayer")),
-          "x": lx,
-          "y": ly,
-          "z": ladder + MARKER_Z,
-          "sx": MARKER_SIZE / 100,
-          "sy": MARKER_SIZE / 100,
-          "depth": ladder,
-          "alphaMode": "opaque",
-          "lighting": "none",
-          "color": MARKER_COLOR,
-        }
-      )
-    face["markers"] = dots
-    lines = []
-    for quad in face["quads"]:
-      lx, ly = item_center(quad["id"], dump)
-      ladder = (int(quad["order"]) + 1) * float(face["fittedGap"]) + EPSILON
-      lines.append(
-        {
-          "id": quad["id"],
-          "visible": bool(quad.get("showLayer")),
-          "showLayer": bool(quad.get("showLayer")),
-          "x": lx,
-          "y": ly,
-          "z": ladder + DASH_Z,
-          "sx": quad["winW"] / 100,
-          "sy": quad["winH"] / 100,
-          "hasGeometry": True,
-          "sourceName": "",
-          "lighting": "none",
-          "color": DASH_COLOR,
-        }
-      )
-    face["dashes"] = lines
-  dump["slabLoaderStatus"] = LOADER_READY
-  return dump
-
-
-def _pending_factory():
-  dump = decorate(_boxed_fixture(), thickness=24)
-  dump["stubBboxPending"] = True
-  for face in dump["faces"]:
-    face["boxLiveCount"] = 0
-    for quad in face["quads"]:
-      quad["bbox"] = None
-      quad["boxActive"] = False
-      quad["measureCalls"] = 0
-      quad["sz"] = 1
-      quad["sx"], quad["sy"] = quad["winW"] / 100, quad["winH"] / 100
-      lx, ly = item_center(quad["id"], dump)
-      quad["x"], quad["y"] = lx, ly
-      rank = int(quad["order"])
-      quad["z"] = (rank + 1) * float(face["fittedGap"]) + EPSILON
-      quad["sourceName"] = "#Rectangle"
-      quad["hasGeometry"] = False
-      quad["frontCull"] = "none"
-      quad["texPosU"], quad["texScaleU"] = 0.0, 1.0
-      quad["texPosV"], quad["texScaleV"] = 0.0, 1.0
-  return dump
-
-
-def _failed_factory():
-  dump = _pending_factory()
-  dump["stubBboxPending"] = False
-  dump["stubBboxFail"] = True
-  for face in dump["faces"]:
-    for quad in face["quads"]:
-      quad["bboxFailed"] = True
-      quad["measureCalls"] = 1
-  return dump
-
-
-def _stamp_off(dump):
-  """Flip a decorated (seam-measured) dump to the RUNTIME formula path:
-  no probe, no measurement calls, crop/box derived from the row vs the
-  scripting frameGeometry sizes (visibleSubRect mirror)."""
-  dump["stubBboxOff"] = True
-  for face in dump["faces"]:
-    shown = [q for q in face["quads"] if q.get("showLayer")]
-    for quad in face["quads"]:
-      _stamp_off_quad(dump, face, quad)
-    face["boxLiveCount"] = (
-      len(shown) if mesh_ready(dump) and face["slabEffNow"] > 0 else 0
-    )
-  return dump
-
-
-def _stamp_off_quad(dump, face, quad):
-  quad["bbox"] = None
-  quad["bboxFailed"] = False
-  quad["measureCalls"] = 0
-  quad["winFW"] = quad["winW"] - (0 if dump.get("stubNoShadow") else 60)
-  quad["winFH"] = quad["winH"] - (0 if dump.get("stubNoShadow") else 45)
-  quad["winMax"] = 3 if dump.get("stubNoShadow") else 0
-  quad["winFull"] = False
-  quad["winNoBorder"] = False
-  box = ground_box(dump, quad)
-  full = bbox_is_full(box, quad["winW"], quad["winH"])
-  quad["boxActive"] = face["slabEffNow"] > 0 and mesh_ready(dump)
-  uv = None if full else bbox_to_uv(box, quad["winW"], quad["winH"])
-  if uv is None:
-    quad["texPosU"], quad["texScaleU"] = 0.0, 1.0
-    quad["texPosV"], quad["texScaleV"] = 0.0, 1.0
-  else:
-    quad["texPosU"], quad["texScaleU"] = uv["u0"], uv["su"]
-    quad["texPosV"], quad["texScaleV"] = uv["v0"], uv["sv"]
-  if not quad["boxActive"]:
-    return
-  lx, ly = item_center(quad["id"], dump)
-  rect = bbox_scene_rect(box, lx, ly, quad["winW"], quad["winH"])
-  quad["sx"], quad["sy"] = rect["w"] / 100, rect["h"] / 100
-  quad["x"], quad["y"] = rect["x"], rect["y"]
-  rank = int(quad["order"])
-  quad["z"] = (rank + 1) * float(face["fittedGap"]) + EPSILON - face["slabEffNow"] / 2
-  quad["sz"] = face["slabEffNow"] / 100
-
-
-def _shadow_factory(band=30):
-  """The runtime formula path with WindowLayerShadow: crop AND box inset by
-  the band (clause (q) positive)."""
-  dump = decorate(_boxed_fixture(), thickness=24)
-  dump["shadowRaw"] = band
-  return _stamp_off(dump)
-
-
-def _formula_factory():
-  return _stamp_off(decorate(_boxed_fixture(), thickness=24))
-
-
-def _formula_frameless_factory():
-  dump = _formula_factory()
-  dump["stubNoShadow"] = True
-  return dump
-
-
-def _frameless_factory():
-  dump = decorate(_boxed_fixture(), thickness=24)
-  dump["stubNoShadow"] = True
-  for face in dump["faces"]:
-    for quad in face["quads"]:
-      ground = expected_bbox(quad["winW"], quad["winH"], True)
-      quad["bbox"] = dict(ground)
-      quad["texPosU"], quad["texScaleU"] = 0.0, 1.0
-      quad["texPosV"], quad["texScaleV"] = 0.0, 1.0
-      rect = bbox_scene_rect(
-        ground, *item_center(quad["id"], dump), quad["winW"], quad["winH"]
-      )
-      quad["sx"], quad["sy"] = rect["w"] / 100, rect["h"] / 100
-      quad["x"], quad["y"] = rect["x"], rect["y"]
-  return dump
-
-
 def _validate_slab(dump):
   problems = []
   validate_root(dump, problems)
@@ -1226,6 +760,45 @@ def _validate_slab(dump):
     shown = [q for q in face["quads"] if q.get("showLayer")]
     validate_face(dump, face, shown, problems)
   return problems
+
+
+# Synthetic dump factories live in slab_fixtures.py. They are re-exported
+# LAZILY: an eager import here would recurse when this file runs as __main__
+# (Python would load a second copy of the module while slab_fixtures imports
+# the helpers above).
+_FIXTURE_NAMES = (
+  "_stub_no_shadow",
+  "decorate",
+  "_stamp_face",
+  "_stamp_quad",
+  "stamp_stub_row",
+  "stamp_stub_twin",
+  "_boxed_fixture",
+  "_marker_factory",
+  "_pending_factory",
+  "_failed_factory",
+  "_stamp_off",
+  "_stamp_off_quad",
+  "_shadow_factory",
+  "_formula_factory",
+  "_formula_frameless_factory",
+  "_frameless_factory",
+  "_dot_geometry_problems",
+  "_dot_material_problems",
+  "_dot_row_problems",
+  "_dash_row_problems",
+  "_dash_rows_problems",
+  "dash_problems",
+  "marker_problems",
+)
+
+
+def __getattr__(name):
+  if name in _FIXTURE_NAMES:
+    import slab_fixtures
+
+    return getattr(slab_fixtures, name)
+  raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 if __name__ == "__main__":

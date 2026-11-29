@@ -36,7 +36,7 @@ NATIVE_PACKAGE_DIR := $(QML_DIR)/contents/native
 # Anchored on the transfer root so build.sh is copied: only build trees are excluded.
 NATIVE_SYNC_EXCLUDES := --exclude '/build/' --exclude '/build-system/' --exclude '*.o' --exclude 'CMakeFiles' --exclude '.cache'
 
-.PHONY: lint lint-ci check quality sonar-scan sonar-up sonar-down deps format install nested \
+.PHONY: lint lint-ci check quality sonar-scan sonar-up sonar-down format install nested \
 	sync-package-native native native-install native-clean native-status
 
 # Gate obligatorio en local: checks + análisis en el Sonar de localhost:9000.
@@ -134,7 +134,7 @@ format:
 	@files=$$(find $(QML_DIR) -name '*.qml'); if [ -n "$$files" ]; then $(QMLFORMAT) -i $$files; fi
 
 # Optional quality extras. Each tool runs only if installed, so a clean
-# machine still passes; `make deps` lists what is missing.
+# machine still passes; dependencies are documented in README.md.
 quality:
 	@echo "quality: optional checks (skipped when the tool is absent)"
 	@command -v shfmt >/dev/null && shfmt -d scripts/*.sh $(NATIVE) || echo "  shfmt: omitido"
@@ -146,10 +146,6 @@ quality:
 	@command -v reuse >/dev/null && reuse lint || echo "  reuse: omitido"
 	@if command -v codespell >/dev/null; then codespell package docs scripts README.md; \
 	elif command -v typos >/dev/null; then typos; else echo "  codespell/typos: omitido"; fi
-
-# Re-check required/optional dependencies at any time.
-deps:
-	@./scripts/check-deps.sh
 
 # Copy native/ (source of truth) into the package, without build trees. Safe to
 # run repeatedly; `make install` does it first so the shipped sources never go
@@ -182,7 +178,7 @@ native-clean:
 
 # Exit 1 when the stamp is missing or the compiled Plasma/Qt no longer matches.
 native-status:
-	@./scripts/native-status.sh
+	@python3 scripts/native_status.py
 
 # Arnés de prueba anidado: delega en el script (bus y config aislados, logs en
 # vivo, Ctrl+C para parar). Sin --xwayland: el proyecto es solo Wayland.

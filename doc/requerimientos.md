@@ -429,10 +429,9 @@ Reglas:
   default 0.7 la hace fundar igual que la cara out-of-the-box): si solo fundiera
   la base, al girar quedarían ventanas duras sobre cara derretida.
 - Picking: el quad es `pickable` y hace lo de su cara (clic → ese escritorio).
-  Activar la ventana clickeada **no** se implementa aquí: `Workspace::activateWindow`
-  no es QML-expuesto para efectos (medido en `/usr/include/kwin`: `Window` solo
-  expone `setMaximize`). Queda anotado como feature futura del módulo nativo. Esta
-  feature no toca C++ y debe seguir funcionando sin compilar.
+  No se activa la ventana clickeada: `Workspace::activateWindow` no está expuesto
+  a QML en efectos (medido en `/usr/include/kwin`). Esta feature no toca C++ y
+  debe seguir funcionando sin compilar.
 - Orden determinista: mapa `internalId → stackingOrder` + contador `revision` que
   re-evalúa posiciones (no depende del orden de delegates); ventana cerrada sale del
   mapa (los `internalId` se reciclan y una entrada vieja daría rango equivocado a la

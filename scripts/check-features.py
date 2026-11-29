@@ -2,7 +2,7 @@
 """Validate the feature catalog (package/contents/config/features.json).
 
 features.json (ADR-016) is the single source of truth for "which feature needs
-which module". It is consumed by scripts/check-deps.sh (make deps) and by the
+which module". It mirrors the optional dependency list documented in README.md and
 optional native KCM; the QML never reads it. This script keeps the catalog
 honest and tells whether this machine can run each entry's dependencies.
 
