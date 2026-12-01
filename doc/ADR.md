@@ -33,6 +33,8 @@
 | ADR-027 | Tapas: dos superficies de cierre inscritas en el sólido |
 | ADR-028 | Capas de ventana: modelo H (huecos en la cara intacta) |
 | ADR-029 | El modelo interior lo trae el usuario: glTF local, cargado en runtime |
+| ADR-030 | Interior MVP: un solo objeto elegido por el selector exclusivo InteriorSource (archivo/imagen/forma; la prioridad implícita se retiró con el KCM de tres selectores), presets procedurales con anclas/offsets/frame Solid-View, luz orientable y spin en toda fuente |
+| ADR-031 | Suelo semitransparente con espejo REAL: copia geométrica de las caras (FloorMirror) volteada sobre el plano, reusa la Texture de captura; SSR retirado (falla con un objeto que llena la pantalla) |
 
 ## Reglas vigentes
 
@@ -40,5 +42,5 @@
 - **Solo Wayland**: el arnés anidado no levanta Xwayland.
 - **Cubo virgen por defecto**: `WindowLayering=false` es paridad píxel; las features son opt-in.
 - **Capas de ventana (ADR-028)**: modelo H — la cara conserva su grab con huecos exactos (`wId=""`) y cada ventana flota delante en +z por `stackingOrder` (ladder incondicional, tope 150 px, `WindowLayerGap` default 30). En reposo `Mask` y profundidad escrita; al girar `Blend` con `WindowLayerRotationOpacity` (0.7; 1.0 mantiene el orden). Velo de huecos opt-in (0). Grosor opt-in (0), caja cerrada con frente/dorso de una sola captura y cantos iluminados solo con el flag. El rect visible se deriva por fórmula (nunca grabToImage en runtime); el margen de sombra se compensa con `WindowLayerRimMode` (px o %), recorte y caja siempre juntos. `WindowLayerMarker` (off) es el punto + X de diagnóstico.
-- **Interior (ADR-029)**: pendiente; el usuario trae su glTF local y se carga con `RuntimeLoader`, sin compilar ni convertir.
+- **Interior (ADR-029/ADR-030)**: un solo objeto con prioridad `ModelFile` > `InteriorImage` > `InteriorObject` (presets procedurales QtQuick3D, sin assets); 1+ escritorios (`InteriorSide` Auto: centrado en el volumen —visible por huecos y al girar, decisión del usuario tras ver que el flotado sale de la silueta—, hoja 1-2 detrás con gap de `sheetGap`, `Front` opt-in); anclas X/Y + offsets %/px + frame `Solid`/`View`; el glTF local se carga en runtime con `RuntimeLoader` aislado, sin compilar ni convertir.
 - **Antes de implementar**: actualizar `doc/requerimientos.md`. Todo lo comprueba `make lint`; limpio antes de commit.

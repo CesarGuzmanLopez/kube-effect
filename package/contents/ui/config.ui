@@ -1,16 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-SPDX-FileCopyrightText: 2026 Cesar Guzman
-SPDX-License-Identifier: GPL-2.0-or-later
-
-Formulario del KCM genérico (kcm_kwin4_genericscripted) para kube-effect.
-Pestañas fijas (Shape & center, Background, Windows 3D, Appearance, Input,
-Presets, Advanced); las que aún no tienen claves quedan vacías con un aviso,
-hasta que la fase correspondiente del ROADMAP las rellene. Las opciones
-avanzadas viven SOLO en Advanced (ADR-014), en grupos de lenguaje llano, con
-un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
-(ADR-018). Cada widget = kcfg_<Entry>.
--->
 <ui version="4.0">
     <class>KubeEffectConfigForm</class>
     <widget class="QWidget" name="KubeEffectConfigForm">
@@ -42,16 +30,12 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                         <number>0</number>
                     </property>
 
-                    <!-- 1. Shape & center -->
                     <widget class="QWidget" name="tabShape">
                         <attribute name="title">
                             <string>Shape</string>
                         </attribute>
                         <layout class="QVBoxLayout" name="tabShapeLayout">
                             <item>
-                                <!-- Shape (ADR-025): the items follow main.xml order
-                                     (Polygon=0, Cylinder=1): kwinrc stores the index and
-                                     the generic KCM binds this combo to it. -->
                                 <layout class="QFormLayout" name="shapeForm">
                                     <item row="0" column="0">
                                         <widget class="QLabel" name="shapeLabel">
@@ -80,19 +64,76 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                 </layout>
                             </item>
                             <item>
+                                <widget class="QGroupBox" name="appGroup">
+                                    <property name="title">
+                                        <string>Geometría</string>
+                                    </property>
+                                    <layout class="QFormLayout" name="appForm">
+                                        <item row="0" column="0">
+                                            <widget class="QLabel" name="dispLabel">
+                                                <property name="text">
+                                                    <string>Separación entre caras (px):</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item row="0" column="1">
+                                            <widget class="QDoubleSpinBox" name="kcfg_CubeFaceDisplacement">
+                                                <property name="toolTip">
+                                                    <string>En Polígono (3+): separa las caras (negativo = se solapan); con 1-2 es la hoja y no aplica (ADR-024). En Cilindro es el hueco entre arcos medido sobre la superficie, SIEMPRE (tambor y tambor de 1-2 con 3 posiciones; negativo = 0, ADR-025/ADR-026).</string>
+                                                </property>
+                                                <property name="minimum">
+                                                    <double>-500.0</double>
+                                                </property>
+                                                <property name="maximum">
+                                                    <double>500.0</double>
+                                                </property>
+                                                <property name="singleStep">
+                                                    <double>10.0</double>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item row="1" column="0">
+                                            <widget class="QLabel" name="distLabel">
+                                                <property name="text">
+                                                    <string>Distancia de la cámara:</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item row="1" column="1">
+                                            <widget class="QDoubleSpinBox" name="kcfg_DistanceFactor">
+                                                <property name="minimum">
+                                                    <double>0.5</double>
+                                                </property>
+                                                <property name="maximum">
+                                                    <double>5.0</double>
+                                                </property>
+                                                <property name="singleStep">
+                                                    <double>0.1</double>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                    </layout>
+                                </widget>
+                            </item>
+                            <item>
                                 <widget class="QLabel" name="tabShapeHint">
                                     <property name="text">
-                                        <string>Con 1-2 escritorios: Polígono usa la hoja (doble cara con 2, simple con giro limitado a ±80° con 1; ADR-024); Cilindro muestra el tambor tal cual con 3 posiciones y las caras que faltan VACÍAS (por ahí se ve el fondo), con giro completo sin topes — la banda limitada [-60°, 60°]/[-60°, 180°] se probó y retiró por los saltos (ADR-025 pt.11, ADR-026). En el cilindro la separación entre caras es el hueco ENTRE ARCOS, medido sobre la superficie, también con 1-2 escritorios: los valores negativos de «Separación entre caras» se tratan como 0. En el cilindro la pared interior de las caras traseras se ve por los huecos, como en el polígono (sin culling), y nunca se pinta encima de las frontales: cada cara ordena por su propio centroide y en reposo el material escribe profundidad (ADR-026). El interior decorativo sigue pendiente (ver doc/requerimientos.md).</string>
+                                                        <string>Con 1-2 escritorios Polígono usa la hoja plana y Cilindro un tambor de 3 posiciones con huecos vacíos. Separación y distancia de cámara viven aquí: son geometría de la forma.</string>
                                     </property>
                                     <property name="wordWrap">
                                         <bool>true</bool>
                                     </property>
                                 </widget>
                             </item>
+                        <item>
+                            <spacer name="tabShapeBottomSpacer">
+                                <property name="orientation"><enum>Qt::Vertical</enum></property>
+                                <property name="sizeHint" stdset="0"><size><width>20</width><height>10</height></size></property>
+                            </spacer>
+                        </item>
                         </layout>
                     </widget>
 
-                    <!-- 2. Background -->
                     <widget class="QWidget" name="tabBackground">
                         <attribute name="title">
                             <string>Background</string>
@@ -139,24 +180,16 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                         </widget>
                                     </item>
                                     <item row="1" column="1">
-                                        <!-- One KConfigXT entry binds exactly one widget, so
-                                             the solid colour (also the first gradient stop and
-                                             the image fallback) lives outside the stack. -->
                                         <widget class="KColorButton" name="kcfg_BackgroundColor" />
                                     </item>
                                 </layout>
                             </item>
                             <item>
-                                <!-- One page per mode, in Background enum order. The designer
-                                     connection block at the end of this file switches pages; the
-                                     generic KCM only loads this .ui with QUiLoader, so there is
-                                     no config.qml logic to do it. -->
                                 <widget class="QStackedWidget" name="bgModeStack">
                                     <property name="currentIndex">
                                         <number>0</number>
                                     </property>
 
-                                    <!-- 0: Color -->
                                     <widget class="QWidget" name="bgColorPage">
                                         <layout class="QFormLayout" name="bgColorForm">
                                             <item row="0" column="0" colspan="2">
@@ -172,7 +205,6 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                         </layout>
                                     </widget>
 
-                                    <!-- 1: Image -->
                                     <widget class="QWidget" name="bgImagePage">
                                         <layout class="QFormLayout" name="bgImageForm">
                                             <item row="0" column="0">
@@ -198,7 +230,6 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                         </layout>
                                     </widget>
 
-                                    <!-- 2: Gradient -->
                                     <widget class="QWidget" name="bgGradientPage">
                                         <layout class="QFormLayout" name="bgGradientForm">
                                             <item row="0" column="0">
@@ -286,7 +317,7 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                             <item row="4" column="0" colspan="2">
                                                 <widget class="QLabel" name="bgGradientHint">
                                                     <property name="text">
-                                                        <string>El primer color es el color de fondo de arriba. El tipo Radial se dibuja centrado en la pantalla con QtQuick.Shapes (sin shaders). La orientación solo afecta al degradado: «Fixed» lo deja quieto; «FollowCube» gira el degradado con el cubo y «FollowCubeInverse» en sentido contrario; con Radial se mueve el punto focal, porque girar un radial centrado no se nota.</string>
+                                                        <string>Degradado lineal o radial; «Girar con la cámara» mueve el foco con el cubo.</string>
                                                     </property>
                                                     <property name="wordWrap">
                                                         <bool>true</bool>
@@ -296,7 +327,6 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                         </layout>
                                     </widget>
 
-                                    <!-- 3: Video -->
                                     <widget class="QWidget" name="bgVideoPage">
                                         <layout class="QFormLayout" name="bgVideoForm">
                                             <item row="0" column="0">
@@ -324,10 +354,6 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                 </widget>
                             </item>
                             <item>
-                                <!-- One KConfigXT entry = one widget, and the image and
-                                     the video share these three keys, so they live
-                                     outside the stack instead of being duplicated
-                                     inside both pages. -->
                                 <widget class="QGroupBox" name="bgPictureGroup">
                                     <property name="title">
                                         <string>Imagen o vídeo: cómo se muestra</string>
@@ -400,314 +426,22 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                     </layout>
                                 </widget>
                             </item>
+                        <item>
+                            <spacer name="tabBackgroundBottomSpacer">
+                                <property name="orientation"><enum>Qt::Vertical</enum></property>
+                                <property name="sizeHint" stdset="0"><size><width>20</width><height>10</height></size></property>
+                            </spacer>
+                        </item>
                         </layout>
                     </widget>
 
-                    <!-- 3. Windows 3D (ADR-028 as amended 2026-11-27): the
-                         switch and its LOOK controls (gap, plate) live here;
-                         only the cost budget (LOD faces) stays in Advanced —
-                         user decision: gap/plate are normal feature settings,
-                         not expert knobs (ADR-014 split kept for the LOD). -->
-                    <widget class="QWidget" name="tabWindows">
-                        <attribute name="title">
-                            <string>Windows</string>
-                        </attribute>
-                        <layout class="QVBoxLayout" name="tabWindowsLayout">
-                            <item>
-                                <widget class="QCheckBox" name="kcfg_WindowLayering">
-                                    <property name="text">
-                                        <string>Dar a cada ventana su propia capa 3D</string>
-                                    </property>
-                                </widget>
-                            </item>
-                            <item>
-                                <widget class="QLabel" name="tabWindowsHint">
-                                    <property name="text">
-                                        <string>Cada ventana de una cara se convierte en un quad empujado hacia fuera (sobre su cara) según su orden de apilado, y la cara deja un hueco transparente exacto donde estaba la ventana: la ventana por encima del z-index queda más cerca de ti y las solapadas se separan en profundidad. Con grosor (losa) cada capa es una caja: el frente muestra la ventana al mismo tamaño y posición que el plano, el canto abraza su borde visible y el dorso es la misma ventana espejada. Apagado (por defecto) el cubo se ve idéntico al de antes. Cuántas caras se capean (coste) se ajusta en Avanzado.</string>
-                                    </property>
-                                    <property name="wordWrap">
-                                        <bool>true</bool>
-                                    </property>
-                                </widget>
-                            </item>
-                            <item>
-                                <widget class="QGroupBox" name="windowsLayersGroup">
-                                    <property name="title">
-                                        <string>Capas de ventana</string>
-                                    </property>
-                                    <layout class="QVBoxLayout" name="windowsLayersLayout">
-                                        <item>
-                                            <layout class="QFormLayout" name="windowsLayersForm">
-                                                <item row="0" column="0">
-                                                    <widget class="QLabel" name="layerGapLabel">
-                                                        <property name="text">
-                                                            <string>Paso entre capas (hacia fuera):</string>
-                                                        </property>
-                                                    </widget>
-                                                </item>
-                                                <item row="0" column="1">
-                                                    <widget class="QSpinBox" name="kcfg_WindowLayerGap">
-                                                        <property name="enabled">
-                                                            <bool>false</bool>
-                                                        </property>
-                                                        <property name="toolTip">
-                                                            <string>Separación en profundidad entre capas consecutivas, hacia fuera de la cara. Si el stack entero no cabe en el tope duro de 150 px el paso se reparte (la capa más exterior cae exacta en el tope); 0 = todas las capas en +ε, paridad con el cubo plano.</string>
-                                                        </property>
-                                                        <property name="minimum">
-                                                            <number>0</number>
-                                                        </property>
-                                                        <property name="maximum">
-                                                            <number>600</number>
-                                                        </property>
-                                                        <property name="suffix">
-                                                            <string> px</string>
-                                                        </property>
-                                                    </widget>
-                                                </item>
-                                                <item row="1" column="0">
-                                                    <widget class="QLabel" name="layerPlateLabel">
-                                                        <property name="text">
-                                                            <string>Opacidad del velo de huecos:</string>
-                                                        </property>
-                                                    </widget>
-                                                </item>
-                                                <item row="1" column="1">
-                                                    <widget class="QDoubleSpinBox" name="kcfg_WindowLayerPlateOpacity">
-                                                        <property name="enabled">
-                                                            <bool>false</bool>
-                                                        </property>
-                                                        <property name="toolTip">
-                                                            <string>Velo oscuro justo detrás del plano de la cara (z = -2): tapa los huecos para que no se vea el interior del sólido y queda siempre detrás de todas las capas. Por defecto 0 (sin velo): opt-in — con la losa al rect calculado el interior solo asoma en oblicuo marcado; súbelo si te molesta.</string>
-                                                        </property>
-                                                        <property name="minimum">
-                                                            <double>0</double>
-                                                        </property>
-                                                        <property name="maximum">
-                                                            <double>1</double>
-                                                        </property>
-                                                        <property name="singleStep">
-                                                            <double>0.05</double>
-                                                        </property>
-                                                        <property name="decimals">
-                                                            <number>2</number>
-                                                        </property>
-                                                    </widget>
-                                                </item>
-                                                <item row="2" column="0">
-                                                    <widget class="QLabel" name="layerRotationLabel">
-                                                        <property name="text">
-                                                            <string>Opacidad de las capas al girar:</string>
-                                                        </property>
-                                                    </widget>
-                                                </item>
-                                                <item row="2" column="1">
-                                                    <widget class="QDoubleSpinBox" name="kcfg_WindowLayerRotationOpacity">
-                                                        <property name="enabled">
-                                                            <bool>false</bool>
-                                                        </property>
-                                                        <property name="toolTip">
-                                                            <string>Opacidad ABSOLUTA de las ventanas-capa mientras gira el cubo (en reposo valen siempre 1). Por defecto 0.7, igual que la opacidad de giro de las caras: las capas funden como el escritorio. Con 1.0 las ventanas se mantienen sólidas también al girar y conservan el orden por profundidad (la capa más exterior gana los solapes). Con capas apagadas esta clave no hace nada: las ventanas son píxeles del grab y comparten su transparencia.</string>
-                                                        </property>
-                                                        <property name="minimum">
-                                                            <double>0</double>
-                                                        </property>
-                                                        <property name="maximum">
-                                                            <double>1</double>
-                                                        </property>
-                                                        <property name="singleStep">
-                                                            <double>0.05</double>
-                                                        </property>
-                                                        <property name="decimals">
-                                                            <number>2</number>
-                                                        </property>
-                                                    </widget>
-                                                </item>
-                                                <item row="3" column="0">
-                                                    <widget class="QLabel" name="layerThicknessLabel">
-                                                        <property name="text">
-                                                            <string>Grosor de la losa (px):</string>
-                                                        </property>
-                                                    </widget>
-                                                </item>
-                                                <item row="3" column="1">
-                                                    <widget class="QSpinBox" name="kcfg_WindowLayerThickness">
-                                                        <property name="enabled">
-                                                            <bool>false</bool>
-                                                        </property>
-                                                        <property name="toolTip">
-                                                            <string>Grosor simulado de cada ventana-capa (default 0). La cara frontal muestra la ventana EXACTAMENTE al tamaño y posición del cubo plano (sin encogimiento); el canto abraza el borde visible por los 4 lados y el dorso es la misma ventana espejada (cristal). Efectivo = min(pedido, mitad del paso entre capas): dos losas nunca se atraviesan. 0 = plano exacto (paridad píxel con el cubo sin grosor).</string>
-                                                        </property>
-                                                        <property name="minimum">
-                                                            <number>0</number>
-                                                        </property>
-                                                        <property name="maximum">
-                                                            <number>300</number>
-                                                        </property>
-                                                        <property name="suffix">
-                                                            <string> px</string>
-                                                        </property>
-                                                    </widget>
-                                                </item>
-                                                <item row="4" column="0">
-                                                    <widget class="QLabel" name="layerEdgeLabel">
-                                                        <property name="text">
-                                                            <string>Color del canto:</string>
-                                                        </property>
-                                                    </widget>
-                                                </item>
-                                                <item row="4" column="1">
-                                                    <widget class="KColorButton" name="kcfg_WindowLayerEdgeColor">
-                                                        <property name="enabled">
-                                                            <bool>false</bool>
-                                                        </property>
-                                                        <property name="toolTip">
-                                                            <string>Tono del canto de la losa (por defecto el mismo oscuro del velo). El canto se ilumina con una luz anclada a la cámara para leer volumen, no sombra plana; las caras y los frentes texturizados no reciben luz nunca.</string>
-                                                        </property>
-                                                    </widget>
-                                                </item>
-                                                <item row="5" column="0">
-                                                    <widget class="QComboBox" name="kcfg_WindowLayerRimMode">
-                                                        <property name="enabled">
-                                                            <bool>false</bool>
-                                                        </property>
-                                                        <property name="toolTip">
-                                                            <string>Cómo se recorta el rect del canto respecto al rect de la fila: «Píxeles por lado» mete el canto N px por cada borde (la banda de sombra que la captura trae dentro del item); «Porcentaje centro→esquina» escala el rect respecto a su centro (100 % = rect completo, 50 % = las esquinas del canto a mitad de camino entre el centro y las esquinas de la fila). El recorte de la textura y la caja se encogen SIEMPRE juntos; la X punteada sigue marcando el rect completo para poder comparar.</string>
-                                                        </property>
-                                                        <item>
-                                                            <property name="text">
-                                                                <string>Pixels</string>
-                                                            </property>
-                                                        </item>
-                                                        <item>
-                                                            <property name="text">
-                                                                <string>Percent</string>
-                                                            </property>
-                                                        </item>
-                                                    </widget>
-                                                </item>
-                                                <item row="5" column="1">
-                                                    <widget class="QStackedWidget" name="rimInsetStack">
-                                                        <property name="enabled">
-                                                            <bool>false</bool>
-                                                        </property>
-                                                        <widget class="QWidget" name="rimInsetPxPage">
-                                                            <layout class="QVBoxLayout" name="rimInsetPxLayout">
-                                                                <item>
-                                                                    <widget class="QSpinBox" name="kcfg_WindowLayerShadow">
-                                                                        <property name="toolTip">
-                                                                            <string>La captura de cada ventana llega con su sombra DENTRO del item: el cuerpo visible está metido hacia adentro por todos los bordes y por eso el canto se ve separado de la ventana. Esta clave recorta la textura por ese margen y encoge la caja lo mismo, de modo que el canto abraza el cuerpo visible. 0 = no recorta nada. Rango 0-120 px; con la rejilla de 100 px del wallpaper de prueba y la X de diagnóstico se ajusta a ojo.</string>
-                                                                        </property>
-                                                                        <property name="minimum">
-                                                                            <number>0</number>
-                                                                        </property>
-                                                                        <property name="maximum">
-                                                                            <number>120</number>
-                                                                        </property>
-                                                                        <property name="suffix">
-                                                                            <string> px</string>
-                                                                        </property>
-                                                                    </widget>
-                                                                </item>
-                                                            </layout>
-                                                        </widget>
-                                                        <widget class="QWidget" name="rimInsetPercentPage">
-                                                            <layout class="QVBoxLayout" name="rimInsetPercentLayout">
-                                                                <item>
-                                                                    <widget class="QDoubleSpinBox" name="kcfg_WindowLayerRimPercent">
-                                                                        <property name="toolTip">
-                                                                            <string>Tamaño del rect del canto como porcentaje del rect de la fila, medido desde el centro hacia las esquinas: 100 % = rect completo (sin recorte), 90 % = un 10 % menos por lado, 50 % = las esquinas del canto a mitad de camino entre el centro y las esquinas de la fila. Recorte y caja se encogen juntos; la X sigue marcando el rect completo.</string>
-                                                                        </property>
-                                                                        <property name="minimum">
-                                                                            <double>0</double>
-                                                                        </property>
-                                                                        <property name="maximum">
-                                                                            <double>100</double>
-                                                                        </property>
-                                                                        <property name="singleStep">
-                                                                            <double>1</double>
-                                                                        </property>
-                                                                        <property name="decimals">
-                                                                            <number>1</number>
-                                                                        </property>
-                                                                        <property name="suffix">
-                                                                            <string> %</string>
-                                                                        </property>
-                                                                    </widget>
-                                                                </item>
-                                                            </layout>
-                                                        </widget>
-                                                    </widget>
-                                                </item>
 
-                                            </layout>
-                                        </item>
-                                    </layout>
-                                </widget>
-                            </item>
-                        </layout>
-                    </widget>
-
-                    <!-- 4. Appearance -->
                     <widget class="QWidget" name="tabAppearance">
                         <attribute name="title">
                             <string>Appearance</string>
                         </attribute>
                         <layout class="QVBoxLayout" name="tabAppearanceLayout">
                             <item>
-                                <widget class="QGroupBox" name="appGroup">
-                                    <property name="title">
-                                        <string>Geometría</string>
-                                    </property>
-                                    <layout class="QFormLayout" name="appForm">
-                                        <item row="0" column="0">
-                                            <widget class="QLabel" name="dispLabel">
-                                                <property name="text">
-                                                    <string>Separación entre caras (px):</string>
-                                                </property>
-                                            </widget>
-                                        </item>
-                                        <item row="0" column="1">
-                                            <widget class="QDoubleSpinBox" name="kcfg_CubeFaceDisplacement">
-                                                <property name="toolTip">
-                                                    <string>En Polígono (3+): separa las caras (negativo = se solapan); con 1-2 es la hoja y no aplica (ADR-024). En Cilindro es el hueco entre arcos medido sobre la superficie, SIEMPRE (tambor y tambor de 1-2 con 3 posiciones; negativo = 0, ADR-025/ADR-026).</string>
-                                                </property>
-                                                <property name="minimum">
-                                                    <double>-500.0</double>
-                                                </property>
-                                                <property name="maximum">
-                                                    <double>500.0</double>
-                                                </property>
-                                                <property name="singleStep">
-                                                    <double>10.0</double>
-                                                </property>
-                                            </widget>
-                                        </item>
-                                        <item row="1" column="0">
-                                            <widget class="QLabel" name="distLabel">
-                                                <property name="text">
-                                                    <string>Distancia de la cámara:</string>
-                                                </property>
-                                            </widget>
-                                        </item>
-                                        <item row="1" column="1">
-                                            <widget class="QDoubleSpinBox" name="kcfg_DistanceFactor">
-                                                <property name="minimum">
-                                                    <double>0.5</double>
-                                                </property>
-                                                <property name="maximum">
-                                                    <double>5.0</double>
-                                                </property>
-                                                <property name="singleStep">
-                                                    <double>0.1</double>
-                                                </property>
-                                            </widget>
-                                        </item>
-                                    </layout>
-                                </widget>
-                            </item>
-                            <item>
-                                <!-- Face transparency (ADR-021): material opacity,
-                                     inherited unchanged by the future cylinder. -->
                                 <widget class="QGroupBox" name="faceOpacityGroup">
                                     <property name="title">
                                         <string>Caras (transparencia)</string>
@@ -787,15 +521,6 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                 </widget>
                             </item>
                             <item>
-                                <!-- Caps (ADR-027): the top and bottom closing surfaces, one
-                                     checkbox each (dead by default: without them the cube is
-                                     exactly as before). The content block follows the
-                                     stacked-pages pattern of the background tab: the combo
-                                     kcfg_CapContent drives capContentStack through a designer
-                                     <connection> (the generic KCM has no logic of its own).
-                                     These options only mean something with at least one cap
-                                     enabled, and the caps are disabled by code on the flat 2D
-                                     sheet (1-2 escritorios con Polígono: no hay volumen). -->
                                 <widget class="QGroupBox" name="capGroup">
                                     <property name="title">
                                         <string>Tapas (Caps)</string>
@@ -825,11 +550,6 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                                     </widget>
                                                 </item>
                                                 <item row="0" column="1">
-                                                    <!-- Items in main.xml order: Color=0, Gradient=1,
-                                                         Image=2, Arrow=3 (appended last, ADR-027
-                                                         amendment 2). currentIndex 3 mirrors the schema
-                                                         default Arrow; KConfigDialogManager overwrites
-                                                         it with the stored kwinrc value. -->
                                                     <widget class="QComboBox" name="kcfg_CapContent">
                                                         <property name="currentIndex">
                                                             <number>3</number>
@@ -859,10 +579,6 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                             </layout>
                                         </item>
                                         <item>
-                                            <!-- One KConfigXT entry binds exactly one widget, and
-                                                 CapColor is also the fallback when the cap image
-                                                 fails, so it lives outside the stack and is always
-                                                 visible (the BackgroundColor pattern). -->
                                             <layout class="QFormLayout" name="capBaseForm">
                                                 <item row="0" column="0">
                                                     <widget class="QLabel" name="capColorLabel">
@@ -878,19 +594,16 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                         </item>
                                         <item>
                                             <widget class="QStackedWidget" name="capContentStack">
-                                                <!-- Page index == combo index; starts on page 3 (Arrow),
-                                                     the schema default (ADR-027 amendment 2). -->
                                                 <property name="currentIndex">
                                                     <number>3</number>
                                                 </property>
 
-                                                <!-- 0: Color -->
                                                 <widget class="QWidget" name="capColorPage">
                                                     <layout class="QFormLayout" name="capColorForm">
                                                         <item row="0" column="0" colspan="2">
                                                             <widget class="QLabel" name="capColorHint">
                                                                 <property name="text">
-                                                                    <string>Color: las tapas se pintan con el color de arriba. Con imagen elegida, ese color es el respaldo si la imagen falla.</string>
+                                                                    <string>Color plano de las tapas.</string>
                                                                 </property>
                                                                 <property name="wordWrap">
                                                                     <bool>true</bool>
@@ -900,7 +613,6 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                                     </layout>
                                                 </widget>
 
-                                                <!-- 1: Gradient -->
                                                 <widget class="QWidget" name="capGradientPage">
                                                     <layout class="QFormLayout" name="capGradientForm">
                                                         <item row="0" column="0">
@@ -968,7 +680,7 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                                         <item row="3" column="0" colspan="2">
                                                             <widget class="QLabel" name="capGradientHint">
                                                                 <property name="text">
-                                                                    <string>Dos colores sobre la tapa (el primero es el color de las tapas). El tipo Radial necesita QtQuick.Shapes; sin ese módulo cae al lineal y avisa una vez (ADR-022).</string>
+                                                                    <string>Degradado lineal o radial entre los dos colores de tapa.</string>
                                                                 </property>
                                                                 <property name="wordWrap">
                                                                     <bool>true</bool>
@@ -978,7 +690,6 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                                     </layout>
                                                 </widget>
 
-                                                <!-- 2: Image -->
                                                 <widget class="QWidget" name="capImagePage">
                                                     <layout class="QFormLayout" name="capImageForm">
                                                         <item row="0" column="0">
@@ -1020,7 +731,7 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                                         <item row="2" column="0" colspan="2">
                                                             <widget class="QLabel" name="capImageHint">
                                                                 <property name="text">
-                                                                    <string>Solo archivos locales (el compositor no descarga al activarse). Si la imagen falta o falla, la tapa se pinta con el color de las tapas y se avisa una vez.</string>
+                                                                    <string>Imagen local en la tapa; si falta o no abre, se pinta el color y se avisa una vez.</string>
                                                                 </property>
                                                                 <property name="wordWrap">
                                                                     <bool>true</bool>
@@ -1030,13 +741,12 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                                     </layout>
                                                 </widget>
 
-                                                <!-- 3: Arrow (default, ADR-027 amendment 2) -->
                                                 <widget class="QWidget" name="capArrowPage">
                                                     <layout class="QFormLayout" name="capArrowForm">
                                                         <item row="0" column="0" colspan="2">
                                                             <widget class="QLabel" name="capArrowHint">
                                                                 <property name="text">
-                                                                    <string>Flecha (por defecto): cada tapa se pinta con el color de las tapas de fondo, una flecha cian y un cuadrante magenta en una esquina. El marcador es asimétrico a propósito: permite leer de un vistazo la rotación del sólido y distinguir un espejo de un giro (la tapa inferior es la misma malla girada 180° sobre Z). Sin QtQuick.Shapes la tapa degrada a color plano y avisa una vez.</string>
+                                                                    <string>Flecha cian + cuadrante magenta: leen de un vistazo la rotación real del sólido.</string>
                                                                 </property>
                                                                 <property name="wordWrap">
                                                                     <bool>true</bool>
@@ -1093,87 +803,1041 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                     </layout>
                                 </widget>
                             </item>
+                        <item>
+                            <spacer name="tabAppearanceBottomSpacer">
+                                <property name="orientation"><enum>Qt::Vertical</enum></property>
+                                <property name="sizeHint" stdset="0"><size><width>20</width><height>10</height></size></property>
+                            </spacer>
+                        </item>
+                        </layout>
+                    </widget>
+                    <widget class="QWidget" name="tabWindows">
+                        <attribute name="title">
+                            <string>Windows</string>
+                        </attribute>
+                        <layout class="QVBoxLayout" name="tabWindowsLayout">
+                            <item>
+                                <widget class="QGroupBox" name="windowsMasterGroup">
+                                    <property name="title">
+                                        <string>Capas de ventana</string>
+                                    </property>
+                                    <layout class="QVBoxLayout" name="windowsMasterLayout">
+                                        <item>
+                                            <widget class="QCheckBox" name="kcfg_WindowLayering">
+                                                <property name="text">
+                                                    <string>Dar a cada ventana su propia capa 3D</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item>
+                                            <widget class="QLabel" name="tabWindowsHint">
+                                                <property name="text">
+                                                    <string>Cada ventana flota delante de su cara según su orden de apilado y deja un hueco exacto en el grab; con grosor cada capa es una caja (frente, canto y dorso espejado). Apagado = cubo idéntico al de siempre.</string>
+                                                </property>
+                                                <property name="wordWrap">
+                                                    <bool>true</bool>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                    </layout>
+                                </widget>
+                            </item>
+                            <item>
+                                <widget class="QGroupBox" name="windowsLayersGroup">
+                                    <property name="title">
+                                        <string>Capas de ventana</string>
+                                    </property>
+                                    <layout class="QVBoxLayout" name="windowsLayersLayout">
+                                        <item>
+                                            <layout class="QFormLayout" name="windowsLayersForm">
+<item row="0" column="0">
+                                                    <widget class="QLabel" name="layerGapLabel">
+                                                        <property name="text">
+                                                            <string>Paso entre capas (hacia fuera):</string>
+                                                        </property>
+                                                    </widget>
+                                                </item>
+                                                <item row="0" column="1">
+                                                    <widget class="QSpinBox" name="kcfg_WindowLayerGap">
+                                                        <property name="enabled">
+                                                            <bool>false</bool>
+                                                        </property>
+                                                        <property name="toolTip">
+                                                            <string>Separación en profundidad entre capas consecutivas, hacia fuera de la cara. Si el stack entero no cabe en el tope duro de 150 px el paso se reparte (la capa más exterior cae exacta en el tope); 0 = todas las capas en +ε, paridad con el cubo plano.</string>
+                                                        </property>
+                                                        <property name="minimum">
+                                                            <number>0</number>
+                                                        </property>
+                                                        <property name="maximum">
+                                                            <number>600</number>
+                                                        </property>
+                                                        <property name="suffix">
+                                                            <string> px</string>
+                                                        </property>
+                                                    </widget>
+                                                </item>
+                                                <item row="1" column="0">
+                                                    <widget class="QLabel" name="layerRotationLabel">
+                                                        <property name="text">
+                                                            <string>Opacidad de las capas al girar:</string>
+                                                        </property>
+                                                    </widget>
+                                                </item>
+                                                <item row="1" column="1">
+                                                    <widget class="QDoubleSpinBox" name="kcfg_WindowLayerRotationOpacity">
+                                                        <property name="enabled">
+                                                            <bool>false</bool>
+                                                        </property>
+                                                        <property name="toolTip">
+                                                            <string>Opacidad ABSOLUTA de las ventanas-capa mientras gira el cubo (en reposo valen siempre 1). Por defecto 0.7, igual que la opacidad de giro de las caras: las capas funden como el escritorio. Con 1.0 las ventanas se mantienen sólidas también al girar y conservan el orden por profundidad (la capa más exterior gana los solapes). Con capas apagadas esta clave no hace nada: las ventanas son píxeles del grab y comparten su transparencia.</string>
+                                                        </property>
+                                                        <property name="minimum">
+                                                            <double>0</double>
+                                                        </property>
+                                                        <property name="maximum">
+                                                            <double>1</double>
+                                                        </property>
+                                                        <property name="singleStep">
+                                                            <double>0.05</double>
+                                                        </property>
+                                                        <property name="decimals">
+                                                            <number>2</number>
+                                                        </property>
+                                                    </widget>
+                                                </item>
+                                                                                            </layout>
+                                        </item>
+                                    </layout>
+                                </widget>
+                            </item>
+                            <item>
+                                <widget class="QGroupBox" name="windowsAdvancedGroup">
+                                    <property name="title">
+                                        <string>Capas: aspecto</string>
+                                    </property>
+                                    <layout class="QVBoxLayout" name="windowsAdvancedLayout">
+                                        <item>
+                                            <layout class="QFormLayout" name="windowsAdvancedForm">
+<item row="0" column="0">
+                                                    <widget class="QLabel" name="layerPlateLabel">
+                                                        <property name="text">
+                                                            <string>Opacidad del velo de huecos:</string>
+                                                        </property>
+                                                    </widget>
+                                                </item>
+                                                <item row="0" column="1">
+                                                    <widget class="QDoubleSpinBox" name="kcfg_WindowLayerPlateOpacity">
+                                                        <property name="enabled">
+                                                            <bool>false</bool>
+                                                        </property>
+                                                        <property name="toolTip">
+                                                            <string>Velo oscuro justo detrás del plano de la cara (z = -2): tapa los huecos para que no se vea el interior del sólido y queda siempre detrás de todas las capas. Por defecto 0 (sin velo): opt-in — con la losa al rect calculado el interior solo asoma en oblicuo marcado; súbelo si te molesta.</string>
+                                                        </property>
+                                                        <property name="minimum">
+                                                            <double>0</double>
+                                                        </property>
+                                                        <property name="maximum">
+                                                            <double>1</double>
+                                                        </property>
+                                                        <property name="singleStep">
+                                                            <double>0.05</double>
+                                                        </property>
+                                                        <property name="decimals">
+                                                            <number>2</number>
+                                                        </property>
+                                                    </widget>
+                                                </item>
+                                                <item row="1" column="0">
+                                                    <widget class="QLabel" name="layerThicknessLabel">
+                                                        <property name="text">
+                                                            <string>Grosor de la losa (px):</string>
+                                                        </property>
+                                                    </widget>
+                                                </item>
+                                                <item row="1" column="1">
+                                                    <widget class="QSpinBox" name="kcfg_WindowLayerThickness">
+                                                        <property name="enabled">
+                                                            <bool>false</bool>
+                                                        </property>
+                                                        <property name="toolTip">
+                                                            <string>Grosor simulado de cada ventana-capa (default 0). La cara frontal muestra la ventana EXACTAMENTE al tamaño y posición del cubo plano (sin encogimiento); el canto abraza el borde visible por los 4 lados y el dorso es la misma ventana espejada (cristal). Efectivo = min(pedido, mitad del paso entre capas): dos losas nunca se atraviesan. 0 = plano exacto (paridad píxel con el cubo sin grosor).</string>
+                                                        </property>
+                                                        <property name="minimum">
+                                                            <number>0</number>
+                                                        </property>
+                                                        <property name="maximum">
+                                                            <number>300</number>
+                                                        </property>
+                                                        <property name="suffix">
+                                                            <string> px</string>
+                                                        </property>
+                                                    </widget>
+                                                </item>
+                                                <item row="2" column="0">
+                                                    <widget class="QLabel" name="layerEdgeLabel">
+                                                        <property name="text">
+                                                            <string>Color del canto:</string>
+                                                        </property>
+                                                    </widget>
+                                                </item>
+                                                <item row="2" column="1">
+                                                    <widget class="KColorButton" name="kcfg_WindowLayerEdgeColor">
+                                                        <property name="enabled">
+                                                            <bool>false</bool>
+                                                        </property>
+                                                        <property name="toolTip">
+                                                            <string>Tono del canto de la losa (por defecto el mismo oscuro del velo). El canto se ilumina con una luz anclada a la cámara para leer volumen, no sombra plana; las caras y los frentes texturizados no reciben luz nunca.</string>
+                                                        </property>
+                                                    </widget>
+                                                </item>
+                                                <item row="3" column="0">
+                                                    <widget class="QComboBox" name="kcfg_WindowLayerRimMode">
+                                                        <property name="enabled">
+                                                            <bool>false</bool>
+                                                        </property>
+                                                        <property name="toolTip">
+                                                            <string>Cómo se recorta el rect del canto respecto al rect de la fila: «Píxeles por lado» mete el canto N px por cada borde (la banda de sombra que la captura trae dentro del item); «Porcentaje centro→esquina» escala el rect respecto a su centro (100 % = rect completo, 50 % = las esquinas del canto a mitad de camino entre el centro y las esquinas de la fila). El recorte de la textura y la caja se encogen SIEMPRE juntos; la X punteada sigue marcando el rect completo para poder comparar.</string>
+                                                        </property>
+                                                        <item>
+                                                            <property name="text">
+                                                                <string>Pixels</string>
+                                                            </property>
+                                                        </item>
+                                                        <item>
+                                                            <property name="text">
+                                                                <string>Percent</string>
+                                                            </property>
+                                                        </item>
+                                                    </widget>
+                                                </item>
+                                                <item row="3" column="1">
+                                                    <widget class="QStackedWidget" name="rimInsetStack">
+                                                        <property name="enabled">
+                                                            <bool>false</bool>
+                                                        </property>
+                                                        <widget class="QWidget" name="rimInsetPxPage">
+                                                            <layout class="QVBoxLayout" name="rimInsetPxLayout">
+                                                                <item>
+                                                                    <widget class="QSpinBox" name="kcfg_WindowLayerShadow">
+                                                                        <property name="toolTip">
+                                                                            <string>La captura de cada ventana llega con su sombra DENTRO del item: el cuerpo visible está metido hacia adentro por todos los bordes y por eso el canto se ve separado de la ventana. Esta clave recorta la textura por ese margen y encoge la caja lo mismo, de modo que el canto abraza el cuerpo visible. 0 = no recorta nada. Rango 0-120 px; con la rejilla de 100 px del wallpaper de prueba y la X de diagnóstico se ajusta a ojo.</string>
+                                                                        </property>
+                                                                        <property name="minimum">
+                                                                            <number>0</number>
+                                                                        </property>
+                                                                        <property name="maximum">
+                                                                            <number>120</number>
+                                                                        </property>
+                                                                        <property name="suffix">
+                                                                            <string> px</string>
+                                                                        </property>
+                                                                    </widget>
+                                                                </item>
+                                                            </layout>
+                                                        </widget>
+                                                        <widget class="QWidget" name="rimInsetPercentPage">
+                                                            <layout class="QVBoxLayout" name="rimInsetPercentLayout">
+                                                                <item>
+                                                                    <widget class="QDoubleSpinBox" name="kcfg_WindowLayerRimPercent">
+                                                                        <property name="toolTip">
+                                                                            <string>Tamaño del rect del canto como porcentaje del rect de la fila, medido desde el centro hacia las esquinas: 100 % = rect completo (sin recorte), 90 % = un 10 % menos por lado, 50 % = las esquinas del canto a mitad de camino entre el centro y las esquinas de la fila. Recorte y caja se encogen juntos; la X sigue marcando el rect completo.</string>
+                                                                        </property>
+                                                                        <property name="minimum">
+                                                                            <double>0</double>
+                                                                        </property>
+                                                                        <property name="maximum">
+                                                                            <double>100</double>
+                                                                        </property>
+                                                                        <property name="singleStep">
+                                                                            <double>1</double>
+                                                                        </property>
+                                                                        <property name="decimals">
+                                                                            <number>1</number>
+                                                                        </property>
+                                                                        <property name="suffix">
+                                                                            <string> %</string>
+                                                                        </property>
+                                                                    </widget>
+                                                                </item>
+                                                            </layout>
+                                                        </widget>
+                                                    </widget>
+                                                </item>
+                                            </layout>
+                                        </item>
+                                    </layout>
+                                </widget>
+                            </item>
+                            <item>
+                                <widget class="QGroupBox" name="advancedLayersGroup">
+                                    <property name="title">
+                                        <string>Coste (LOD)</string>
+                                    </property>
+                                    <layout class="QVBoxLayout" name="advancedLayersLayout">
+                                        <item>
+                                            <widget class="QLabel" name="advancedLayersHint">
+                                                <property name="text">
+                                                    <string>Cuántas caras alrededor del escritorio actual instancian capas (0 = todas): cada capa cuesta una captura por frame aunque no se vea. Es presupuesto de coste, no de aspecto.</string>
+                                                </property>
+                                                <property name="wordWrap">
+                                                    <bool>true</bool>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item>
+                                            <layout class="QFormLayout" name="advancedLayersForm">
+                                                <item row="0" column="0">
+                                                    <widget class="QLabel" name="layerLodLabel">
+                                                        <property name="text">
+                                                            <string>Caras con capas (0 = todas):</string>
+                                                        </property>
+                                                    </widget>
+                                                </item>
+                                                <item row="0" column="1">
+                                                    <widget class="QSpinBox" name="kcfg_WindowLayerLodFaces">
+                                                        <property name="enabled">
+                                                            <bool>false</bool>
+                                                        </property>
+                                                        <property name="toolTip">
+                                                            <string>Presupuesto de coste: las capas se instancian solo en las N caras más cercanas al escritorio actual (distancia por índice; 0 = todas). No cambia el aspecto, solo cuántas capturas por frame se pagan.</string>
+                                                        </property>
+                                                        <property name="minimum">
+                                                            <number>0</number>
+                                                        </property>
+                                                        <property name="maximum">
+                                                            <number>8</number>
+                                                        </property>
+                                                    </widget>
+                                                </item>
+                                            </layout>
+                                        </item>
+                                    </layout>
+                                </widget>
+                            </item>
+                        <item>
+                            <spacer name="tabWindowsBottomSpacer">
+                                <property name="orientation"><enum>Qt::Vertical</enum></property>
+                                <property name="sizeHint" stdset="0"><size><width>20</width><height>10</height></size></property>
+                            </spacer>
+                        </item>
                         </layout>
                     </widget>
 
-                    <!-- 5. Interior (ADR-029) -->
                     <widget class="QWidget" name="tabInterior">
                         <attribute name="title">
                             <string>Interior</string>
                         </attribute>
                         <layout class="QVBoxLayout" name="tabInteriorLayout">
                             <item>
-                                <!-- One KConfigXT entry = one widget: ModelFile is the
-                                     switch (empty = nothing loaded) and ModelScale only
-                                     multiplies the automatic bounds fit, so both stay
-                                     visible; a designer connection cannot OR/disable on a
-                                     URL change (QUrlRequester has no bool signal). -->
-                                <layout class="QFormLayout" name="modelForm">
+                                <widget class="QGroupBox" name="objectGroup">
+                                    <property name="title">
+                                        <string>Objeto interior</string>
+                                    </property>
+                                    <layout class="QVBoxLayout" name="objectLayout">
+                                        <item>
+                                            <layout class="QFormLayout" name="objectForm">
                                     <item row="0" column="0">
-                                        <widget class="QLabel" name="modelFileLabel">
+                                        <widget class="QLabel" name="sourceLabel">
                                             <property name="text">
-                                                <string>Modelo 3D (file://):</string>
+                                                <string>Fuente:</string>
                                             </property>
                                         </widget>
                                     </item>
                                     <item row="0" column="1">
-                                        <widget class="KUrlRequester" name="kcfg_ModelFile">
+                                        <widget class="QComboBox" name="kcfg_InteriorSource">
                                             <property name="toolTip">
-                                                <string>Solo archivos locales. Qt carga el modelo en runtime sin convertirlo ni compilar nada: glTF 2.0 (.glb, .gltf) sin comprimir, u .obj. Draco, meshopt y KHR_mesh_quantization NO se pueden leer; .fbx/.dae/.stl tampoco existen para el cargador de runtime.</string>
+                                                <string>Un solo objeto dentro del sólido. Las demás fuentes guardan su valor pero no se pintan.</string>
                                             </property>
-                                            <property name="nameFilters">
-                                                <stringlist>
-                                                    <string>Modelos 3D (*.glb *.gltf *.obj)</string>
-                                                    <string>Todos los archivos (*)</string>
-                                                </stringlist>
+                                            <item>
+                                                <property name="text">
+                                                    <string>Apagado (Off)</string>
+                                                </property>
+                                            </item>
+                                            <item>
+                                                <property name="text">
+                                                    <string>Modelo 3D (Model)</string>
+                                                </property>
+                                            </item>
+                                            <item>
+                                                <property name="text">
+                                                    <string>Imagen 2D (Image)</string>
+                                                </property>
+                                            </item>
+                                            <item>
+                                                <property name="text">
+                                                    <string>Forma (Shape)</string>
+                                                </property>
+                                            </item>
+                                        </widget>
+                                    </item>
+                                    <item row="1" column="0" colspan="2">
+                                        <widget class="QStackedWidget" name="interiorStack">
+                                            <property name="currentIndex">
+                                                <number>0</number>
+                                            </property>
+                                            <widget class="QWidget" name="offPage">
+                                                <layout class="QVBoxLayout" name="offPageLayout">
+                                                    <item>
+                                                        <widget class="QLabel" name="offHint">
+                                                            <property name="text">
+                                                                <string>Sin objeto dentro del sólido.</string>
+                                                            </property>
+                                                            <property name="wordWrap">
+                                                                <bool>true</bool>
+                                                            </property>
+                                                        </widget>
+                                                    </item>
+                                                </layout>
+                                            </widget>
+                                            <widget class="QWidget" name="modelPage">
+                                                <layout class="QFormLayout" name="modelPageForm">
+                                                    <item row="0" column="0">
+                                                        <widget class="QLabel" name="modelFileLabel">
+                                                            <property name="text">
+                                                                <string>Modelo 3D (file://):</string>
+                                                            </property>
+                                                        </widget>
+                                                    </item>
+                                                    <item row="0" column="1">
+                                                        <widget class="KUrlRequester" name="kcfg_ModelFile">
+                                                            <property name="nameFilters">
+                                                                <stringlist>
+                                                                    <string>Modelos 3D (*.glb *.gltf *.obj)</string>
+                                                                    <string>Todos los archivos (*)</string>
+                                                                </stringlist>
+                                                            </property>
+                                                        </widget>
+                                                    </item>
+                                                    <item row="1" column="0" colspan="2">
+                                                        <widget class="QLabel" name="modelFormatsHint">
+                                                            <property name="text">
+                                                                <string>Formatos: .glb (recomendado: texturas dentro, sin comprimir), .gltf o .obj. Sin Draco/meshopt.</string>
+                                                            </property>
+                                                            <property name="wordWrap">
+                                                                <bool>true</bool>
+                                                            </property>
+                                                        </widget>
+                                                    </item>
+                                                </layout>
+                                            </widget>
+                                            <widget class="QWidget" name="imagePage">
+                                                <layout class="QFormLayout" name="imagePageForm">
+                                                    <item row="0" column="0">
+                                                        <widget class="QLabel" name="interiorImageLabel">
+                                                            <property name="text">
+                                                                <string>Imagen 2D (file://):</string>
+                                                            </property>
+                                                        </widget>
+                                                    </item>
+                                                    <item row="0" column="1">
+                                                        <widget class="KUrlRequester" name="kcfg_InteriorImage">
+                                                            <property name="nameFilters">
+                                                                <stringlist>
+                                                                    <string>Imágenes (*.png *.jpg *.jpeg *.webp)</string>
+                                                                    <string>Todos los archivos (*)</string>
+                                                                </stringlist>
+                                                            </property>
+                                                        </widget>
+                                                    </item>
+                                                    <item row="1" column="0" colspan="2">
+                                                        <widget class="QLabel" name="imageFormatsHint">
+                                                            <property name="text">
+                                                                <string>Formatos: PNG (admite transparencia), JPG o WEBP. Conserva su proporción.</string>
+                                                            </property>
+                                                            <property name="wordWrap">
+                                                                <bool>true</bool>
+                                                            </property>
+                                                        </widget>
+                                                    </item>
+                                                </layout>
+                                            </widget>
+                                            <widget class="QWidget" name="shapePage">
+                                                <layout class="QFormLayout" name="shapePageForm">
+                                                    <item row="0" column="0">
+                                                        <widget class="QLabel" name="objectLabel">
+                                                            <property name="text">
+                                                                <string>Forma de fábrica:</string>
+                                                            </property>
+                                                        </widget>
+                                                    </item>
+                                                    <item row="0" column="1">
+                                                        <widget class="QComboBox" name="kcfg_InteriorObject">
+                                                            <property name="toolTip">
+                                                                <string>Primitivas construidas por el efecto: sin archivos ni licencias.</string>
+                                                            </property>
+                                                            <item>
+                                                                <property name="text">
+                                                                    <string>Desactivado (Off)</string>
+                                                                </property>
+                                                            </item>
+                                                            <item>
+                                                                <property name="text">
+                                                                    <string>Cubo (Cube)</string>
+                                                                </property>
+                                                            </item>
+                                                            <item>
+                                                                <property name="text">
+                                                                    <string>Esfera (Sphere)</string>
+                                                                </property>
+                                                            </item>
+                                                            <item>
+                                                                <property name="text">
+                                                                    <string>Cilindro (Cylinder)</string>
+                                                                </property>
+                                                            </item>
+                                                            <item>
+                                                                <property name="text">
+                                                                    <string>Cono (Cone)</string>
+                                                                </property>
+                                                            </item>
+                                                            <item>
+                                                                <property name="text">
+                                                                    <string>Toro (Torus)</string>
+                                                                </property>
+                                                            </item>
+                                                            <item>
+                                                                <property name="text">
+                                                                    <string>Plano (Plane)</string>
+                                                                </property>
+                                                            </item>
+                                                        </widget>
+                                                    </item>
+                                                    <item row="1" column="0">
+                                                        <widget class="QLabel" name="colorLabel">
+                                                            <property name="text">
+                                                                <string>Color de la forma:</string>
+                                                            </property>
+                                                        </widget>
+                                                    </item>
+                                                    <item row="1" column="1">
+                                                        <widget class="KColorButton" name="kcfg_InteriorColor" />
+                                                    </item>
+                                                </layout>
+                                            </widget>
+                                        </widget>
+                                    </item>
+                                    <item row="2" column="0">
+                                        <widget class="QLabel" name="modelScaleLabel">
+                                            <property name="text">
+                                                <string>Escala del objeto:</string>
                                             </property>
                                         </widget>
                                     </item>
-                                    <item row="1" column="0">
-                                        <widget class="QLabel" name="modelScaleLabel">
+                                    <item row="2" column="1">
+                                        <widget class="QDoubleSpinBox" name="kcfg_ModelScale">
+                                            <property name="toolTip"><string>Multiplicador del auto-ajuste (60 % de la altura interior). Aplica al modelo, la imagen y la forma.</string></property>
+                                            <property name="decimals"><number>2</number></property>
+                                            <property name="minimum"><double>0.05</double></property>
+                                            <property name="maximum"><double>50</double></property>
+                                            <property name="singleStep"><double>0.1</double></property>
+                                            <property name="suffix"><string> ×</string></property>
+                                        </widget>
+                                    </item>
+                                    <item row="3" column="0" colspan="2">
+                                        <widget class="QCheckBox" name="kcfg_InteriorSpin">
+                                            <property name="text"><string>Rotación propia (12 s/vuelta)</string></property>
+                                            <property name="toolTip"><string>Gira el objeto activo: modelo, imagen o forma.</string></property>
+                                        </widget>
+                                    </item>
+                                            </layout>
+                                        </item>
+                                    </layout>
+                                </widget>
+                            </item>
+                            <item>
+                                <widget class="QGroupBox" name="positionGroup">
+                                    <property name="title">
+                                        <string>Posición</string>
+                                    </property>
+                                    <layout class="QVBoxLayout" name="positionLayout">
+                                        <item>
+                                            <layout class="QFormLayout" name="positionForm">
+                                    <item row="0" column="0">
+                                        <widget class="QLabel" name="frameLabel">
                                             <property name="text">
-                                                <string>Escala extra del modelo:</string>
+                                                <string>Marco:</string>
+                                            </property>
+                                        </widget>
+                                    </item>
+                                    <item row="0" column="1">
+                                        <widget class="QComboBox" name="kcfg_InteriorFrame">
+                                            <item>
+                                                <property name="text">
+                                                    <string>Sólido (Solid, gira con el cubo)</string>
+                                                </property>
+                                            </item>
+                                            <item>
+                                                <property name="text">
+                                                    <string>Vista (View, fijo al observador)</string>
+                                                </property>
+                                            </item>
+                                            <item>
+                                                <property name="text">
+                                                    <string>Quieto (Fixed, inmóvil total)</string>
+                                                </property>
+                                            </item>
+                                        </widget>
+                                    </item>
+                                    <item row="1" column="0">
+                                        <widget class="QLabel" name="anchorXLabel">
+                                            <property name="text">
+                                                <string>Ancla horizontal:</string>
                                             </property>
                                         </widget>
                                     </item>
                                     <item row="1" column="1">
-                                        <widget class="QDoubleSpinBox" name="kcfg_ModelScale">
-                                            <property name="toolTip">
-                                                <string>Multiplicador SOBRE el auto-ajuste: el efecto ya encoge o agranda el modelo para que quepa dentro del sólido (60% de la altura interior). 1.00 = tal cual; 2.00 = el doble de eso.</string>
-                                            </property>
-                                            <property name="decimals">
-                                                <number>2</number>
-                                            </property>
-                                            <property name="minimum">
-                                                <double>0.05</double>
-                                            </property>
-                                            <property name="maximum">
-                                                <double>50</double>
-                                            </property>
-                                            <property name="singleStep">
-                                                <double>0.1</double>
-                                            </property>
-                                            <property name="suffix">
-                                                <string> ×</string>
+                                        <widget class="QComboBox" name="kcfg_InteriorAnchorX">
+                                            <item>
+                                                <property name="text">
+                                                    <string>Centro (Center)</string>
+                                                </property>
+                                            </item>
+                                            <item>
+                                                <property name="text">
+                                                    <string>Izquierda (Left)</string>
+                                                </property>
+                                            </item>
+                                            <item>
+                                                <property name="text">
+                                                    <string>Derecha (Right)</string>
+                                                </property>
+                                            </item>
+                                        </widget>
+                                    </item>
+                                    <item row="2" column="0">
+                                        <widget class="QLabel" name="anchorYLabel">
+                                            <property name="text">
+                                                <string>Ancla vertical:</string>
                                             </property>
                                         </widget>
                                     </item>
-                                    <item row="2" column="0" colspan="2">
-                                        <widget class="QLabel" name="modelHint">
+                                    <item row="2" column="1">
+                                        <widget class="QComboBox" name="kcfg_InteriorAnchorY">
+                                            <item>
+                                                <property name="text">
+                                                    <string>Centro (Center)</string>
+                                                </property>
+                                            </item>
+                                            <item>
+                                                <property name="text">
+                                                    <string>Suelo (Floor, cara inferior)</string>
+                                                </property>
+                                            </item>
+                                            <item>
+                                                <property name="text">
+                                                    <string>Techo (Ceiling, cara superior)</string>
+                                                </property>
+                                            </item>
+                                        </widget>
+                                    </item>
+                                    <item row="3" column="0">
+                                        <widget class="QLabel" name="offsetXLabel">
                                             <property name="text">
-                                                <string>El efecto dibuja TU modelo dentro del sólido (ADR-029): búscalo tú (Poly Haven es CC0, Sketchfab/Fab dejan exportar glTF), pon la ruta abajo y listo — nada que compilar ni convertir. Se recomienda un glTF binario (.glb) con las texturas dentro y sin comprimir: las extensiones Draco y EXT_meshopt_compression Qt no las lee y el modelo no aparece (se avisa una vez en el log del efecto, con kwriteconfig6 --file kwinrc --group Effect-kube-effect --key ModelFile /ruta/modelo.glb puedes probar sin el diálogo). Vacío = apagado. Con la hoja 2D (Polígono con 1-2 escritorios) no hay volumen: el modelo se desactiva solo. El objeto gira junto con el sólido.</string>
+                                                <string>Offset X:</string>
+                                            </property>
+                                        </widget>
+                                    </item>
+                                    <item row="3" column="1">
+                                        <layout class="QHBoxLayout" name="offsetXLayout">
+                                            <item>
+                                              <widget class="QSlider" name="offsetXSlider">
+                                                  <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                                                  <property name="minimum"><number>-500</number></property>
+                                                  <property name="maximum"><number>500</number></property>
+                                                  <property name="singleStep"><number>5</number></property>
+                                                  <property name="pageStep"><number>25</number></property>
+                                              </widget>
+                                            </item>
+                                            <item>
+                                              <widget class="QSpinBox" name="kcfg_InteriorOffsetX">
+                                                  <property name="minimumSize"><size><width>110</width><height>0</height></size></property>
+                                                  <property name="minimum"><number>-500</number></property>
+                                                  <property name="maximum"><number>500</number></property>
+                                                  <property name="singleStep"><number>5</number></property>
+                                              </widget>
+                                            </item>
+                                            <item>
+                                                                                          <widget class="QComboBox" name="kcfg_InteriorOffsetXUnits">
+                                                                                              <property name="toolTip">
+                                                                                                  <string>Unidad del Offset X.</string>
+                                                                                              </property>
+                                                                                              <item>
+                                                                                                  <property name="text">
+                                                                                                      <string>Porcentaje (Percent)</string>
+                                                                                                  </property>
+                                                                                              </item>
+                                                                                              <item>
+                                                                                                  <property name="text">
+                                                                                                      <string>Píxeles (Pixels)</string>
+                                                                                                  </property>
+                                                                                              </item>
+                                                                                          </widget>
+                                            </item>
+                                        </layout>
+                                    </item>
+                                    <item row="4" column="0">
+                                        <widget class="QLabel" name="offsetYLabel">
+                                            <property name="text">
+                                                <string>Offset Y:</string>
+                                            </property>
+                                        </widget>
+                                    </item>
+                                    <item row="4" column="1">
+                                        <layout class="QHBoxLayout" name="offsetYLayout">
+                                            <item>
+                                              <widget class="QSlider" name="offsetYSlider">
+                                                  <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                                                  <property name="minimum"><number>-500</number></property>
+                                                  <property name="maximum"><number>500</number></property>
+                                                  <property name="singleStep"><number>5</number></property>
+                                                  <property name="pageStep"><number>25</number></property>
+                                              </widget>
+                                            </item>
+                                            <item>
+                                              <widget class="QSpinBox" name="kcfg_InteriorOffsetY">
+                                                  <property name="minimumSize"><size><width>110</width><height>0</height></size></property>
+                                                  <property name="minimum"><number>-500</number></property>
+                                                  <property name="maximum"><number>500</number></property>
+                                                  <property name="singleStep"><number>5</number></property>
+                                              </widget>
+                                            </item>
+                                            <item>
+                                                                                          <widget class="QComboBox" name="kcfg_InteriorOffsetYUnits">
+                                                                                              <property name="toolTip">
+                                                                                                  <string>Unidad del Offset Y.</string>
+                                                                                              </property>
+                                                                                              <item>
+                                                                                                  <property name="text">
+                                                                                                      <string>Porcentaje (Percent)</string>
+                                                                                                  </property>
+                                                                                              </item>
+                                                                                              <item>
+                                                                                                  <property name="text">
+                                                                                                      <string>Píxeles (Pixels)</string>
+                                                                                                  </property>
+                                                                                              </item>
+                                                                                          </widget>
+                                            </item>
+                                        </layout>
+                                    </item>
+                                    <item row="5" column="0">
+                                        <widget class="QLabel" name="sideLabel">
+                                            <property name="text">
+                                                <string>Lado del objeto:</string>
+                                            </property>
+                                        </widget>
+                                    </item>
+                                    <item row="5" column="1">
+                                        <widget class="QComboBox" name="kcfg_InteriorSide">
+                                            <item>
+                                                <property name="text">
+                                                    <string>Automático (Auto)</string>
+                                                </property>
+                                            </item>
+                                            <item>
+                                                <property name="text">
+                                                    <string>Detrás (Behind)</string>
+                                                </property>
+                                            </item>
+                                            <item>
+                                                <property name="text">
+                                                    <string>Delante (Front)</string>
+                                                </property>
+                                            </item>
+                                        </widget>
+                                    </item>
+                                    <item row="6" column="0">
+                                        <widget class="QLabel" name="facingLabel">
+                                            <property name="text">
+                                                <string>Orientar imagen 2D:</string>
+                                            </property>
+                                        </widget>
+                                    </item>
+                                    <item row="6" column="1">
+                                        <widget class="QComboBox" name="kcfg_InteriorImageFacing">
+                                            <item>
+                                                <property name="text">
+                                                    <string>Billboard (siempre de frente)</string>
+                                                </property>
+                                            </item>
+                                            <item>
+                                                <property name="text">
+                                                    <string>Rígido (Rigid, plano fijo)</string>
+                                                </property>
+                                            </item>
+                                        </widget>
+                                    </item>
+                                    <item row="7" column="0" colspan="2">
+                                        <widget class="QLabel" name="positionHint">
+                                            <property name="text">
+                                                <string>Anclas: tapas ±H/2 y pared interior. Offset con signo: arrastra la barra o escribe; en % llega a ±100 (pared), en px a ±500.</string>
                                             </property>
                                             <property name="wordWrap">
                                                 <bool>true</bool>
                                             </property>
                                         </widget>
                                     </item>
-                                </layout>
+                                            </layout>
+                                        </item>
+                                    </layout>
+                                </widget>
                             </item>
+                            <item>
+                                <widget class="QGroupBox" name="lightGroup">
+                                    <property name="title">
+                                        <string>Luz interior</string>
+                                    </property>
+                                    <layout class="QVBoxLayout" name="lightLayoutOuter">
+                                        <item>
+                                            <layout class="QFormLayout" name="lightForm">
+                                    <item row="0" column="0">
+                                        <widget class="QLabel" name="lightYawLabel">
+                                            <property name="text">
+                                                <string>Lateral:</string>
+                                            </property>
+                                        </widget>
+                                    </item>
+                                    <item row="0" column="1">
+                                        <layout class="QHBoxLayout" name="lightYawLayout">
+                                            <item>
+                                              <widget class="QDial" name="lightYawDial">
+                                                  <property name="minimumSize"><size><width>72</width><height>72</height></size></property>
+                                                  <property name="minimum"><number>-180</number></property>
+                                                  <property name="maximum"><number>180</number></property>
+                                                  <property name="singleStep"><number>5</number></property>
+                                                  <property name="pageStep"><number>15</number></property>
+                                                  <property name="notchesVisible"><bool>true</bool></property>
+                                                  <property name="wrapping"><bool>true</bool></property>
+                                              </widget>
+                                            </item>
+                                            <item>
+                                              <widget class="QSpinBox" name="kcfg_InteriorLightYaw">
+                                                  <property name="minimumSize"><size><width>110</width><height>0</height></size></property>
+                                                  <property name="minimum"><number>-180</number></property>
+                                                  <property name="maximum"><number>180</number></property>
+                                                  <property name="singleStep"><number>5</number></property>
+                                                  <property name="value"><number>20</number></property>
+                                                  <property name="suffix"><string> °</string></property>
+                                              </widget>
+                                            </item>
+                                        </layout>
+                                    </item>
+                                    <item row="1" column="0">
+                                        <widget class="QLabel" name="lightPitchLabel">
+                                            <property name="text">
+                                                <string>Altura:</string>
+                                            </property>
+                                        </widget>
+                                    </item>
+                                    <item row="1" column="1">
+                                        <layout class="QHBoxLayout" name="lightPitchLayout">
+                                            <item>
+                                              <widget class="QDial" name="lightPitchDial">
+                                                  <property name="minimumSize"><size><width>72</width><height>72</height></size></property>
+                                                  <property name="minimum"><number>-90</number></property>
+                                                  <property name="maximum"><number>90</number></property>
+                                                  <property name="singleStep"><number>5</number></property>
+                                                  <property name="pageStep"><number>15</number></property>
+                                                  <property name="notchesVisible"><bool>true</bool></property>
+                                                  <property name="wrapping"><bool>false</bool></property>
+                                              </widget>
+                                            </item>
+                                            <item>
+                                              <widget class="QSpinBox" name="kcfg_InteriorLightPitch">
+                                                  <property name="minimumSize"><size><width>110</width><height>0</height></size></property>
+                                                  <property name="minimum"><number>-90</number></property>
+                                                  <property name="maximum"><number>90</number></property>
+                                                  <property name="singleStep"><number>5</number></property>
+                                                  <property name="value"><number>-35</number></property>
+                                                  <property name="suffix"><string> °</string></property>
+                                              </widget>
+                                            </item>
+                                        </layout>
+                                    </item>
+                                    <item row="2" column="0" colspan="2">
+                                        <widget class="QLabel" name="lightHint">
+                                            <property name="text">
+                                                <string>De dónde alumbra. Solo afecta a formas y modelos (las caras y la imagen no se iluminan).</string>
+                                            </property>
+                                            <property name="wordWrap">
+                                                <bool>true</bool>
+                                            </property>
+                                        </widget>
+                                    </item>
+                                            </layout>
+                                        </item>
+                                    </layout>
+                                </widget>
+                            </item>
+                        <item>
+                            <spacer name="tabInteriorBottomSpacer">
+                                <property name="orientation"><enum>Qt::Vertical</enum></property>
+                                <property name="sizeHint" stdset="0"><size><width>20</width><height>10</height></size></property>
+                            </spacer>
+                        </item>
                         </layout>
                     </widget>
 
-                    <!-- 6. Input -->
+                    <widget class="QWidget" name="tabReflejo">
+                        <attribute name="title">
+                            <string>Reflejo</string>
+                        </attribute>
+                        <layout class="QVBoxLayout" name="tabReflejoLayout">
+                            <item>
+                                <widget class="QGroupBox" name="floorGroup">
+                                    <property name="title">
+                                        <string>Suelo y reflejo</string>
+                                    </property>
+                                    <layout class="QVBoxLayout" name="floorLayout">
+                                        <item>
+                                            <widget class="QCheckBox" name="kcfg_Floor">
+                                                <property name="text"><string>Suelo bajo el cubo con reflejo</string></property>
+                                                <property name="toolTip"><string>Tapete semitransparente fijo bajo la base del sólido. El reflejo es una copia geométrica del cubo (espejo real a cualquier ángulo) que reutiliza las capturas ya hechas. Apagado = cero plano, cero nodos espejo (cubo virgen idéntico).</string></property>
+                                            </widget>
+                                        </item>
+                                        <item>
+                                            <layout class="QFormLayout" name="floorForm">
+                                    <item row="0" column="0">
+                                        <widget class="QLabel" name="floorDistanceLabel">
+                                            <property name="text">
+                                                <string>Distancia al suelo:</string>
+                                            </property>
+                                        </widget>
+                                    </item>
+                                    <item row="0" column="1">
+                                        <layout class="QHBoxLayout" name="floorDistanceLayout">
+                                            <item>
+                                              <widget class="QSlider" name="floorDistanceSlider">
+                                                  <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                                                  <property name="minimum"><number>0</number></property>
+                                                  <property name="maximum"><number>500</number></property>
+                                                  <property name="singleStep"><number>5</number></property>
+                                                  <property name="pageStep"><number>25</number></property>
+                                              </widget>
+                                            </item>
+                                            <item>
+                                              <widget class="QSpinBox" name="kcfg_FloorDistance">
+                                                  <property name="minimumSize"><size><width>110</width><height>0</height></size></property>
+                                                  <property name="minimum"><number>0</number></property>
+                                                  <property name="maximum"><number>500</number></property>
+                                                  <property name="singleStep"><number>5</number></property>
+                                                  <property name="value"><number>120</number></property>
+                                                  <property name="suffix"><string> px</string></property>
+                                              </widget>
+                                            </item>
+                                        </layout>
+                                    </item>
+                                    <item row="1" column="0">
+                                        <widget class="QLabel" name="floorSizeLabel">
+                                            <property name="text">
+                                                <string>Tamaño del suelo:</string>
+                                            </property>
+                                        </widget>
+                                    </item>
+                                    <item row="1" column="1">
+                                        <layout class="QHBoxLayout" name="floorSizeLayout">
+                                            <item>
+                                              <widget class="QSlider" name="floorSizeSlider">
+                                                  <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                                                  <property name="minimum"><number>100</number></property>
+                                                  <property name="maximum"><number>600</number></property>
+                                                  <property name="singleStep"><number>5</number></property>
+                                                  <property name="pageStep"><number>25</number></property>
+                                              </widget>
+                                            </item>
+                                            <item>
+                                              <widget class="QSpinBox" name="kcfg_FloorSize">
+                                                  <property name="minimumSize"><size><width>110</width><height>0</height></size></property>
+                                                  <property name="minimum"><number>100</number></property>
+                                                  <property name="maximum"><number>600</number></property>
+                                                  <property name="singleStep"><number>5</number></property>
+                                                  <property name="value"><number>150</number></property>
+                                                  <property name="suffix"><string> %</string></property>
+                                              </widget>
+                                            </item>
+                                        </layout>
+                                    </item>
+                                    <item row="2" column="0">
+                                        <widget class="QLabel" name="floorOpacityLabel">
+                                            <property name="text">
+                                                <string>Opacidad del suelo:</string>
+                                            </property>
+                                        </widget>
+                                    </item>
+                                    <item row="2" column="1">
+                                        <layout class="QHBoxLayout" name="floorOpacityLayout">
+                                            <item>
+                                              <widget class="QSlider" name="floorOpacitySlider">
+                                                  <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                                                  <property name="minimum"><number>0</number></property>
+                                                  <property name="maximum"><number>100</number></property>
+                                                  <property name="singleStep"><number>5</number></property>
+                                                  <property name="pageStep"><number>25</number></property>
+                                              </widget>
+                                            </item>
+                                            <item>
+                                              <widget class="QSpinBox" name="kcfg_FloorOpacity">
+                                                  <property name="minimumSize"><size><width>110</width><height>0</height></size></property>
+                                                  <property name="minimum"><number>0</number></property>
+                                                  <property name="maximum"><number>100</number></property>
+                                                  <property name="singleStep"><number>5</number></property>
+                                                  <property name="value"><number>60</number></property>
+                                                  <property name="suffix"><string> %</string></property>
+                                              </widget>
+                                            </item>
+                                        </layout>
+                                    </item>
+                                    <item row="3" column="0">
+                                        <widget class="QLabel" name="floorColorLabel">
+                                            <property name="text">
+                                                <string>Color del suelo:</string>
+                                            </property>
+                                        </widget>
+                                    </item>
+                                    <item row="3" column="1">
+                                        <widget class="KColorButton" name="kcfg_FloorColor" />
+                                    </item>
+                                    <item row="4" column="0">
+                                        <widget class="QLabel" name="floorIorLabel">
+                                            <property name="text">
+                                                <string>Fuerza del reflejo (IOR):</string>
+                                            </property>
+                                        </widget>
+                                    </item>
+                                    <item row="4" column="1">
+                                        <widget class="QDoubleSpinBox" name="kcfg_FloorIOR">
+                                            <property name="toolTip"><string>1 = sin reflejo, 2 = medio, 3 = espejo total (aproximación Fresnel lineal de la copia espejo).</string></property>
+                                            <property name="decimals"><number>2</number></property>
+                                            <property name="minimum"><double>1.0</double></property>
+                                            <property name="maximum"><double>3.0</double></property>
+                                            <property name="singleStep"><double>0.05</double></property>
+                                            <property name="value"><double>1.5</double></property>
+                                        </widget>
+                                    </item>
+                                    <item row="5" column="0" colspan="2">
+                                        <widget class="QLabel" name="floorHint">
+                                            <property name="text">
+                                                <string>El espejo vive debajo del tapete: la imagen reflejada es el propio sólido volteado, alineado con su base a cualquier ángulo. Cámara por debajo del plano = suelo y espejo se ocultan solos.</string>
+                                            </property>
+                                            <property name="wordWrap">
+                                                <bool>true</bool>
+                                            </property>
+                                        </widget>
+                                    </item>
+                                            </layout>
+                                        </item>
+                                    </layout>
+                                </widget>
+                            </item>
+                        <item>
+                            <spacer name="tabReflejoBottomSpacer">
+                                <property name="orientation"><enum>Qt::Vertical</enum></property>
+                                <property name="sizeHint" stdset="0"><size><width>20</width><height>10</height></size></property>
+                            </spacer>
+                        </item>
+                        </layout>
+                    </widget>
+
                     <widget class="QWidget" name="tabInput">
                         <attribute name="title">
                             <string>Input</string>
@@ -1193,7 +1857,11 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                             </widget>
                                         </item>
                                         <item row="0" column="1">
-                                            <widget class="QLineEdit" name="kcfg_BorderActivate" />
+                                            <widget class="QLineEdit" name="kcfg_BorderActivate">
+                                                <property name="toolTip">
+                                                    <string>Números de borde 1-8 separados por COMAS (p. ej. 1,7 = arriba y arriba-izquierda). 1=Arriba 2=ArribaDer 3=Derecha 4=AbajoDer 5=Abajo 6=AbajoIzq 7=Izquierda 8=ArribaIzq.</string>
+                                                </property>
+                                            </widget>
                                         </item>
                                         <item row="1" column="0">
                                             <widget class="QLabel" name="touchLabel">
@@ -1203,7 +1871,11 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                             </widget>
                                         </item>
                                         <item row="1" column="1">
-                                            <widget class="QLineEdit" name="kcfg_TouchBorderActivate" />
+                                            <widget class="QLineEdit" name="kcfg_TouchBorderActivate">
+                                                <property name="toolTip">
+                                                    <string>Igual que «Bordes (puntero)», pero activados con un toque (p. ej. 5 = borde inferior).</string>
+                                                </property>
+                                            </widget>
                                         </item>
                                         <item row="2" column="0" colspan="2">
                                             <widget class="QCheckBox" name="kcfg_MouseInvertedX">
@@ -1241,29 +1913,15 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                     </layout>
                                 </widget>
                             </item>
+                        <item>
+                            <spacer name="tabInputBottomSpacer">
+                                <property name="orientation"><enum>Qt::Vertical</enum></property>
+                                <property name="sizeHint" stdset="0"><size><width>20</width><height>10</height></size></property>
+                            </spacer>
+                        </item>
                         </layout>
                     </widget>
 
-                    <!-- 7. Presets -->
-                    <widget class="QWidget" name="tabPresets">
-                        <attribute name="title">
-                            <string>Presets</string>
-                        </attribute>
-                        <layout class="QVBoxLayout" name="tabPresetsLayout">
-                            <item>
-                                <widget class="QLabel" name="tabPresetsPlaceholder">
-                                    <property name="text">
-                                        <string>Presets en una fase posterior (ver doc/requerimientos.md).</string>
-                                    </property>
-                                    <property name="wordWrap">
-                                        <bool>true</bool>
-                                    </property>
-                                </widget>
-                            </item>
-                        </layout>
-                    </widget>
-
-                    <!-- 8. Advanced: the only place for advanced options (ADR-014) -->
                     <widget class="QWidget" name="tabAdvanced">
                         <attribute name="title">
                             <string>Advanced</string>
@@ -1398,8 +2056,6 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                 </widget>
                             </item>
                             <item>
-                                <!-- DebugOverlay (ADR-023): the on-screen diagnostic
-                                     switch; console and D-Bus reach nowhere visible. -->
                                 <widget class="QGroupBox" name="advancedDiagGroup">
                                     <property name="title">
                                         <string>Diagnóstico</string>
@@ -1423,12 +2079,6 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                             </widget>
                                         </item>
                                         <item>
-                                            <!-- WindowLayerMarker (ADR-028 sub-enmienda 4): the
-                                 geometric X-ray of the window layers.
-                                 Lives in Advanced with the other
-                                 diagnostics (ADR-014); it paints nothing
-                                 unless WindowLayering is on, so the virgin
-                                 cube stays pixel-identical either way. -->
                                             <widget class="QCheckBox" name="kcfg_WindowLayerMarker">
                                                 <property name="text">
                                                     <string>Marca geométrica de las capas (punto + líneas punteadas a las esquinas)</string>
@@ -1447,71 +2097,6 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
                                                     <bool>true</bool>
                                                 </property>
                                             </widget>
-                                        </item>
-                                    </layout>
-                                </widget>
-                            </item>
-                            <item>
-                                <widget class="QFrame" name="advancedSeparatorLayers">
-                                    <property name="frameShape">
-                                        <enum>QFrame::HLine</enum>
-                                    </property>
-                                    <property name="frameShadow">
-                                        <enum>QFrame::Sunken</enum>
-                                    </property>
-                                </widget>
-                            </item>
-                            <item>
-                                <!-- Window layers cost budget (ADR-028 rule 3): only
-                                     the LOD lives here. It is a per-frame capture
-                                     budget (GPU cost), NOT a look knob, so it stays
-                                     Advanced (ADR-014); the look controls (gap, plate
-                                     opacity) moved to the Windows tab with the
-                                     2026-11-27 user decision. It only means something
-                                     with WindowLayering on, so it starts disabled and
-                                     follows the checkbox (the dim-amount pattern
-                                     below). -->
-                                <widget class="QGroupBox" name="advancedLayersGroup">
-                                    <property name="title">
-                                        <string>Capas de ventana: coste (LOD)</string>
-                                    </property>
-                                    <layout class="QVBoxLayout" name="advancedLayersLayout">
-                                        <item>
-                                            <widget class="QLabel" name="advancedLayersHint">
-                                                <property name="text">
-                                                    <string>Cuántas caras alrededor del escritorio actual instancian capas (0 = todas): cada capa instanciada cuesta una captura por frame aunque no se vea. Es un presupuesto de coste, no de aspecto — el look (paso entre capas y velo de huecos) se ajusta en la pestaña Windows.</string>
-                                                </property>
-                                                <property name="wordWrap">
-                                                    <bool>true</bool>
-                                                </property>
-                                            </widget>
-                                        </item>
-                                        <item>
-                                            <layout class="QFormLayout" name="advancedLayersForm">
-                                                <item row="0" column="0">
-                                                    <widget class="QLabel" name="layerLodLabel">
-                                                        <property name="text">
-                                                            <string>Caras con capas (0 = todas):</string>
-                                                        </property>
-                                                    </widget>
-                                                </item>
-                                                <item row="0" column="1">
-                                                    <widget class="QSpinBox" name="kcfg_WindowLayerLodFaces">
-                                                        <property name="enabled">
-                                                            <bool>false</bool>
-                                                        </property>
-                                                        <property name="toolTip">
-                                                            <string>Presupuesto de coste: las capas se instancian solo en las N caras más cercanas al escritorio actual (distancia por índice; 0 = todas). No cambia el aspecto, solo cuántas capturas por frame se pagan.</string>
-                                                        </property>
-                                                        <property name="minimum">
-                                                            <number>0</number>
-                                                        </property>
-                                                        <property name="maximum">
-                                                            <number>8</number>
-                                                        </property>
-                                                    </widget>
-                                                </item>
-                                            </layout>
                                         </item>
                                     </layout>
                                 </widget>
@@ -1605,52 +2190,120 @@ un bloque de diagnóstico (ADR-023) y una sección plegable de Kube Effect Plus
         </customwidget>
     </customwidgets>
     <connections>
-        <!-- The generic KCM loads this form with QUiLoader and has no logic of
-             its own; a designer connection is the only way to react to the mode
-             combo. QUiLoader recreates it, so no C++ or config.qml is needed. -->
+        <connection>
+            <sender>offsetXSlider</sender>
+            <signal>valueChanged(int)</signal>
+            <receiver>kcfg_InteriorOffsetX</receiver>
+            <slot>setValue(int)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_InteriorOffsetX</sender>
+            <signal>valueChanged(int)</signal>
+            <receiver>offsetXSlider</receiver>
+            <slot>setValue(int)</slot>
+        </connection>
+        <connection>
+            <sender>offsetYSlider</sender>
+            <signal>valueChanged(int)</signal>
+            <receiver>kcfg_InteriorOffsetY</receiver>
+            <slot>setValue(int)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_InteriorOffsetY</sender>
+            <signal>valueChanged(int)</signal>
+            <receiver>offsetYSlider</receiver>
+            <slot>setValue(int)</slot>
+        </connection>
+        <connection>
+            <sender>lightYawDial</sender>
+            <signal>valueChanged(int)</signal>
+            <receiver>kcfg_InteriorLightYaw</receiver>
+            <slot>setValue(int)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_InteriorLightYaw</sender>
+            <signal>valueChanged(int)</signal>
+            <receiver>lightYawDial</receiver>
+            <slot>setValue(int)</slot>
+        </connection>
+        <connection>
+            <sender>lightPitchDial</sender>
+            <signal>valueChanged(int)</signal>
+            <receiver>kcfg_InteriorLightPitch</receiver>
+            <slot>setValue(int)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_InteriorLightPitch</sender>
+            <signal>valueChanged(int)</signal>
+            <receiver>lightPitchDial</receiver>
+            <slot>setValue(int)</slot>
+        </connection>
+        <connection>
+            <sender>floorDistanceSlider</sender>
+            <signal>valueChanged(int)</signal>
+            <receiver>kcfg_FloorDistance</receiver>
+            <slot>setValue(int)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_FloorDistance</sender>
+            <signal>valueChanged(int)</signal>
+            <receiver>floorDistanceSlider</receiver>
+            <slot>setValue(int)</slot>
+        </connection>
+        <connection>
+            <sender>floorSizeSlider</sender>
+            <signal>valueChanged(int)</signal>
+            <receiver>kcfg_FloorSize</receiver>
+            <slot>setValue(int)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_FloorSize</sender>
+            <signal>valueChanged(int)</signal>
+            <receiver>floorSizeSlider</receiver>
+            <slot>setValue(int)</slot>
+        </connection>
+        <connection>
+            <sender>floorOpacitySlider</sender>
+            <signal>valueChanged(int)</signal>
+            <receiver>kcfg_FloorOpacity</receiver>
+            <slot>setValue(int)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_FloorOpacity</sender>
+            <signal>valueChanged(int)</signal>
+            <receiver>floorOpacitySlider</receiver>
+            <slot>setValue(int)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_InteriorSource</sender>
+            <signal>currentIndexChanged(int)</signal>
+            <receiver>interiorStack</receiver>
+            <slot>setCurrentIndex(int)</slot>
+        </connection>
         <connection>
             <sender>kcfg_Background</sender>
             <signal>currentIndexChanged(int)</signal>
             <receiver>bgModeStack</receiver>
             <slot>setCurrentIndex(int)</slot>
         </connection>
-        <!-- The dim amount only means something when dimming is on: start
-             disabled and follow the checkbox (KConfigDialogManager applies the
-             saved value with setChecked, so toggled() fires on load too). -->
         <connection>
             <sender>kcfg_DimWhileRotating</sender>
             <signal>toggled(bool)</signal>
             <receiver>kcfg_DimWhileRotatingAmount</receiver>
             <slot>setEnabled(bool)</slot>
         </connection>
-        <!-- The Plus block is opt-in: hidden until the user asks for it. -->
         <connection>
             <sender>showPlusSection</sender>
             <signal>toggled(bool)</signal>
             <receiver>plusSection</receiver>
             <slot>setVisible(bool)</slot>
         </connection>
-        <!-- Caps (ADR-027): same stacked-pages pattern as the background mode.
-             The pages follow the CapContent enum order (Color=0, Gradient=1,
-             Image=2), so the combo index IS the page index; QUiLoader
-             recreates this connection and the generic KCM needs nothing
-             else. (Enabling all of this per CapTop/CapBottom cannot be an
-             OR of two checkboxes in designer connections — last signal wins
-             — so the group stays visible with an explanatory hint; the
-             effect itself hides the caps when neither is checked.) -->
         <connection>
             <sender>kcfg_CapContent</sender>
             <signal>currentIndexChanged(int)</signal>
             <receiver>capContentStack</receiver>
             <slot>setCurrentIndex(int)</slot>
         </connection>
-        <!-- Window layers (ADR-028 as amended): the layering numbers only
-             mean something with the switch on, so they start disabled and
-             follow the checkbox (the dim-amount pattern; KConfigDialogManager's
-             setChecked fires toggled() on load too). Gap and plate live in the
-             Windows tab, the LOD in Advanced — designer connections are by
-             name, the tab split is irrelevant here. Three separate
-             connections because designer has no OR of signals. -->
         <connection>
             <sender>kcfg_WindowLayering</sender>
             <signal>toggled(bool)</signal>

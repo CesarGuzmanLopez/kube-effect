@@ -720,3 +720,68 @@ impuelve reponerlas (`git log --diff-filter=D -S fillModeValue`).
 El stub `org.kde.kwin` que compartían vive ahora en `scripts/qml_check_harness.py`
 (`STUB_MODULE`, `write_stub_module`, `QML_ERROR_SIGNATURES`): lo usa
 `check-cylinder-wiring.py`, que sí se queda.
+
+
+## Q. Interior: shadowing, built-ins y re-parenting (2026-11-29)
+
+- **Un QML del mismo directorio tapa un tipo del módulo**: dentro de
+  `package/contents/ui/`, `Cube { }` resuelve a `./Cube.qml` (el sólido), no a
+  QtQuick3D — qmllint lo reporta como `[required]` (faltan faceSize/screenName).
+  El preset cúbico se escribe con `Model { source: "#Cube" }`: sin colisión y sin
+  alias.
+- **Las primitivas de QtQuick3D core son mallas built-in, no tipos**:
+  `Model { source: "#Cube" | "#Sphere" | "#Cylinder" | "#Cone" | "#Rectangle" }`,
+  autoradas en 100 unidades (por eso la cara escala W/100). No existen
+  `Cube { }`/`Cone { }` como tipos QtQuick3D en 6.8/6.12. Toros no hay built-in:
+  `TorusGeometry` vive en `QtQuick3D.Helpers` **(≥ 6.9)** → Loader aislado con
+  fallback a `#Cube` y aviso único, igual que el arco del tambor.
+- **Loader solo carga Items** — pero un `Node` cuelga de la escena mediante su
+  propiedad `parent` (Object3D), que puede diferir del padre QObject (documentado).
+  Patrón interior: `Item` holder → `Node pivot { parent: sceneParent }` re-parentado
+  desde el Loader; el mesh procedimental (ProceduralMesh/TorusGeometry) no necesita
+  truco: se asigna a `Model.geometry` desde cualquier scope.
+- **El sólido no rota; orbita la cámara** (`CubeCameraController.updateCamera`).
+  "Fijo al observador" (InteriorFrame View) = pasar el placement por la cuaternión
+  de cámara (`rotation.times(vector)`) y dar a cada fuente la pose de cámara como
+  rotación; "billboard" es absolute pose (normal +Z local hacia la cámara), no una
+  rotación relativa al padre — mezclarlas sin invertir produce doble rotación.
+- `RuntimeLoader.bounds` vale 0 hasta el primer frame renderizado: el nodo queda
+  invisible hasta entonces (misma regla que el auto-ajuste del §4.1).
+- Los built-ins de `Model` no están todos centrados: `#Cone` nace con la BASE en el
+  origen y crece +Y (fuente: qtquick3d `qquick3dmodel.cpp`, tabla de mallas; el resto
+  sí está centrado). Sin re-centrar (-50·escala en Y) el cono "asoma por encima del
+  cubo" en reposo.
+- `QtQuick3D.Texture` **no tiene** `width`/`height`: medir el aspecto de una imagen
+  con `imageTexture.width` da `undefined` → NaN silencioso. Medir con un `Image`
+  oculto (Item dentro de Node vale: patrón Loader) o con `sourceSize` tras
+  `status === Image.Ready`.
+- **SSR no sirve para reflejar un objeto que llena la pantalla**: los rayos
+  de espacio de pantalla muestrean píxeles ya dibujados; con el cubo ocupando
+  todo el frame la banda reflejada se trepa por la cara en ángulos oblicuos y
+  se corta cerca del horizonte (medido en el anidado, 2026-11-30). Para un
+  suelo-espejo de un sólido grande: **copia geométrica volteada** (nodo
+  `scale (1,-1,1)` en `y = 2·planeY`) — técnica clásica (blog KUESA), exacta a
+  cualquier ángulo, sin pases ni Helpers. El winding invertido se tapa con
+  `NoCulling`.
+- Un `Texture` con `sourceItem` (WindowThumbnail) puede compartirse entre dos
+  materiales (cara + mirror) sin segunda captura: el `Texture` es un objeto
+  Object3D; exponerlo con un `alias` desde el componente dueño
+  (`CubeFace.mirrorTexture`) y asignarlo como `baseColorMap` del otro
+  material.
+- `PrincipledMaterial` no tiene `metallic`: el nombre es **`metalness`** (medido:
+  `Cannot assign to non-existent property "metallic"` rompe el tipo entero al
+  cargarlo). El error de propiedad inexistente en un tipo usado tras Loader
+  invalida el tipo padre, no solo la línea.
+- El default `Billboard` de la imagen hace que «se mueva junto a la cámara» aunque el
+  frame sea Solid (el follow vive en `InteriorImageFacing`, no en el frame): para
+  inmovilidad total existe `InteriorFrame=Fixed`, que apaga billboard y azimut de
+  golpe.
+- `NumberAnimation on eulerRotation.y` sobre un nodo con `rotation` enlazada no gana
+  nunca (spin encendido, forma quieta, medido y verificado por sonda): la animación
+  necesita un nodo propio sin bindings.
+- Items dentro de un Node (Loader, Image) los envuelve QtQuick3D como
+  `QQuick3DItem2D`: mismo coste que los Loaders ya vivos del repo; mantenerlos
+  `visible: false` y de tamaño 0.
+- Sondeo offscreen de bounds/rendido 3D: con `QT_QPA_PLATFORM=offscreen` View3D no
+  pinta ni un frame → `bounds` nunca cambia y `boundsChanged` no dispara. Medir en
+  sesión real (Wayland) o desde el fuente de Qt.

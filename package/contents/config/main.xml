@@ -382,5 +382,189 @@
     <entry name="WindowLayerEdgeColor" type="Color">
       <default>#141719</default>
     </entry>
+    <!-- Interior MVP (ADR-030, doc/requerimientos.md 4.2-4.4): ONE object inside
+         the solid, source priority ModelFile > InteriorImage > InteriorObject.
+         Works with 1+ desktops; on the flat sheet the node sits on the
+         InteriorSide (Auto by default: in front of the face
+         being looked at on the 3+ solids, behind the plane on the 1-2
+         sheet; Behind keeps the old centered behavior, Front forces the
+         float). InteriorObject picks a factory primitive (QtQuick3D types,
+         no bundled assets); InteriorColor is its material; InteriorSpin is a
+         slow self-rotation (12 s/turn about local Y). InteriorAnchorX/Y place
+         the node against the inner volume (Center / wall-left / wall-right and
+         Center / floor / ceiling = the +/-H/2 cap planes) and InteriorOffsetX/Y
+         move it from the anchor, negatives allowed, unit chosen per axis by
+         InteriorOffsetXUnits/YUnits (Percent clamps to +/-100 = inner wall,
+         Pixels to +/-500). InteriorFrame: Solid keeps the node in the solid's
+         frame (turns with it; the image still billboards by default), View
+         follows the camera orbit so anchors and offsets read as the viewer's
+         left/right and up/down, and Fixed (Quieto, user request 2026-11-30)
+         welds the node to the solid's local axes with every camera-follow
+         forced OFF (billboard and front-park azimuth included): the object
+         stays completely still and only InteriorSpin rotates it. InteriorImage is
+         the 2D source (same local-only filter as CapImage) and
+         InteriorImageFacing keeps it Billboard (facing the camera) or Rigid.
+         Appended last: the convention for new entries; enums are INTEGERs
+         (KConfigXT rule) with the schema default as first choice. -->
+    <entry name="InteriorObject" type="Enum">
+      <default>Off</default>
+      <choices>
+        <choice name="Off"/>
+        <choice name="Cube"/>
+        <choice name="Sphere"/>
+        <choice name="Cylinder"/>
+        <choice name="Cone"/>
+        <choice name="Torus"/>
+        <choice name="Plane"/>
+      </choices>
+    </entry>
+    <entry name="InteriorColor" type="Color">
+      <default>#7FD4FF</default>
+    </entry>
+    <entry name="InteriorSpin" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="InteriorImage" type="Url">
+      <default/>
+    </entry>
+    <entry name="InteriorImageFacing" type="Enum">
+      <default>Billboard</default>
+      <choices>
+        <choice name="Billboard"/>
+        <choice name="Rigid"/>
+      </choices>
+    </entry>
+    <entry name="InteriorFrame" type="Enum">
+      <default>Solid</default>
+      <choices>
+        <choice name="Solid"/>
+        <choice name="View"/>
+        <choice name="Fixed"/>
+      </choices>
+    </entry>
+    <entry name="InteriorAnchorX" type="Enum">
+      <default>Center</default>
+      <choices>
+        <choice name="Center"/>
+        <choice name="Left"/>
+        <choice name="Right"/>
+      </choices>
+    </entry>
+    <entry name="InteriorAnchorY" type="Enum">
+      <default>Center</default>
+      <choices>
+        <choice name="Center"/>
+        <choice name="Floor"/>
+        <choice name="Ceiling"/>
+      </choices>
+    </entry>
+    <entry name="InteriorOffsetXUnits" type="Enum">
+      <default>Percent</default>
+      <choices>
+        <choice name="Percent"/>
+        <choice name="Pixels"/>
+      </choices>
+    </entry>
+    <entry name="InteriorOffsetYUnits" type="Enum">
+      <default>Percent</default>
+      <choices>
+        <choice name="Percent"/>
+        <choice name="Pixels"/>
+      </choices>
+    </entry>
+    <entry name="InteriorOffsetX" type="Int">
+      <default>0</default>
+      <min>-500</min>
+      <max>500</max>
+    </entry>
+    <entry name="InteriorOffsetY" type="Int">
+      <default>0</default>
+      <min>-500</min>
+      <max>500</max>
+    </entry>
+    <entry name="InteriorSide" type="Enum">
+      <default>Auto</default>
+      <choices>
+        <choice name="Auto"/>
+        <choice name="Behind"/>
+        <choice name="Front"/>
+      </choices>
+    </entry>
+    <!-- InteriorLightYaw / InteriorLightPitch (ADR-030 follow-up, the user's
+             2026-11-29 request): where the interior's DirectionalLight comes
+             FROM, in degrees. Yaw sweeps the full circle (-180..180, default
+             20), pitch the overhead-to-below band (-90..90, default -35);
+             the resolver clamps and answers the defaults on garbage. Only
+             lit materials notice (presets + the file model): faces and the
+             image are NoLighting. Appended last: the convention. -->
+    <entry name="InteriorLightYaw" type="Int">
+      <default>20</default>
+      <min>-180</min>
+      <max>180</max>
+    </entry>
+    <entry name="InteriorLightPitch" type="Int">
+      <default>-35</default>
+      <min>-90</min>
+      <max>90</max>
+    </entry>
+    <!-- Floor with reflection (ADR-031 amended 2026-11-30,
+         doc/requerimientos.md 4.5): a fixed horizontal SEMI-TRANSPARENT mat
+         under the solid's bottom cap (y = -H/2 minus FloorDistance), NOT a
+         billboard, plus a TRUE MIRROR: FloorMirror.qml re-renders the faces
+         flipped about the plane (scale 1,-1,1 at y = 2*planeY) reusing each
+         face's OWN grab Texture - one capture, two consumers, zero extra
+         thumbnail work, exact at any camera angle. SSR (ExtendedSceneEnvironment)
+         was tried and RETIRED: screen-space reflections sample screen pixels
+         and break with one object filling the screen (measured in the nested
+         session: wrong angles, the reflection band climbing over the faces).
+         FloorIOR (Double) is the mirror image strength (Fresnel-style linear: 1 = no
+         reflection, 3 = full mirror; no real material exceeds 3.0) and
+         FloorOpacity the mat's own tint (0 = pure window onto the mirror,
+         100 = solid mat). Floor off (default) = no plane, no mirror nodes
+         (empty Repeater model), virgin-cube pixel parity. Appended last:
+         the convention for new entries. -->
+    <entry name="Floor" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="FloorDistance" type="Int">
+      <default>120</default>
+      <min>0</min>
+      <max>500</max>
+    </entry>
+    <entry name="FloorSize" type="Int">
+      <default>150</default>
+      <min>100</min>
+      <max>600</max>
+    </entry>
+    <entry name="FloorColor" type="Color">
+      <default>#101418</default>
+    </entry>
+    <entry name="FloorIOR" type="Double">
+      <default>1.5</default>
+      <min>1</min>
+      <max>3</max>
+    </entry>
+    <entry name="FloorOpacity" type="Int">
+      <default>60</default>
+      <min>0</min>
+      <max>100</max>
+    </entry>
+    <!-- InteriorSource (ADR-030 amended 2026-11-30, the user's "opciones
+         contradictorias" complaint): the KCM showed file, image and shape
+         pickers at once, which reads as "all three paint" while the runtime
+         only ever used one by priority. The source is now EXPLICIT and
+         exclusive: the KCM combo drives a QStackedWidget (the Background-tab
+         pattern) and the runtime paints exactly the chosen source - the
+         others' values stay stored but inert. Off (default) = empty
+         interior. Order: Off, Model, Image, Shape. -->
+    <entry name="InteriorSource" type="Enum">
+      <default>Off</default>
+      <choices>
+        <choice name="Off"/>
+        <choice name="Model"/>
+        <choice name="Image"/>
+        <choice name="Shape"/>
+      </choices>
+    </entry>
   </group>
 </kcfg>

@@ -6,80 +6,98 @@
 
 import QtQuick
 import QtQuick3D
+import "constants.js" as Constants
 
+// Orbit controller of the cube camera: drag + wheel + focus, the ADR-024/026
+// turn range, and the close/distant STATES with their radius/azimuth formulas.
+// ScreenView only passes cube, camera and the limits.
 Item {
   id: root
 
   readonly property bool busy: status.useMouse
-
-  required property Camera camera
-
+  // "Cube is moving" signal: drag or the rotation Behavior's animation —
+  // never the wheel zoom, which is not a turn.
+  readonly property bool turning: root.busy || rotationAnimation.running
+  required property Camera viewCamera
+  // The solid the formulas measure (faceSize/faceDistance/safeViewRadius/
+  // currentDesktop/desktopAzimuth/angleTick/faceAzimuth/faceCount).
+  required property Node solid
   property quaternion rotation: Quaternion.fromEulerAngles(0, 0, 0)
   property real radius: 2000
-
   property real xSpeed: 10
   property real ySpeed: 10
-
   property bool xInvert: false
   property bool yInvert: false
-
-  // Zoom bounds (ADR-022): unclamped wheel steps drove radius under
-  // clipNear, where the faces disappear, or off to absurd distances. The
-  // defaults are harmless; ScreenView links them to cube.faceDistance so the
-  // limits follow the actual solid size. Implicit width/height were dropped:
-  // ScreenView anchors this controller, so nothing ever read them.
+  // Zoom bounds (ADR-022): ScreenView links them to solid.safeViewRadius so
+  // the limits follow the solid size; unclamped wheel steps cross clipNear.
   property real minRadius: 100
   property real maxRadius: 20000
-
-  // Turn range (ADR-024/ADR-026): ScreenView links these to the live
-  // shape and count via Constants.azimuthRangeFor — null/null (no
-  // limit) for the two-sided sheet, the polygon and EVERY cylinder with
-  // the arc mesh (drum at 3+, three-slot drum at 1-2: free wrap, the
-  // capped band was retired by the user); [-80, 80] only for the flat
-  // sheet with one desktop (the mirrored back of the single quad must
-  // never face the camera) — which also covers the Cylinder-without-
-  // mesh fallback. The drag path below clamps the raw sum directly
-  // between min and max (no wrap, no normalization — a pull that
-  // crossed a bound would otherwise teleport the view); arrows and
-  // states clamp through Constants.clampAzimuthRange where they build
-  // their target.
+  // Turn range (ADR-024/026): null/null = free wrap (two-sided sheet, every
+  // cylinder with the arc mesh); [-80, 80] only for the flat sheet with one
+  // desktop. The drag clamps the raw sum (no wrap — a pull crossing a bound
+  // would teleport); arrows/states clamp via Constants.clampAzimuthRange.
   property var azimuthMin: null
   property var azimuthMax: null
 
-  onRotationChanged: root.updateCamera()
-  onRadiusChanged: root.updateCamera()
-
-  DragHandler {
-    id: dragHandler
-    target: null
-    acceptedModifiers: Qt.NoModifier
-    onCentroidChanged: {
-      mouseMoved(Qt.vector2d(centroid.position.x, centroid.position.y), false);
-    }
-
-    onActiveChanged: {
-      if (dragHandler.active) {
-        mousePressed(Qt.vector2d(centroid.position.x, centroid.position.y));
-      } else {
-        mouseReleased(Qt.vector2d(centroid.position.x, centroid.position.y));
-      }
-    }
+  // State target yaw: the desktop's azimuth through the range clamp
+  // (ADR-024/026); an open range returns the angle verbatim (free turn).
+  function targetAzimuth() {
+    return Constants.clampAzimuthRange(solid.desktopAzimuth(solid.currentDesktop), root.azimuthMin, root.azimuthMax);
   }
 
-  WheelHandler {
-    id: wheelHandler
-    orientation: Qt.Vertical
-    target: null
-    onWheel: event => {
-      let delta = (event.inverted ? -1 : 1) * event.angleDelta.y * 0.01;
-      // Relative step, clamped (ADR-022): the zoom is proportional, so
-      // without limits a few frames of a fast wheel crossed clipNear.
-      root.radius = Math.max(root.minRadius, Math.min(root.maxRadius, root.radius + root.radius * 0.1 * delta));
-    }
+  // Camera distance that makes a face of faceSize.height fill the screen
+  // vertically; both state radii sit on top of it.
+  function faceFit() {
+    return 0.5 * solid.faceSize.height / Math.tan(0.5 * viewCamera.fieldOfView * Math.PI / 180);
   }
 
-  TapHandler {
-    onTapped: root.forceActiveFocus()
+  function closeRadius() {
+    return solid.faceDistance + faceFit();
+  }
+
+  function distantRadius() {
+    return solid.safeViewRadius * effect.configuration.DistanceFactor + faceFit();
+  }
+
+  // Re-apply the live state's yaw/radius after a shape change while the
+  // effect stays open (ADR-024): the states' PropertyChanges bindings die on
+  // the first interaction. Idempotent while alive; the next flip rebuilds them.
+  function resyncToState() {
+    const euler = rotation.toEulerAngles();
+    // Keep the current elevation (the distant pitch is already in euler.x
+    // after a settled transition); re-aim the yaw.
+    rotation = Quaternion.fromEulerAngles(euler.x, targetAzimuth(), 0);
+    radius = state === "distant" ? distantRadius() : closeRadius();
+  }
+
+  // The live face azimuths from Cube.faceAzimuth (the same function the
+  // delegate places faces with): arrows cycle REAL faces (ADR-026b).
+  function faceAzimuthList() {
+    const out = [];
+    for (let i = 0; i < solid.faceCount; ++i) {
+      out.push(solid.faceAzimuth(i));
+    }
+    return out;
+  }
+
+  // Arrow turn (ADR-025 pt.13 + ADR-026b): limited ranges cycle the real
+  // faces; open ranges with holes (three-slot drum) advance to the next REAL
+  // face with a full wrap; full grids keep the raw tick walk.
+  function rotateBy(direction) {
+    if (rotationAnimation.running)
+      return;
+
+    const eulerAngles = rotation.toEulerAngles();
+    const next = Constants.arrowAzimuth(eulerAngles.y, direction, solid.angleTick, root.azimuthMin, root.azimuthMax, faceAzimuthList());
+    rotation = Quaternion.fromEulerAngles(0, next - eulerAngles.y, 0).times(rotation);
+  }
+
+  function rotateToLeft() {
+    rotateBy(-1);
+  }
+
+  function rotateToRight() {
+    rotateBy(1);
   }
 
   function mousePressed(newPos) {
@@ -89,7 +107,7 @@ Item {
     status.useMouse = true;
   }
 
-  function mouseReleased(newPos) {
+  function mouseReleased() {
     status.useMouse = false;
   }
 
@@ -101,9 +119,66 @@ Item {
     const eulerRotation = root.rotation.toEulerAngles();
     const theta = (eulerRotation.x + 90) * Math.PI / 180;
     const phi = eulerRotation.y * Math.PI / 180;
+    viewCamera.position = Qt.vector3d(radius * Math.sin(phi) * Math.sin(theta), radius * Math.cos(theta), radius * Math.cos(phi) * Math.sin(theta));
+    viewCamera.rotation = root.rotation;
+  }
 
-    camera.position = Qt.vector3d(radius * Math.sin(phi) * Math.sin(theta), radius * Math.cos(theta), radius * Math.cos(phi) * Math.sin(theta));
-    camera.rotation = root.rotation;
+  // close at rest, distant while the effect is active (the states below).
+  state: effect.activated ? "distant" : "close"
+  onRotationChanged: root.updateCamera()
+  onRadiusChanged: root.updateCamera()
+  states: [
+    State {
+      name: "close"
+
+      PropertyChanges {
+        target: root
+        radius: closeRadius()
+        rotation: Quaternion.fromEulerAngles(0, targetAzimuth(), 0)
+      }
+    },
+    State {
+      name: "distant"
+
+      PropertyChanges {
+        target: root
+        radius: distantRadius()
+        rotation: Quaternion.fromEulerAngles(0, targetAzimuth(), 0).times(Quaternion.fromEulerAngles(-20, 0, 0))
+      }
+    }
+  ]
+
+  DragHandler {
+    id: dragHandler
+
+    target: null
+    acceptedModifiers: Qt.NoModifier
+    onCentroidChanged: {
+      mouseMoved(Qt.vector2d(centroid.position.x, centroid.position.y));
+    }
+    onActiveChanged: {
+      if (dragHandler.active)
+        mousePressed(Qt.vector2d(centroid.position.x, centroid.position.y));
+      else
+        mouseReleased();
+    }
+  }
+
+  WheelHandler {
+    id: wheelHandler
+
+    orientation: Qt.Vertical
+    target: null
+    onWheel: event => {
+      let delta = (event.inverted ? -1 : 1) * event.angleDelta.y * 0.01;
+      // Relative step, clamped (ADR-022): the zoom is proportional, so a fast
+      // wheel crosses clipNear without limits.
+      root.radius = Math.max(root.minRadius, Math.min(root.maxRadius, root.radius + root.radius * 0.1 * delta));
+    }
+  }
+
+  TapHandler {
+    onTapped: root.forceActiveFocus()
   }
 
   FrameAnimation {
@@ -115,58 +190,62 @@ Item {
     id: status
 
     property bool useMouse: false
-
     property real minElevation: -30
     property real maxElevation: 30
-
     property vector2d lastPos: Qt.vector2d(0, 0)
     property vector2d currentPos: Qt.vector2d(0, 0)
 
     function processInput(dt) {
       if (useMouse) {
         const eulerRotation = root.rotation.toEulerAngles();
-
         const pixelDelta = Qt.vector2d(lastPos.x - currentPos.x, lastPos.y - currentPos.y);
         lastPos = currentPos;
-
         let azimuthDelta = pixelDelta.x * xSpeed * dt;
-        if (xInvert) {
+        if (xInvert)
           azimuthDelta = -azimuthDelta;
-        }
+
         let azimuth;
-        // != null catches undefined too (a not-yet-evaluated binding
-        // must read as "no range", never crash the drag branch).
+        // != null catches undefined too (a not-yet-evaluated binding must
+        // read as "no range", never crash the drag branch).
         if (root.azimuthMin != null && root.azimuthMax != null) {
-          // Limited shape (ADR-024/ADR-025): the drag NEVER wraps,
-          // so clamp the raw sum between the bounds instead of
-          // reducing it modulo 360 first — a hard pull crossing a
-          // bound would otherwise reappear on the other side and
-          // teleport the view. No clampAzimuthRange here either:
-          // only arrows and states normalize through that helper
-          // (the helper handles asymmetric bounds generically even
-          // though today's only limited range, the sheet's, is
-          // symmetric).
+          // Limited shape (ADR-024/025): the drag NEVER wraps — clamp the raw
+          // sum between the bounds so a hard pull cannot reappear on the
+          // other side.
           const target = eulerRotation.y + azimuthDelta;
           azimuth = Math.min(Number(root.azimuthMax), Math.max(Number(root.azimuthMin), target));
         } else {
           // Two-sided sheet, drum and polygon: full turn, wrap kept.
           azimuth = (eulerRotation.y + azimuthDelta) % 360;
         }
-
         let elevationDelta = pixelDelta.y * ySpeed * dt;
-        if (yInvert) {
+        if (yInvert)
           elevationDelta = -elevationDelta;
-        }
 
         let elevation = eulerRotation.x + elevationDelta;
-        if (elevation < minElevation) {
+        if (elevation < minElevation)
           elevation = minElevation;
-        } else if (elevation > maxElevation) {
+        else if (elevation > maxElevation)
           elevation = maxElevation;
-        }
-
         root.rotation = Quaternion.fromEulerAngles(elevation, azimuth, 0);
       }
+    }
+  }
+
+  Behavior on rotation {
+    enabled: !root.busy
+
+    QuaternionAnimation {
+      id: rotationAnimation
+
+      duration: effect.animationDuration
+      easing.type: Easing.OutCubic
+    }
+  }
+
+  Behavior on radius {
+    NumberAnimation {
+      duration: effect.animationDuration
+      easing.type: Easing.OutCubic
     }
   }
 }

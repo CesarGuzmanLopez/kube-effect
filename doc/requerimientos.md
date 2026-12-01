@@ -442,15 +442,17 @@ Reglas:
   tambor se apagan por código y esa fase se pospone sin cambiar de versión.
 - Futuro con clave propia: curvar/deformar las capas con el cilindro (esta feature:
   quads **planos** sobre la normal de la cara) y colisiones con otros efectos.
-- UI del KCM (**enmienda 2026-11-27**, sustituye el reparto ADR-014 original):
-  la pestaña **Ventanas** lleva `WindowLayering` + `WindowLayerGap` +
-  `WindowLayerPlateOpacity` + `WindowLayerRotationOpacity` +
-  `WindowLayerThickness` + `WindowLayerEdgeColor` — son configuración
-  normal de la feature (los controles dependientes arrancan deshabilitados y
-  siguen al checkbox). **Avanzado** conserva SOLO
-  `WindowLayerLodFaces`: es un presupuesto de coste GPU por frame, no un ajuste de
-  aspecto, y ahí sí aplica el patrón ADR-014. Las claves del esquema (main.xml) no
-  se mueven: solo cambia dónde se pintan los controles.
+- UI del KCM (reparto vigente, sustituye el de la enmienda 2026-11-27):
+  la pestaña **Ventanas** contiene la feature entera — activador
+  `WindowLayering`, paso `WindowLayerGap`, opacidad al girar
+  `WindowLayerRotationOpacity`, coste `WindowLayerLodFaces`, velo
+  `WindowLayerPlateOpacity`, grosor `WindowLayerThickness`, color del canto
+  `WindowLayerEdgeColor` y recorte `WindowLayerRimMode` (+ su stack
+  Shadow/RimPercent). Nada de la feature queda repartido entre pestañas.
+  **Avanzado** conserva solo lo que no es aspecto de capas: atenuación al girar,
+  pantalla del cursor, diagnóstico (`DebugOverlay`, `WindowLayerMarker`), la
+  nota de QtMultimedia y el bloque Plus — patrón ADR-014. Las claves del esquema
+  (main.xml) no se mueven: solo cambia dónde se pintan los controles.
 
 ## 2.2 Tapas (superior e inferior)
 
@@ -617,15 +619,27 @@ panorámica 360.
 
 ## 4. Interior — objetos decorativos
 
-- Objetos 3D y 2D, **animados por defecto**, además de imágenes y vídeos.
-- Capacidad a cubrir (todos):
-  - Objeto 3D **animado** (p. ej. planetas orbitando).
-  - Objeto 3D **estático** (quieto aunque el sólido gire).
-  - **Vídeo** como objeto interior.
-  - **Imagen 2D** estática dentro del sólido (no en la cara).
-- Arranque (2 objetos): **planetas** + **mini-cubo**. Los demás se añaden después,
-  pero el sistema debe soportarlos todos.
-- Sólo existe con volumen (3+ escritorios). Con 2 (hoja 2D) queda deshabilitado.
+- Un **solo objeto** dentro del sólido, elegido por `InteriorSource` (selector
+  explícito del KCM, ADR-030 enmendado): `Off` (default) / `Model` (archivo) /
+  `Image` (imagen 2D) / `Shape` (forma de fábrica). Las demás fuentes conservan su
+  valor pero **no se pintan**: el combo del KCM cambia un `QStackedWidget` y solo
+  muestra los controles de la fuente activa (nada de tres selectores que parecen
+  acumulables). Con `Off` (o la fuente elegida sin fichero/valor) no existe ningún
+  nodo (paridad con el cubo virgen).
+- Fuentes: archivo glTF/OBJ del usuario (§4.1, ADR-029), **imagen 2D** (§4.3) y
+  **presets procedurales** (§4.2, ADR-030) — exactamente una activa por
+  `InteriorSource`. El vídeo interior queda para fase posterior.
+- Funciona con **1 o más escritorios**. El eje Z lo rige `InteriorSide`
+  (default `Auto`): el objeto vive **dentro del volumen** y se ve por los huecos
+  entre caras y mientras gira — decisión del usuario (2026-11-29) tras medir que
+  el flotado delantero sale la silueta en la vista lejana; las caras vírgenes
+  siguen opacas y `FaceOpacity` ya permite verlas a medio cerrar. En la hoja
+  (1-2) `Auto` queda **detrás** del plano, pegado con un gap fijo (la regla
+  original). `Front` es el flotado opt-in sobre la cara actual (en frame Solid
+  sigue el azimut del escritorio actual, no el slot 0).
+- Posición y tamaño por anclas y offsets relativos al volumen interior (§4.4).
+- Capacidad futura sin implementar: objeto 3D con animación propia compleja
+  (p. ej. planetas orbitando) y vídeo como objeto interior.
 
 ### 4.1 Modelo del usuario (ADR-029)
 
@@ -656,9 +670,133 @@ selector de fichero y el efecto lo carga tal cual.
   cargado con `Loader`. Si el módulo falta, solo ese Loader falla; el cubo se pinta igual.
   Si el fichero está mal o es ilegible, se avisa **una vez** con el `errorString` de Qt
   (así el usuario ve que su `.glb` venía comprimido con Draco) y no se pinta nada.
-- Rotación: el modelo es **hijo del sólido**, gira con él (ADR-027/ADR-028 no lo separan).
-  El objeto «estático aunque gire» del listado de arriba sigue sin implementar.
+- Rotación: el modelo cuelga del sólido; con `InteriorFrame=Solid` (default) gira
+  con él y con `View` queda fijo al observador (§4.4, ADR-030).
 - Sin `native/`: la feature es 100 % QML (`native: false` en `features.json`).
+
+### 4.2 Presets de fábrica (ADR-030)
+
+Unificados con el interior en **un solo tab Interior** del KCM: la forma de fábrica es
+un objeto interior más (grupo «Forma de fábrica»), no una pantalla aparte — presets e
+interior describen lo mismo.
+
+Figuras 3D **procedurales**, construidas con las mallas built-in de `Model`
+(`#Cube`, `#Sphere`, `#Cylinder`, `#Cone`, `#Rectangle`,
+autoradas en 100 unidades) — sin assets en el paquete ni licencias. El toro es la
+excepción: no hay built-in, vive en `QtQuick3D.Helpers.TorusGeometry` aislado tras
+su propio Loader (patrón CylinderArcMesh); sin Helpers cae a `#Cube` y avisa una
+vez. `RuntimeLoader` sigue existiendo solo para el archivo del usuario:
+
+- `InteriorObject` (Enum): `Off` (default) / `Cube` / `Sphere` /
+  `Cylinder` / `Cone` / `Torus` / `Plane`. Solo formas sueltas:
+  planetas y mini-cubo compuestos quedan para fase posterior.
+- Tamaño: la dimensión característica de cada forma se auto-ajusta a 60 % de la altura
+  interior y `ModelScale` la multiplica — el mismo pipeline del §4.1, una sola
+  clave de tamaño.
+- Los built-ins están autorados en 100 unidades y centrados en el origen — salvo
+  `#Cone`, cuya base nace en el origen: el efecto lo re-centra (-50 unidades
+  locales por la escala) para que anclas y auto-ajuste midan el volumen real.
+- `InteriorColor` (Color, default `#7FD4FF`): material de todas las
+  primitivas (el archivo trae sus materiales).
+- `InteriorSpin` (Bool, default false): rotación propia lenta (12 s/vuelta sobre
+  Y) de **la fuente activa que sea** (ADR-030 enmendado 2026-12-01): cada fuente
+  tiene su instancia de `SpinNode` (`shapeSpin`, `imageSpin`, el `spinNode` del
+  `InteriorModel`): la animación nunca va sobre el nodo con `rotation` enlazada
+  (el binding gana y la animación no se ve — medido), y el nodo de giro es un
+  único componente compartido en vez de tres copias. Con billboard el giro convierte la imagen en
+  tarjeta que da la vuelta; apagado, el objeto solo gira con el sólido.
+- Luz: `InteriorLightYaw` (Int −180..180, default 20) e
+  `InteriorLightPitch` (Int −90..90, default −35) orientan la
+  `DirectionalLight` del interior (desde dónde alumbra). Solo la notan los
+  materiales iluminados (formas y archivo); caras e imagen son NoLighting.
+- Iluminación: el preset lleva un `DirectionalLight` único que solo existe con el
+  interior activo (las caras son NoLighting; nadie más lo nota).
+
+### 4.3 Imagen 2D interior
+
+- `InteriorImage` (Url, default vacío): imagen dentro del volumen, no en la cara.
+  Mismo filtro local que el resto (`localSource`: `file:`/`image:` o
+  ruta absoluta; http se descarta). PNG con alpha soportado (material Blend).
+- El aspecto nativo lo mide un `Image` oculto (lector de tamaño, nunca pinta):
+  `QtQuick3D.Texture` no expone `width`/`height`, así que el Contain
+  sin decodificar dejaría la imagen invisible, no estirada.
+- Tamaño: Contain — alto auto-ajustado a 60 % de la altura interior con la proporción
+  nativa, y `ModelScale` encima.
+- `InteriorImageFacing` (Enum): `Billboard` (default, siempre de frente a la
+  cámara) / `Rigid` (plano rígido en el frame). Combina libremente con el frame.
+
+### 4.4 Posición: anclas, offsets y frame
+
+Todo se mide en el volumen interior del sólido y aplica igual al archivo, la imagen y
+el preset:
+
+- `InteriorAnchorX` (Enum, default `Center`): `Center` / `Left` /
+  `Right` — base horizontal en el centro o en la pared interior (a un radio
+  `halfX` del eje: apotema en polígono, `R` en tambor, `W/2` en hoja).
+- `InteriorAnchorY` (Enum, default `Center`): `Center` /
+  `Floor` / `Ceiling` — apoyado en la cara inferior o colgado de la
+  superior (los planos `±H/2` de las tapas, los dibujen o no `CapTop`/`CapBottom`).
+- `InteriorOffsetX`/`InteriorOffsetY` (Int −500..500) trasladan desde la
+  ancla y **admiten negativos**. `InteriorOffsetXUnits`/`InteriorOffsetYUnits`
+  (Enum) eligen unidad por eje: `Percent` (default; ±100 % = hasta la pared
+  interior, se recorta a ±100) o `Pixels` (±500).
+- `InteriorFrame` (Enum, default `Solid`): `Solid` = el offset vive en
+  el frame del sólido (el objeto gira con él; `X` es el eje de la cara del slot 0;
+  la imagen 2D aún billboarda por default). `View` = el bloque se rige por la
+  rotación de la cámara, así que offsets y anclas son izq/der y arriba/abajo
+  **del observador** y el objeto queda fijo en pantalla. `Fixed` (Quieto,
+  pedido del usuario 2026-11-30) = soldado a los ejes locales del sólido con
+  **todo follow de cámara apagado** (billboard y azimut del flotado incluidos):
+  el objeto queda totalmente inmóvil y la única rotación posible es
+  `InteriorSpin`.
+- El eje Z lo fija `InteriorSide` (Auto/Behind/Front, §4): hoja = ±2·gap de
+  `sheetGap`; sólido = centro del volumen (Auto/Behind, visible por huecos y al
+  girar) o `faceDistance + mitad del objeto + pad` (Front), girado al azimut de
+  la cara actual en frame Solid. Los offsets X/Y siguen en el plano de la cara.
+
+## 4.5 Suelo con reflejo (ADR-031 enmendado 2026-11-30)
+
+Vive en su propio tab **Reflejo** del KCM (no en Interior: es la escena, no el
+objeto). Tapete horizontal fijo bajo la base del sólido (no billboard, no
+sigue a la cámara) y **espejo real debajo**: el sólido reflejado es geometría,
+no un truco de pantalla — correcto a cualquier ángulo (el problema de ángulos
+que medimos con SSR).
+
+- `Floor` (Bool, default false): con la clave apagada no existe plano ni
+  nodos espejo (el Repeater del mirror model vacío) — paridad píxel con el
+  cubo virgen.
+- Espejo verdadero (técnica KUESA): `FloorMirror.qml` copia las caras
+  volteadas sobre el plano del suelo (nodo con `scale (1,-1,1)` en
+  `y = 2·planeY`) **reutilizando la Texture de captura de cada cara**
+  (`CubeFace.mirrorTexture`): una captura, dos consumidores — cero
+  work extra de thumbnails, cero pases post, cero QtQuick3D.Helpers. La imagen
+  es el sólido exacto reflejado, alineado con su base a cualquier yaw/pitch.
+- SSR descartado (medido en el anidado con `ExtendedSceneEnvironment.ssrEnabled`):
+  las reflexiones de espacio de pantalla muestrean píxeles ya dibujados; con
+  un objeto que llena la pantalla los rayos fallan — la banda del reflejo se
+  trepaba por la cara en ángulos oblicuos y se cortaba cerca del horizonte.
+- `FloorDistance` (Int 0–500 px, default 120): del plano de la tapa
+  inferior (`-H/2`) al suelo (y del suelo al espejo, simétrico).
+- `FloorSize` (Int 100–600 %, default 150): lado del cuadrado sobre el
+  ancho de cara. El tapete debe cubrir la huella del espejo (la del sólido);
+  con % pequeños la imagen asomaría fuera del suelo, con % grandes el plano
+  llega bajo la cámara (la puerta de cámara lo oculta entonces).
+- `FloorOpacity` (Int 0–100 %, default 60): transparencia del suelo —
+  0 = ventana pura al espejo, 100 = tapete opaco (reflejo invisible). El
+  cristal tintado amortigua además la imagen por debajo.
+- `FloorIOR` (Double 1.0–3.0, default 1.5): fuerza de la imagen reflejada
+  (aproximación Fresnel lineal: 1 = sin reflejo, 3 = espejo total; ningún
+  material real pasa de 3). Va al alfa del material del mirror.
+- `FloorColor` (Color `#101418`): tinte del cristal.
+- Puerta de cámara: si la órbita baja del plano del suelo, el tapete taparía
+  todo el cubo — con la cámara por debajo (`camera.position.y` <
+  `planeY`+40) suelo y espejo se ocultan solos
+  (`Cube.floorCameraY` enlazado desde ScreenView).
+- Materiales: suelo Blend NoLighting con alfa `FloorOpacity`; mirror
+  Blend NoLighting con `baseColorMap` = la Texture compartida de la
+  cara y alfa `floorStrength(FloorIOR)`; ambos NoCulling (el scale
+  negativo invierte el winding), `pickable false` (los clicks siguen
+  siendo de las caras).
 
 ## 5. Activación y comportamiento
 
@@ -754,6 +892,28 @@ Implementación (QML puro, sin C++):
   tuviera `screenAt`, la aproximación es la pantalla de la ventana activa
   (`Workspace.activeScreen`) — TODO: revisar en cada subida de Plasma.
 
+### 5.2 KCM «cockpit» sin compilar (config.ui)
+
+El menú genérico enlazado (`kcm_kwin4_genericscripted`) no tiene lógica propia: todo
+control dinámico se hace con widgets QtWidgets puros + `<connections>`
+señal→slot entre widgets existentes, sin plugins ni compilación:
+
+- **Barra + número**: cada offset/luz/suelo es un `QSpinBox` `kcfg_` (el gate
+  enlaza UNA entrada por widget) acompañado de un `QSlider` o `QDial` mudo
+  sincronizado BIDIRECCIONAL por connections (`valueChanged(int)` →
+  `setValue(int)` en ambos sentidos). Sin loops: `setValue` con el mismo valor
+  no emite señal. Medido con QUiLoader: slider→spin, dial→spin y spin→slider
+cuadran y el clamp a [minimum,maximum] coincide con el del schema.
+- **Diales**: luz lateral (`wrapping`, −180..180) y altura (−90..90) — QDial puro
+  (hereda QAbstractSlider: mismas señales que el slider).
+- **Requisito**: las claves enlazadas a slider/dial son **Int**
+  (QAbstractSlider solo maneja enteros): `InteriorOffsetX/Y`,
+  `InteriorLightYaw/Pitch`, `FloorDistance/FloorSize/FloorOpacity` pasaron de
+  Double a Int (feature sin publicar: sin valores guardados que reinterpretar).
+- **Orden de tabs**: Forma → Fondo → Apariencia → Ventanas → Interior → Reflejo
+  → Entrada → Avanzado (Ventanas dejó de separar Fondo de Apariencia). Dentro de
+  Interior: Objeto → **Posición** (antes enterrada al final) → Luz.
+
 ## 6. Configuración (referencia)
 
 Enum `Shape`: `Polygon` (0, default) / `Cylinder` (1) (ADR-025; tabla y
@@ -771,7 +931,7 @@ Enum `BackgroundImageLayout`: `Equirect` / `Flat` (sin `Auto`: el usuario elige 
 `BackgroundImageRotate`: Bool, default `true` (solo aplica a equirect).
 Enum `BackgroundGradientType`: `LinearVertical` (0, default) / `LinearHorizontal` (1) / `Radial` (2).
 Enum `BackgroundGradientRotation`: `Fixed` (0, default) / `FollowCube` (1) / `FollowCubeInverse` (2); solo el degradado.
-Enum `InteriorObject`: `Off` / `Planets` / `MiniCube` / … (extensible).
+Enum `InteriorObject`: `Off` (default) / `Cube` / `Sphere` / `Cylinder` / `Cone` / `Torus` / `Plane` (presets procedurales, §4.2/ADR-030).
 Enum `CapContent`: `Color` (0, default) / `Gradient` (1) / `Image` (2).
 Enum `CapGradientType`: `LinearVertical` (0, default) / `LinearHorizontal` (1) / `Radial` (2).
 Enum `CapImageFit`: `Cover` (0, default) / `Contain` (1) / `Stretch` (2).
@@ -780,7 +940,26 @@ Enum `CapImageFit`: `Cover` (0, default) / `Contain` (1) / `Stretch` (2).
 habilitan cada tapa por separado.
 `ModelFile` es Url (default vacío = interior sin modelo) y `ModelScale` es Double
 0.05–50 (default 1.0, **multiplicador** del auto-ajuste por `bounds`): ADR-029 y
-§4.1. Helpers `modelSource()` / `modelScale()` en `constants.js`.
+§4.1. El resto del interior (§4.2–4.4, ADR-030): `InteriorImage` (Url vacío);
+`InteriorObject`, `InteriorFrame`, `InteriorAnchorX`, `InteriorAnchorY`,
+`InteriorOffsetXUnits`, `InteriorOffsetYUnits`, `InteriorImageFacing` y
+`InteriorSide` (Auto/Behind/Front) e
+`InteriorSource` (Off/Model/Image/Shape — el selector exclusivo cuyo índice guía
+el `QStackedWidget` del KCM) (Enums; default el primer choice de cada tabla);
+`InteriorOffsetX` y `InteriorOffsetY` (Int −500..500, default 0);
+`InteriorColor` (Color `#7FD4FF`); `InteriorSpin` (Bool false); e
+`InteriorLightYaw`/`InteriorLightPitch` (Int −180..180 default 20 / −90..90
+default −35, la dirección de la luz interior). Helpers `modelSource()` /
+`modelScale()` / tablas y resolvers `Interior*` en `constants.js`.
+
+Suelo (§4.5, ADR-031 enmendado): `Floor` (Bool false); `FloorDistance` (Double
+0..500 default 120); `FloorSize` (Int 100..600 default 150); `FloorColor`
+(Color `#101418`); `FloorIOR` (Double 1..3 default 1.5, fuerza de la imagen);
+`FloorOpacity` (Int 0..100 default 60, transparencia del cristal). Resolvers
+`floor*()` (incluido `floorStrength()`) en `constants.js`. El espejo es
+geometría: `FloorMirror.qml` copia las caras volteadas reutilizando la Texture
+de cada cara (cero Helpers, cero pases); el plano vive en `Floor.qml` (solo
+QtQuick3D core).
 
 Las claves exactas y sus defaults para el MVP están en
 `package/contents/config/main.xml`. El config arranca con el del cubo virgen y
@@ -792,6 +971,50 @@ Existe además **Kube Effect Plus**, un **módulo nativo opcional**
 (`config.ui` vía `kcm_kwin4_genericscripted`) **siempre funciona solo**, sin
 compilar nada; el KCM nativo añade diagnóstico, comprobación de dependencias y
 `reconfigureEffect`.
+
+
+## 8. Estructura de módulos QML (refactor 2026-11-29, sin cambio de comportamiento)
+
+Los archivos raíz habían crecido hasta mezclar responsabilidades. Este refactor
+los separa por módulos; **ninguna key, default ni comportamiento del render
+cambia** (mismas claves de main.xml, mismos helpers de `constants.js`, mismos
+gates). Reglas vigentes:
+
+- `ScreenView.qml` queda como raíz de escena: resolución de flags, opacidades
+  animadas, `View3D` (entorno + cámara + headlight + `Cube` con el wiring crudo
+  de `effect.configuration`, exigido por `check-layers.py`), entrada y
+  `Connections`. El casco 2D pasa a `HullBackground.qml` (sonda del skybox +
+  color + degradado + imagen plana + vídeo con su máquina de estados y su
+  diagnóstico), el HUD del DebugOverlay pasa a `DebugHud.qml` (construye las
+  dos líneas a partir de `cube` + escalares), y el domo de vídeo 360 pasa a
+  `VideoDome.qml` (las dos esferas, dentro del `View3D`). Los estados de cámara
+  (close/distant, radios, azimut objetivo y flechas) se mudan a
+  `CubeCameraController.qml` como valores por defecto del propio controlador;
+  `ScreenView` solo pasa `cube` + los límites.
+- `WindowLayers.qml` queda con el modelo de orden (rank/revision/layeredIds),
+  la placa y los accesores del gate; el delegado quad (materiales, recorte,
+  losa, medición) pasa a `LayerQuad.qml`, y los diagnósticos a `LayerMarker.qml`
+  y `LayerDash.qml`. El oráculo de `check-layers.py` sigue leyendo la misma API
+  (`quadAt/markerAt/dashAt/plate*`).
+- `Cube.qml` queda con la geometría (hoja/polígono/tambor) y el wiring de
+  capas; las tapas pasan a `CapsPair.qml` (malla + dos `Cap` + aviso de
+  imagen, las mismas propiedades).
+- `constants.js` se minifica con helpers internos compartidos (`pick`,
+  `percent01`); **todas** las funciones exportadas y las tablas de enum
+  (mirradas por `check-schema.py`) se conservan con su semántica exacta.
+- `config.ui` se minifica quitando los comentarios largos y el `geometry`
+  por defecto; cada widget `kcfg_*`, celda, tooltip y `<connection>` se
+  conserva tal cual (lo verifica `check-ui.py`).
+- `layerGeometry.js` y `capGeometry.js`/`arcGeometry.js` NO se parten: son
+  módulos puros con un solo responsable y el oráculo de Python los espeja
+  función a función; partirlos solo añade imports.
+- Todo sigue siendo **QML/JS nativo** de Qt 6 / KWin: sin dependencias nuevas
+  ni de terceros.
+- Pestaña **Windows**: la feature de capas vive entera aquí (activador, paso,
+  opacidad al girar, coste LOD, velo, grosor, canto y su recorte con stack
+  Pixels/Percent). Ninguna `<connections>` cruza pestañas: todo lo que se
+  habilita o sincroniza está junto a su activador.
+
 
 ## 7. Fuera de alcance (y por qué)
 

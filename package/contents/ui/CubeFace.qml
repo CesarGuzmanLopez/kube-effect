@@ -7,21 +7,12 @@
 import QtQuick
 import QtQuick3D
 
-// One face of the solid (the face node) plus its window layers (ADR-028 as
-// amended: the stack travels outwards).
-// The root is a plain Node carrying ONLY the placement transform (the
-// position/eulerRotation.y the Cube delegate sets, ADR-026: rotate(tick * i)
-// translate(0, 0, faceDistance)); the face Model and the layer quads hang
-// under it so they inherit exactly that transform — the layer stack rises
-// along the face normal (outwards, +z), never in world space.
-//
-// The SCALE moved from the root to the face Model (faceScale): with a
-// unit-scale root the quads can apply their own "#Rectangle" scale in face
-// units (1 unit = 1 px) without double-multiplying by the face scale, on
-// every representation (polygon/sheet: faceScale = size/100 as before;
-// drum: faceScale = 1 because the arc mesh is already in px, but the quads
-// are flat and always size/100, ADR-028 rule 6). The composed world
-// transform is numerically identical to the old Model-root.
+// One face node + its window layers (ADR-028: stack travels outwards).
+// The root Node carries ONLY the placement transform (ADR-026); face Model
+// and quads inherit it, so the stack rises along the face normal (+z).
+// The SCALE lives on the face Model, not the root: quads apply their own
+// px scale without double-multiplying (polygon/sheet size/100; drum 1 for
+// the arc mesh but quads always size/100, ADR-028 rule 6).
 Node {
   id: faceRoot
 
@@ -33,97 +24,53 @@ Node {
   required property string screenName
   required property rect screenGeometry
   // The face Model's own scale (see the node comment above); the Cube
-  // delegate keeps computing it exactly as before.
+  // delegate computes it.
   property vector3d faceScale: Qt.vector3d(1, 1, 1)
-  // Material opacity (ADR-021), animated by ScreenView between the rest and
-  // rotation values. ADR-026 made the render pass EXPLICIT instead of
-  // accidental: a DefaultMaterial whose diffuseMap is a Texture.sourceItem
-  // is flagged transparent by the renderer because the grabbed item's
-  // texture has an alpha channel (qssglayerrenderdata.cpp, the Diffuse map
-  // check) — so even at opacity 1 every face sat in the transparent pass,
-  // where the only ordering is the centroid sort. PrincipledMaterial does
-  // not flag transparency from the baseColorMap (the BaseColor type is
-  // skipped on purpose there), so the mode below states the intent:
-  // Blend while turning (opacity < 0.99, back-to-front by the per-face
-  // sort centroids of the polygon-style placement) and Mask at rest ONLY
-  // for the curved faces (a discarded below-cutoff pixel keeps the
-  // desktop showing through the face's alpha holes, a kept pixel renders
-  // as opaque and WRITES DEPTH, so a far arc can never paint over a near
-  // face even if a sort tie ever comes back). Measured in the engine
-  // (the cylinder pixel gate was retired for cost, doc/trucos-aprendidos.md
-  // section P): a SetToOpaque/Opaque at rest would
-  // instead paint those holes BLACK, which is why the rest branch is
-  // Mask, not Opaque.
-  // The Mask branch is bounded to the cylinder (re-review): the polygon
-  // and the flat sheet NEVER had the overlap (their face positions are
-  // already distinct sort centroids, the layout ADR-023 defends as the
-  // virgin look) and their rest rendering blends as it always did — a
-  // Mask there would hard-cut the ADR-023 look for no proven benefit:
-  // window drop shadows and anti-aliased edges below the cutoff would
-  // vanish and semi-transparent windows (alpha < 0.5, blur panels) would
-  // snap solid. The cutoff is pinned explicitly: relying on Qt's default
-  // would let a future Qt change silently move the hard/soft edge of the
-  // face holes.
+  // Face opacity (ADR-021), animated by ScreenView. The render pass is
+  // EXPLICIT (ADR-026): PrincipledMaterial does not flag transparency from
+  // baseColorMap, so alphaMode states the intent — Blend while turning
+  // (< 0.99, centroid sort), Mask at rest ONLY for curved faces (kept
+  // pixels write depth; below-cutoff pixels keep the alpha holes). Opaque
+  // would paint the holes BLACK. Polygon/sheet stay Blend at rest: Mask
+  // would hard-cut shadows/AA edges and snap semi-transparent windows
+  // solid. alphaCutoff pinned: Qt's default could move the hard edge.
   property real faceOpacity: 1
-  // cos(face normal vs live camera yaw), forwarded from Cube: the rim's
-  // sides fade with it (WindowLayers.slabFacing) so a face seen edge-on or
-  // from behind never leaves its dark 10 px side floating alone.
+  // cos(face normal vs live yaw), from Cube: rim sides fade with it
+  // (slabFacing) so no dark side floats alone on edge-on faces.
   property real faceFacing: 1
-  // Curved geometry for the cylinder shape (ADR-025): the ONE ProceduralMesh
-  // shared by every face (same arc, different rotation), or null for the
-  // flat built-in rectangle. Qt requires an empty source when a custom
-  // geometry is used, hence the switch in both properties.
+  // Shared arc mesh (ADR-025) or null = flat rectangle; Qt requires an
+  // empty source with custom geometry, hence the switch.
   property Geometry cylinderMesh: null
-  // Material culling: ALWAYS Material.NoCulling (ADR-025 point 12 reverted
-  // the dynamic BackFaceCulling experiment: it also hid the inner wall that
-  // ADR-023 keeps on purpose, the polygon parity). Cube.faceCullMode is the
-  // single source; the overlap ADR-025 pointed at is fixed by paint order
-  // (sort centroids + the explicit alphaMode above), not by culling, and
-  // the cylinderCullMode seed note lives in Cube.qml.
+  // NoCulling always (ADR-023 inner wall); Cube.faceCullMode is the single
+  // source. Overlap is paint order, not culling.
   property int cullMode: Material.NoCulling
-  // Window layers (ADR-028 as amended), resolved upstream in Cube: whether
-  // THIS face instantiates quads (flag AND LOD distance), the fitted-step
-  // request in px and the plate alpha. Raw kwinrc values never reach here;
-  // the depth budget is the fixed cap inside layerGeometry.js (outward
-  // stacking needs no per-shape value). With layersActive false
-  // WindowLayers adds zero nodes with a visible effect and layeredIds
-  // stays empty: pixel-for-pixel the cube of before.
+  // Window layers (ADR-028), resolved in Cube: LOD decision, step request,
+  // plate alpha; budget = fixed cap in layerGeometry.js. layersActive
+  // false = zero nodes, empty layeredIds, pixel parity.
   property bool layersActive: false
   property real layerGap: 120
   property real layerPlateOpacity: 0.25
-  // Slab forwarding (ADR-028 amendment 2026-11-28): the thickness REQUEST
-  // and edge colour are already resolved by Cube (layerGeometry), and the
-  // shared unit box arrives as a plain Geometry (null without
-  // QtQuick3D.Helpers -> every layer keeps the flat quad). Forwarded
-  // untouched; WindowLayers derives the per-face EFFECTIVE thickness.
+  // Slab forwarding (ADR-028): resolved request + colour + shared box
+  // (null = flat quad). WindowLayers derives the effective thickness.
   property real layerThickness: 24
   property color layerEdgeColor: "#141719"
-  // Resolved shadow band (WindowLayerShadow, 0-120 px): forwarded already
-  // clamped by Cube.
+  // Shadow band (0-120 px), clamped by Cube.
   property real layerShadow: 0
-  // Diagnostic marker (WindowLayerMarker): forwarded untouched; false = the
-  // markers Repeater3D instantiates zero nodes.
+  // Diagnostic marker; false = zero nodes.
   property bool layerMarker: false
   property var layerRimMode: 0
   property var layerRimPercent: 100
-  // The dotted-diagonals mesh (same holder as the box; null without
-  // QtQuick3D.Helpers -> the diagnostic simply shows the dots).
+  // Dotted-diagonals mesh (same holder as the box; null = dots only).
   property Geometry layerDashMesh: null
   property Geometry slabBox: null
   // Calibration seam (check-layers only; null at runtime).
   property var layerBboxProbe: null
-  // The effective pile opacity (WindowLayerRotationOpacity while turning, 1
-  // at rest), animated upstream in ScreenView next to faceOpacity and
-  // forwarded untouched to WindowLayers. The face material above NEVER
-  // reads it: flag off or on, the grab keeps exactly the desktop's
-  // transparency (the face parity contract of the amendment).
+  // Pile opacity (rotation key while turning, 1 at rest), animated in
+  // ScreenView. The face material NEVER reads it (face parity contract).
   property real layerOpacity: 1
 
-  // The face surface: the grab of the whole desktop EXCEPT the windows that
-  // won a layer (their ids get wId = "" — the hole is the clip, ADR-028).
-  // pickable + desktop stay on the Model that is hit: ScreenView's click
-  // handler reads hitResult.objectHit.desktop (the quads re-expose the same
-  // desktop themselves).
+  // Face grab of the desktop minus the layered windows (wId = "" holes,
+  // ADR-028). pickable + desktop on the hit Model for ScreenView's click.
   Model {
     id: face
 
@@ -142,6 +89,7 @@ Node {
         alphaCutoff: 0.5
         opacity: faceRoot.faceOpacity
         baseColorMap: Texture {
+          id: faceGrabTexture
           sourceItem: DesktopView {
             id: faceGrab
             desktop: faceRoot.desktop
@@ -149,9 +97,8 @@ Node {
             screenGeometry: faceRoot.screenGeometry
             width: faceRoot.faceSize.width
             height: faceRoot.faceSize.height
-            // The layer set comes from the layers' MODEL DATA (never from
-            // this grab): releasing an id here can never feed back into
-            // layeredIds, so no binding cycle is possible.
+            // Layer set from the layers' MODEL DATA: no feedback into
+            // layeredIds, no binding cycle.
             layeredIds: faceLayers.layeredIds
           }
         }
@@ -181,12 +128,20 @@ Node {
     faceFacing: faceRoot.faceFacing
   }
 
+  // --- mirror feed (ADR-031 true mirror) -----------------------------------
+  // FloorMirror reuses the SAME grab Texture (one capture, two consumers) and
+  // the face's own placement/scale/mesh: the reflection is the real geometry
+  // flipped about the floor plane, exact at any camera angle.
+  readonly property alias mirrorTexture: faceGrabTexture
+  readonly property vector3d mirrorModelScale: face.scale
+  readonly property string mirrorModelSource: face.source
+  readonly property Geometry mirrorModelGeometry: face.geometry
+
   // --- gate accessors (scripts/check-layers.py reads the live tree) --------
   readonly property QtObject windowLayers: faceLayers
   readonly property QtObject grab: faceGrab
-  // The FACE material, live: the parity contract is that these values follow
-  // faceOpacity (and the mesh/cull rules) and are never touched by the layer
-  // machinery — with the flag off or the rotation key at any value.
+  // Live face material: follows faceOpacity/mesh/cull only, never the
+  // layer machinery (parity contract).
   readonly property string faceMatModeNow: face.materials[0].alphaMode === PrincipledMaterial.Mask ? "mask" : face.materials[0].alphaMode === PrincipledMaterial.Opaque ? "opaque" : face.materials[0].alphaMode === PrincipledMaterial.Blend ? "blend" : "unknown"
   readonly property real faceMatOpacityNow: face.materials[0].opacity
   readonly property real faceMatCutoffNow: face.materials[0].alphaCutoff

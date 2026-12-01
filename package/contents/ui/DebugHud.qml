@@ -1,0 +1,85 @@
+/*
+    SPDX-FileCopyrightText: 2026 Cesar Guzman
+    SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+*/
+
+import QtQuick
+import QtQuick3D
+
+import "constants.js" as Constants
+
+// DebugOverlay (ADR-023): two live state lines over everything while the
+// Advanced key is on — the ONLY visible diagnostic channel (console.log
+// never reaches this KWin's journal; supportInformation is empty for QML).
+// Nothing is composed when off: ScreenView gates debugEuler on the same
+// flag, so the default stays free.
+Text {
+  id: hud
+
+  required property Node solid
+  required property real cameraRadius
+  // Once-per-change quaternion decomposition (ADR-022): .x pitch, .y yaw.
+  required property vector3d debugEuler
+  required property int backgroundMode
+  required property bool equirectMapping
+  required property bool skyBoxImageReady
+  required property bool videoWanted
+  required property bool videoReady
+  required property bool videoPainted
+  required property var videoItem
+  required property bool cubeMoving
+  required property real skyBoxExposure
+  required property string sceneScreenName
+  required property string cursorScreenName
+  required property bool drawOnThisScreen
+  required property real faceOpacity
+  required property var azimuthRange
+
+  visible: effect.configuration.DebugOverlay === true
+  anchors.top: parent.top
+  anchors.left: parent.left
+  anchors.margins: 6
+  z: 100
+  color: "red"
+  // Readable over light wallpapers; line 2 never wraps (runs off instead).
+  style: Text.Outline
+  styleColor: "black"
+  font.pixelSize: 14
+  font.family: "monospace"
+  text: {
+    if (effect.configuration.DebugOverlay !== true) {
+      return "";
+    }
+    let line1 = "bg=" + Constants.backgroundName(hud.backgroundMode) + " eq=" + (hud.equirectMapping ? 1 : 0) + " sky=" + (hud.skyBoxImageReady ? 1 : 0) + " vid " + (hud.videoWanted ? 1 : 0) + "/" + (hud.videoReady ? 1 : 0) + "/" + (hud.videoPainted ? 1 : 0);
+    if (hud.videoReady) {
+      // Loader.Ready survives a transient null item (same guard as
+      // videoPainted): "?" then beats dereferencing nothing.
+      const videoItem = hud.videoItem;
+      line1 += " ms=" + (videoItem === null || videoItem === undefined ? "?" : videoItem.mediaStatus);
+    }
+    line1 += " dim=" + (hud.cubeMoving ? 1 : 0) + " exp=" + hud.skyBoxExposure.toFixed(2) + " scr=" + hud.sceneScreenName + " cur=" + hud.cursorScreenName + " draw=" + (hud.drawOnThisScreen ? 1 : 0);
+    // Per-face cos informative only; sheet=1/0 and the azimuth limit
+    // (ADR-024) are live state — a stuck clamp is invisible without them.
+    let line2 = "yaw=" + solid.cameraYaw.toFixed(1) + " pitch=" + hud.debugEuler.x.toFixed(1) + " r=" + hud.cameraRadius.toFixed(0) + " op=" + hud.faceOpacity.toFixed(2) + " tick=" + solid.angleTick.toFixed(1) + " n=" + solid.faceCount + "/" + solid.geometryCount + " d=" + solid.faceDistance.toFixed(0) + " v=" + solid.viewRadius.toFixed(0) + " sheet=" + (solid.isSheet ? 1 : 0) + " lim=" + (hud.azimuthRange[0] === null ? "none" : hud.azimuthRange[0] + ".." + hud.azimuthRange[1]) + " slab=" + solid.layerBoxSummary();
+    // Shape state (ADR-025/026): resolved form; drum R + g_eff (post-clamp,
+    // mismatches expose a hand-edited kwinrc); slots=N/3 empty slots;
+    // (fallback) = Cylinder without mesh; blend=1 = rotate-blend.
+    line2 += " shape=" + Constants.shapeName(solid.shape) + " int=" + solid.interiorSummary;
+    if (solid.cylinderActive) {
+      line2 += " R=" + solid.cylinderRadius.toFixed(0) + " g_eff=" + solid.cylinderGap.toFixed(0);
+      if (solid.faceCount < solid.geometryCount) {
+        line2 += " slots=" + solid.faceCount + "/" + solid.geometryCount;
+      }
+    } else if (solid.isCylinder) {
+      line2 += "(fallback)";
+    }
+    if (solid.isCylinder) {
+      line2 += " blend=" + (hud.faceOpacity < 0.99 ? 1 : 0);
+    }
+    for (let i = 0; i < solid.faceCount; ++i) {
+      const cos = Math.cos((solid.angleTick * i - solid.cameraYaw) * Math.PI / 180);
+      line2 += " f" + i + ":" + cos.toFixed(2);
+    }
+    return line1 + "\n" + line2;
+  }
+}
