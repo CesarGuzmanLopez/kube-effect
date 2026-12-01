@@ -18,14 +18,14 @@ Model {
   readonly property QtObject win: model.window !== null && model.window !== undefined ? model.window : null
   // discards and ladder depth, shared with the quad.
   readonly property bool showLayer: LayerGeometry.layerVisible(win)
-  readonly property real depth: face.depthOf(win)
+  readonly property real depth: face.depthOf(win) // qmllint disable missing-property
 
   visible: showLayer
   pickable: false
   castsShadows: false
   receivesShadows: false
   source: "#Rectangle"
-  position: Qt.vector3d(face.rowCenterX(win), face.rowCenterY(win), depth + LayerGeometry.MARKER_Z)
+  position: Qt.vector3d(face.rowCenterX(win), face.rowCenterY(win), depth + LayerGeometry.MARKER_Z) // qmllint disable missing-property
   scale: Qt.vector3d(LayerGeometry.MARKER_SIZE / 100, LayerGeometry.MARKER_SIZE / 100, 1)
   materials: [
     PrincipledMaterial {

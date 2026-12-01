@@ -11,6 +11,10 @@ import org.kde.kwin as KWinComponents
 import "constants.js" as Constants
 import "layerGeometry.js" as LayerGeometry
 
+// qmllint: Repeater3D/Loader delegates and mesh holders are concrete
+// components at runtime; their base types hide the members.
+// qmllint disable missing-property
+
 Node {
   id: cube
 
@@ -26,6 +30,11 @@ Node {
   // lookup of ScreenView.targetScreen from inside the face delegates.
   required property string screenName
   required property rect screenGeometry
+  // ONE global window list shared by every face's grab filter (DesktopView) and
+  // layer filter (WindowLayers): WindowModel is the whole-workspace model (roles
+  // window/output/desktop/activity), not per-face, so the filters do the desktop/
+  // screen selection and one instance feeds all faces instead of two per face.
+  property var windowModel: KWinComponents.WindowModel {}
   // Only the debug overlay reads it; ScreenView feeds it from a single
   // toEulerAngles computed only while DebugOverlay is on (the
   // gradient-yaw pattern), so no decomposition is paid while it is off.
@@ -169,6 +178,7 @@ Node {
   // Live camera height (px): the floor hides itself while the orbit dips
   // below its plane (Floor.qml visibility condition); ScreenView binds
   // camera.position.y.
+  property real floorCameraY: 0
   property alias interiorSource: interiorBlock.sourceRaw
   property alias interiorModelFile: interiorBlock.modelFile
   property alias interiorModelScale: interiorBlock.modelScaleRaw
@@ -202,37 +212,25 @@ Node {
   property alias floorColor: floorBlock.colorRaw
   property alias floorIOR: floorBlock.iorRaw
   property alias floorOpacity: floorBlock.opacityRaw
+  // Reflection selectors (resolved in ScreenView): what the mirror copies
+  // besides the hull. Aliases to FloorMirror, the floorEnabled pattern.
+  property alias floorReflectWindows: floorMirror.reflectWindows
+  property alias floorReflectInterior: floorMirror.reflectInterior
   Floor {
     id: floorBlock
     solid: cube
   }
-  // Mirror feed: per-face placement + the face Model's own
-  // source/geometry/scale + the SHARED grab Texture (one capture, two
-  // consumers - zero extra thumbnail work). Evaluated only while the floor
-  // shows; the Repeater model is empty otherwise (zero nodes).
-  readonly property var mirrorFaces: {
-    if (!floorBlock.visible) {
-      return [];
-    }
-    const out = [];
-    for (let i = 0; i < faceRepeater.count; ++i) {
-      const f = faceRepeater.objectAt(i);
-      if (f === null || f === undefined) {
-        continue;
-      }
-      out.push({
-        position: f.position,
-        eulerRotation: f.eulerRotation,
-        source: f.mirrorModelSource,
-        geometry: f.mirrorModelGeometry,
-        modelScale: f.mirrorModelScale,
-        texture: f.mirrorTexture
-      });
-    }
-    return out;
-  }
+  // Mirror feed: FloorMirror binds each face LIVE through faceNodeAt(index)
+  // (placement + the face Model's source/geometry/scale + the SHARED grab
+  // Texture, one capture two consumers). Its Repeater3D model is faceCount
+  // while the floor shows and 0 otherwise, so resize/KCM updates the
+  // reflection in place — no array rebuild, no Model/material recreation.
+  // The hull always reflects; floorReflectWindows/floorReflectInterior gate
+  // the window-quad and interior copies (shared textures, zero extra grabs).
   FloorMirror {
+    id: floorMirror
     facesSource: cube
+    interiorSource: interiorBlock
     mirrorOn: floorBlock.visible
     planeY: floorBlock.planeY
     strength: floorBlock.strength
@@ -339,13 +337,12 @@ Node {
   readonly property Geometry slabMesh: slabMeshLoader.status === Loader.Ready && slabMeshLoader.item !== null && slabMeshLoader.item !== undefined ? slabMeshLoader.item.mesh : null
   readonly property Geometry slabDashMesh: slabMeshLoader.status === Loader.Ready && slabMeshLoader.item !== null && slabMeshLoader.item !== undefined ? slabMeshLoader.item.dashMesh : null
   readonly property int slabLoaderStatus: slabMeshLoader.status
-  readonly property string slabLoaderError: slabMeshLoader.status === Loader.Error ? slabMeshLoader.errorString : ""
   property bool slabWarned: false
   onSlabLoaderStatusChanged: {
     // Distinguish broken SlabMesh.qml from missing Helpers in the warn.
     if (slabMeshLoader.status === Loader.Error && !cube.slabWarned) {
       cube.slabWarned = true;
-      console.warn("kube-effect: slab mesh unavailable (QtQuick3D.Helpers missing or SlabMesh.qml broken?); window layers stay FLAT: " + cube.slabLoaderError);
+      console.warn("kube-effect: slab mesh unavailable (QtQuick3D.Helpers missing or SlabMesh.qml broken?); window layers stay FLAT (status=" + slabMeshLoader.status + ")");
     }
   }
   // DebugOverlay slab field: live numbers of the current face's first
@@ -374,6 +371,7 @@ Node {
       faceFacing: Math.cos((cube.faceAzimuth(index) - cube.cameraYawLive) * Math.PI / 180)
       screenName: cube.screenName
       screenGeometry: cube.screenGeometry
+      windowModel: cube.windowModel
       // Arc mesh while the drum is active; null = flat rectangle.
       cylinderMesh: cube.cylinderMesh
       // NoCulling always: overlap is paint-order, not culling.

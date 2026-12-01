@@ -23,6 +23,9 @@ Node {
   // ScreenView.targetScreen through dynamic scope.
   required property string screenName
   required property rect screenGeometry
+  // Shared global window list from Cube (one WindowModel for all faces); the
+  // grab filter and the layer filter both read it instead of owning one each.
+  property var windowModel: null
   // The face Model's own scale (see the node comment above); the Cube
   // delegate computes it.
   property vector3d faceScale: Qt.vector3d(1, 1, 1)
@@ -96,6 +99,7 @@ Node {
             desktop: faceRoot.desktop
             screenName: faceRoot.screenName
             screenGeometry: faceRoot.screenGeometry
+            windowModel: faceRoot.windowModel
             width: faceRoot.faceSize.width
             height: faceRoot.faceSize.height
             // Layer set from the layers' MODEL DATA: no feedback into
@@ -113,6 +117,7 @@ Node {
     faceSize: faceRoot.faceSize
     screenName: faceRoot.screenName
     screenGeometry: faceRoot.screenGeometry
+    windowModel: faceRoot.windowModel
     active: faceRoot.layersActive
     layerGap: faceRoot.layerGap
     plateOpacity: faceRoot.layerPlateOpacity
@@ -140,10 +145,4 @@ Node {
 
   // --- live-state accessors ---
   readonly property QtObject windowLayers: faceLayers
-  readonly property QtObject grab: faceGrab
-  // Live face material: follows faceOpacity/mesh/cull only, never the
-  // layer machinery.
-  readonly property string faceMatModeNow: face.materials[0].alphaMode === PrincipledMaterial.Mask ? "mask" : face.materials[0].alphaMode === PrincipledMaterial.Opaque ? "opaque" : face.materials[0].alphaMode === PrincipledMaterial.Blend ? "blend" : "unknown"
-  readonly property real faceMatOpacityNow: face.materials[0].opacity
-  readonly property real faceMatCutoffNow: face.materials[0].alphaCutoff
 }

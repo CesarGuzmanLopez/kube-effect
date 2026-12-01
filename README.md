@@ -19,9 +19,12 @@ KWin 6.8+ en Wayland**.
   una imagen 2D (PNG con alpha) o formas de fábrica procedurales — con
   anclas, offsets con signo (porcentaje o píxeles), marco
   Sólido/Vista/Quieto, rotación propia y luz orientable.
-- Suelo espejo: tapete semitransparente bajo el cubo con reflejo geométrico
-  real (copia volteada del sólido, exacta a cualquier ángulo, sin pases
-  post).
+- Suelo espejo configurable: tapete semitransparente bajo el cubo con reflejo
+  geométrico real (copia volteada, exacta a cualquier ángulo, sin pases post).
+  El casco se refleja siempre; las ventanas-capa y el objeto interior son
+  opcionales (pestaña Reflejo). Las ventanas comparten las texturas ya
+  capturadas (cero capturas extra); el interior carga una segunda copia de su
+  fuente mientras el suelo se ve.
 
 ## Usar
 

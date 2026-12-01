@@ -35,13 +35,20 @@ Item {
   // Self-rotation (spin rides every source, not just the factory
   // shapes): owns an inner node so it never fights poseRotation.
   property bool spinActive: false
+  // Mirror phase: the copy reads the original's live angle (SpinNode.copyAngle).
+  property real spinCopyAngle: -1
+  // Live spin angle (Interior.spinAngle reads the active source's angle).
+  readonly property real spinAngle: spinNode.eulerRotation.y
 
   // RuntimeLoader bounds exist only after the first render: an invalid
   // size keeps the node invisible (no half-scaled model flashing).
-  readonly property bool boundsValid: loader.status === RuntimeLoader.Success && loader.bounds.size.y > 0 && holder.fitHeight > 0
-  readonly property real fitScale: boundsValid ? holder.fitHeight / Math.max(0.000001, loader.bounds.size.y) : 0
+  // QQuick3DBounds3 exposes minimum/maximum; size and center derive from them.
+  readonly property vector3d boundsSize: Qt.vector3d(loader.bounds.maximum.x - loader.bounds.minimum.x, loader.bounds.maximum.y - loader.bounds.minimum.y, loader.bounds.maximum.z - loader.bounds.minimum.z)
+  readonly property vector3d boundsCenter: Qt.vector3d((loader.bounds.maximum.x + loader.bounds.minimum.x) * 0.5, (loader.bounds.maximum.y + loader.bounds.minimum.y) * 0.5, (loader.bounds.maximum.z + loader.bounds.minimum.z) * 0.5)
+  readonly property bool boundsValid: loader.status === RuntimeLoader.Success && boundsSize.y > 0 && holder.fitHeight > 0
+  readonly property real fitScale: boundsValid ? holder.fitHeight / Math.max(0.000001, boundsSize.y) : 0
   // Post-fit extents (px): Interior subtracts them from the anchor inset.
-  readonly property real xExtent: boundsValid ? fitScale * loader.bounds.size.x : 0
+  readonly property real xExtent: boundsValid ? fitScale * boundsSize.x : 0
   readonly property real yExtent: boundsValid ? fitHeight : 0
 
   // Warn ONCE per load attempt: a broken or Draco-compressed .glb is
@@ -63,18 +70,19 @@ Item {
     // Object3D.parent: scene parent, independent of the QObject parent.
     parent: holder.sceneParent
     visible: holder.boundsValid
-    scale: holder.fitScale
+    scale: holder.fitScale // qmllint disable incompatible-type
     rotation: holder.poseRotation
     SpinNode {
       id: spinNode
       spinning: holder.spinActive && holder.boundsValid
-      // Centered on the pivot: bounds.position is the model's center in the
+      copyAngle: holder.spinCopyAngle
+      // Centered on the pivot: boundsCenter is the model's center in the
       // loader's own axes, so the negation runs through the same scale as
       // the geometry and the center lands exactly on the spin axis.
       RuntimeLoader {
         id: loader
         source: holder.modelFile
-        position: Qt.vector3d(holder.boundsValid ? -loader.bounds.position.x : 0, holder.boundsValid ? -loader.bounds.position.y : 0, holder.boundsValid ? -loader.bounds.position.z : 0)
+        position: Qt.vector3d(holder.boundsValid ? -holder.boundsCenter.x : 0, holder.boundsValid ? -holder.boundsCenter.y : 0, holder.boundsValid ? -holder.boundsCenter.z : 0)
       }
     }
   }

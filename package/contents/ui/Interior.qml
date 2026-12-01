@@ -29,6 +29,10 @@ import QtQuick3D
 
 import "constants.js" as Constants
 
+// qmllint: solid is Cube and the loader items concrete holders at runtime;
+// the declared base types hide those members.
+// qmllint disable missing-property
+
 Node {
   id: interior
 
@@ -52,6 +56,8 @@ Node {
   property var facingRaw: null
   property var sideRaw: null
   property bool spin: false
+  // Mirror copy input: the original's live spin angle (-1 = animate own spin).
+  property real spinCopyAngle: -1
   property var colorRaw: null
   property var lightYawRaw: null
   property var lightPitchRaw: null
@@ -67,6 +73,13 @@ Node {
   readonly property int preset: sourceResolved === Constants.InteriorSource.Shape ? Constants.interiorObject(objectRaw) : Constants.InteriorObject.Off
   readonly property bool presetActive: preset !== Constants.InteriorObject.Off
   readonly property bool interiorActive: modelActive || imageActive || presetActive
+  // A mirror copy reads the original's live angle and emits no light of its
+  // own: the scene's existing lights light the reflection (a second light
+  // would over-light the real objects too).
+  readonly property bool isMirrorCopy: spinCopyAngle >= 0
+  // Live spin angle of the ACTIVE source: the floor mirror binds its copy to
+  // this so both turn in phase (one clock, never two drifting animations).
+  readonly property real spinAngle: modelActive ? (modelLoaderItem !== null ? modelLoaderItem.spinAngle : 0) : imageActive ? imageSpin.eulerRotation.y : shapeSpin.eulerRotation.y
 
   // Resolved knobs (constants.js).
   readonly property int anchorXResolved: Constants.interiorAnchorX(anchorXRaw)
@@ -195,7 +208,7 @@ Node {
   readonly property real lightYaw: Constants.interiorLightAngle(lightYawRaw, 20, -180, 180)
   readonly property real lightPitch: Constants.interiorLightAngle(lightPitchRaw, -35, -90, 90)
   DirectionalLight {
-    visible: interior.interiorActive
+    visible: interior.interiorActive && !interior.isMirrorCopy
     eulerRotation: Qt.vector3d(interior.lightPitch, interior.lightYaw, 0)
     color: "#ffffff"
     brightness: 0.9
@@ -216,6 +229,7 @@ Node {
       item.fitHeight = Qt.binding(() => interior.fit);
       item.poseRotation = Qt.binding(() => interior.viewFrame ? interior.solid.interiorCameraRotation : Qt.quaternion(1, 0, 0, 0));
       item.spinActive = Qt.binding(() => interior.spin);
+      item.spinCopyAngle = Qt.binding(() => interior.spinCopyAngle);
     }
   }
   readonly property var modelLoaderItem: modelLoader.status === Loader.Ready ? modelLoader.item : null
@@ -250,13 +264,14 @@ Node {
         // Distinguish a broken holder from missing Helpers (the slab pattern).
         if (status === Loader.Error && !shapePivot.torusWarned) {
           shapePivot.torusWarned = true;
-          console.warn("kube-effect: torus mesh unavailable (QtQuick3D.Helpers missing or InteriorTorus.qml broken?); the torus preset falls back to a cube: " + torusLoader.errorString);
+          console.warn("kube-effect: torus mesh unavailable (QtQuick3D.Helpers missing or InteriorTorus.qml broken?); the torus preset falls back to a cube (status=" + status + ")");
         }
       }
     }
     SpinNode {
       id: shapeSpin
       spinning: interior.presetActive && interior.spin
+      copyAngle: interior.spinCopyAngle
       // ONE preset model (unified): the five built-in meshes cover
       // cube/sphere/cylinder/cone/plane; the torus swaps the same model onto
       // the holder's TorusGeometry. The authored ring lies on XZ, so it
@@ -291,10 +306,10 @@ Node {
     // Spin rides every source: its own node inside the pose. Billboard
     // turns the card about the viewer's vertical axis (it faces away at
     // 90 deg, that IS the spin); Rigid spins in the solid's axes.
-    // spins in the solid's axes.
     SpinNode {
       id: imageSpin
       spinning: interior.imageActive && interior.spin
+      copyAngle: interior.spinCopyAngle
       Model {
         source: "#Rectangle"
         scale: Qt.vector3d(interior.imageFitSize.width / 100, interior.imageFitSize.height / 100, 1)
@@ -304,11 +319,13 @@ Node {
     }
   }
 
-  // Aspect probe: decodes the SAME filtered source; the visible map is the
-  // Texture below.
+  // Aspect probe: decodes the SAME filtered source at 64 px wide (the
+  // HullBackground probe pattern). imageFitSize reads only the w/h ratio, which
+  // the scaled decode preserves; the visible map is the full-size Texture below.
   Image {
     id: imageReader
     source: interior.imageSource
+    sourceSize.width: 64
     visible: false
   }
 

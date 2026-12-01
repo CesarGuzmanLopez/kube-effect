@@ -50,7 +50,6 @@ Item {
   height: 0
 
   // The unit box: pure generator in layerGeometry.js, evaluated ONCE.
-  // re-resolved identically), evaluated ONCE.
   readonly property var box: LayerGeometry.slabVertices(100, 100, 100)
 
   // The diagnostic's dotted diagonals (WindowLayerMarker): 4 x DASH_STEPS line

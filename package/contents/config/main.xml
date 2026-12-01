@@ -2,6 +2,8 @@
 <kcfg xmlns="http://www.kde.org/standards/kcfg/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0                           http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
   <kcfgfile name=""/>
   <group name="">
+    <!-- New entries and choices append last: KConfigXT stores integer
+         indexes in kwinrc, so existing values never move.-->
     <entry name="CubeFaceDisplacement" type="Double">
       <default>100</default>
       <min>-500</min>
@@ -9,6 +11,8 @@
     </entry>
     <entry name="DistanceFactor" type="Double">
       <default>1.75</default>
+      <min>0.5</min>
+      <max>5.0</max>
     </entry>
     <entry name="BorderActivate" type="String">
       <default/>
@@ -34,9 +38,9 @@
     <entry name="Background" type="Enum">
       <default>Color</default>
       <choices>
-        <!-- Index 1 keeps its kwinrc value: it used to be named SkyBox.
-                     Video is APPENDED as index 3 so the stored 0/1/2 keep
-                     meaning Color/Image/Gradient.-->
+        <!-- Index 1 = Image (legacy kwinrc key SkyBox). Video sits at
+                     index 3 so the stored 0/1/2 keep meaning
+                     Color/Image/Gradient.-->
         <choice name="Color"/>
         <choice name="Image"/>
         <choice name="Gradient"/>
@@ -91,7 +95,7 @@
       <max>100</max>
     </entry>
     <entry name="BackgroundGradientRotation" type="Enum">
-      <!-- Only the Gradient hull uses this : whether the
+      <!-- Only the Gradient hull uses this: whether the
                  gradient turns with the cube (Fixed keeps it still). The
                  radial variant cannot turn around its centre, so it moves the
                  focal point instead (see HullGradient.qml).-->
@@ -102,9 +106,9 @@
         <choice name="FollowCubeInverse"/>
       </choices>
     </entry>
-    <!-- Face transparency : material opacity of every face, so
-             the future cylinder mesh inherits it unchanged. 0.1 floor: an
-             invisible face cannot be picked or clicked.-->
+    <!-- Face transparency: material opacity of every face; cylinder arcs
+             inherit it. 0.1 floor: an invisible face cannot be picked or
+             clicked.-->
     <entry name="FaceOpacity" type="Double">
       <default>1</default>
       <min>0.1</min>
@@ -120,7 +124,7 @@
       <min>0</min>
       <max>1000</max>
     </entry>
-    <!-- Advanced tab only : these keys do not appear anywhere else.-->
+    <!-- Advanced tab only: these keys do not appear anywhere else.-->
     <entry name="DimWhileRotating" type="Bool">
       <default>false</default>
     </entry>
@@ -132,9 +136,9 @@
     <entry name="CursorScreenOnly" type="Bool">
       <default>false</default>
     </entry>
-    <!-- DebugOverlay : on-screen diagnostic text. console.log and
-             supportInformation never reach a visible place in this KWin
-             , so the state is painted.-->
+    <!-- DebugOverlay: on-screen diagnostic text. console.log and
+             supportInformation never reach a visible place in this KWin,
+             so the state is painted.-->
     <entry name="DebugOverlay" type="Bool">
       <default>false</default>
     </entry>
@@ -144,8 +148,7 @@
              1-2 desktops Polygon keeps the flat sheet and Cylinder shows the
              drum with THREE slots (R = 3(W+g)/2pi, faces at azimuths 0 and
              120, empty slots show the hull, turn range open like the closed
-             drum). Stored as the integer index in kwinrc. New entries append
-             last so existing indexes never move.-->
+             drum). Stored as the integer index in kwinrc.-->
     <entry name="Shape" type="Enum">
       <default>Polygon</default>
       <choices>
@@ -153,7 +156,7 @@
         <choice name="Cylinder"/>
       </choices>
     </entry>
-    <!-- Caps : the top and bottom closing surfaces of the solid,
+    <!-- Caps: the top and bottom closing surfaces of the solid,
              enabled separately. Enums are stored as INTEGER indexes in kwinrc
              (a string value breaks the KCM environment); CapOpacity is an Int
              0-100 like DimWhileRotatingAmount, constants.js capOpacity
@@ -161,10 +164,8 @@
              or bare paths, same filter as the background image): the
              compositor must not fetch content when the effect activates. The
              polygon cap's apothem is the live faceDistance and the disc's
-             radius the live cylinderRadius (2.2 of, so
-             there is no parallel radius key here. Appended last: the
-             convention for new entries, so the stored indexes of existing
-             keys never move.-->
+             radius the live cylinderRadius, so there is no parallel radius
+             key here.-->
     <entry name="CapTop" type="Bool">
       <default>false</default>
     </entry>
@@ -176,10 +177,8 @@
              turned" from "the cap paints over the faces". The asymmetric
              marker (arrow + magenta corner quadrant) makes rotation and
              mirroring readable at a glance, which is what keeps the bottom
-             cap's 180-deg-Z mirror verifiable. Appended at the END of the
-             choices: KConfigXT stores the integer index, so existing keys
-             never move. Unknown kwinrc values fall back to Color through
-             constants.js capContent.-->
+             cap's 180-deg-Z mirror verifiable. Unknown kwinrc values fall
+             back to Color through constants.js capContent.-->
     <entry name="CapContent" type="Enum">
       <default>Arrow</default>
       <choices>
@@ -258,7 +257,7 @@
       <min>0</min>
       <max>1</max>
     </entry>
-    <!-- Interior model (,: the user picks a
+    <!-- Interior model: the user picks a
              3D file from their own disk and the effect loads it AS-IS at
              runtime with RuntimeLoader (QtQuick3D.AssetUtils) — no balsam
              step, no compiling, no downloads. ModelFile is a Url and stays
@@ -270,8 +269,7 @@
              says it. ModelScale is a plain Double MULTIPLIER of the automatic
              bounds fit (the effect normalises the model to 60% of the inner
              height), so a model authored in metres and one authored in
-             hundreds of units both land visible without the user doing math.
-             Appended last: the convention for new entries.-->
+             hundreds of units both land visible without the user doing math.-->
     <entry name="ModelFile" type="Url">
       <default/>
     </entry>
@@ -389,8 +387,7 @@
          only InteriorSpin rotates it. InteriorImage is the 2D source (same
          local-only filter as CapImage) and InteriorImageFacing keeps it
          Billboard (facing the camera) or Rigid. ModelFile/ModelScale load
-         the user's own file. Appended last: the convention for new
-         entries.-->
+         the user's own file.-->
     <entry name="InteriorObject" type="Enum">
       <default>Off</default>
       <choices>
@@ -501,8 +498,7 @@
          (Fresnel-style linear: 1 = no reflection, 3 = full mirror; no real
          material exceeds 3.0) and FloorOpacity the mat's own tint (0 =
          pure window onto the mirror, 100 = solid mat). Floor off
-         (default) = no plane, no mirror nodes, virgin-cube pixel parity.
-         Appended last: the convention for new entries.-->
+         (default) = no plane, no mirror nodes, virgin-cube pixel parity.-->
     <entry name="Floor" type="Bool">
       <default>false</default>
     </entry>
@@ -542,6 +538,20 @@
         <choice name="Image"/>
         <choice name="Shape"/>
       </choices>
+    </entry>
+    <!-- FloorReflectWindows / FloorReflectInterior: what the floor mirror
+         reflects besides the hull (the hull always reflects). Window layers
+         reuse each LayerQuad's SHARED materials and textures - one capture,
+         two consumers, zero extra grabs. The interior loads a SECOND copy of
+         its source while the floor shows (a 3D model loads twice; image and
+         shapes duplicate no capture). Both default true; with Floor off they
+         cost zero nodes (virgin-cube parity). Only an explicit false drops
+         that part of the reflection - unset/garbage keeps the default.-->
+    <entry name="FloorReflectWindows" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="FloorReflectInterior" type="Bool">
+      <default>true</default>
     </entry>
   </group>
 </kcfg>

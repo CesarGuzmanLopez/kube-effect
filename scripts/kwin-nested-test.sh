@@ -23,7 +23,7 @@
 # LOGS EN VIVO: al terminar de arrancar, el script se queda siguiendo lo que
 # escriben kwin_wayland y, si se pidieron, plasmashell y el KCM del anidado.
 # Ctrl+C para TODO: deja de seguir y para el anidado entero.
-# --no-follow vuelve al comportamiento viejo (imprime el resumen y sale).
+# --no-follow imprime el resumen y sale.
 #
 # NO saca capturas de pantalla. El usuario hace las pruebas DIRECTAMENTE en esa
 # ventana anidada: le da foco y pulsa Meta+K para abrir/cerrar el cubo.
@@ -266,12 +266,10 @@ KWIN_LOG="$HARNESS_ROOT/nested.log"
 PLASMA_LOG="$HARNESS_ROOT/plasma.log"
 CHILD_PIDS=()
 
-
-
 # Exit cleanup: the tree is removed ONLY when this run stopped its own nested
 # (CLEAN_TREE=1, set by Ctrl+C/TERM and by the "compositor ended" path).
 # With --no-follow the nested stays alive reading $CFG so the tree persists
-# (same contract as before), and on error exits the logs stay for forensics.
+# The nested tree persists with --no-follow, and error exits keep logs for forensics.
 # nested_harness_rm_rf refuses anything not anchored to $HARNESS_ROOT.
 CLEAN_TREE=0
 cleanup_on_exit() {
@@ -286,8 +284,7 @@ trap cleanup_on_exit EXIT
 # numeric AND its comm is kwin_wayland: a stale pidfile could otherwise name
 # (and kill) any process.
 # The pidfile is written by the inner shell right before "exec kwin_wayland", so
-# it holds the compositor itself and not dbus-run-session (killing that one left
-# the old kwin_wayland orphaned).
+# it holds the compositor itself and not dbus-run-session.
 is_nested_pid() {
   case "$1" in
   '' | *[!0-9]*) return 1 ;;
@@ -332,7 +329,7 @@ if XDG_DATA_HOME="$DATA" kpackagetool6 --type KWin/Effect --upgrade "$(pwd)/pack
 elif XDG_DATA_HOME="$DATA" kpackagetool6 --type KWin/Effect --install "$(pwd)/package/" >/dev/null 2>&1; then
   SAY "efecto instalado en $DATA"
 else
-  SAY "aviso: no pude instalar el efecto; usa 'make install'"
+  SAY "aviso: no pude instalar el efecto; usa 'kpackagetool6 --type KWin/Effect --install package/'"
 fi
 
 # 3. Config del anidado. KUBE_NESTED_CONFIG=clean (defecto) = FÁBRICA: no se
@@ -512,8 +509,7 @@ if [ -z "$NBA" ]; then
   exit 1
 fi
 # The pidfile now carries the compositor pid (written by the inner sh before
-# exec): $! is only dbus-run-session, which is why killing it used to orphan
-# kwin_wayland.
+# exec): $! is only dbus-run-session, so cleanup targets the compositor pid.
 NESTED_PID=$(cat "$PIDFILE" 2>/dev/null || true)
 SAY "nested pid=$NESTED_PID bus=$NBA socket=$SOCK"
 
@@ -632,7 +628,6 @@ else
   SAY "sin ventanas en el anidado (--no-apps: las 3 caras salen vacías)"
 fi
 
-
 # The hint is informational only: do not advertise a kill for a pid that is no
 # longer a nested kwin_wayland (or never was one).
 if is_nested_pid "$NESTED_PID"; then
@@ -673,12 +668,11 @@ cat <<EOF
 EOF
 
 # 8. Seguir los logs en vivo. Ctrl+C para todo (deja de seguir y para el
-#    anidado); con --no-follow se sale dejándolo vivo, como antes.
+#    anidado); con --no-follow se sale dejándolo vivo.
 if [ "$FOLLOW" -eq 1 ] && is_nested_pid "$NESTED_PID"; then
   trap 'echo; SAY "Ctrl+C: parando el anidado…"; stop_nested; SAY "anidado parado"; CLEAN_TREE=1; exit 0' INT TERM
   LOGS=("$KWIN_LOG")
   [ -f "$PLASMA_LOG" ] && LOGS+=("$PLASMA_LOG")
-  [ -f "$KCM_LOG" ] && LOGS+=("$KCM_LOG")
   SAY "siguiendo logs en vivo (Ctrl+C para parar el anidado)"
   # Un solo tail: sin tuberías que dejen procesos huérfanos y con una sola
   # señal para cortarlo. Con varios ficheros imprime la cabecera '==> x <=='.
@@ -698,6 +692,6 @@ if [ "$FOLLOW" -eq 1 ] && is_nested_pid "$NESTED_PID"; then
     CLEAN_TREE=1
   fi
 elif [ "$FOLLOW" -eq 0 ]; then
-  SAY "logs en $KWIN_LOG · $PLASMA_LOG · $KCM_LOG (--no-follow: no los sigo)"
+  SAY "logs en $KWIN_LOG · $PLASMA_LOG (--no-follow: no los sigo)"
   SAY "el anidado sigue vivo: $HARNESS_ROOT se conserva (se reusa en el próximo arranque)"
 fi

@@ -20,8 +20,8 @@ Item {
   id: root
   focus: true
 
-  readonly property QtObject targetScreen: KWinComponents.SceneView.screen
-  property QtObject currentDesktop: KWinComponents.Workspace.currentDesktopForScreen(root.targetScreen)
+  readonly property QtObject targetScreen: KWinComponents.SceneView.screen // qmllint disable missing-property
+  property QtObject currentDesktop: KWinComponents.Workspace.currentDesktopForScreen(root.targetScreen) // qmllint disable missing-property
 
   function switchTo(desktop) {
     // desktopAt yields null while the model is mid-sync (guard in
@@ -29,7 +29,7 @@ Item {
     if (desktop === null || desktop === undefined || !effect.activated) {
       return;
     }
-    KWinComponents.Workspace.setCurrentDesktopForScreen(desktop, root.targetScreen);
+    KWinComponents.Workspace.setCurrentDesktopForScreen(desktop, root.targetScreen); // qmllint disable missing-property
     effect.deactivate();
   }
   function switchToSelected() {
@@ -53,7 +53,7 @@ Item {
   // output at activation. An empty name (capture failed / no screenAt) draws
   // on every screen instead of nowhere.
   readonly property string sceneScreenName: {
-    const screen = KWinComponents.SceneView.screen;
+    const screen = KWinComponents.SceneView.screen; // qmllint disable missing-property
     if (screen === null || screen === undefined) {
       return "";
     }
@@ -145,7 +145,6 @@ Item {
   View3D {
     id: view
     anchors.fill: parent
-    // TODO: Use the Underlay mode again when the QtQuick3D renderer accounts for QQuickRenderTarget::mirrorVertically.
     renderMode: View3D.Offscreen
 
     // ONE SceneEnvironment for the whole lifetime: backgroundMode
@@ -261,6 +260,10 @@ Item {
       floorColor: effect.configuration.FloorColor
       floorIOR: effect.configuration.FloorIOR
       floorOpacity: effect.configuration.FloorOpacity
+      // Reflection selectors: only an explicit false drops that part of the
+      // mirror (default true); the hull always reflects while the floor shows.
+      floorReflectWindows: Constants.floorReflectWindows(effect.configuration.FloorReflectWindows)
+      floorReflectInterior: Constants.floorReflectInterior(effect.configuration.FloorReflectInterior)
       // Live yaw for the slabs' side fade (WindowLayers.slabFacing), bound
       // only while the layers exist.
       cameraYawLive: cube.windowLayering ? cameraController.rotation.toEulerAngles().y : 0
@@ -270,8 +273,8 @@ Item {
       cameraYaw: root.debugEuler.y
       // Explicit screen identity for DesktopView: no dynamic scope
       // through Cube/Repeater3D into this root.
-      screenName: root.targetScreen !== null && root.targetScreen !== undefined ? root.targetScreen.name : ""
-      screenGeometry: root.targetScreen !== null && root.targetScreen !== undefined ? root.targetScreen.geometry : Qt.rect(0, 0, 0, 0)
+      screenName: root.targetScreen !== null && root.targetScreen !== undefined ? root.targetScreen.name : "" // qmllint disable missing-property
+      screenGeometry: root.targetScreen !== null && root.targetScreen !== undefined ? root.targetScreen.geometry : Qt.rect(0, 0, 0, 0) // qmllint disable missing-property
     }
 
     // States, turn range, zoom limits, arrows and resync formulas live in
@@ -281,6 +284,8 @@ Item {
       anchors.fill: parent
       viewCamera: camera
       solid: cube
+      // Distant-state zoom factor: resolved here, never raw in the controller.
+      distanceFactor: Constants.distanceFactor(effect.configuration.DistanceFactor)
       xInvert: effect.configuration.MouseInvertedX
       yInvert: effect.configuration.MouseInvertedY
       azimuthMin: root.azimuthRange[0]
@@ -298,7 +303,7 @@ Item {
     onClicked: mouse => {
       const hitResult = view.pick(mouse.x, mouse.y);
       if (hitResult.objectHit) {
-        root.switchTo(hitResult.objectHit.desktop);
+        root.switchTo(hitResult.objectHit.desktop); // qmllint disable missing-property
       } else {
         root.switchToSelected();
       }
@@ -336,7 +341,7 @@ Item {
   }
 
   Connections {
-    target: KWinComponents.Workspace
+    target: KWinComponents.Workspace // qmllint disable missing-property
     function onCurrentDesktopChanged(previous, current, screen) {
       if (screen !== root.targetScreen) {
         return;

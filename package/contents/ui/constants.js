@@ -155,7 +155,6 @@ const InteriorImageFacing = {
 // object CENTERED in the volume - seen through the gaps and while turning
 // (the faces keep the virgin look; FaceOpacity already makes them
 // see-through). Front is the opt-in float in front of the current face.
-// is the opt-in float in front of the current face.
 const InteriorSide = {
   Auto: 0,
   Behind: 1,
@@ -331,6 +330,23 @@ function faceOpacity(restOpacity, rotationOpacity, rotating) {
 function faceFadeDuration(value) {
   const ms = finiteOr(value);
   return Math.min(1000, Math.max(0, ms === null ? 120 : ms));
+}
+
+// --- camera distance ----------------------------------------------------
+
+const DISTANCE_FACTOR_DEFAULT = 1.75;
+const DISTANCE_FACTOR_MIN = 0.5;
+const DISTANCE_FACTOR_MAX = 5.0;
+
+// DistanceFactor multiplies safeViewRadius for the distant state; the
+// modelScale pattern: unset/garbage -> the schema default, finite values
+// clamp to the KCM range.
+function distanceFactor(raw) {
+  const value = finiteOr(raw);
+  if (value === null) {
+    return DISTANCE_FACTOR_DEFAULT;
+  }
+  return Math.min(DISTANCE_FACTOR_MAX, Math.max(DISTANCE_FACTOR_MIN, value));
 }
 
 // --- sheet / azimuth rules ------------------------------
@@ -763,7 +779,6 @@ function interiorPresetCenterY(object) {
 // inter-face gaps and while turning (more transparency is what FaceOpacity
 // is for). Front is the opt-in float: faceDistance plus half the object
 // plus a pad, riding the current face's azimuth.
-// current face's azimuth.
 function interiorZ(side, isSheet, faceDistance, sheetGap, halfDepth) {
   const gap = finiteOr(sheetGap);
   const pad = Math.max(2, gap === null || gap <= 0 ? 1 : gap);
@@ -832,6 +847,18 @@ function floorStrength(ior) {
 
 function floorColor(rawColor) {
   return hexColorOr(rawColor, FLOOR_COLOR_DEFAULT);
+}
+
+// Floor reflection selectors (Bool, default true): the dual of the
+// default-false flags' "=== true" guard. Only an explicit false drops that
+// part of the mirror; unset/garbage answers the schema default (true), so a
+// hand-edited kwinrc never silently disables the reflection.
+function floorReflectWindows(raw) {
+  return raw !== false;
+}
+
+function floorReflectInterior(raw) {
+  return raw !== false;
 }
 
 // --- source filters ---------------------------------------------------------

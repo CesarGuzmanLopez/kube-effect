@@ -6,9 +6,13 @@ cd "$(dirname "$0")/.." || exit 1
 
 QT6_BIN=${QT6_BIN:-/usr/lib/qt6/bin}
 QML_IMPORT=${QML_IMPORT:-/usr/lib/qt6/qml}
-# Reglas esperadas en cualquier efecto KWin en QML: contexto (effect,
-# modelData, i18nd), tipos de KWin sin qmltypes propio y patrones de Loader.
-ALLOWED='unqualified missing-property import unused-imports incompatible-type id-shadows-member property-override unresolved-type'
+# Expected warning categories for any QML KWin effect: context lookups
+# (effect, modelData, i18nd), KWin types without qmltypes and Loader patterns.
+# missing-property/incompatible-type are NOT admitted: the runtime noise
+# (dynamic delegates, Node-typed solid, KWin singletons, scalar->vector3d
+# splat) is silenced with qmllint disable comments at the site or per file,
+# so a NEW unknown-property assignment fails the battery.
+ALLOWED='unqualified import unused-imports id-shadows-member property-override unresolved-type'
 
 fail=0
 note() { printf '%s\n' "$*"; }
@@ -17,27 +21,41 @@ bad() {
   fail=1
 }
 
-# 1. qmllint: sin categorías fuera de la lista admitida
-files=$(find package -name '*.qml')
-log=$(mktemp "${TMPDIR:-/tmp}/kube-qmllint.XXXXXX")
-"$QT6_BIN/qmllint" -I "$QML_IMPORT" $files >"$log" 2>&1 || true
-new=$(grep -oE '\[[a-z-]+\]$' "$log" | tr -d '[]' | sort -u | grep -vE "^($(echo "$ALLOWED" | tr ' ' '|'))$" || true)
-if [ -n "$new" ]; then
-  bad "qmllint: categorías nuevas: $new"
-  grep -vE "\[($(echo "$ALLOWED" | tr ' ' '|'))\]" "$log" | head -20
+# 1. qmllint: any error (or non-zero exit) fails; warnings only in the
+# admitted categories. NUL-delimited array: spaces-safe, and an empty find
+# fails explicitly instead of letting qmllint read stdin.
+mapfile -d '' files < <(find package -name '*.qml' -print0 | sort -z)
+if [ "${#files[@]}" -eq 0 ]; then
+  bad "qmllint: no .qml files under package/"
 else
-  note "qmllint: OK (solo categorías admitidas)"
+  log=$(mktemp "${TMPDIR:-/tmp}/kube-qmllint.XXXXXX")
+  "$QT6_BIN/qmllint" -I "$QML_IMPORT" "${files[@]}" >"$log" 2>&1
+  rc=$?
+  if grep -q '^Error:' "$log"; then
+    bad "qmllint: errors"
+    grep '^Error:' "$log" | head -20
+  elif [ "$rc" -ne 0 ]; then
+    bad "qmllint: exit $rc"
+    head -20 "$log"
+  fi
+  new=$(grep -oE '\[[a-z-]+\]$' "$log" | tr -d '[]' | sort -u | grep -vE "^($(echo "$ALLOWED" | tr ' ' '|'))$" || true)
+  if [ -n "$new" ]; then
+    bad "qmllint: categorías nuevas: $new"
+    grep -vE "\[($(echo "$ALLOWED" | tr ' ' '|'))\]" "$log" | head -20
+  elif [ "$rc" -eq 0 ]; then
+    note "qmllint: OK (solo categorías admitidas)"
+  fi
+  rm -f "$log"
 fi
-rm -f "$log"
 
 # 2. qmlformat: el árbol debe estar formateado (IndentWidth=2 via .qmlformat.ini)
 if [ "${1:-}" = "--fix" ]; then
-  "$QT6_BIN/qmlformat" -i $files
+  [ "${#files[@]}" -gt 0 ] && "$QT6_BIN/qmlformat" -i "${files[@]}"
   note "qmlformat: aplicado"
 else
   tmp=$(mktemp -d "${TMPDIR:-/tmp}/kube-qmlfmt.XXXXXX")
   dirty=0
-  for f in $files; do
+  for f in "${files[@]}"; do
     "$QT6_BIN/qmlformat" "$f" >"$tmp/o" 2>/dev/null || {
       dirty=1
       continue
@@ -67,5 +85,15 @@ bash -n scripts/kwin-nested-test.sh && note "kwin-nested-test.sh: sintaxis OK" |
 # 7. el paquete no contiene nada que no sea QML/JS/config/metadata
 extra=$(find package -type f ! -name '*.qml' ! -name '*.js' ! -name '*.xml' ! -name '*.ui' ! -name '*.json' | head)
 if [ -n "$extra" ]; then bad "ficheros fuera del contrato store-only: $extra"; else note "paquete: solo QML/JS/config/metadata"; fi
+
+# 8. lógica pura: suite qmltestrunner (tests/, fuera del paquete)
+tlog=$(mktemp "${TMPDIR:-/tmp}/kube-tests.XXXXXX")
+if "$QT6_BIN/qmltestrunner" -input tests/ -import "$QML_IMPORT" >"$tlog" 2>&1; then
+  note "tests: $(grep -oE '[0-9]+ passed' "$tlog" | tail -1)"
+else
+  bad "tests: qmltestrunner"
+  tail -20 "$tlog"
+fi
+rm -f "$tlog"
 
 exit "$fail"

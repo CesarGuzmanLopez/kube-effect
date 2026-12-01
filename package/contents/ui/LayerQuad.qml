@@ -9,6 +9,10 @@ import org.kde.kwin as KWinComponents
 
 import "layerGeometry.js" as LayerGeometry
 
+// qmllint: face is CubeFace and win a KWin Window at runtime; the QObject
+// base types and the qmltypes-less KWin module hide those members.
+// qmllint disable missing-property incompatible-type
+
 // ONE layered window of a face : a Model pushed OUTWARDS along the face
 // normal by its stacking rank; the face grab releases exactly this window
 // (wId = ""), leaving the hole. THE LADDER IS UNCONDITIONAL: position.z is always
@@ -78,7 +82,7 @@ Model {
   readonly property bool bboxFull: calibrated && win !== null && LayerGeometry.bboxIsFull(calibBox, win.width, win.height)
   readonly property string bboxState: seamActive ? (bboxFailed ? "failed" : bboxMeasured ? (bboxFull ? "full" : "measured") : slabEff > 0 ? (showLayer ? "pending" : "off") : "idle") : calibrated ? (bboxFull ? "off-full" : "off") : "idle"
   // SHAPE decision (box vs flat) reads calibration; DEPTH does not. showLayer in
-  // the conjunction: hidden dropped rows never count as boxes (boxLiveCount).
+  // the conjunction: hidden dropped rows never count as boxes.
   readonly property bool boxActive: face.slabBox !== null && face.slabBox !== undefined && quad.slabEff > 0 && quad.showLayer && quad.calibrated
   readonly property var texUv: quad.boxActive && !quad.bboxFull && win !== null ? LayerGeometry.bboxToUv(quad.calibBox, win.width, win.height) : null
   readonly property var boxRect: quad.boxActive && win !== null ? LayerGeometry.bboxSceneRect(quad.calibBox, localX, localY, win.width, win.height) : null
