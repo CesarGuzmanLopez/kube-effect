@@ -171,10 +171,10 @@ Item {
       // Live bindings: the KCM can change the clip or the fit while the
       // effect is loaded, and the effect must pause it. While the clip wraps
       // the scene the output shows the full frame (Stretch), not the flat fit.
-      item.source = Qt.binding(() => hull.backgroundVideoSource);
-      item.fit = Qt.binding(() => Constants.imageFit(effect.configuration.BackgroundImageFit));
-      item.dome = Qt.binding(() => hull.videoSkyBox);
-      item.playing = Qt.binding(() => hull.active);
+      item.source = Qt.binding(() => hull.backgroundVideoSource); // qmllint disable missing-property
+      item.fit = Qt.binding(() => Constants.imageFit(effect.configuration.BackgroundImageFit)); // qmllint disable missing-property
+      item.dome = Qt.binding(() => hull.videoSkyBox); // qmllint disable missing-property
+      item.playing = Qt.binding(() => hull.active); // qmllint disable missing-property
       videoDiagnosis.restart();
     }
   }
@@ -195,11 +195,11 @@ Item {
       if (item === null || item === undefined) {
         return;
       }
-      if (item.frameAvailable) {
+      if (item.frameAvailable) { // qmllint disable missing-property
         return;
       }
       hull.videoWarningShown = true;
-      console.warn("kube-effect: background video without a frame after 3 s (mediaStatus=" + item.mediaStatus + ", error=" + item.errorString + "); source=" + hull.backgroundVideoSource + "; painting the fallback colour");
+      console.warn("kube-effect: background video without a frame after 3 s (mediaStatus=" + item.mediaStatus + ", error=" + item.errorString + "); source=" + hull.backgroundVideoSource + "; painting the fallback colour"); // qmllint disable missing-property
     }
   }
 

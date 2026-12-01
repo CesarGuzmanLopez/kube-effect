@@ -19,6 +19,9 @@ Item {
   // break silently on hierarchy changes and qmllint cannot see it.
   required property string screenName
   required property rect screenGeometry
+  // Shared global window list from Cube (via CubeFace); the filter below reads
+  // it instead of owning a per-face WindowModel.
+  property var windowModel: null
   // id -> true of layered windows (WindowLayers snapshot); with the map
   // empty (WindowLayering off) every window keeps its id in the grab.
   property var layeredIds: ({})
@@ -27,10 +30,10 @@ Item {
     id: thumbRepeater
 
     model: KWinComponents.WindowFilterModel {
-      activity: KWinComponents.Workspace.currentActivity
+      activity: KWinComponents.Workspace.currentActivity // qmllint disable missing-property
       desktop: desktopView.desktop
       screenName: desktopView.screenName
-      windowModel: KWinComponents.WindowModel {}
+      windowModel: desktopView.windowModel
     }
 
     KWinComponents.WindowThumbnail {
@@ -55,12 +58,5 @@ Item {
       z: model.window !== null && model.window !== undefined ? model.window.stackingOrder : 0
       visible: model.window !== null && model.window !== undefined ? !model.window.minimized : false
     }
-  }
-
-  // --- live tree introspection: thumbnail count and rows -------------------
-  readonly property int thumbnailCount: thumbRepeater.count
-  // Repeater (2D) exposes itemAt, not objectAt (Repeater3D's API).
-  function thumbnailAt(i) {
-    return thumbRepeater.itemAt(i);
   }
 }

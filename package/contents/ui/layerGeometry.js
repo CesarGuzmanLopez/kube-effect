@@ -11,8 +11,7 @@
 // are the SINGLE source of the string coercion KConfig needs: constants.js,
 // arcGeometry.js and capGeometry.js .import this module and alias them.
 
-// Convention: +z on the face node is the OUTWARD normal and
-// Convention (ARQUITECTURA 2.4): +z on the face node is the OUTWARD normal and
+// Convention: +z on the face node is the OUTWARD normal.
 // the stack grows OUTWARDS — the whole pile floats, rank 0 one fitted step off
 // the face, the top window closest to the observer. Outward stacking crosses no
 // inner walls, so the budget is the fixed cap for EVERY shape. The face holes
@@ -173,26 +172,9 @@ function layerWithinLod(index, currentFaceIndex, faceCount, lod) {
 }
 
 // ---------------------------------------------------------------------------
-// Slab CALIBRATION. Qt trap: grabToImage on an item that is a
-// Texture.sourceItem of QtQuick3D NEVER completes in KWin (bb=pending forever) and
-// disturbs the shared texture — the quads jump during rotation. NEVER call
-// grabToImage on the runtime path of a sourceItem. The runtime calibration is
-// therefore a FORMULA derived from windowthumbnailitem.cpp (KDE/kwin v6.8.3): the
-// capture is the WHOLE visibleGeometry; paintedRect centres the fg-sized image by
-// (item − fg·s)/2 then moves it by (vg − fg)·s. With item = the row rect (what
-// WindowLayers assigns) and s = 1 the L/R split cancels and only the SUM survives:
-// the opaque frame lands centred on the item, inset by (item − frame)/2 per side.
-// Both numbers are QML-visible:
-// extra = row − frameGeometry (the full shadow span, per axis)
-// sub-rect = (extra/2, extra/2, fgW, fgH) (item px — visibleSubRect)
-// crop = the normalised sub-rect (bboxToUv); box = the same rect placed in the face
-// (bboxSceneRect): the rim hugs the painted body. extra 0 (frameless/maximized) ->
-// identity crop + box == item.
+// Calibration never calls grabToImage on a Texture.sourceItem in KWin.
+// Runtime geometry uses the visibleSubRect formula; probes provide test seams.
 
-// The calibration seam feeds bbox rects straight into applyRimInset; NOTHING in
-// the runtime path calls grabToImage, so without a probe measureCalls stays 0.
-
-//
 // The diagnostic marker (WindowLayerMarker): a square of MARKER_SIZE face pixels
 // at the row centre, MARKER_Z units IN FRONT of the layer's own face so the slab
 // never swallows it. Unlit and opaque: it writes depth like the windows around it,
@@ -405,6 +387,15 @@ function thicknessEffective(rawThickness, fitted) {
 // back, crop and ladder are untouched — this is rim opacity only, never geometry.
 const FACING_FADE_MIN = 0.2;
 const FACING_FADE_FULL = 0.65;
+// Depth-path quantization: the rim fade/depth reads cos in FACING_STEP steps so a
+// drag re-evaluates quad scale/position only on step changes. faceFacing feeds ONLY
+// this rim path (face opacity reads faceOpacity), so the visual fade stays smooth.
+const FACING_STEP = 0.02;
+
+function facingQuantized(cosFacing) {
+  const c = finiteOr(cosFacing);
+  return c === null ? 1 : Math.round(c / FACING_STEP) * FACING_STEP;
+}
 
 function facingFade(cosFacing) {
   const c = finiteOr(cosFacing);
@@ -484,7 +475,6 @@ function dashDiagonals(size) {
     normals: [],
     uvs: [],
     indexes: [],
-    dashCount: 0
   };
   if (s === null || s <= 0 || DASH_STEPS <= 0) {
     return empty;
@@ -508,7 +498,6 @@ function dashDiagonals(size) {
     normals: normals,
     uvs: uvs,
     indexes: indexes,
-    dashCount: positions.length
   };
 }
 

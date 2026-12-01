@@ -8,6 +8,10 @@ import QtQuick3D
 
 import "constants.js" as Constants
 
+// qmllint: solid is Cube and the loader item a cap-mesh holder at runtime;
+// the declared Node/QObject base types hide those members.
+// qmllint disable missing-property
+
 // Top and bottom closing surfaces of the solid, enabled separately and
 // off by default. Raw kwinrc values arrive from ScreenView and are
 // RESOLVED here through constants.js: only a valid content/fit/gradient

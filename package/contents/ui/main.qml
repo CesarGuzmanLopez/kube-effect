@@ -41,7 +41,7 @@ KWinComponents.SceneEffect {
   Instantiator {
     model: effect.toEdges(effect.configuration.BorderActivate)
     KWinComponents.ScreenEdgeHandler {
-      mode: KWinComponents.ScreenEdgeHandler.Pointer
+      mode: KWinComponents.ScreenEdgeHandler.Pointer // qmllint disable missing-property
       edge: modelData
       onActivated: toggle()
     }
@@ -50,7 +50,7 @@ KWinComponents.SceneEffect {
   Instantiator {
     model: effect.toEdges(effect.configuration.TouchBorderActivate)
     KWinComponents.ScreenEdgeHandler {
-      mode: KWinComponents.ScreenEdgeHandler.Touch
+      mode: KWinComponents.ScreenEdgeHandler.Touch // qmllint disable missing-property
       edge: modelData
       onActivated: toggle()
     }
@@ -66,7 +66,7 @@ KWinComponents.SceneEffect {
   Timer {
     id: deactivateTimer
     interval: effect.animationDuration
-    onTriggered: effect.visible = false
+    onTriggered: effect.visible = false // qmllint disable missing-property
   }
 
   function toggle() {
@@ -91,11 +91,11 @@ KWinComponents.SceneEffect {
   // when Workspace.screenAt is unavailable).
   function screenUnderCursorName() {
     try {
-      return screenName(KWinComponents.Workspace.screenAt(KWinComponents.Workspace.cursorPos));
+      return screenName(KWinComponents.Workspace.screenAt(KWinComponents.Workspace.cursorPos)); // qmllint disable missing-property
     } catch (error) {
       // KWin without screenAt: fall through to activeScreen.
     }
-    return screenName(KWinComponents.Workspace.activeScreen);
+    return screenName(KWinComponents.Workspace.activeScreen); // qmllint disable missing-property
   }
 
   function activate() {

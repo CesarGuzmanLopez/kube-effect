@@ -10,9 +10,11 @@ siguiente.
 
 ## Reglas
 
-- Solo QML/JS en `package/`. Nada de C++, CMake ni pasos de build: el cubo,
-  el cilindro, las tapas, las capas de ventana, el interior y el suelo
-  espejo se lograron todos en runtime con QtQuick3D puro.
+- Solo QML/JS y snippets de shader TEXTO (`.vert`/`.frag` de CustomMaterial,
+  compilados en runtime por Qt) en `package/`. Nada de C++, CMake, binarios
+  `.qsb` ni pasos de build: el cubo, el cilindro, las tapas, las capas de
+  ventana, el interior, el agua y el suelo espejo se logran en runtime con
+  QtQuick3D puro.
 - **Solo Wayland**. Nada de X11/Xwayland ni rutas de compatibilidad.
 - **Las pruebas las hace el usuario** en su sesión (o en un
   `kwin_wayland --replace`/anidado que él arranque). El agente no saca
@@ -26,7 +28,7 @@ siguiente.
 
 ## Dónde está cada cosa
 
-- `package/` — el artefacto de la tienda: `contents/ui/` (QML + JS puro),
+- `package/` — el artefacto de la tienda: `contents/ui/` (QML + JS + shaders texto),
   `contents/config/` (`main.xml` + `config.ui` del KCM genérico
   `kcm_kwin4_genericscripted`: widgets `kcfg_*` y `<connections>` señal→slot,
   sin lógica propia) y `metadata.json`.

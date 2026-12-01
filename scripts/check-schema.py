@@ -23,20 +23,32 @@ mistakes the KCM cannot report:
   * Enum combos list the choices in schema order;
   * range widgets (QSlider, spin boxes) use the schema min/max when declared;
   * <connections> sender/receiver name existing widgets (QUiLoader drops a
-    connection to a typo silently, and the generic KCM has no other logic).
+    connection to a typo silently, and the generic KCM has no other logic);
+  * <entry> names are unique in main.xml (a duplicate silently collapses);
+  * versionLabel matches "kube-effect " + metadata.json KPlugin.Version;
+  * every enum combo driving a QStackedWidget has one page per choice.
+
+Requires Python 3.11+ (possessive regex quantifiers).
 
 Run: python3 scripts/check-schema.py   (exit 1 with one line per problem)
 """
 
+import json
 import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+# The possessive quantifiers in JS_FIELD need Python 3.11+; fail fast with a
+# clear message instead of a cryptic re.error on older interpreters.
+if sys.version_info < (3, 11):  # noqa: UP036 (guard for older interpreters)
+  sys.exit("check-schema.py requires Python 3.11+ (possessive regex quantifiers)")
+
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "package/contents/config/main.xml"
 UI = ROOT / "package/contents/ui/config.ui"
 CONSTANTS = ROOT / "package/contents/ui/constants.js"
+METADATA = ROOT / "package/metadata.json"
 
 KCFG = "{http://www.kde.org/standards/kcfg/1.0}"
 JS_ENUM = re.compile(r"const\s+(\w+)\s*=\s*\{(.*?)\};", re.DOTALL)
@@ -64,17 +76,21 @@ def text_of(entry, tag):
 
 
 def read_schema():
-  """name -> type/choices/default/min/max, in file order."""
+  """(name -> type/choices/default/min/max in file order, duplicate names)."""
   entries = {}
+  duplicates = []
   for entry in ET.parse(CONFIG).getroot().iter(f"{KCFG}entry"):
-    entries[entry.get("name")] = {
+    name = entry.get("name")
+    if name in entries:
+      duplicates.append(name)
+    entries[name] = {
       "type": entry.get("type"),
       "choices": [c.get("name") for c in entry.iter(f"{KCFG}choice")],
       "default": text_of(entry, "default"),
       "min": text_of(entry, "min"),
       "max": text_of(entry, "max"),
     }
-  return entries
+  return entries, duplicates
 
 
 def read_constants():
@@ -146,13 +162,13 @@ def _read_form_cells(root):
 
 
 def read_ui():
-  """(kcfg widgets, duplicated names, form cells per layout, all names, connections)."""
+  """(kcfg widgets, duplicated names, form cells, names, connections, root)."""
   root = ET.parse(UI).getroot()
   widgets, duplicates = _read_widgets(root)
   cells_by_layout = _read_form_cells(root)
   names = {widget.get("name") for widget in root.iter("widget") if widget.get("name")}
   connections = read_connections(root)
-  return widgets, duplicates, cells_by_layout, names, connections
+  return widgets, duplicates, cells_by_layout, names, connections, root
 
 
 def norm(value):
@@ -283,6 +299,54 @@ def check_connections(names, connections, problems):
       )
 
 
+def check_schema_duplicates(duplicates, problems):
+  if duplicates:
+    problems.append(f"main.xml: duplicated entry names {sorted(set(duplicates))}")
+
+
+def check_version(root, problems):
+  version = json.loads(METADATA.read_text(encoding="utf-8"))["KPlugin"]["Version"]
+  label = root.find(".//widget[@name='versionLabel']/property[@name='text']/string")
+  expected = f"kube-effect {version}"
+  if label is None:
+    problems.append("config.ui: versionLabel widget missing")
+  elif (label.text or "").strip() != expected:
+    problems.append(
+      f"config.ui versionLabel: {(label.text or '').strip()!r} != {expected!r} "
+      "(metadata.json KPlugin.Version)"
+    )
+
+
+def check_stack_pages(entries, root, connections, problems):
+  by_name = {w.get("name"): w for w in root.iter("widget") if w.get("name")}
+  for sender, signal, receiver, slot in connections:
+    if signal != "currentIndexChanged(int)" or slot != "setCurrentIndex(int)":
+      continue
+    if not sender.startswith("kcfg_"):
+      continue
+    name = sender[len("kcfg_") :]
+    info = entries.get(name)
+    stack = by_name.get(receiver)
+    if info is None or not info["choices"]:
+      problems.append(
+        f"config.ui connections: {sender} drives {receiver} without enum choices"
+      )
+      continue
+    if stack is None:
+      continue  # check_connections already reports the unknown receiver
+    if stack.get("class") != "QStackedWidget":
+      problems.append(
+        f"config.ui connections: {receiver} receives setCurrentIndex(int) "
+        f"but is a {stack.get('class')}"
+      )
+      continue
+    pages = len(stack.findall("widget"))
+    if pages != len(info["choices"]):
+      problems.append(
+        f"config.ui {receiver}: {pages} pages, {name} has {len(info['choices'])} choices"
+      )
+
+
 def check_ui(entries, widgets, duplicates, cells_by_layout, problems):
   check_widget_sets(entries, widgets, problems)
   if duplicates:
@@ -301,10 +365,11 @@ def check_ui(entries, widgets, duplicates, cells_by_layout, problems):
 
 
 def main():
-  entries = read_schema()
+  entries, schema_duplicates = read_schema()
   constants = read_constants()
 
   problems = []
+  check_schema_duplicates(schema_duplicates, problems)
   check_enums(entries, constants, problems)
 
   if not UI.exists():
@@ -323,10 +388,12 @@ def main():
     print("OK: enum defaults/order, constants.js (no config.ui)")
     return 0
 
-  widgets, duplicates, cells_by_layout, names, connections = read_ui()
+  widgets, duplicates, cells_by_layout, names, connections, root = read_ui()
   cells = sum(len(occupied) for occupied in cells_by_layout)
   check_ui(entries, widgets, duplicates, cells_by_layout, problems)
   check_connections(names, connections, problems)
+  check_version(root, problems)
+  check_stack_pages(entries, root, connections, problems)
 
   enums = sum(1 for info in entries.values() if info["type"] == "Enum")
   print(
@@ -338,7 +405,10 @@ def main():
     for problem in problems:
       print(f" - {problem}")
     return 1
-  print("OK: enum defaults/order, constants.js, widgets, form cells and connections")
+  print(
+    "OK: enum defaults/order, constants.js, widgets, form cells, connections, "
+    "version label and stack pages"
+  )
   return 0
 
 

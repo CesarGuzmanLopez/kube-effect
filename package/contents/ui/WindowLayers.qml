@@ -29,6 +29,9 @@ Node {
   required property size faceSize
   property rect screenGeometry: Qt.rect(0, 0, faceSize.width, faceSize.height)
   property string screenName: ""
+  // Shared global window list from Cube (via CubeFace); the filter below reads
+  // it instead of owning a per-face WindowModel.
+  property var windowModel: null
   // Quad activation, resolved by Cube from WindowLayering + WindowLayerLodFaces
   // distance (false => zero nodes, visible effect).
   property bool active: false
@@ -62,24 +65,15 @@ Node {
   // formula (visibleSubRect). Qt trap: grabToImage on a Texture.sourceItem never
   // completes in KWin and disturbs the shared texture — no runtime path calls it.
   property var bboxProbe: null
-  // Re-arm every shown delegate's seam measurement (a probe injects the
-  // seam on an already-built tree).
-  function rearmMeasurement() {
-    for (let i = 0; i < quads.count; ++i) {
-      const quad = root.quadRef(i);
-      if (quad !== null) {
-        quad.scheduleMeasure();
-      }
-    }
-  }
   // Effective thickness: min(request, fittedGap / 2).
   readonly property real layerSlabEff: LayerGeometry.thicknessEffective(root.layerThickness, root.fittedGap)
   // Shadow band request, resolved to 0-120 px (0 = no crop change).
   property var layerShadow: LayerGeometry.SHADOW_DEFAULT
   readonly property real shadowResolved: LayerGeometry.shadowUnits(root.layerShadow)
   // Rim sides visibility (smoothstep of faceFacing): ~90 deg / turned-away keeps
-  // textured front/back, drops the side bar.
-  readonly property real slabFacing: LayerGeometry.facingFade(root.faceFacing)
+  // textured front/back, drops the side bar. Quantized to FACING_STEP: a drag moves
+  // the quads' depth only on step changes, not every frame (rim-only depth path).
+  readonly property real slabFacing: LayerGeometry.facingFade(LayerGeometry.facingQuantized(root.faceFacing))
   // Effective on-screen box depth: thickness x facing. Collapsing DEPTH (never
   // the material pass) flattens the slab into its front/back pair on obliques.
   readonly property real slabDepth: root.layerSlabEff * root.slabFacing
@@ -176,6 +170,18 @@ Node {
     return quad === undefined ? null : quad;
   }
 
+  // Live quad feed for the floor mirror (FloorMirror copies each real quad's
+  // SHARED materials and local transform): count + normalised delegate, the
+  // Cube.faceNodeAt pattern. quadCount reads quads.count so the mirror's
+  // bindings re-resolve when the pile syncs.
+  readonly property int quadCount: quads.count
+  function quadAt(i) {
+    return root.quadRef(i);
+  }
+  // Live plate feed for the floor mirror (the dark veil behind the grab
+  // holes): the mirror copies its transform and SHARED Blend material.
+  readonly property alias plateNode: plate
+
   // The one window source (same three filters as the grab: activity, desktop,
   // screen). Discards are per-delegate (showLayer): the grab keeps dropped rows.
   KWinComponents.WindowFilterModel {
@@ -183,11 +189,11 @@ Node {
     // Localized disable: org.kde.kwin registers types at RUNTIME inside kwin (no
     // static.qmltypes for standalone qmllint) — unresolved-type is allowed noise.
     // qmllint disable unresolved-type
-    activity: KWinComponents.Workspace.currentActivity
+    activity: KWinComponents.Workspace.currentActivity // qmllint disable missing-property
     // qmllint enable unresolved-type
     desktop: root.desktop
     screenName: root.screenName
-    windowModel: KWinComponents.WindowModel {}
+    windowModel: root.windowModel
   }
 
   // Diagnostic dots: one per layered row (LayerMarker.qml).
@@ -241,38 +247,6 @@ Node {
     }
   }
 
-  // --- live-state accessors ---
-  readonly property int quadCount: quads.count
-  function quadAt(i) {
-    return quads.objectAt(i);
-  }
-  readonly property int markerCount: markers.count
-  function markerAt(i) {
-    return markers.objectAt(i);
-  }
-  readonly property int dashCount: dashes.count
-  function dashAt(i) {
-    return dashes.objectAt(i);
-  }
-  readonly property bool plateVisibleNow: plate.visible
-  readonly property real plateZNow: plate.position.z
-  // The face's effective thickness, live.
-  readonly property real slabEffNow: root.layerSlabEff
-  // Layers rendered as a real box: SHOWN + CALIBRATED delegates only
-  // (pending/failed render flat).
-  readonly property int boxLiveCount: {
-    if (!(root.active && root.slabBox !== null && root.slabBox !== undefined && root.layerSlabEff > 0)) {
-      return 0;
-    }
-    let n = 0;
-    for (let i = 0; i < quads.count; ++i) {
-      const quad = root.quadRef(i);
-      if (quad !== null && quad.boxActive) {
-        n += 1;
-      }
-    }
-    return n;
-  }
   // HUD slab line (Cube.layerBoxSummary): the FIRST shown delegate carries box
   // size, grab size, item/implicit sizes, frameGeometry provenance and effective
   // thickness. "" when nothing layers.
@@ -291,7 +265,4 @@ Node {
     }
     return "layers eff=" + root.layerSlabEff.toFixed(1) + " mesh=" + mesh;
   }
-  // Live material reads: plate stays Blend always, fades plateOpacity x layerOpacity.
-  readonly property string plateAlphaModeNow: plate.materials[0].alphaMode === PrincipledMaterial.Mask ? "mask" : plate.materials[0].alphaMode === PrincipledMaterial.Opaque ? "opaque" : plate.materials[0].alphaMode === PrincipledMaterial.Blend ? "blend" : "unknown"
-  readonly property real plateOpacityNow: plate.materials[0].opacity
 }

@@ -32,6 +32,9 @@ Item {
   // the limits follow the solid size; unclamped wheel steps cross clipNear.
   property real minRadius: 100
   property real maxRadius: 20000
+  // Distant-state multiplier of safeViewRadius; ScreenView binds the
+  // resolved Constants.distanceFactor (the controller reads no config).
+  property real distanceFactor: Constants.DISTANCE_FACTOR_DEFAULT
   // Turn range: null/null = free wrap (two-sided sheet, every
   // cylinder with the arc mesh); [-80, 80] only for the flat sheet with one
   // desktop. The drag clamps the raw sum (no wrap — a pull crossing a bound
@@ -42,21 +45,21 @@ Item {
   // State target yaw: the desktop's azimuth through the range clamp;
   // an open range returns the angle verbatim (free turn).
   function targetAzimuth() {
-    return Constants.clampAzimuthRange(solid.desktopAzimuth(solid.currentDesktop), root.azimuthMin, root.azimuthMax);
+    return Constants.clampAzimuthRange(solid.desktopAzimuth(solid.currentDesktop), root.azimuthMin, root.azimuthMax); // qmllint disable missing-property
   }
 
   // Camera distance that makes a face of faceSize.height fill the screen
   // vertically; both state radii sit on top of it.
   function faceFit() {
-    return 0.5 * solid.faceSize.height / Math.tan(0.5 * viewCamera.fieldOfView * Math.PI / 180);
+    return 0.5 * solid.faceSize.height / Math.tan(0.5 * viewCamera.fieldOfView * Math.PI / 180); // qmllint disable missing-property
   }
 
   function closeRadius() {
-    return solid.faceDistance + faceFit();
+    return solid.faceDistance + faceFit(); // qmllint disable missing-property
   }
 
   function distantRadius() {
-    return solid.safeViewRadius * effect.configuration.DistanceFactor + faceFit();
+    return solid.safeViewRadius * root.distanceFactor + faceFit(); // qmllint disable missing-property
   }
 
   // Re-apply the live state's yaw/radius after a shape change while the
@@ -74,8 +77,8 @@ Item {
   // delegate places faces with): arrows cycle REAL faces.
   function faceAzimuthList() {
     const out = [];
-    for (let i = 0; i < solid.faceCount; ++i) {
-      out.push(solid.faceAzimuth(i));
+    for (let i = 0; i < solid.faceCount; ++i) { // qmllint disable missing-property
+      out.push(solid.faceAzimuth(i)); // qmllint disable missing-property
     }
     return out;
   }
@@ -88,7 +91,7 @@ Item {
       return;
 
     const eulerAngles = rotation.toEulerAngles();
-    const next = Constants.arrowAzimuth(eulerAngles.y, direction, solid.angleTick, root.azimuthMin, root.azimuthMax, faceAzimuthList());
+    const next = Constants.arrowAzimuth(eulerAngles.y, direction, solid.angleTick, root.azimuthMin, root.azimuthMax, faceAzimuthList()); // qmllint disable missing-property
     rotation = Quaternion.fromEulerAngles(0, next - eulerAngles.y, 0).times(rotation);
   }
 

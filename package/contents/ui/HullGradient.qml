@@ -99,11 +99,11 @@ Item {
     }
     onLoaded: {
       // Bind, not assign: the KCM can change colours/rotation while loaded.
-      item.firstColor = Qt.binding(() => root.firstColor);
-      item.secondColor = Qt.binding(() => root.secondColor);
-      item.stopPosition = Qt.binding(() => root.stopPosition);
-      item.focalDistance = Qt.binding(() => root.focalDistance);
-      item.rotationRadians = Qt.binding(() => root.rotationRadians);
+      item.firstColor = Qt.binding(() => root.firstColor); // qmllint disable missing-property
+      item.secondColor = Qt.binding(() => root.secondColor); // qmllint disable missing-property
+      item.stopPosition = Qt.binding(() => root.stopPosition); // qmllint disable missing-property
+      item.focalDistance = Qt.binding(() => root.focalDistance); // qmllint disable missing-property
+      item.rotationRadians = Qt.binding(() => root.rotationRadians); // qmllint disable missing-property
     }
   }
 }

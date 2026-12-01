@@ -19,9 +19,24 @@ KWin 6.8+ en Wayland**.
   una imagen 2D (PNG con alpha) o formas de fábrica procedurales — con
   anclas, offsets con signo (porcentaje o píxeles), marco
   Sólido/Vista/Quieto, rotación propia y luz orientable.
-- Suelo espejo: tapete semitransparente bajo el cubo con reflejo geométrico
-  real (copia volteada del sólido, exacta a cualquier ángulo, sin pases
-  post).
+- Suelo espejo configurable: tapete semitransparente bajo el cubo con reflejo
+  geométrico real (copia volteada, exacta a cualquier ángulo, sin pases post).
+  El casco se refleja siempre; las ventanas-capa y el objeto interior son
+  opcionales (pestaña Reflejo). Las ventanas comparten las texturas ya
+  capturadas (cero capturas extra); el interior carga una segunda copia de su
+  fuente mientras el suelo se ve.
+- Agua configurable: un volumen translúcido que llena el sólido desde la base
+  hasta el nivel, con las paredes como límite (sección N-gono en polígono,
+  disco en cilindro; en modo hoja no hay volumen y se desactiva sola). Olas,
+  llenado animado al abrir y chapoteo ligado al giro/arrastre de la cámara
+  (inclinación con rebote, limitada a ±8°). Olas GPU + Fresnel/specular/cáusticas
+  vía CustomMaterial con shaders de TEXTO (water.vert/water.frag compilados en
+  runtime, sin compilar ni binarios); sin ese material degrada a un tinte
+  translúcido plano. Llave de entrada desde arriba y
+  desborde por los huecos reales entre caras (rendijas del polígono con
+  separación, costuras del cilindro, slots vacíos del tambor de 1-2),
+  configurables por separado; sin huecos el desborde no pinta. Todo se refleja
+  en el suelo espejo compartiendo geometría y material (pestaña Agua).
 
 ## Usar
 
@@ -30,7 +45,7 @@ KWin 6.8+ en Wayland**.
 - Activación por bordes de pantalla (configurable).
 - Ajustes: engranaje del efecto en Preferencias del sistema → Gestión de
   ventanas → Efectos de escritorio → Kube Effect (pestañas Shape,
-  Background, Appearance, Windows, Interior, Reflejo, Input, Advanced).
+  Background, Appearance, Windows, Interior, Agua, Reflejo, Input, Advanced).
 
 ## Instalar
 

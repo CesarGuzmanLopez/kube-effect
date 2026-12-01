@@ -8,6 +8,9 @@ import QtQuick3D
 
 import "constants.js" as Constants
 
+// qmllint: solid is Cube at runtime; the Node-typed property hides its members.
+// qmllint disable missing-property
+
 // DebugOverlay: two live state lines over everything while the
 // Advanced key is on — the ONLY visible diagnostic channel (console.log
 // never reaches this KWin's journal; supportInformation is empty for QML).
@@ -46,7 +49,13 @@ Text {
   styleColor: "black"
   font.pixelSize: 14
   font.family: "monospace"
-  text: {
+  // Sampled at 10 Hz ONLY while the overlay is on (the Timer stops otherwise):
+  // the string build + layerBoxSummary + per-face toFixed no longer run on every
+  // drag frame. Content identical; hudText holds the last sample.
+  property string hudText: ""
+  text: effect.configuration.DebugOverlay === true ? hud.hudText : ""
+
+  function compose() {
     if (effect.configuration.DebugOverlay !== true) {
       return "";
     }
@@ -64,7 +73,7 @@ Text {
     // Shape state: resolved form; drum R + g_eff (post-clamp,
     // mismatches expose a hand-edited kwinrc); slots=N/3 empty slots;
     // (fallback) = Cylinder without mesh; blend=1 = rotate-blend.
-    line2 += " shape=" + Constants.shapeName(solid.shape) + " int=" + solid.interiorSummary;
+    line2 += " shape=" + Constants.shapeName(solid.shape) + " int=" + solid.interiorSummary + " " + solid.waterSummary;
     if (solid.cylinderActive) {
       line2 += " R=" + solid.cylinderRadius.toFixed(0) + " g_eff=" + solid.cylinderGap.toFixed(0);
       if (solid.faceCount < solid.geometryCount) {
@@ -77,9 +86,18 @@ Text {
       line2 += " blend=" + (hud.faceOpacity < 0.99 ? 1 : 0);
     }
     for (let i = 0; i < solid.faceCount; ++i) {
-      const cos = Math.cos((solid.angleTick * i - solid.cameraYaw) * Math.PI / 180);
+      const cos = Math.cos((solid.faceAzimuth(i) - solid.cameraYaw) * Math.PI / 180);
       line2 += " f" + i + ":" + cos.toFixed(2);
     }
     return line1 + "\n" + line2;
+  }
+
+  Timer {
+    id: sampler
+    interval: 100
+    repeat: true
+    running: effect.configuration.DebugOverlay === true
+    triggeredOnStart: true
+    onTriggered: hud.hudText = hud.compose()
   }
 }

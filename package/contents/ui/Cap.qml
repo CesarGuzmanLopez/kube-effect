@@ -97,7 +97,7 @@ Model {
               }
             }
             onLoaded: {
-              item.color1 = Qt.binding(() => cap.color1);
+              item.color1 = Qt.binding(() => cap.color1); // qmllint disable missing-property
             }
           }
 

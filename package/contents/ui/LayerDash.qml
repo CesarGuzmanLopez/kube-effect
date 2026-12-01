@@ -19,16 +19,16 @@ Model {
   readonly property QtObject win: model.window !== null && model.window !== undefined ? model.window : null
   // discards and ladder depth, shared with the quad.
   readonly property bool showLayer: LayerGeometry.layerVisible(win)
-  readonly property real depth: face.depthOf(win)
+  readonly property real depth: face.depthOf(win) // qmllint disable missing-property
 
   visible: showLayer
   pickable: false
   castsShadows: false
   receivesShadows: false
   source: ""
-  geometry: face.dashMesh
-  position: Qt.vector3d(face.rowCenterX(win), face.rowCenterY(win), depth + LayerGeometry.DASH_Z)
-  scale: Qt.vector3d(win !== null && win.width > 0 ? win.width / 100 : 1, win !== null && win.height > 0 ? win.height / 100 : 1, 1)
+  geometry: face.dashMesh // qmllint disable missing-property
+  position: Qt.vector3d(face.rowCenterX(win), face.rowCenterY(win), depth + LayerGeometry.DASH_Z) // qmllint disable missing-property
+  scale: Qt.vector3d(win !== null && win.width > 0 ? win.width / 100 : 1, win !== null && win.height > 0 ? win.height / 100 : 1, 1) // qmllint disable missing-property
   materials: [
     DefaultMaterial {
       lighting: DefaultMaterial.NoLighting
