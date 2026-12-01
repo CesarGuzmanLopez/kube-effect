@@ -3,22 +3,11 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
-// Radial hull gradient (Background == Gradient, type Radial).
-//
-// This is the ONLY file of the effect importing QtQuick.Shapes, and it lives in
-// its own file on purpose (ADR-022, same isolation pattern as HullVideo.qml for
-// QtMultimedia): ScreenView's HullGradient loads it through a Loader, so on a
-// system without the module only THIS item fails and the loader falls back to
-// the linear gradient. A top-level "import QtQuick.Shapes" in HullGradient made
-// Shapes a hard dependency of the WHOLE effect: without it not even the
-// placeholder was painted.
-//
-// QtQuick has no radial gradient primitive, so this is one ShapePath filled
-// with a RadialGradient (centerX/centerY/centerRadius + stops, Qt 6.12). Beyond
-// centerRadius the last stop keeps painting, so the radius covers the screen
-// corners. Turning a centred radial is visually null (rotational symmetry), so
-// FollowCube/Inverse move the FOCAL point over a circle instead (focalDistance;
-// ADR-017).
+// Radial hull gradient (Background == Gradient, type Radial): one ShapePath
+// filled with a RadialGradient. The ONLY QtQuick.Shapes import of the effect,
+// isolated here so HullGradient's Loader degrades to linear without it
+// (ADR-022). Beyond centerRadius the last stop keeps painting, so the radius
+// covers the screen corners; turning moves the FOCAL point (ADR-017).
 import QtQuick
 import QtQuick.Shapes
 
@@ -27,8 +16,7 @@ Item {
 
   property color firstColor: "#000000"
   property color secondColor: "#000000"
-  // Second stop position in 0..1, already clamped by HullGradient through
-  // constants.js (unit-tested there; this item takes the final value).
+  // Second stop in 0..1, already clamped upstream by constants.js.
   property real stopPosition: 0.5
   // Focal offset from the centre in px and the turn angle in radians, pushed
   // by HullGradient (no scene-graph walking from here).
@@ -43,14 +31,11 @@ Item {
       fillGradient: RadialGradient {
         centerX: root.width / 2
         centerY: root.height / 2
-        // The focal point defaults to the origin (0,0), which pins the
-        // gradient to the top-left corner instead of the centre; it is
-        // set explicitly, and moved around the centre when the
-        // gradient follows the cube (see the header).
+        // focalX/focalY default to (0,0) = top-left corner: set explicitly
+        // at the centre, orbited when the gradient follows the cube.
         focalX: root.width / 2 + root.focalDistance * Math.cos(root.rotationRadians)
         focalY: root.height / 2 + root.focalDistance * Math.sin(root.rotationRadians)
-        // Corner distance from the centre is at most 0.707 * max(w, h);
-        // 0.75 covers the whole screen with a small margin.
+        // Corners sit at <= 0.707 * max(w, h); 0.75 covers them with margin.
         centerRadius: Math.max(root.width, root.height) * 0.75
         GradientStop {
           position: 0.0

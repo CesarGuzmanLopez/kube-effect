@@ -8,43 +8,29 @@ import QtQuick3D
 
 import "constants.js" as Constants
 
-// One closing cap of the solid (ADR-027): a flat mesh (shared ProceduralMesh,
-// CapMesh.qml) painted with its own content — solid colour, gradient or local
-// image — and its own transparency.
-//
-// The material is the ADR-026 rule extended to the caps (overlap fix):
-// NoLighting (the cap is a flat UI surface, not a lit object), NoCulling
-// (parity with the faces, ADR-023/ADR-025 pt.12: the cap reads the same
-// from above and below, and the bottom one is the SAME mesh on a node
-// rotated 180 deg about Z, so culling would delete it), and an alphaMode
-// that follows the opacity threshold exactly like CubeFace: Mask at rest
-// (>= 0.99: the kept fragments WRITE DEPTH, so no sort tie can ever paint
-// a far cap over a near face) and Blend while translucent (the default
-// CapOpacity 80 stays a real see-through cap, back-to-front by the node
-// centroids at y = +/- faceHeight/2). NOT SetToOpaque/Opaque: measured in
-// ADR-026, those paint the texture's alpha holes BLACK. alphaCutoff is
-// pinned explicitly (CubeFace's lesson: Qt's default could move the hard
-// edge under a future Qt). The pixel gate (the removed pixel gate (cost: minutes per run; recover with `git log --diff-filter=D --name-only -- cap pixel gate, removed for cost (doc/trucos-aprendidos.md, section P)`))
-// asserts both regimes and the depth consequence.
-//
-// The content is a plain 2D Item used as Texture.sourceItem (no shaders):
-// a Rectangle for the colour, the reused HullGradient for the gradient
-// (Fixed rotation: the cap turns with the solid anyway), an Image for the
-// picture and CapArrow.qml (behind its own Loader) for the Arrow marker —
-// the schema default, the only content that can be READ as oriented. A
-// broken or absent image falls back to CapColor and asks Cube to warn ONCE
-// (imageUnavailable, the background-video pattern of ADR-020); a missing
-// QtQuick.Shapes degrades the arrow the same way (surfaceDegraded, the
-// HullRadial pattern of ADR-022).
+// One closing cap of the solid (ADR-027): the shared flat CapMesh painted
+// with solid colour, gradient (reused HullGradient), local image or the
+// Arrow orientation marker, and its own transparency.
+// Material contract (ADR-026): NoLighting (a flat UI surface); NoCulling
+// (the bottom cap is the SAME mesh turned 180 deg about Z, culling would
+// delete it); alphaMode Mask at opacityValue >= 0.99 — kept fragments
+// WRITE DEPTH, so no sort tie can paint a far cap over a near face — vs
+// Blend while translucent, sorted back-to-front by the node centroids at
+// y = +/- faceHeight/2. Never Opaque: it paints the texture's alpha holes
+// BLACK. alphaCutoff is pinned at 0.5 so a Qt default change cannot move
+// the hard edge.
+// The content is a plain 2D Item grabbed as Texture.sourceItem (no
+// shaders). A broken/absent image or a missing QtQuick.Shapes falls back
+// to color1 with ONE warning through CapsPair (imageUnavailable /
+// surfaceDegraded).
 Model {
   id: cap
 
-  // Shared geometry from Cube.capMesh (null = no QtQuick3D.Helpers or the
-  // loader is not ready: the cap must not render, exactly like the arc).
+  // Shared geometry from CapsPair.capMesh; null (no QtQuick3D.Helpers or
+  // loader not ready) must not render.
   property Geometry mesh: null
-  // Content, already resolved by Cube through the constants.js helpers
-  // (capContent / capGradientType / capImageFit / capOpacity /
-  // capImageSource), so an unvalidated kwinrc can never reach the paint.
+  // Content already resolved by CapsPair through constants.js, so an
+  // unvalidated kwinrc value never reaches the paint.
   property int content: Constants.CapContent.Color
   property color color1: "#1b3fd8"
   property color color2: "#0a1a5e"
@@ -54,43 +40,23 @@ Model {
   property int imageFit: Constants.CapImageFit.Cover
   // Material opacity in 0..1 (Constants.capOpacity of the Int 0..100 key).
   property real opacityValue: 0.8
-  // Edge of the square surface grabbed as the texture: the mesh UVs map it
-  // onto the cap's bounding square, centred (u = 0.5 + x/(2r)). Static
-  // content, so it is grabbed once per change, not per frame; 512 keeps a
-  // close-up cap readable without taxing the compositor.
+  // Edge of the square surface grabbed as the texture; the mesh UVs map
+  // it onto the cap's bounding square, centred (u = 0.5 + x/(2r)). Static
+  // content: grabbed once per change, not per frame; 512 keeps a close-up
+  // cap readable without taxing the compositor.
   property int surfaceSize: 512
 
-  // Emitted when the Image content is missing or failed to load; Cube
-  // turns it into a single console.warn for the whole effect (both caps
-  // share one image, two Models must not log twice).
+  // Both signals become ONE console.warn for the whole effect in CapsPair:
+  // both caps share one image, two Models must not log twice.
   signal imageUnavailable(string reason)
-  // Emitted once when the Arrow content cannot paint (QtQuick.Shapes
-  // missing -> CapArrow.qml's Loader is in Error): the cap keeps its
-  // CapColor background, exactly the HullRadial degradation of ADR-022.
-  // The SAME one-line budget applies (Cube dedupes with capImageWarned).
   signal surfaceDegraded(string reason)
 
-  // One report per instance is the cap's own budget; Cube still filters
-  // the global duplicate (the radialWarned pattern of HullGradient).
-  property bool reported: false
-  property bool degradedReported: false
-
-  readonly property bool imageReady: capImage.status === Image.Ready
-  readonly property bool imageUsable: cap.imageSource.length > 0 && cap.imageReady
+  readonly property bool imageUsable: cap.imageSource.length > 0 && capImage.status === Image.Ready
   readonly property bool paintColor: cap.content === Constants.CapContent.Color || (cap.content === Constants.CapContent.Image && !cap.imageUsable)
   readonly property bool paintImage: cap.content === Constants.CapContent.Image && cap.imageUsable
-  // CapContent Arrow (the schema default): the orientation marker of
-  // CapArrow.qml. Its Loader's Error state feeds back into paintColor, so
-  // without QtQuick.Shapes the cap degrades to a plain CapColor surface.
+  // Arrow (the KConfigXT schema default); its Loader's Error state falls
+  // back to the plain colour Rectangle.
   readonly property bool paintArrow: cap.content === Constants.CapContent.Arrow
-
-  function report(reason) {
-    if (cap.reported) {
-      return;
-    }
-    cap.reported = true;
-    cap.imageUnavailable(reason);
-  }
 
   source: cap.mesh === null ? "#Rectangle" : ""
   geometry: cap.mesh
@@ -102,20 +68,16 @@ Model {
       alphaCutoff: 0.5
       opacity: cap.opacityValue
       baseColorMap: Texture {
-        // Surface item (grabbed, never laid into the scene graph):
-        // the colour shows through whenever the image is not ready,
-        // so a broken source degrades to CapColor without a flash.
-        // The explicit sourceItem assignment is the CubeFace pattern.
+        // The colour shows through whenever the image is not ready, so a
+        // broken source degrades to color1 without a flash.
         sourceItem: Item {
-          id: surface
-
           width: cap.surfaceSize
           height: cap.surfaceSize
 
           Rectangle {
             anchors.fill: parent
-            // Also the Arrow fallback: when CapArrow.qml cannot
-            // load (no QtQuick.Shapes) the plain colour holds.
+            // Also the Arrow fallback when CapArrow.qml cannot load
+            // (no QtQuick.Shapes).
             visible: cap.paintColor || (cap.paintArrow && arrowLoader.status === Loader.Error)
             color: cap.color1
           }
@@ -124,16 +86,13 @@ Model {
             id: arrowLoader
             anchors.fill: parent
             visible: cap.paintArrow && status === Loader.Ready
-            // Isolated behind a Loader (the HullRadial / HullVideo
-            // pattern): CapArrow.qml is the ONLY cap file that
-            // imports QtQuick.Shapes, so a system without the
-            // module only errors HERE — the cap falls back to the
-            // CapColor Rectangle above and warns once.
+            // CapArrow.qml is the ONLY cap file importing QtQuick.Shapes
+            // (ADR-022 isolation): without the module only this Loader
+            // errors and the colour Rectangle holds.
             active: cap.paintArrow
             source: "CapArrow.qml"
             onStatusChanged: {
-              if (status === Loader.Error && !cap.degradedReported) {
-                cap.degradedReported = true;
+              if (status === Loader.Error) {
                 cap.surfaceDegraded("QtQuick.Shapes unavailable; the cap marker cannot paint");
               }
             }
@@ -147,9 +106,9 @@ Model {
             visible: cap.content === Constants.CapContent.Gradient
             firstColor: cap.color1
             secondColor: cap.color2
-            // CapGradientType mirrors BackgroundGradientType in
-            // index and meaning (main.xml); HullGradient resolves
-            // Radial through its own optional-Shapes Loader.
+            // Rotation stays at HullGradient's default Fixed: the cap turns
+            // with the solid. CapGradientType mirrors BackgroundGradientType;
+            // Radial resolves through HullGradient's own optional-Shapes Loader.
             gradientType: cap.gradientType
             gradientStop: cap.gradientStop
           }
@@ -163,7 +122,7 @@ Model {
             asynchronous: true
             onStatusChanged: {
               if (status === Image.Error && cap.content === Constants.CapContent.Image) {
-                cap.report("cap image failed to load: " + cap.imageSource);
+                cap.imageUnavailable("cap image failed to load: " + cap.imageSource);
               }
             }
           }
@@ -172,14 +131,13 @@ Model {
     }
   ]
 
-  // An Image of an empty source never reaches Error (it stays Null), so the
-  // "absent" half of the fallback is checked on the content switch too.
-  // Deferred with callLater: when the KCM value arrives, the content and the
-  // source bindings update in the SAME pass, and the content handler would
-  // otherwise see the not-yet-rebound empty source of a configured image.
+  // An empty source stays Image.Null (never Error), so the absent case is
+  // checked on the content switch too. callLater defers it: content and
+  // source bindings update in the SAME pass, and the handler must see the
+  // rebound source, not the stale empty one.
   function checkAbsent() {
     if (cap.content === Constants.CapContent.Image && cap.imageSource.length === 0) {
-      cap.report("no cap image configured");
+      cap.imageUnavailable("no cap image configured");
     }
   }
   onContentChanged: Qt.callLater(cap.checkAbsent)

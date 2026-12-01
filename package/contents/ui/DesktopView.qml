@@ -7,25 +7,20 @@
 import QtQuick
 import org.kde.kwin as KWinComponents
 
-// The flat grab of one desktop: one WindowThumbnail per window row, all
-// composited into a single texture (the face's baseColorMap). With
-// WindowLayering (ADR-028) the ids present in `layeredIds` are released
-// (wId = "") so the compound keeps a transparent HOLE exactly where each
-// layered window was; the quad behind that hole lives in WindowLayers.qml
-// and is fed from the same window model, never from this grab.
+// Flat grab of one desktop: one WindowThumbnail per row composited into
+// the face's baseColorMap. layeredIds (ADR-028) are released (wId = "")
+// leaving transparent holes; the quads behind them live in WindowLayers,
+// fed from the same window model, never from this grab.
 Item {
   id: desktopView
 
   required property QtObject desktop
-  // Screen identity passed down ScreenView -> Cube -> CubeFace (ADR-022).
-  // Resolving targetScreen through dynamic scope worked but was fragile: any
-  // change in the object hierarchy silently breaks it, and qmllint cannot
-  // see it at all.
+  // Screen identity passed down explicitly (ADR-022): dynamic scope would
+  // break silently on hierarchy changes and qmllint cannot see it.
   required property string screenName
   required property rect screenGeometry
-  // Object id -> true of the windows that won a layer (WindowLayers'
-  // data-derived snapshot; the empty default is the flag-off/pixel-parity
-  // case: every window keeps its id in the grab).
+  // id -> true of layered windows (WindowLayers snapshot); empty default
+  // = flag-off parity: every window keeps its id in the grab.
   property var layeredIds: ({})
 
   Repeater {
@@ -39,18 +34,12 @@ Item {
     }
 
     KWinComponents.WindowThumbnail {
-      // The row's window kept readable for the layers gate (a property
-      // declared on the instance, harmless outside the tests).
+      // Row window exposed for the layers gate.
       readonly property QtObject srcWindow: model.window
-      // A null model row (transient during unload) must not throw.
-      // Window::internalId is a QUuid in KWin 6 (verified in the
-      // installed headers: /usr/include/kwin/effect/effectwindow.h
-      // "QUuid internalId() const" and window.h "qmlproperty uuid"),
-      // so the release value is an EMPTY STRING (null QUuid), which
-      // detaches the thumbnail and frees its capture; an int 0 is not a
-      // valid null wId here. x/y/z/visible guard the same null row.
-      // Layered ids are released too — that is the hole of model H
-      // (ADR-028): the quad behind it carries the capture instead.
+      // internalId is a QUuid in KWin 6: the release value is "" (null
+      // QUuid), which detaches the thumbnail and frees its capture; 0 is
+      // not a valid null wId. Layered ids are released too (ADR-028 hole):
+      // the quad behind carries the capture. Null rows guard x/y/z/visible.
       wId: {
         const win = model.window;
         if (win === null || win === undefined) {
@@ -71,8 +60,7 @@ Item {
 
   // --- gate accessors (scripts/check-layers.py reads the live tree) --------
   readonly property int thumbnailCount: thumbRepeater.count
-  // Repeater (2D) exposes itemAt, not objectAt (the Repeater3D API the
-  // window layers use for their quads).
+  // Repeater (2D) exposes itemAt, not objectAt (Repeater3D's API).
   function thumbnailAt(i) {
     return thumbRepeater.itemAt(i);
   }

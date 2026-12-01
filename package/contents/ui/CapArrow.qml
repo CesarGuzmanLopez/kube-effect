@@ -3,43 +3,20 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
-// Orientation marker painted on the caps (CapContent Arrow, ADR-027
-// amendment 2 — the schema default).
-//
-// WHY THIS EXISTS: a uniform-colour cap cannot show orientation, so the user
-// cannot tell "the cap is turned/mirrored" from "the cap paints over the
-// faces" (the exact confusion of the overlap report). One asymmetric marker
-// makes rotation and mirror readable at a glance — and it is what makes the
-// bottom cap's flip testable with pixels (cap pixel gate, removed for cost (doc/trucos-aprendidos.md, section P)
-// measures the magenta centroid of each cap against its mirror).
-//
-// SHAPES IS OPTIONAL (ADR-022 pattern, like HullRadial.qml for the radial
-// gradient): this is the ONLY cap file importing QtQuick.Shapes, Cap.qml
-// loads it through a Loader, and on a system without the module only this
-// item fails — the cap falls back to plain CapColor and warns ONCE. The
-// magenta quadrant is a plain Rectangle on purpose: it needs no Shapes.
-//
-// THE MARKER IS DELIBERATELY THREE-PART (measured classes, matching the
-// gate's pixel classifier):
-//   * background  = CapColor          (the cap border stays readable)
-//   * arrow       = CYAN  (#00ffff)   pointing at the item's TOP edge
-//   * corner box  = MAGENTA (#ff00ff) at the item's TOP-LEFT
-// With the arrow alone a mirror can look like a rotation (the isosceles
-// arrow is left-right symmetric); the corner box breaks that ambiguity —
-// a mirror moves it to the OTHER x-side, a rotation moves it to another
-// corner. The colours are the gate's classes "C" and "M".
-//
-// UV CONVENTION (MEASURED against the real ProceduralMesh by the arrow
-// scenario of cap pixel gate, removed for cost (doc/trucos-aprendidos.md, section P), not assumed): the mesh maps
-// u = 0.5 + x/(2 rho), v = 0.5 + z/(2 rho) over the item's square, and the
-// grab places the item's TOP edge at v -> 1 = LOCAL +z = the azimuth of
-// face 0 (desktop 1). So the arrow "up" means "toward face 0": both caps
-// always point at the desktop-1 face, and turning the solid visibly turns
-// the arrow with it. (The gate's numbers: quadrant of the rotated bottom
-// cap at (534.2, 272.5) against the unrotated twin at (265.8, 272.5) - the
-// SAME row, x mirrored about the arrow axis within 0.6 px: the Z flip
-// mirrors u and preserves v, which is why the arrow keeps its azimuth
-// while the corner marker changes sides.)
+// Orientation marker on the caps (CapContent Arrow, ADR-027, schema
+// default): a uniform cap cannot show rotation/mirror, this asymmetric
+// marker can. THREE parts: background = CapColor, cyan arrow (#00ffff)
+// pointing at the item's TOP edge, magenta quadrant (#ff00ff) at TOP-LEFT
+// (a plain Rectangle: needs no Shapes). The isosceles arrow alone cannot
+// tell mirror from rotation; the quadrant breaks the tie (mirror moves it
+// to the other x-side, rotation to another corner).
+// Shapes is OPTIONAL (ADR-022): the ONLY cap file importing it, loaded by
+// Cap.qml's Loader; without it the cap falls back to CapColor, one warn.
+// UV CONVENTION (real ProceduralMesh mapping): u = 0.5 + x/(2 rho),
+// v = 0.5 + z/(2 rho); the item's TOP edge lands at v=1 = local +z = face 0
+// azimuth, so "arrow up" = toward desktop 1 on both caps. The bottom cap's
+// Z flip mirrors u and preserves v: arrow keeps its azimuth, quadrant
+// changes sides.
 import QtQuick
 import QtQuick.Shapes
 
@@ -65,8 +42,7 @@ Item {
     color: "#ff00ff"
   }
 
-  // The arrow: head at the item's top edge, tail centred at the bottom.
-  // One closed ShapePath (shaft + barbs), cyan.
+  // Arrow: head at the top edge, tail centred; one closed cyan ShapePath.
   Shape {
     anchors.fill: parent
     ShapePath {

@@ -14,23 +14,14 @@ KWinComponents.SceneEffect {
   property bool activated: false
   readonly property int animationDuration: Kirigami.Units.longDuration
 
-  // Output name under the pointer when the effect was last activated. The
-  // ScreenView delegate asks for it when CursorScreenOnly is on (ADR-014).
-  // Captured here, once per activation, because the requirement is "the
-  // screen the pointer was on at activation", not "wherever it is now".
-  // Workspace.cursorPos and Workspace.screenAt() exist in KWin 6.8
-  // (src/scripting/workspace_wrapper.h, both exposed to QML); if an older
-  // KWin lacks screenAt(), this falls back to the active window's output,
-  // which is only an approximation of the pointer position.
+  // Output under the pointer AT ACTIVATION (ADR-014, CursorScreenOnly):
+  // captured once per activation, not "wherever the pointer is now".
+  // Falls back to the active window's output without Workspace.screenAt.
   property string cursorScreenName: ""
 
-  // The delegate of a SceneEffect is evaluated ONCE (KWin does not re-resolve
-  // it when desktops are added or removed), so it stays an inline Component
-  // (doc/trucos-aprendidos.md, "delegate de SceneEffect evaluado una vez").
-  // Since ADR-024 there is exactly one: ScreenView covers every desktop
-  // count — Cube switches to the sheet below 3 — so no placeholder and no
-  // count gate remained, and growing/shrinking the desktop count no longer
-  // needs the delegate to change at all.
+  // SceneEffect evaluates its delegate ONCE (KWin never re-resolves it on
+  // desktop count changes), so it stays an inline Component. One delegate
+  // covers every count: Cube switches to the sheet below 3 (ADR-024).
   delegate: cubeComponent
 
   Component {
@@ -86,9 +77,8 @@ KWinComponents.SceneEffect {
     }
   }
 
-  // Empty means "unknown": the delegate then draws on every screen instead of
-  // on none. String(undefined) would be the literal "undefined", which matches
-  // no screen, so only a real non-empty string name is accepted.
+  // Empty = unknown → draw on every screen, never on none; only a real
+  // non-empty string name is accepted.
   function screenName(screen) {
     if (screen === null || screen === undefined) {
       return "";
@@ -112,10 +102,8 @@ KWinComponents.SceneEffect {
     if (activated) {
       return;
     }
-    // Pressing the shortcut during the closing animation must reopen the
-    // cube, not strand it: the old guard returned while deactivateTimer ran
-    // and the timer then hid a freshly "activated" effect forever. Stop the
-    // pending hide and continue with the activation.
+    // Reopening during the closing animation must not strand the cube:
+    // stop the pending hide, then activate.
     if (deactivateTimer.running) {
       deactivateTimer.stop();
     }

@@ -3,20 +3,12 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
-// Video hull layer (Background == Video).
-//
-// This is the ONLY file of the effect importing QtMultimedia, and it lives in
-// its own file on purpose: QtMultimedia is an optional dependency (package
-// qt6-multimedia). ScreenView.qml loads it with a Loader, so on a system
-// without the module only THIS item fails to build; the rest of the effect
-// keeps working and ScreenView paints the colour fallback. Never move the
-// import into another QML file: a top-level import failure kills the whole
-// effect.
-//
-// The clip is painted exactly like an image: ScreenView decides whether it is
-// a flat full-screen layer (Flat mapping, or Equirect with "rotate" off) or the
-// 360 SkyBox light probe (Equirect + rotate). This file only decodes and
-// exposes the VideoOutput; it owns no layout decision beyond BackgroundImageFit.
+// Video hull layer (Background == Video). The ONLY QtMultimedia import of
+// the effect (optional qt6-multimedia), isolated here so HullBackground's
+// Loader degrades to the colour fallback without it (ADR-022): a top-level
+// import elsewhere would kill the whole effect. This file only decodes and
+// exposes the VideoOutput; ScreenView/HullBackground own the layout (flat
+// layer vs 360 dome) and BackgroundImageFit.
 import QtQuick
 import QtMultimedia
 
@@ -25,28 +17,21 @@ import "constants.js" as Constants
 Item {
   id: root
 
-  // Local clip only (Constants.videoSource rejects remote URLs): the
-  // compositor must not fetch the network when the effect activates.
+  // Local clip only (videoSource rejects remote URLs): no network fetch.
   property url source
-  // BackgroundImageFit value, shared with the flat image: Cover (default),
-  // Contain or Stretch. It only applies to the flat layer.
+  // BackgroundImageFit (Cover/Contain/Stretch); flat layer only.
   property int fit: Constants.BackgroundImageFit.Cover
-  // True when ScreenView wraps the clip on the 360 dome (Equirect + rotate).
-  // The whole frame must reach the texture: an equirect clip is 2:1 by
-  // definition and the sphere does the wrapping, so the output STRETCHES.
-  // Cover would crop the top and bottom of the panorama (the sky and the
-  // ground vanish and the horizon jumps) and Contain would letterbox black
-  // bars into the sphere's poles. Measured 2026-11-25 with a 608x304 clip.
+  // Dome mode (Equirect + rotate): the output STRETCHES so the whole 2:1
+  // frame reaches the texture — Cover crops sky/ground, Contain letterboxes
+  // black bars into the poles.
   property bool dome: false
-  // effect.visible. Pausing (not stopping) keeps the position, so the clip
-  // resumes where it was, and a hidden effect decodes nothing.
+  // effect.visible: pause (not stop) keeps the position; hidden = no decode.
   property bool playing: false
 
   // ScreenView uses this item as Texture.sourceItem for the 360 SkyBox.
   readonly property Item videoOutput: output
-  // A clip has a video stream once it is loaded; until then the environment
-  // is transparent and ScreenView shows the colour fallback (same idea as
-  // the Image probe of the picture background).
+  // hasVideo once loaded; until then the colour fallback shows (the Image
+  // probe pattern).
   readonly property bool frameAvailable: player.hasVideo
   readonly property int mediaStatus: player.mediaStatus
   readonly property string errorString: player.errorString
@@ -65,13 +50,11 @@ Item {
   MediaPlayer {
     id: player
     source: root.source
-    // A background loop never ends; a short clip must not freeze on its
-    // last frame while the cube keeps turning.
+    // Infinite loop: a short clip must not freeze on its last frame.
     loops: MediaPlayer.Infinite
     autoPlay: false
     videoOutput: output
-    // MediaPlayer has no muted property in Qt 6.12: silence comes from the
-    // audio output it renders to.
+    // No muted property on MediaPlayer: silence via its AudioOutput.
     audioOutput: AudioOutput {
       muted: true
     }
@@ -80,8 +63,7 @@ Item {
   VideoOutput {
     id: output
     anchors.fill: parent
-    // Dome: always Stretch (see the property). Flat layer: the same three
-    // fits as the flat image, so both modes share one setting.
+    // Dome: Stretch. Flat: the same three fits as the flat image.
     fillMode: {
       if (root.dome) {
         return VideoOutput.Stretch;
