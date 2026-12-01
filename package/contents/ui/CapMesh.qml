@@ -3,21 +3,21 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
-// Cap mesh holder (ADR-027): ONE flat ProceduralMesh for both caps of the
-// solid; the bottom cap reuses it on a node rotated 180 deg about Z. The
-// PURE generators in capGeometry.js keep y = 0 vertices, +Y normals, CCW
-// seen from +Y, centred UVs and no vertex past the face planes or corners;
-// the arrays rebuild only when the inputs below change, never per frame.
+// Cap mesh holder: ONE flat ProceduralMesh for both caps of the solid; the
+// bottom cap reuses it on a node rotated 180 deg about Z. The PURE generators
+// in capGeometry.js keep y = 0 vertices, +Y normals, CCW seen from +Y,
+// centred UVs and no vertex past the face planes or corners; the arrays
+// rebuild only when the inputs below change, never per frame.
 // `useDisc` picks the silhouette without a second mesh: disc (radius =
 // cylinderRadius, CYLINDER_SEGMENTS like the arc) over the drum, or the
 // inscribed N-gon while the faces touch / face-corner pairs closed by
-// straight gap chords once displacement separates them (ADR-027).
+// straight gap chords once displacement separates them.
 //
-// Only cap holder importing QtQuick3D.Helpers, reached by CapsPair.qml
-// through a Loader source URL (ADR-022/ADR-025 isolation): without the
-// module only this Loader fails, capMesh stays null, both caps stay hidden
-// and the cube renders untouched. Zero-size Item root: a Loader only loads
-// Item-based components.
+// The only cap file importing QtQuick3D.Helpers, reached by CapsPair.qml
+// through a Loader source URL (isolation): without the module only this
+// Loader fails, capMesh stays null, both caps stay hidden and the cube
+// renders untouched. Zero-size Item root: a Loader only loads Item-based
+// components.
 
 import QtQuick
 import QtQuick3D.Helpers
@@ -35,8 +35,8 @@ Item {
   // Cap inputs, bound by CapsPair.qml through the Loader. Polygon branch:
   // sides + apothem (IS Cube.faceDistance) + faceWidth (IS Cube.faceSize.width,
   // keeps the ring on the face corners when displacement separates the faces).
-  // Disc branch: radius (IS Cube.cylinderRadius). halfHeight gates the mesh:
-  // while faceSize has not settled the cap renders nothing.
+  // Disc branch: radius (IS Cube.cylinderRadius). halfHeight guards the
+  // mesh: while faceSize has not settled the cap renders nothing.
   property int sides: 4
   property real apothem: 0
   property real faceWidth: 0

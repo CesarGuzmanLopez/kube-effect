@@ -3,7 +3,7 @@
     SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
-// Torus mesh holder (ADR-030 isolation, the CylinderArcMesh pattern): the
+// Torus mesh holder (isolation, the CylinderArcMesh pattern): the
 // ONLY interior file importing QtQuick3D.Helpers. Interior.qml reaches it
 // through a Loader source URL: without the module just this Loader fails,
 // the torus preset falls back to the #Cube built-in and the rest of the

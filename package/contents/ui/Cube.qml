@@ -15,40 +15,40 @@ Node {
   id: cube
 
   property real faceDisplacement: 100
-  // Face material opacity (ADR-021); ScreenView animates it with the turn.
+  // Face material opacity; ScreenView animates it with the turn.
   property real faceOpacity: 1
-  // Solid shape (ADR-025), resolved upstream by Constants.shape(): >= 3
-  // desktops drum vs polygon; below 3 three-slot drum (Cylinder, empty slots
-  // show the hull) vs flat sheet (Polygon, ADR-024).
+  // Solid shape, resolved upstream by Constants.shape: >= 3 desktops
+  // drum vs polygon; below 3 three-slot drum (Cylinder, empty slots show
+  // the hull) vs flat sheet (Polygon).
   property int shape: Constants.Shape.Polygon
   required property size faceSize
-  // Screen identity passed to every DesktopView (ADR-022): no dynamic-scope
+  // Screen identity passed to every DesktopView: no dynamic-scope
   // lookup of ScreenView.targetScreen from inside the face delegates.
   required property string screenName
   required property rect screenGeometry
-  // Only the debug overlay reads it (ADR-023); ScreenView feeds it from
-  // a single DebugOverlay-gated toEulerAngles() (the gradient-yaw pattern
-  // ADR-022), so no decomposition is paid while the overlay is off.
+  // Only the debug overlay reads it; ScreenView feeds it from a single
+  // toEulerAngles computed only while DebugOverlay is on (the
+  // gradient-yaw pattern), so no decomposition is paid while it is off.
   property real cameraYaw: 0
   // Slot-count floor: the drum below 3 desktops keeps THREE slots (empty
-  // ones show the hull, ADR-025 pt.11), so tick/R/overlay read this, never
-  // the raw count; the clamp also keeps a mid-sync 0 finite (ADR-022).
+  // ones show the hull), so tick/R/overlay read this, never
+  // the raw count; the clamp also keeps a mid-sync 0 finite.
   readonly property int geometryCount: Math.max(3, faceRepeater.count)
-  // Raw delegate count (overlay + sheet rule, ADR-024); can be 0..2
+  // Raw delegate count; can be 0..2
   // mid-sync. Faces never branch on it for LOD.
   readonly property int faceCount: faceRepeater.count
   // Cylinder intent at any count: gates the arc Loader, the overlay and
   // the open turn range; below 3 desktops the drum has three slots.
   readonly property bool isCylinder: shape === Constants.Shape.Cylinder
-  // Flat sheet (ADR-024): Polygon below 3 desktops, and the fallback when
+  // Flat sheet: Polygon below 3 desktops, and the fallback when
   // Cylinder has no mesh (Helpers missing). 0 faces = empty group node.
   readonly property bool isSheet: faceRepeater.count < 3 && !cylinderActive
   // Slot tick: polygon 360/N; three-slot drum 120 (faces in slots
-  // 0..count-1, arrows cycle the REAL faces, ADR-026b); fixed sheet values
+  // 0..count-1, arrows cycle the REAL faces); fixed sheet values
   // so 360/count can never yield Infinity/NaN.
   readonly property real angleTick: isSheet ? (faceRepeater.count === 2 ? 180 : 360) : 360 / geometryCount
   // Radius for the distant state and the zoom clamps: drum R, sheet half a
-  // face, polygon the apothem. BRANCH ORDER IS THE CONTRACT (ADR-026b):
+  // face, polygon the apothem. BRANCH ORDER IS THE CONTRACT:
   // cylinderActive FIRST — reading faceDistance while cylinderActive is
   // true makes viewRadius -> faceDistance -> sheetGap -> viewRadius cyclic
   // on a mid-evaluation isSheet flip (the arc Loader is synchronous), and
@@ -56,7 +56,7 @@ Node {
   readonly property real viewRadius: cylinderActive ? cylinderRadius : isSheet ? 0.5 * faceSize.width : faceDistance
   // Half-separation of the sheet quads: 0.5 % of viewRadius, floor 1 (a
   // fixed 1 px Z-fights on 4K with a 24-bit depth buffer at ~15k radius).
-  // Acyclic in every branch (ADR-026b): the sheet's viewRadius never reads
+  // Acyclic in every branch: the sheet's viewRadius never reads
   // faceDistance.
   readonly property real sheetGap: Math.max(1, viewRadius * 0.005)
   // Cylinder gap = LINEAR surface separation g (also the empty wedges of
@@ -65,17 +65,17 @@ Node {
   // negative overlap.
   readonly property real cylinderGap: Math.max(0, isFinite(faceDisplacement) ? faceDisplacement : 0)
   // R = N*(W + g)/2pi, N = geometryCount (three slots at 1-2 desktops),
-  // the user gap included; cylinderRadius() also clamps.
+  // the user gap included; cylinderRadius also clamps.
   readonly property real cylinderRadius: Constants.cylinderRadius(geometryCount, faceSize.width, cylinderGap)
   // Distance to the face plane: polygon apothem + displacement (can go
   // NEGATIVE, see safeViewRadius); sheet = sheetGap so the close state
-  // fills the screen off the real quad (ADR-024); drum = R. Without mesh
+  // fills the screen off the real quad; drum = R. Without mesh
   // the polygon/sheet values return, matching the fallback faces.
   readonly property real faceDistance: isSheet ? sheetGap : cylinderActive ? cylinderRadius : 0.5 * faceSize.width / Math.tan(angleTick * Math.PI / 360) + faceDisplacement
   // viewRadius is pinned positive: CubeFaceDisplacement < -apothem flips
-  // the polygon apothem negative (ADR-022 range), which would feed negative
-  // minRadius/maxRadius to the wheel and a negative distant radius — the
-  // camera inside the solid, the cube invisible.
+  // the polygon apothem negative (config range -500..500), which would
+  // feed negative minRadius/maxRadius to the wheel and a negative distant
+  // radius — the camera inside the solid, the cube invisible.
   readonly property real safeViewRadius: Math.max(1, viewRadius)
 
   function desktopAt(azimuth) {
@@ -101,7 +101,7 @@ Node {
   }
 
   // THE source of face azimuths (delegate placement, arrowAzimuth,
-  // desktopAzimuth): sheet 0/180 (ADR-024); drum and polygon the tick grid
+  // desktopAzimuth): sheet 0/180; drum and polygon the tick grid
   // (slot 1 of the 1-2 drum sits at 120 via angleTick).
   function faceAzimuth(index) {
     return cube.isSheet ? index * 180 : cube.angleTick * index;
@@ -119,9 +119,9 @@ Node {
     return cube.angleTick * (desktop.x11DesktopNumber - 1);
   }
 
-  // ONE ProceduralMesh shared by all arcs (ADR-025): they differ only by
+  // ONE ProceduralMesh shared by all arcs: they differ only by
   // position/eulerRotation.y. Loader source URL keeps the Helpers import
-  // out of compile-time deps (ADR-022); the mesh lives in the holder Item
+  // out of compile-time deps; the mesh lives in the holder Item
   // and is read via item.mesh. active = isCylinder at ANY count; missing
   // module → Error, null mesh, flat fallback. Rebuilds only on (W, H, R).
   Loader {
@@ -135,13 +135,13 @@ Node {
       item.radius = Qt.binding(() => cube.cylinderRadius);
     }
   }
-  // Loader.Ready can still hand a transient null item (ADR-022 guard):
+  // Loader.Ready can still hand a transient null item (guard):
   // only a ready holder means a real mesh.
   readonly property Geometry cylinderMesh: arcMeshLoader.status === Loader.Ready && arcMeshLoader.item !== null && arcMeshLoader.item !== undefined ? arcMeshLoader.item.mesh : null
   // Drum in effect = asked AND mesh exists (three-slot at 1-2 desktops).
   // Without mesh the flat sheet/polygon values and rectangles return.
   readonly property bool cylinderActive: isCylinder && cylinderMesh !== null
-  // Caps (ADR-027) live in CapsPair.qml (mesh Loader + two Cap + one image
+  // Caps live in CapsPair.qml (mesh Loader + two Cap + one image
   // warning). Aliases keep the raw ScreenView wiring; the pair only READS
   // this node's geometry, never writes it.
   property alias capTop: capsPair.capTop
@@ -159,16 +159,16 @@ Node {
     id: capsPair
     solid: cube
   }
-  // Interior (ADR-029 file + ADR-030 presets/image/positioning): RAW config
-  // values via aliases, the caps' own contract; Interior.qml resolves every
+  // Interior (file + presets/image/positioning): RAW config
+  // values via aliases; Interior.qml resolves every
   // enum/range/source. The block only READS faceSize/faceDistance/
-  // cylinderRadius/sheetGap and never feeds them (ADR-026b loop guard).
+  // cylinderRadius/sheetGap and never feeds them (loop guard).
   // interiorCameraRotation is the live camera quaternion (ScreenView binds
   // it): the View frame rides it and a Billboard image faces it.
   property quaternion interiorCameraRotation: Qt.quaternion(1, 0, 0, 0)
   // Live camera height (px): the floor hides itself while the orbit dips
-  // below its plane (Floor.qml gate); ScreenView binds camera.position.y.
-  property real floorCameraY: 0
+  // below its plane (Floor.qml visibility condition); ScreenView binds
+  // camera.position.y.
   property alias interiorSource: interiorBlock.sourceRaw
   property alias interiorModelFile: interiorBlock.modelFile
   property alias interiorModelScale: interiorBlock.modelScaleRaw
@@ -192,10 +192,10 @@ Node {
     id: interiorBlock
     solid: cube
   }
-  // Floor (ADR-031): the glossy plane itself is core QtQuick3D and always
-  // paints while Floor is on; the SSR reflection lives in ScreenView's
-  // environment Loader (Helpers isolation). RAW values via aliases, the
-  // resolvers are the first contact (Floor.qml). Only READS faceSize.
+  // Floor: the glossy plane itself is core QtQuick3D and always
+  // paints while Floor is on; the reflection geometry lives in
+  // FloorMirror (below). RAW values via aliases; the resolvers are the
+  // first contact (Floor.qml). Only READS faceSize.
   property alias floorEnabled: floorBlock.floorOn
   property alias floorDistance: floorBlock.distanceRaw
   property alias floorSize: floorBlock.sizeRaw
@@ -206,10 +206,10 @@ Node {
     id: floorBlock
     solid: cube
   }
-  // True mirror feed (ADR-031): per-face placement + the face Model's own
+  // Mirror feed: per-face placement + the face Model's own
   // source/geometry/scale + the SHARED grab Texture (one capture, two
   // consumers - zero extra thumbnail work). Evaluated only while the floor
-  // shows; the Repeater model is empty otherwise (zero nodes, parity).
+  // shows; the Repeater model is empty otherwise (zero nodes).
   readonly property var mirrorFaces: {
     if (!floorBlock.visible) {
       return [];
@@ -237,23 +237,23 @@ Node {
     planeY: floorBlock.planeY
     strength: floorBlock.strength
   }
-  // NoCulling ALWAYS (ADR-023/026): the mirrored inner wall through the
+  // NoCulling ALWAYS: the mirrored inner wall through the
   // gaps IS the virgin cube look. Overlap is a PAINT-ORDER problem: per-face
   // sort centroids + alphaMode (Mask at rest writes depth, Blend while
   // turning sorts back-to-front). Culling stays out of it.
   readonly property int faceCullMode: Material.NoCulling
 
-  // Window layers (ADR-028 model H): each window becomes a quad pushed
+  // Window layers: each window becomes a quad pushed
   // OUTWARDS by stacking rank; the face grab releases exactly those ids
-  // (holes stay, plate at z=-2 veils them). Off by default = pixel parity.
-  // Raw kwinrc values resolved here via layerGeometry.js; none feeds
-  // faceDistance/viewRadius/sheetGap (only faceCount/currentFaceIndex for
-  // the LOD), so no ADR-026b binding loop. Depth budget = fixed cap for
+  // (holes stay, plate at z=-2 veils them). Off by default: zero extra
+  // nodes. Raw kwinrc values resolved here via layerGeometry.js; none
+  // feeds faceDistance/viewRadius/sheetGap (only faceCount/currentFaceIndex
+  // for the LOD), so no binding loop. Depth budget = fixed cap for
   // every shape. WindowLayerRotationOpacity arrives ANIMATED as
   // layerOpacity (ScreenView: rotationOpacity + faceOpacity machinery).
   property bool windowLayering: false
-  // The diagnostic marker (WindowLayerMarker): forwarded to every face; with
-  // false the markers Repeater3D has model 0 (zero nodes, pixel parity).
+  // The diagnostic marker (WindowLayerMarker): forwarded to every face;
+  // with false the marker's Repeater3D has model 0 (zero nodes).
   property bool windowLayerMarker: false
   // The rim inset forwarded to every face: mode (0 px / 1 percent) and the
   // percent value; raw here, resolved in WindowLayers through layerGeometry.
@@ -262,7 +262,7 @@ Node {
   property int windowLayerGap: LayerGeometry.GAP_DEFAULT
   property int windowLayerLodFaces: LayerGeometry.LOD_FACES_DEFAULT
   property real windowLayerPlateOpacity: LayerGeometry.PLATE_OPACITY_DEFAULT
-  // Slab raw values (ADR-028): var, not real — a real property coerces an
+  // Slab raw values: var, not real — a real property coerces an
   // unsaved null to 0. thicknessUnits clamps 0-300 (default 0); edgeColor
   // only 3/6-digit hex else #141719. Effective thickness is per face
   // (WindowLayers).
@@ -275,11 +275,11 @@ Node {
   readonly property real windowLayerThicknessResolved: LayerGeometry.thicknessUnits(cube.windowLayerThickness)
   readonly property string windowLayerEdgeResolved: LayerGeometry.edgeColor(cube.windowLayerEdgeColor)
   readonly property real windowLayerShadowResolved: LayerGeometry.shadowUnits(cube.windowLayerShadow)
-  // Test seam for the CALIBRATION source (ADR-028): null at
-  // runtime (delegates grab the real capture); scripts/check-layers.qml
-  // injects the stub's contentRect so the gate verifies the measurement
-  // STATE MACHINE and its arithmetic offscreen (grabToImage belongs to the
-  // render control of a live window — impossible without one).
+  // Test seam for the CALIBRATION source: null at
+  // runtime (delegates grab the real capture); a stub contentRect
+  // exercises the measurement STATE MACHINE and its arithmetic
+  // offscreen (grabToImage belongs to the render control of a live
+  // window — impossible without one).
   property var layerBboxProbe: null
   // The effective opacity of the pile, animated in ScreenView exactly like
   // faceOpacity (rest 1, rotation WindowLayerRotationOpacity).
@@ -309,21 +309,21 @@ Node {
     return -1;
   }
   // Per-face: flag AND LOD index distance (0 = all). A COST budget, never
-  // an ordering rule (ADR-028 rule 3): a quad costs a capture per frame.
+  // an ordering rule: a quad costs a capture per frame.
   function layerFaceActive(index) {
     if (!cube.windowLayering) {
       return false;
     }
     return LayerGeometry.layerWithinLod(index, cube.currentFaceIndex, cube.faceCount, cube.layerLodResolved);
   }
-  // CubeFace node of one index (null mid-sync); the layering gate reads
+  // CubeFace node of one index (null mid-sync); the layering logic reads
   // live quads/grabs through it.
   function faceNodeAt(index) {
     return faceRepeater.objectAt(index);
   }
-  // ONE shared unit box for every slab (ADR-028): per-window size and
+  // ONE shared unit box for every slab: per-window size and
   // thickness ride on the Model scale. Loader source URL isolates the
-  // Helpers import (ADR-022): without it only this Loader errors (one
+  // Helpers import: without it only this Loader errors (one
   // warn), slabMesh null, layers stay flat #Rectangle.
   // Live camera yaw (ScreenView binds it only while layers exist): the
   // slab sides fade with cos(faceAzimuth - yaw) so no bare dark side
@@ -376,16 +376,16 @@ Node {
       screenGeometry: cube.screenGeometry
       // Arc mesh while the drum is active; null = flat rectangle.
       cylinderMesh: cube.cylinderMesh
-      // NoCulling always (ADR-026): overlap is paint-order, not culling.
+      // NoCulling always: overlap is paint-order, not culling.
       cullMode: cube.faceCullMode
-      // Every face renders always (ADR-023): inner sides through the gaps
+      // Every face renders always: inner sides through the gaps
       // ARE the virgin cube look; hiding them would open hull holes.
       // Overlap is paint order (op + blend in the overlay).
       // Arc mesh is already in face units: no 100-unit scale. The scale
-      // lives on the face Model inside CubeFace (ADR-028) so layer quads
+      // lives on the face Model inside CubeFace so layer quads
       // do not inherit it twice.
       faceScale: cube.cylinderActive ? Qt.vector3d(1, 1, 1) : Qt.vector3d(faceSize.width / 100, faceSize.height / 100, 1)
-      // Window layers (ADR-028): LOD decision + resolved numbers,
+      // Window layers: LOD decision + resolved numbers,
       // forwarded untouched (clamped above; budget in layerGeometry).
       layersActive: cube.layerFaceActive(index)
       layerGap: cube.layerGapResolved
@@ -401,17 +401,17 @@ Node {
       slabBox: cube.slabMesh
       layerDashMesh: cube.slabDashMesh
       layerBboxProbe: cube.layerBboxProbe
-      // Sheet (ADR-024): quads at the centre facing 0/180, separated by
+      // Sheet: quads at the centre facing 0/180, separated by
       // +/-sheetGap (>= 2 units total, no Z-fight). One desktop keeps the
       // front at +sheetGap, the side the resting camera looks at.
       // Slots: angleTick * index with the 3-slot floor (1-2 desktops at
-      // 0/120, ADR-025 pt.11); the flat rectangle keeps sheet angles.
+      // 0/120); the flat rectangle keeps sheet angles.
       eulerRotation.y: cube.faceAzimuth(index)
       position: {
         if (cube.isSheet) {
           return Qt.vector3d(0, 0, index === 0 ? cube.sheetGap : -cube.sheetGap);
         }
-        // ONE placement rule for every solid (ADR-026): node at
+        // ONE placement rule for every solid: node at
         // faceDistance along its azimuth. The arc mesh is generated around
         // the node (axis at -R), so the same translate+rotate builds the
         // drum and gives each face a distinct world sort centroid.

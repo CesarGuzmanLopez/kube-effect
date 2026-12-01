@@ -7,7 +7,7 @@ import QtQuick
 import QtQuick3D
 import "layerGeometry.js" as LayerGeometry
 
-// Diagnostic diagonals (WindowLayerMarker, ADR-028): dotted lines from the
+// Diagnostic diagonals (WindowLayerMarker): dotted lines from the
 // row centre to the four row corners; a rim that misses the X reads as a
 // different rect. The unit-square line mesh (face.dashMesh) scales with the
 // window; DASH_Z keeps it in front of the dot (no z-fight). Unlit
@@ -17,7 +17,7 @@ Model {
   required property var model
   required property QtObject face
   readonly property QtObject win: model.window !== null && model.window !== undefined ? model.window : null
-  // ADR-028 discards and ladder depth, shared with the quad.
+  // discards and ladder depth, shared with the quad.
   readonly property bool showLayer: LayerGeometry.layerVisible(win)
   readonly property real depth: face.depthOf(win)
 

@@ -14,14 +14,14 @@ KWinComponents.SceneEffect {
   property bool activated: false
   readonly property int animationDuration: Kirigami.Units.longDuration
 
-  // Output under the pointer AT ACTIVATION (ADR-014, CursorScreenOnly):
+  // Output under the pointer AT ACTIVATION (CursorScreenOnly):
   // captured once per activation, not "wherever the pointer is now".
   // Falls back to the active window's output without Workspace.screenAt.
   property string cursorScreenName: ""
 
   // SceneEffect evaluates its delegate ONCE (KWin never re-resolves it on
   // desktop count changes), so it stays an inline Component. One delegate
-  // covers every count: Cube switches to the sheet below 3 (ADR-024).
+  // covers every count: Cube switches to the sheet below 3.
   delegate: cubeComponent
 
   Component {
@@ -29,7 +29,7 @@ KWinComponents.SceneEffect {
     ScreenView {}
   }
   // Screen edges are stored as a comma-separated string ("1,7") so the generic
-  // KCM (QLineEdit) can edit them; an older IntList value is also accepted.
+  // KCM (QLineEdit) can edit them; a list value is also accepted.
   function toEdges(value) {
     if (value === undefined || value === null || value === "")
       return [];
@@ -93,7 +93,7 @@ KWinComponents.SceneEffect {
     try {
       return screenName(KWinComponents.Workspace.screenAt(KWinComponents.Workspace.cursorPos));
     } catch (error) {
-      // Older KWin: no screenAt(). Fall through to activeScreen.
+      // KWin without screenAt: fall through to activeScreen.
     }
     return screenName(KWinComponents.Workspace.activeScreen);
   }

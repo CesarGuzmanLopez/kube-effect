@@ -8,10 +8,10 @@ import QtQuick3D
 
 import "constants.js" as Constants
 
-// One closing cap of the solid (ADR-027): the shared flat CapMesh painted
-// with solid colour, gradient (reused HullGradient), local image or the
-// Arrow orientation marker, and its own transparency.
-// Material contract (ADR-026): NoLighting (a flat UI surface); NoCulling
+// One closing cap of the solid: the shared flat CapMesh painted with solid
+// colour, gradient (reused HullGradient), local image or the Arrow
+// orientation marker, and its own transparency.
+// Material contract: NoLighting (a flat UI surface); NoCulling
 // (the bottom cap is the SAME mesh turned 180 deg about Z, culling would
 // delete it); alphaMode Mask at opacityValue >= 0.99 — kept fragments
 // WRITE DEPTH, so no sort tie can paint a far cap over a near face — vs
@@ -87,7 +87,7 @@ Model {
             anchors.fill: parent
             visible: cap.paintArrow && status === Loader.Ready
             // CapArrow.qml is the ONLY cap file importing QtQuick.Shapes
-            // (ADR-022 isolation): without the module only this Loader
+            // (isolation): without the module only this Loader
             // errors and the colour Rectangle holds.
             active: cap.paintArrow
             source: "CapArrow.qml"

@@ -8,7 +8,7 @@ import QtQuick
 
 import "constants.js" as Constants
 
-// The 2D hull behind the View3D (ADR-022): solid colour, gradient, flat
+// The 2D hull behind the View3D: solid colour, gradient, flat
 // image, the video loader with its diagnosis timer, the dim veil, and the
 // 64-px probe that decides when the 3D SkyBox may take over. One scene per
 // screen: drawOnThisScreen keeps the other outputs from decoding their own
@@ -18,7 +18,7 @@ import "constants.js" as Constants
 Item {
   id: hull
 
-  // effect.visible gates painting AND decoding: nothing loads before the
+  // effect.visible controls painting AND decoding: nothing loads before the
   // first activation (the panorama/clip is several MB).
   required property bool active
   required property int backgroundMode
@@ -32,8 +32,8 @@ Item {
   // Drag or rotation animation in progress.
   required property bool cubeMoving
   required property bool drawOnThisScreen
-  // Camera yaw for FollowCube gradients (ADR-017); ScreenView computes it
-  // only while the gradient hull is the active background (ADR-022).
+  // Camera yaw for FollowCube gradients; ScreenView computes it
+  // only while the gradient hull is the active background.
   property real gradientYaw: 0
 
   // --- exposed to the 3D side (environment, dome) and the HUD -------------
@@ -41,7 +41,7 @@ Item {
   readonly property bool videoWanted: hull.backgroundVideo && hull.backgroundVideoSet
   readonly property bool videoReady: videoLoader.status === Loader.Ready
   // Single source for the loaded item: Loader.Ready survives a transient
-  // null item for one frame (ADR-022), so every reader null-checks videoItem.
+  // null item for one frame, so every reader null-checks videoItem.
   readonly property var videoItem: hull.videoReady && videoLoader.item !== null && videoLoader.item !== undefined ? videoLoader.item : null
   readonly property bool videoPainted: hull.videoItem !== null && hull.videoItem.frameAvailable === true
   readonly property bool videoDomePainted: hull.videoSkyBox && hull.videoPainted
@@ -72,8 +72,8 @@ Item {
       hull.videoEverShown = true;
     }
   }
-  // A new clip or mode rebuilds the decoder and re-arms warning + diagnosis
-  // (ADR-022); a view holding a live HullVideo is not re-created (same
+  // A new clip or mode rebuilds the decoder and re-arms warning + diagnosis;
+  // a view holding a live HullVideo is not re-created (same
   // source list), so the diagnosis timer is rearmed here too.
   function resetVideoState() {
     hull.videoWarningShown = false;
@@ -95,7 +95,7 @@ Item {
   readonly property bool colorHullVisible: hull.backgroundMode === Constants.Background.Color || hull.imageFallbackColor || hull.backgroundVideo
 
   // QtQuick3D's Texture exposes no load status, so this tiny probe decodes
-  // the file first (64 px wide, gated per screen — ADR-014/022).
+  // the file first (64 px wide, loaded only on the screen that draws).
   Image {
     id: skyBoxProbe
     visible: false
@@ -112,7 +112,7 @@ Item {
   }
 
   // Two-colour gradient without shaders (HullGradient.qml; Radial goes
-  // through the optional QtQuick.Shapes Loader, ADR-013/022).
+  // through the optional QtQuick.Shapes Loader).
   HullGradient {
     id: gradientBackground
     anchors.fill: parent
@@ -187,7 +187,7 @@ Item {
     id: videoDiagnosis
     interval: 3000
     onTriggered: {
-      // Diagnosing a paused (closed) clip is a false positive (ADR-022).
+      // Diagnosing a paused (closed) clip is a false positive.
       if (hull.videoWarningShown || !hull.videoActive || !hull.active) {
         return;
       }

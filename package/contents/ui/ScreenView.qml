@@ -12,8 +12,8 @@ import "constants.js" as Constants
 import "layerGeometry.js" as LayerGeometry
 
 // Scene root: flag resolution, animated opacities, the View3D (environment,
-// camera + headlight, VideoDome, Cube with the RAW kcfg wiring check-layers
-// pins) and the camera controller. Hull: HullBackground.qml; overlay:
+// camera + headlight, VideoDome, Cube with the RAW kcfg wiring) and the
+// camera controller. Hull: HullBackground.qml; overlay:
 // DebugHud.qml; video spheres: VideoDome.qml; camera states and formulas:
 // CubeCameraController.qml.
 Item {
@@ -24,7 +24,7 @@ Item {
   property QtObject currentDesktop: KWinComponents.Workspace.currentDesktopForScreen(root.targetScreen)
 
   function switchTo(desktop) {
-    // desktopAt yields null while the model is mid-sync (ADR-022 guard in
+    // desktopAt yields null while the model is mid-sync (guard in
     // Cube.desktopAt); ignore clicks once the effect is deactivating.
     if (desktop === null || desktop === undefined || !effect.activated) {
       return;
@@ -48,9 +48,9 @@ Item {
   readonly property bool skyBoxBackground: root.backgroundMode === Constants.Background.Image && root.equirectMapping && effect.configuration.BackgroundImageRotate !== false && root.backgroundImageSet
   readonly property bool showFlatImage: root.backgroundMode === Constants.Background.Image && !root.skyBoxBackground
 
-  // --- per-screen gating (ADR-014) ----------------------------------------
+  // --- per-screen gating ----------------------------------------
   // KWin creates one SceneView per output; main.qml captures the pointer
-  // output at activation. An empty name (capture failed / older KWin) draws
+  // output at activation. An empty name (capture failed / no screenAt) draws
   // on every screen instead of nowhere.
   readonly property string sceneScreenName: {
     const screen = KWinComponents.SceneView.screen;
@@ -68,13 +68,13 @@ Item {
   // --- live camera state shared by hull, pile and HUD ---------------------
   readonly property bool cubeMoving: cameraController.turning
   // [min, max] degrees or [null, null] = free wrap; computed ONCE through
-  // Constants.azimuthRangeFor (ADR-026) so controller, states and HUD agree.
+  // Constants.azimuthRangeFor so controller, states and HUD agree.
   readonly property var azimuthRange: Constants.azimuthRangeFor(cube.shape, cube.faceCount, cube.cylinderMesh !== null)
   // Quaternion decomposed ONCE per change, only while the overlay is on
-  // (ADR-022 gating); Cube reads .y, the HUD reads .x.
+  // (gating); Cube reads .y, the HUD reads .x.
   readonly property vector3d debugEuler: effect.configuration.DebugOverlay === true ? cameraController.rotation.toEulerAngles() : Qt.vector3d(0, 0, 0)
 
-  // --- animated opacities (ADR-021 / ADR-028) -----------------------------
+  // --- animated opacities -----------------------------
   // Rest value, or rotation value while the cube moves (wheel zoom is not a
   // turn); the Behavior fades between both so a paused drag never strobes.
   property real faceOpacity: Constants.faceOpacity(effect.configuration.FaceOpacity, effect.configuration.FaceRotationOpacity, root.cubeMoving)
@@ -145,14 +145,14 @@ Item {
   View3D {
     id: view
     anchors.fill: parent
-    // TODO: Use the Underlay mode again when the QtQuick3D renderer accounts for QQuickRenderTarget::mirrorVertically().
+    // TODO: Use the Underlay mode again when the QtQuick3D renderer accounts for QQuickRenderTarget::mirrorVertically.
     renderMode: View3D.Offscreen
 
-    // ONE SceneEnvironment for the whole lifetime (ADR-022): backgroundMode
+    // ONE SceneEnvironment for the whole lifetime: backgroundMode
     // toggles Transparent/SkyBox in place. Never bind the window colour here
     // (it outlives the effect). KWin destroys the SceneView on every
     // deactivation, so the panorama re-decodes per activation. The floor's
-    // reflection is GEOMETRY (FloorMirror, ADR-031), not a post pass: the
+    // reflection is GEOMETRY (FloorMirror): the
     // environment stays the plain core one and no QtQuick3D.Helpers is
     // needed anywhere near it.
     environment: SceneEnvironment {
@@ -173,10 +173,10 @@ Item {
       id: camera
       clipNear: 10.0
       clipFar: 100000.0
-      // Headlight for the slab rims (ADR-028, A5): a soft directional light
+      // Headlight for the slab rims: a soft directional light
       // rides on the camera (a child inherits its orientation). model 0
       // instantiates ZERO nodes, so flag-off keeps the virgin scene tree;
-      // every other material is NoLighting (ADR-026), only the slab edge is
+      // every other material is NoLighting, only the slab edge is
       // Fragment-lit. "brightness" is the Qt 6.12 spelling; kept under 1 so
       // the rim reads volume without bleaching the dark edge tone.
       Repeater3D {
@@ -203,10 +203,10 @@ Item {
       faceDisplacement: effect.configuration.CubeFaceDisplacement
       faceOpacity: root.faceOpacity
       layerOpacity: root.layerOpacity
-      // Constants.shape() coerces any hand-edited kwinrc value to Polygon;
-      // below 3 desktops Cube picks flat sheet vs three-slot drum (ADR-024/025).
+      // Constants.shape coerces any hand-edited kwinrc value to Polygon;
+      // below 3 desktops Cube picks flat sheet vs three-slot drum.
       shape: Constants.shape(effect.configuration.Shape)
-      // Caps (ADR-027) and window layers (ADR-028): RAW config values; Cube
+      // Caps and window layers: RAW config values; Cube
       // resolves every enum/range through the pure helpers, so a hand-edited
       // kwinrc cannot reach the paint with a broken index or out-of-range
       // value. Defaults are off.
@@ -232,7 +232,7 @@ Item {
       windowLayerRimMode: effect.configuration.WindowLayerRimMode
       windowLayerRimPercent: effect.configuration.WindowLayerRimPercent
       currentDesktop: root.currentDesktop
-      // Interior (ADR-029/ADR-030): RAW kwinrc values, resolved inside
+      // Interior: RAW kwinrc values, resolved inside
       // Interior.qml; the camera quaternion drives the View frame and the
       // billboard pose (a quaternion binding, no per-frame decomposition).
       interiorCameraRotation: cameraController.rotation
@@ -268,7 +268,7 @@ Item {
       // Only the debug overlay reads cameraYaw (debugEuler, gated on the
       // DebugOverlay key).
       cameraYaw: root.debugEuler.y
-      // Explicit screen identity for DesktopView (ADR-022): no dynamic scope
+      // Explicit screen identity for DesktopView: no dynamic scope
       // through Cube/Repeater3D into this root.
       screenName: root.targetScreen !== null && root.targetScreen !== undefined ? root.targetScreen.name : ""
       screenGeometry: root.targetScreen !== null && root.targetScreen !== undefined ? root.targetScreen.geometry : Qt.rect(0, 0, 0, 0)
@@ -285,7 +285,7 @@ Item {
       yInvert: effect.configuration.MouseInvertedY
       azimuthMin: root.azimuthRange[0]
       azimuthMax: root.azimuthRange[1]
-      // Zoom limits relative to the solid (ADR-022): safeViewRadius is
+      // Zoom limits relative to the solid: safeViewRadius is
       // positive by construction (the displacement can be negative, KCM
       // range -500..500).
       minRadius: cube.safeViewRadius * 0.6
@@ -312,9 +312,9 @@ Item {
   Keys.onReturnPressed: root.switchToSelected()
   Keys.onSpacePressed: root.switchToSelected()
 
-  // Shape re-sync (ADR-024): the state bindings may be dead after any
+  // Shape re-sync: the state bindings may be dead after any
   // interaction, so resyncToState rewrites rotation/radius from the live
-  // Cube inputs. The cylinder gates keep polygon/sheet on their exact paths.
+  // Cube inputs. The cylinder conditions keep polygon/sheet on their exact paths.
   Connections {
     target: cube
     function onFaceCountChanged() {
@@ -343,7 +343,7 @@ Item {
       }
       root.currentDesktop = current;
       // The current desktop can change while the effect is open (a removal
-      // lands on a neighbour); re-aim explicitly (ADR-024).
+      // lands on a neighbour); re-aim explicitly.
       if (effect.activated) {
         cameraController.resyncToState();
       }

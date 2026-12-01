@@ -3,16 +3,16 @@
     SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
-// Semi-transparent mat under the solid (ADR-031 amended 2026-11-30,
-// doc/requerimientos.md 4.5): a #Rectangle turned -90 deg about X (normal
-// +Y) parked FloorDistance px below the bottom cap plane (-H/2), sized as a
-// mat ONLY under the cube (FloorSize % of the face width, default 150 -
-// bigger values reach under the camera and the reflection band overlaps the
-// face, measured in the nested session). The reflection itself is NOT here:
-// it is the true mirror copy of the faces (FloorMirror.qml) riding UNDER
-// this semi-transparent glass - geometry, exact at any angle. SSR
-// (ExtendedSceneEnvironment) was tried and RETIRED: screen-space rays
-// sample screen pixels and break when one object fills the screen (the
+// Semi-transparent mat under the solid: a #Rectangle turned -90 deg about
+// X (normal +Y), FloorDistance px below the bottom cap plane (-H/2), a mat
+// ONLY under the cube (FloorSize % of the face width; bigger values reach
+// under the camera and the reflection band overlaps the faces). The
+// reflection is NOT here: FloorMirror.qml copies the faces' geometry
+// flipped, riding UNDER this glass. FloorOpacity tints it (0 = pure window
+// onto the mirror, 100 = solid mat); FloorIOR sets the mirror strength
+// (Fresnel-style, linear 1..3). Off by default: no plane, no mirror nodes,
+// virgin-cube pixel parity. The camera gate (floorCameraY vs planeY) hides
+// mat and mirror below the plane. Blend + NoLighting; pickable false.
 // band climbed over the faces at oblique angles). FloorOpacity tints the
 // glass (0 = pure window onto the mirror, 100 = solid mat); FloorIOR is
 // the mirror image strength (Fresnel-style linear 1..3). Off by default:
@@ -52,8 +52,8 @@ Model {
   // blends it into the shared grab texture's alpha.
   readonly property real strength: Constants.floorStrength(ior)
 
-  // Camera gate: while the orbit dips BELOW the plane (pitch dragged to the
-  // floor's level), the opaque mat would cover the whole cube - hide it then
+  // Camera gate: while the orbit dips BELOW the plane, the opaque mat would
+  // cover the whole cube - hide it then; the mirror only reads from above.
   // (the mirror only reads as "espejo bajo el cubo" from above).
   readonly property real planeY: -(solid.faceSize.height / 2 + distance)
   visible: floorOn && side > 0 && solid.floorCameraY > planeY + 40

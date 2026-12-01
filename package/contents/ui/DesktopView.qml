@@ -8,19 +8,19 @@ import QtQuick
 import org.kde.kwin as KWinComponents
 
 // Flat grab of one desktop: one WindowThumbnail per row composited into
-// the face's baseColorMap. layeredIds (ADR-028) are released (wId = "")
+// the face's baseColorMap. layeredIds are released (wId = "")
 // leaving transparent holes; the quads behind them live in WindowLayers,
 // fed from the same window model, never from this grab.
 Item {
   id: desktopView
 
   required property QtObject desktop
-  // Screen identity passed down explicitly (ADR-022): dynamic scope would
+  // Screen identity passed down explicitly: dynamic scope would
   // break silently on hierarchy changes and qmllint cannot see it.
   required property string screenName
   required property rect screenGeometry
-  // id -> true of layered windows (WindowLayers snapshot); empty default
-  // = flag-off parity: every window keeps its id in the grab.
+  // id -> true of layered windows (WindowLayers snapshot); with the map
+  // empty (WindowLayering off) every window keeps its id in the grab.
   property var layeredIds: ({})
 
   Repeater {
@@ -34,11 +34,10 @@ Item {
     }
 
     KWinComponents.WindowThumbnail {
-      // Row window exposed for the layers gate.
       readonly property QtObject srcWindow: model.window
       // internalId is a QUuid in KWin 6: the release value is "" (null
       // QUuid), which detaches the thumbnail and frees its capture; 0 is
-      // not a valid null wId. Layered ids are released too (ADR-028 hole):
+      // not a valid null wId. Layered ids are released too (hole):
       // the quad behind carries the capture. Null rows guard x/y/z/visible.
       wId: {
         const win = model.window;
@@ -58,7 +57,7 @@ Item {
     }
   }
 
-  // --- gate accessors (scripts/check-layers.py reads the live tree) --------
+  // --- live tree introspection: thumbnail count and rows -------------------
   readonly property int thumbnailCount: thumbRepeater.count
   // Repeater (2D) exposes itemAt, not objectAt (Repeater3D's API).
   function thumbnailAt(i) {

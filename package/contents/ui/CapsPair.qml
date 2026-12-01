@@ -8,12 +8,12 @@ import QtQuick3D
 
 import "constants.js" as Constants
 
-// Top and bottom closing surfaces of the solid (ADR-027), enabled
-// separately and off by default. Raw kwinrc values arrive from ScreenView
-// and are RESOLVED here through constants.js: only a valid content/fit/
-// gradient type, a 0..1 opacity and a local image reach the caps. This
-// block only READS the solid's geometry and never feeds faceDistance/
-// viewRadius/sheetGap, so it cannot create an ADR-026b binding loop.
+// Top and bottom closing surfaces of the solid, enabled separately and
+// off by default. Raw kwinrc values arrive from ScreenView and are
+// RESOLVED here through constants.js: only a valid content/fit/gradient
+// type, a 0..1 opacity and a local image reach the caps. This block only
+// READS the solid's geometry and never feeds faceDistance/viewRadius/
+// sheetGap, so it cannot create a binding loop.
 Node {
   id: pair
 
@@ -23,8 +23,8 @@ Node {
   property bool capTop: false
   property bool capBottom: false
   property int capContent: Constants.CapContent.Color
-  // Diagnostic overlay (ADR-023): while on, both caps paint Arrow whatever
-  // capContent says, without touching the user's stored value.
+  // Diagnostic overlay: while on, both caps paint Arrow whatever capContent
+  // says; the stored kwinrc values stay untouched.
   property bool debugOverlay: false
   property color capColor: "#1b3fd8"
   property color capColor2: "#0a1a5e"
@@ -49,13 +49,13 @@ Node {
     pair.capImageWarned = true;
     console.warn("kube-effect: " + reason + "; painting CapColor on the caps instead");
   }
-  // Caps close a volume: the flat sheet (1-2 desktops, ADR-024) encloses
-  // nothing, so caps are disabled BY CODE, not by an option.
+  // Caps close a volume: the flat sheet (1-2 desktops) encloses nothing, so
+  // caps are disabled BY CODE, not by an option.
   readonly property bool capsActive: (capTop || capBottom) && !pair.solid.isSheet
-  // ONE mesh for both caps (ADR-027), behind a Loader because ProceduralMesh
-  // lives in QtQuick3D.Helpers (ADR-022 isolation): without the module only
-  // this Loader errors, capMesh stays null, both caps stay hidden and the
-  // cube is untouched. The generators answer EMPTY arrays while any input
+  // ONE mesh for both caps, behind a Loader because ProceduralMesh lives in
+  // QtQuick3D.Helpers (isolation): without the module only this Loader
+  // errors, capMesh stays null, both caps stay hidden and the cube is
+  // untouched. The generators answer EMPTY arrays while any input
   // is degenerate, so the mesh renders nothing until the numbers settle.
   Loader {
     id: capMeshLoader
@@ -64,7 +64,7 @@ Node {
     onLoaded: {
       // Bind, do not assign: the inputs can change while the caps are
       // open. faceWidth reads faceSize only, never viewRadius, so the
-      // binding graph stays acyclic (ADR-026b).
+      // binding graph stays acyclic.
       item.sides = Qt.binding(() => pair.solid.geometryCount);
       item.apothem = Qt.binding(() => pair.solid.faceDistance);
       item.faceWidth = Qt.binding(() => pair.solid.faceSize.width);
@@ -73,7 +73,7 @@ Node {
       item.useDisc = Qt.binding(() => pair.solid.cylinderActive);
     }
   }
-  // Loader.Ready can still hand a transient null item (ADR-022 guard).
+  // Loader.Ready can still hand a transient null item (guard).
   readonly property Geometry capMesh: capMeshLoader.status === Loader.Ready && capMeshLoader.item !== null && capMeshLoader.item !== undefined ? capMeshLoader.item.mesh : null
   // Both caps sit at y = +/- faceSize.height/2 (the mesh is flat at y = 0
   // around its origin). The BOTTOM one is the SAME mesh rotated 180 deg
@@ -81,8 +81,8 @@ Node {
   // of the face-corner ring, so the mis-rotated ring pierces the faces and
   // opens gaps. Z flips the +Y normal outward-down and mirrors the content
   // (u -> 1 - u), which the asymmetric Arrow makes readable. Distinct Y
-  // centroids extend the ADR-026 ordering rule: caps never paint over the
-  // front faces.
+  // centroids keep the ordering rule: caps never paint over the front
+  // faces.
   Repeater3D {
     model: 2
     Cap {

@@ -5,8 +5,8 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
-// Pure cylinder arc generator (ADR-025/ADR-026) behind CylinderArcMesh.qml;
-// one responsibility per file like capGeometry.js, no KWin or scene imports.
+// Pure cylinder arc generator behind CylinderArcMesh.qml; one responsibility
+// per file like capGeometry.js, no KWin or scene imports.
 
 // Finite guard for raw kwinrc entries: values can arrive as strings, so
 // Number() first. Single source of the rule: layerGeometry.js.
@@ -16,9 +16,9 @@ const isFiniteNumber = LayerGeometry.isFiniteNumber;
 const FALLBACK_SEGMENTS = 64;
 
 // ONE face-arc around its own node: mid-point at the origin, drum axis at
-// (0, 0, -R); no phi0 baked in, all faces share this geometry and are placed
-// by position = rotate(azimuth) * (0, 0, R) + eulerRotation.y = azimuth, so
-// each face has a distinct transparent-pass sort centroid (ADR-026).
+// (0, 0, -R); no phi0 baked in, all faces share this geometry and are
+// placed by position = rotate(azimuth) * (0, 0, R) + eulerRotation.y =
+// azimuth, so each face has a distinct transparent-pass sort centroid.
 // Returns {positions, normals, uvs, indexes} for s in [0, W], t in [0, H]:
 //   phi = (s - W/2)/R; P = (R sin phi, t - H/2, R cos phi - R)
 //   normal = (sin phi, 0, cos phi) radial outward; uv = (s/W, t/H)

@@ -5,9 +5,9 @@
 
 // Radial hull gradient (Background == Gradient, type Radial): one ShapePath
 // filled with a RadialGradient. The ONLY QtQuick.Shapes import of the effect,
-// isolated here so HullGradient's Loader degrades to linear without it
-// (ADR-022). Beyond centerRadius the last stop keeps painting, so the radius
-// covers the screen corners; turning moves the FOCAL point (ADR-017).
+// isolated here so HullGradient's Loader degrades to linear without it.
+// Beyond centerRadius the last stop keeps painting, so the radius
+// covers the screen corners; turning moves the FOCAL point.
 import QtQuick
 import QtQuick.Shapes
 

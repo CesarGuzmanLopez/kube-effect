@@ -3,13 +3,14 @@
     SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
-// Interior decorative object (ADR-029 file model, ADR-030 presets and
-// positioning): ONE node hanging off the solid, source priority ModelFile >
-// InteriorImage > InteriorObject. Raw kwinrc values arrive from ScreenView
-// through Cube and are RESOLVED here (the resolver-is-the-first-contact
-// rule): only valid enum indexes, local sources, clamped offsets and a
-// schema-range scale ever reach the paint. With all three sources empty/Off
-// the subtree paints NOTHING (virgin-cube parity). Anchors place the object
+// Interior decorative object (file model, presets and
+// positioning): ONE node hanging off the solid. Exactly one source is
+// active, chosen by InteriorSource; inactive sources keep their values but
+// never paint, and with the source Off the subtree paints NOTHING
+// (virgin-cube parity). Raw kwinrc values arrive from ScreenView through
+// Cube and are RESOLVED here (the resolver-is-the-first-contact rule):
+// only valid enum indexes, local sources, clamped offsets and a
+// schema-range scale ever reach the paint. Anchors place the object
 // at the inner walls and the +/-H/2 cap planes; offsets move it from the
 // anchor, signed, in percent of those spans or plain pixels. Frame Solid
 // keeps everything in the solid's frame (the object turns with it); Frame
@@ -17,11 +18,11 @@
 // CAMERA is what turns) so anchors and offsets read as the viewer's own
 // left/right and up/down. QtQuick3D.AssetUtils lives ONLY in
 // InteriorModel.qml and QtQuick3D.Helpers ONLY in InteriorTorus.qml, both
-// behind Loader source URLs (ADR-022 isolation): without the modules just
+// behind Loader source URLs (isolation): without the modules just
 // those Loaders fail. Presets are the Model built-ins (#Cube, #Sphere,
 // #Cylinder, #Cone, #Rectangle: authored 100 units) plus the Helpers torus
 // (fallback #Cube, warned once). This block only READS the solid's geometry
-// and never feeds faceDistance/viewRadius/sheetGap (ADR-026b loop guard).
+// and never feeds faceDistance/viewRadius/sheetGap (loop guard).
 
 import QtQuick
 import QtQuick3D
@@ -55,9 +56,9 @@ Node {
   property var lightYawRaw: null
   property var lightPitchRaw: null
 
-  // ONE explicit source (InteriorSource, ADR-030 amended): the KCM combo and
-  // its stacked pages share these indexes; the inactive sources' values stay
-  // stored but inert (no silent priority between three visible pickers).
+  // Exactly one source is active, chosen by InteriorSource: the KCM combo
+  // and its stacked pages share these indexes; inactive sources keep their
+  // values stored but never paint.
   readonly property int sourceResolved: Constants.interiorSource(sourceRaw)
   readonly property string modelSource: Constants.modelSource(modelFile)
   readonly property bool modelActive: sourceResolved === Constants.InteriorSource.Model && modelSource.length > 0
@@ -81,9 +82,9 @@ Node {
   readonly property real scaleMult: Constants.modelScale(modelScaleRaw)
   readonly property int frameResolved: Constants.interiorFrame(frameRaw)
   readonly property bool viewFrame: frameResolved === Constants.InteriorFrame.View
-  // Quieto: welded to the solid's local axes, every camera-follow forced
-  // off (the user's 2026-11-30 request: "quedarse quieto totalmente y solo
-  // rotar si la rotación está activada").
+  // Fixed (Quieto): welded to the solid's local axes, every camera-follow
+  // forced off - the object stays completely still and the only rotation
+  // is InteriorSpin.
   readonly property bool fixedFrame: frameResolved === Constants.InteriorFrame.Fixed
 
   // Auto-fit: the characteristic dimension is 60 % of the inner height,
@@ -137,10 +138,10 @@ Node {
   readonly property vector3d presetGirth: Qt.vector3d(preset === Constants.InteriorObject.Cylinder || preset === Constants.InteriorObject.Cone ? 0.6 : 1, 1, preset === Constants.InteriorObject.Cylinder || preset === Constants.InteriorObject.Cone ? 0.6 : 1)
 
   // One object: anchor base + offset, signed, in the FRAME's axes; the
-  // depth along the front axis comes from interiorZ (sheet: one gap off the
-  // plane, never coplanar - the ADR-024 rule; solid: centered behind, or
-  // parked in front of the face plane under Auto/Front so the opaque rest
-  // face cannot swallow it - the "no se ve al activar" fix).
+  // depth along the front axis comes from interiorZ (sheet: one gap off
+  // the plane, never coplanar; solid: centered under Auto/Behind, or
+  // parked in front of the face plane under Front so the opaque rest
+  // face cannot swallow it).
   readonly property vector3d placement: Qt.vector3d(Constants.interiorAnchorXOffset(anchorXResolved, halfX, objHalfX) + offX, Constants.interiorAnchorYOffset(anchorYResolved, halfY, objHalfY) + offY, Constants.interiorZ(sideResolved, solid.isSheet, solid.faceDistance, solid.sheetGap, fit / 2))
   // The azimuth of the face the camera is aimed at (-1 mid-sync answers 0):
   // in the SOLID frame a front-parked object must ride the CURRENT face,
@@ -168,7 +169,7 @@ Node {
   // included — the virgin cube stays byte-for-byte in the render tree.
   visible: interiorActive
 
-  // DebugOverlay field (ADR-023): source + the view-frame flag.
+  // DebugOverlay field: source + the view-frame flag.
   readonly property string summary: {
     if (!interior.interiorActive) {
       return "off";
@@ -188,8 +189,8 @@ Node {
 
   // The single interior light (presets and the file model are lit
   // PrincipledMaterial; faces and the image stay NoLighting, so nothing
-  // else in the scene notices it exists). Its direction is user-settable
-  // (ADR-030): yaw sweeps the full circle, pitch only the sensible
+  // else in the scene notices it exists). Its direction is configurable:
+  // yaw sweeps the full circle, pitch only the sensible
   // overhead-to-below band; garbage answers the schema defaults.
   readonly property real lightYaw: Constants.interiorLightAngle(lightYawRaw, 20, -180, 180)
   readonly property real lightPitch: Constants.interiorLightAngle(lightPitchRaw, -35, -90, 90)
@@ -201,9 +202,9 @@ Node {
     castsShadow: false
   }
 
-  // User file (ADR-029): the holder hangs its Node subtree into the scene
+  // User file model: the holder hangs its Node subtree into the scene
   // through Object3D.parent. Loader.Ready can hand a transient null item
-  // (ADR-022 guard); zero extents until bounds are valid keep the anchors
+  // (guard); zero extents until bounds are valid keep the anchors
   // centered instead of guessing.
   Loader {
     id: modelLoader
@@ -219,27 +220,27 @@ Node {
   }
   readonly property var modelLoaderItem: modelLoader.status === Loader.Ready ? modelLoader.item : null
 
-  // Presets (ADR-030): ONE unified Model for the six factory shapes.
+  // Presets: ONE unified Model for the six factory shapes.
   Node {
     id: shapePivot
     // View frame pose: the shape keeps the camera's orientation, so it
     // stands visually still while the cube turns behind it.
     rotation: interior.viewFrame ? solid.interiorCameraRotation : Qt.quaternion(1, 0, 0, 0)
     visible: interior.presetActive
-    // The spin lives in a SpinNode: animated eulerRotation on a node whose
-    // rotation carries a binding fights the binding and loses (measured:
-    // spin on, cube still). The torus bookkeeping sits on THIS pivot
-    // because the SpinNode only hosts content.
+    // The spin lives in a SpinNode: an animated eulerRotation needs a node
+    // without a rotation binding (a binding on the same node wins and the
+    // spin never shows). The torus bookkeeping sits on THIS pivot because
+    // the SpinNode only hosts content.
     property bool torus: interior.preset === Constants.InteriorObject.Torus
-    // Loader.Ready survives a transient null item (ADR-022 guard).
+    // Loader.Ready survives a transient null item (guard).
     readonly property var torusGeometry: torusLoader.status === Loader.Ready && torusLoader.item !== null ? torusLoader.item.mesh : null
     property bool torusWarned: false
     // The torus mesh holder is an Item (Loaders only load Items) and only
     // contributes a Geometry object, so it lives OUTSIDE the SpinNode's
     // content list (list<Node>): QtQuick3D.Helpers' TorusGeometry behind
-    // this Loader (the ADR-025 isolation, exported only since 6.9). Without
-    // Helpers the Loader warns once and the torus falls back to #Cube: one
-    // honest shape, never an empty or wrong node.
+    // this Loader (isolation). Without Helpers the Loader warns once and
+    // the torus falls back to #Cube: one honest shape, never an empty or
+    // wrong node.
     Loader {
       id: torusLoader
       active: interior.preset === Constants.InteriorObject.Torus
@@ -256,7 +257,7 @@ Node {
     SpinNode {
       id: shapeSpin
       spinning: interior.presetActive && interior.spin
-      // ONE preset model (ADR-030 unified): the five built-in meshes cover
+      // ONE preset model (unified): the five built-in meshes cover
       // cube/sphere/cylinder/cone/plane; the torus swaps the same model onto
       // the holder's TorusGeometry. The authored ring lies on XZ, so it
       // stands up with a 90 deg X rotation. pickable false: clicks stay with
@@ -277,19 +278,19 @@ Node {
     }
   }
 
-  // Interior 2D image (ADR-030): an unlit Blend #Rectangle (alpha PNGs stay
-  // see-through, the "no solid figure" case). Facing is absolute, not
-  // relative to the frame: Billboard = normal to the camera; Rigid = the
-  // solid's own front (+Z at azimuth 0).
+  // Interior 2D image: an unlit Blend #Rectangle (alpha PNGs stay
+  // see-through). Facing is absolute, not relative to the frame:
+  // Billboard = normal to the camera; Rigid = the solid's own front
+  // (+Z at azimuth 0).
   Node {
     id: imagePivot
     visible: interior.imageActive && interior.imageFitSize.width > 0
     // Fixed forces the billboard off too: nothing in the subtree ever
     // tracks the camera.
     rotation: !interior.fixedFrame && interior.facingResolved === Constants.InteriorImageFacing.Billboard ? solid.interiorCameraRotation : Qt.quaternion(1, 0, 0, 0)
-    // Spin rides every source (ADR-030 amended, the user's request): its own
-    // node inside the pose. Billboard turns the card about the viewer's
-    // vertical axis (it faces away at 90 deg, that IS the spin); Rigid
+    // Spin rides every source: its own node inside the pose. Billboard
+    // turns the card about the viewer's vertical axis (it faces away at
+    // 90 deg, that IS the spin); Rigid spins in the solid's axes.
     // spins in the solid's axes.
     SpinNode {
       id: imageSpin

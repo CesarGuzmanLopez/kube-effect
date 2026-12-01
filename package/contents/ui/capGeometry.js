@@ -5,8 +5,8 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
-// Pure cap mesh generators (ADR-027) behind CapMesh.qml, apart from
-// constants.js so one file holds one responsibility. Contract: vertices in
+// Pure cap mesh generators behind CapMesh.qml, apart from constants.js so
+// one file holds one responsibility. Contract: vertices in
 // the XZ plane (y = 0) centred on the node origin, normals (0, 1, 0), fan
 // CCW seen from +Y, UVs u = 0.5 + x/(2 rho), v = 0.5 + z/(2 rho). The +/-
 // halfHeight offset belongs to the NODE: ONE flat mesh serves both caps
@@ -55,8 +55,8 @@ function capFanGeometry(rho, alphas) {
   };
 }
 
-// Cap ring of the POLYGON solid on the real FACE CORNERS (ADR-027). With
-// a = apothem (the live faceDistance), w = faceWidth, step = 2*pi/n,
+// Cap ring of the POLYGON solid on the real FACE CORNERS. With a = apothem
+// (the live faceDistance), w = faceWidth, step = 2*pi/n,
 // halfStep = pi/n, betaFace = atan((w/2) / a):
 // - betaFace >= halfStep - CAP_BETA_TOL (faces touch): inscribed N-gon,
 //   rho = a / cos(halfStep), alpha = step * (k + 0.5) — n vertices, every
@@ -109,8 +109,8 @@ function capPolygonGeometry(apothem, faceWidth, sides, halfHeight) {
 }
 
 // Disc of radius `radius` in the XZ plane, fan-triangulated from the
-// centre: the cylinder cap at any segment count (ADR-027: it closes the
-// empty wedges too). Same conventions as capPolygonGeometry; `segments`
+// centre: the cylinder cap at any segment count (it closes the empty wedges
+// too). Same conventions as capPolygonGeometry; `segments`
 // follows the arc mesh so the silhouette matches the drum. No half-step
 // offset: a disc is rotationally symmetric. Degenerate input (non-finite
 // or <= 0 radius/halfHeight, segments < 3) answers EMPTY arrays.

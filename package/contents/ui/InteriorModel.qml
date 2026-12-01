@@ -3,9 +3,9 @@
     SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
-// User-file interior model (ADR-029): the ONLY import of
+// User-file interior model: the ONLY import of
 // QtQuick3D.AssetUtils in the package. Interior.qml reaches this holder
-// through a Loader source URL (ADR-022 isolation): without the module just
+// through a Loader source URL (isolation): without the module just
 // that Loader fails, the cube and every other interior source keep painting.
 // The file loads AS-IS — no balsam, no compiling, no downloads; glb/gltf
 // uncompressed and obj only (the runtime loader reads nothing else).
@@ -32,8 +32,8 @@ Item {
   property real fitHeight: 0
   // View-frame pose (identity while the object belongs to the solid).
   property quaternion poseRotation: Qt.quaternion(1, 0, 0, 0)
-  // Self-rotation (ADR-030 amended: spin rides every source, not just the
-  // factory shapes): owns an inner node so it never fights poseRotation.
+  // Self-rotation (spin rides every source, not just the factory
+  // shapes): owns an inner node so it never fights poseRotation.
   property bool spinActive: false
 
   // RuntimeLoader bounds exist only after the first render: an invalid
@@ -44,8 +44,8 @@ Item {
   readonly property real xExtent: boundsValid ? fitScale * loader.bounds.size.x : 0
   readonly property real yExtent: boundsValid ? fitHeight : 0
 
-  // Warn ONCE per load attempt: the user sees why a Draco-compressed .glb
-  // never appears without digging through the journal.
+  // Warn ONCE per load attempt: a broken or Draco-compressed .glb is
+  // visible in the journal without extra digging.
   property bool warned: false
   onModelFileChanged: holder.warned = false
   Connections {

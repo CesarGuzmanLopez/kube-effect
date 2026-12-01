@@ -1,18 +1,3 @@
-# build/dev
-build/
-build-system/
-# Sources shipped inside the package: a user build there must stay local.
-package/contents/native/build/
-package/contents/native/build-system/
-__pycache__/
-*.pyc
-.mypy_cache/
-
-# tools
-.ruff_cache/
-.scannerwork/
-.cache/
-
 # Qt/QML caches
 *.qmlc
 *.jsc
@@ -20,16 +5,18 @@ __pycache__/
 # KDE test installs
 *.kwin-effect.tgz
 
-# local secrets — nada real aquí
-secrets/
+# tools
+.scannerwork/
+.cache/
+__pycache__/
+*.pyc
 
 # editors
 *.swp
 .idea/
 .vscode/
 
-# local sonar token (never commit)
+# local secrets — nada real aquí
+secrets/
 .sonar-token
-
-# local sonar admin password (never commit)
 .sonar-admin-pass

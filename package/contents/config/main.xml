@@ -28,7 +28,7 @@
                  exactly like an image, so it reuses BackgroundImageLayout,
                  BackgroundImageFit and BackgroundImageRotate below. Requires
                  the optional QtMultimedia module (package qt6-multimedia);
-                 without it the colour fallback is painted instead. -->
+                 without it the colour fallback is painted instead.-->
       <default/>
     </entry>
     <entry name="Background" type="Enum">
@@ -36,7 +36,7 @@
       <choices>
         <!-- Index 1 keeps its kwinrc value: it used to be named SkyBox.
                      Video is APPENDED as index 3 so the stored 0/1/2 keep
-                     meaning Color/Image/Gradient. -->
+                     meaning Color/Image/Gradient.-->
         <choice name="Color"/>
         <choice name="Image"/>
         <choice name="Gradient"/>
@@ -44,15 +44,12 @@
       </choices>
     </entry>
     <entry name="BackgroundImageLayout" type="Enum">
-      <!-- How the picture wraps the scene (ADR-013). Auto was removed
-                 because QML cannot probe the image ratio without decoding it.
-                 The KEY is new on purpose: kwinrc stores the index, so an old
-                 BackgroundImageMapping=1 (Equirect under the former
-                 0=Auto, 1=Equirect, 2=Flat order) is orphaned and ignored
-                 instead of being reinterpreted as Flat. Old values stay
-                 untouched in kwinrc; constants.js treats any unknown value as
-                 Equirect. Shared by the image and the video (Video wraps the
-                 scene the same way: 360 panorama or flat clip). -->
+      <!-- How the picture wraps the scene: Equirect (0) = 360 panorama,
+                 Flat (1) = plane layer with the fit. The user picks the mapping
+                 explicitly (QML cannot probe the image ratio without decoding
+                 it). Unknown kwinrc values answer Equirect. Shared by the image
+                 and the video: a 360 clip wraps the scene, a flat clip paints a
+                 layer.-->
       <default>Equirect</default>
       <choices>
         <choice name="Equirect"/>
@@ -61,7 +58,7 @@
     </entry>
     <entry name="BackgroundImageFit" type="Enum">
       <!-- Only used by the Flat mapping: how the picture or clip fills the
-                 screen (the video uses it too). -->
+                 screen (the video uses it too).-->
       <default>Cover</default>
       <choices>
         <choice name="Cover"/>
@@ -71,7 +68,7 @@
     </entry>
     <entry name="BackgroundImageRotate" type="Bool">
       <!-- Equirect only: true wraps the scene (SkyBox) and turns with the
-                 centre, false paints it flat. Shared by the image and the video. -->
+                 centre, false paints it flat. Shared by the image and the video.-->
       <default>true</default>
     </entry>
     <entry name="BackgroundColor" type="Color">
@@ -94,10 +91,10 @@
       <max>100</max>
     </entry>
     <entry name="BackgroundGradientRotation" type="Enum">
-      <!-- Only the Gradient hull uses this (ADR-017): whether the
+      <!-- Only the Gradient hull uses this : whether the
                  gradient turns with the cube (Fixed keeps it still). The
                  radial variant cannot turn around its centre, so it moves the
-                 focal point instead (see HullGradient.qml). -->
+                 focal point instead (see HullGradient.qml).-->
       <default>Fixed</default>
       <choices>
         <choice name="Fixed"/>
@@ -105,9 +102,9 @@
         <choice name="FollowCubeInverse"/>
       </choices>
     </entry>
-    <!-- Face transparency (ADR-021): material opacity of every face, so
+    <!-- Face transparency : material opacity of every face, so
              the future cylinder mesh inherits it unchanged. 0.1 floor: an
-             invisible face cannot be picked or clicked. -->
+             invisible face cannot be picked or clicked.-->
     <entry name="FaceOpacity" type="Double">
       <default>1</default>
       <min>0.1</min>
@@ -123,7 +120,7 @@
       <min>0</min>
       <max>1000</max>
     </entry>
-    <!-- Advanced tab only (ADR-014): these keys do not appear anywhere else. -->
+    <!-- Advanced tab only : these keys do not appear anywhere else.-->
     <entry name="DimWhileRotating" type="Bool">
       <default>false</default>
     </entry>
@@ -135,24 +132,20 @@
     <entry name="CursorScreenOnly" type="Bool">
       <default>false</default>
     </entry>
-    <!-- DebugOverlay (ADR-023): on-screen diagnostic text. console.log and
+    <!-- DebugOverlay : on-screen diagnostic text. console.log and
              supportInformation never reach a visible place in this KWin
-             (doc/trucos-aprendidos.md section D), so the state is painted. -->
+             , so the state is painted.-->
     <entry name="DebugOverlay" type="Bool">
       <default>false</default>
     </entry>
-    <!-- Shape (ADR-025/ADR-026): Polygon = flat faces on an N-gon;
-             Cylinder = the same faces as arcs on a cylinder (drum
-             R = N(W+g)/2pi, theta = W/R, 64 segments). With 1-2 desktops
-             Polygon keeps the flat sheet (ADR-024); Cylinder shows the
-             drum with THREE slots — R = 3(W+g)/2pi with the user gap,
-             faces at azimuths 0 and 120, the slots without a desktop
-             empty (the hull shows through) and the turn range open,
-             exactly like the closed drum (the capped [-60,60]/[-60,180]
-             band was tried and retired by the user). Stored as the
-             integer index in kwinrc. Appended last: the convention for
-             new entries, so the stored indexes of existing keys never
-             move. -->
+    <!-- Shape geometry: polygon = N faces on an N-gon
+             (apothem from the tick); cylinder = the same faces bent onto
+             isometric arcs (R = N(W+g)/2pi, theta = W/R, 64 segments). With
+             1-2 desktops Polygon keeps the flat sheet and Cylinder shows the
+             drum with THREE slots (R = 3(W+g)/2pi, faces at azimuths 0 and
+             120, empty slots show the hull, turn range open like the closed
+             drum). Stored as the integer index in kwinrc. New entries append
+             last so existing indexes never move.-->
     <entry name="Shape" type="Enum">
       <default>Polygon</default>
       <choices>
@@ -160,34 +153,33 @@
         <choice name="Cylinder"/>
       </choices>
     </entry>
-    <!-- Caps (ADR-027): the top and bottom closing surfaces of the solid,
+    <!-- Caps : the top and bottom closing surfaces of the solid,
              enabled separately. Enums are stored as INTEGER indexes in kwinrc
              (a string value breaks the KCM environment); CapOpacity is an Int
-             0-100 like DimWhileRotatingAmount, constants.js capOpacity()
+             0-100 like DimWhileRotatingAmount, constants.js capOpacity
              converts it to 0..1. CapImage accepts local resources only (file:
              or bare paths, same filter as the background image): the
              compositor must not fetch content when the effect activates. The
              polygon cap's apothem is the live faceDistance and the disc's
-             radius the live cylinderRadius (2.2 of doc/requerimientos.md), so
+             radius the live cylinderRadius (2.2 of, so
              there is no parallel radius key here. Appended last: the
              convention for new entries, so the stored indexes of existing
-             keys never move. -->
+             keys never move.-->
     <entry name="CapTop" type="Bool">
       <default>false</default>
     </entry>
     <entry name="CapBottom" type="Bool">
       <default>false</default>
     </entry>
-    <!-- Arrow (3) is the DEFAULT because a uniform colour cannot show
-             orientation: with a flat cap the user cannot tell "the cap is
-             turned" from "the cap paints over the faces" (ADR-027
-             amendment 2). The asymmetric marker (arrow + magenta corner
-             quadrant) makes rotation and mirroring readable at a glance and
-             is what makes the bottom cap's mirror testable in
-             cap pixel gate, removed for cost (doc/trucos-aprendidos.md, section P). Appended at the END of the
+    <!-- Arrow (3) is the DEFAULT because a uniform colour cannot
+             show orientation: with a flat cap nothing tells "the cap is
+             turned" from "the cap paints over the faces". The asymmetric
+             marker (arrow + magenta corner quadrant) makes rotation and
+             mirroring readable at a glance, which is what keeps the bottom
+             cap's 180-deg-Z mirror verifiable. Appended at the END of the
              choices: KConfigXT stores the integer index, so existing keys
-             never move (the project's enum rule). Unknown kwinrc values
-             still fall back to Color through constants.js capContent(). -->
+             never move. Unknown kwinrc values fall back to Color through
+             constants.js capContent.-->
     <entry name="CapContent" type="Enum">
       <default>Arrow</default>
       <choices>
@@ -198,7 +190,7 @@
       </choices>
     </entry>
     <entry name="CapColor" type="Color">
-      <!-- Also the fallback when the cap image is missing or broken. -->
+      <!-- Also the fallback when the cap image is missing or broken.-->
       <default>#1b3fd8</default>
     </entry>
     <entry name="CapColor2" type="Color">
@@ -219,7 +211,7 @@
     </entry>
     <entry name="CapImage" type="Url">
       <!-- Local file only (file: or a bare path); remote URLs are
-                 dropped by constants.js capImageSource(). -->
+                 dropped by constants.js capImageSource.-->
       <default/>
     </entry>
     <entry name="CapImageFit" type="Enum">
@@ -235,26 +227,23 @@
       <min>0</min>
       <max>100</max>
     </entry>
-    <!-- Window layers (ADR-028 model H as amended 2026-11-27): each window
-             of a face becomes a quad pushed OUTWARDS (+z, the face normal)
-             by its stacking rank, and the face grab keeps
-             a transparent hole exactly where that window was (the plate at
-             z = -2 veils the holes). No new enums
-             (the KConfigXT integer rule): WindowLayerGap is an Int 0-600 px
-             and WindowLayerPlateOpacity a plain Double 0-1 — the ranges are
+    <!-- Window layers (model H): each window of a face becomes a
+             quad pushed OUTWARDS (+z, the face normal) by its stacking rank,
+             and the face grab keeps a transparent hole exactly where that
+             window was (the plate at z = -2 veils the holes). KConfigXT
+             integers only: WindowLayerGap is an Int 0-600 px and
+             WindowLayerPlateOpacity a plain Double 0-1 - the ranges are
              declared here for the KCM widgets AND re-resolved by
              layerGeometry.js, so a hand-edited kwinrc can only ever mean a
              valid depth step, a valid LOD face count (0 = all faces) and a
              valid plate alpha. WindowLayering defaults FALSE: pixel parity
-             with the virgin cube (the caps' opt-in pattern, ADR-027).
-             Appended last: the convention for new entries. -->
+             with the virgin cube (the caps' opt-in pattern).-->
     <entry name="WindowLayering" type="Bool">
       <default>false</default>
     </entry>
     <entry name="WindowLayerGap" type="Int">
-      <!-- Default 30 px: the pile only FLOATS A LITTLE off the face (the
-           user's 2026-11-29 request). 0 = flat parity, 600 = the old
-           far-flying look. -->
+      <!-- Default 30 px: the pile floats a little off the face.
+           0 = flat parity, 600 = far-flying.-->
       <default>30</default>
       <min>0</min>
       <max>600</max>
@@ -269,7 +258,7 @@
       <min>0</min>
       <max>1</max>
     </entry>
-    <!-- Interior model (ADR-029, doc/requerimientos.md 4.1): the user picks a
+    <!-- Interior model (,: the user picks a
              3D file from their own disk and the effect loads it AS-IS at
              runtime with RuntimeLoader (QtQuick3D.AssetUtils) — no balsam
              step, no compiling, no downloads. ModelFile is a Url and stays
@@ -282,7 +271,7 @@
              bounds fit (the effect normalises the model to 60% of the inner
              height), so a model authored in metres and one authored in
              hundreds of units both land visible without the user doing math.
-             Appended last: the convention for new entries. -->
+             Appended last: the convention for new entries.-->
     <entry name="ModelFile" type="Url">
       <default/>
     </entry>
@@ -291,73 +280,68 @@
       <min>0.05</min>
       <max>50</max>
     </entry>
-    <!-- WindowLayerRotationOpacity (ADR-028 amendment, the pile's own fade):
-             the ABSOLUTE opacity of the layer quads while the cube turns.
-             At rest the layers are always 1 (solid windows — the Mask
-             threshold writes depth and the outermost rank wins overlaps by
-             geometry, not by sort centroid). Resolved by
-             layerGeometry.rotationOpacity then fed to the existing
-             Constants.faceOpacity(1, v, cubeMoving) machinery (FaceFadeMs):
-             same animation as the faces, zero new mechanism. Default 0.7
-             EQUALS FaceRotationOpacity's default, so out of the box the
-             pile fades exactly like the face; 1.0 keeps the windows solid
-             AND depth-ordered while turning; with WindowLayering false the
-             key is inert (no quads exist; the windows stay pixels of the
-             grab and share the desktop's transparency). Appended last. -->
+    <!-- WindowLayerRotationOpacity (the pile's own fade): the
+             ABSOLUTE opacity of the layer quads while the cube turns. At
+             rest the layers are always 1 (solid windows - the Mask threshold
+             writes depth and the outermost rank wins overlaps by geometry,
+             not by sort centroid). Resolved by layerGeometry.rotationOpacity
+             then fed to the existing Constants.faceOpacity(1, v, cubeMoving)
+             machinery (FaceFadeMs): same animation as the faces, zero new
+             mechanism. Default 0.7 equals FaceRotationOpacity, so out of the
+             box the pile fades exactly like the face; 1.0 keeps the windows
+             solid AND depth-ordered while turning; with WindowLayering false
+             the key is inert (no quads exist).-->
     <entry name="WindowLayerRotationOpacity" type="Double">
       <default>0.7</default>
       <min>0</min>
       <max>1</max>
     </entry>
-    <!-- WindowLayerThickness (ADR-028 amendment 2026-11-28, rebuilt from zero):
-             the slab's REQUEST depth in px (Int 0-300, KConfigXT plain Int —
-             never an enum). Default 0 since 2026-11-29: no rim out of the
-             box; opt in with a positive value. The EFFECTIVE thickness is
-             min(raw, fittedGap / 2), resolved in layerGeometry.js so a stack
-             can never be crossed by its own slabs; 0 = exactly the flat quad
-             (pixel parity). WindowLayerEdgeColor (Color): the rim tone of the
-             box sides, default the plate's dark #141719; re-resolved by
+    <!-- WindowLayerThickness: the slab's REQUEST depth in px (Int
+             0-300, KConfigXT plain Int - never an enum). Default 0: no rim
+             out of the box; opt in with a positive value. The EFFECTIVE
+             thickness is min(raw, fittedGap / 2), resolved in
+             layerGeometry.js so a stack can never be crossed by its own
+             slabs; 0 = exactly the flat quad (pixel parity).
+             WindowLayerEdgeColor (Color): the rim tone of the box sides,
+             default the plate's dark #141719; re-resolved by
              layerGeometry.edgeColor so a hand-edited garbage value can never
-             reach the paint. Appended last: the convention for new entries. -->
+             reach the paint.-->
     <entry name="WindowLayerThickness" type="Int">
-      <!-- Default 0: NO rim out of the box (the user's 2026-11-29 request).
-           The pile still floats a little thanks to WindowLayerGap=30. -->
+      <!-- Default 0: no rim out of the box. The pile still floats
+           a little thanks to WindowLayerGap=30.-->
       <default>0</default>
       <min>0</min>
       <max>300</max>
     </entry>
-    <!-- WindowLayerShadow (ADR-028 sub-amendment 5): the band the window
-             capture carries AROUND the visible body inside the thumbnail
-             item (the decoration's shadow, painted inside the item's
-             texture). Field proof 2026-11-28 with the diagnostic X: the X
-             (row rect) and the rim coincide with each other and both sit
-             OUTSIDE the visible window on the four axes — the row rect is
+    <!-- WindowLayerShadow: the band the window capture carries
+             AROUND the visible body inside the thumbnail item (the
+             decoration's shadow, painted inside the item's texture). With
+             the diagnostic X the row rect and the rim coincide and both sit
+             OUTSIDE the visible window on the four axes - the row rect is
              right and the texture's body is inset. The margins are not
              readable from QML (window.h has no visibleGeometry and no
-             shadow properties), so the user dials this: the crop and the
-             box shrink by it. Default 0 = no crop, exactly the previous
-             behaviour. -->
+             shadow properties), so the user dials this: the crop and the box
+             shrink by it. Default 0 = no crop.-->
     <entry name="WindowLayerShadow" type="Int">
       <default>0</default>
       <min>0</min>
       <max>120</max>
     </entry>
-    <!-- WindowLayerMarker (ADR-028 sub-amendment 4, diagnostic tool, NOT a
-             feature): an unlit red 24 px square at the GEOMETRIC CENTRE of
-             every layer (the very formula the slab uses) plus dotted yellow
-             diagonals from that centre to the FOUR CORNERS of the row rect
+    <!-- WindowLayerMarker (diagnostic tool, NOT a feature): an
+             unlit red 24 px square at the GEOMETRIC CENTRE of every layer
+             (the very formula the slab uses) plus dotted yellow diagonals
+             from that centre to the FOUR CORNERS of the row rect
              (ProceduralMesh.Lines over the same unit square as the box). It
              answers one question by eye, with the test wallpaper's 100 px
              grid: is the rim offset because the window capture carries the
-             shadow INSIDE the thumbnail item (the X ends somewhere else than
-             the visible body) or because of the outward stack's perspective
-             (the X sits on the body)? It paints NOTHING unless
-             WindowLayering is on, so the virgin cube stays pixel-identical
-             either way; the KCM switch lives in Advanced (ADR-014). -->
+             shadow INSIDE the thumbnail item, or because of the outward
+             stack's perspective? It paints NOTHING unless WindowLayering is
+             on, so the virgin cube stays pixel-identical either way; the KCM
+             switch lives in Advanced.-->
     <entry name="WindowLayerMarker" type="Bool">
-      <!-- Decision 2026-11-29: the diagnostic X ships OFF. The user turns it
-           on from Advanced only while measuring; no marks in the normal
-           look, and zero nodes while WindowLayering is off. -->
+      <!-- The diagnostic X ships OFF: on from Advanced only while
+           measuring; no marks in the normal look, and zero nodes while
+           WindowLayering is off.-->
       <default>false</default>
     </entry>
     <!-- WindowLayerRimMode / WindowLayerRimPercent: how the rim rect is
@@ -366,7 +350,7 @@
              scales the rect about its own centre by P/100 (100 = full rect,
              50 = rim corners halfway between centre and row corners). Crop
              and box move together; the X keeps marking the full row rect.
-             Enum stored as INTEGER (the KConfigXT rule). -->
+             Enum stored as INTEGER (the KConfigXT rule).-->
     <entry name="WindowLayerRimMode" type="Enum">
       <default>Pixels</default>
       <choices>
@@ -382,30 +366,31 @@
     <entry name="WindowLayerEdgeColor" type="Color">
       <default>#141719</default>
     </entry>
-    <!-- Interior MVP (ADR-030, doc/requerimientos.md 4.2-4.4): ONE object inside
-         the solid, source priority ModelFile > InteriorImage > InteriorObject.
-         Works with 1+ desktops; on the flat sheet the node sits on the
-         InteriorSide (Auto by default: in front of the face
-         being looked at on the 3+ solids, behind the plane on the 1-2
-         sheet; Behind keeps the old centered behavior, Front forces the
-         float). InteriorObject picks a factory primitive (QtQuick3D types,
-         no bundled assets); InteriorColor is its material; InteriorSpin is a
-         slow self-rotation (12 s/turn about local Y). InteriorAnchorX/Y place
-         the node against the inner volume (Center / wall-left / wall-right and
-         Center / floor / ceiling = the +/-H/2 cap planes) and InteriorOffsetX/Y
-         move it from the anchor, negatives allowed, unit chosen per axis by
-         InteriorOffsetXUnits/YUnits (Percent clamps to +/-100 = inner wall,
-         Pixels to +/-500). InteriorFrame: Solid keeps the node in the solid's
-         frame (turns with it; the image still billboards by default), View
-         follows the camera orbit so anchors and offsets read as the viewer's
-         left/right and up/down, and Fixed (Quieto, user request 2026-11-30)
+    <!-- Interior: ONE object inside the solid, chosen by the
+         exclusive selector InteriorSource - inactive sources keep their
+         stored values but never paint. Works with 1+ desktops; on the flat
+         sheet the node sits on the InteriorSide (Auto by default: centered
+         in the volume on the 3+ solids - seen through the gaps and while
+         turning - behind the plane on the 1-2 sheet; Front parks it in
+         front of the face being looked at). InteriorObject picks a factory
+         primitive (QtQuick3D built-in meshes, no bundled assets);
+         InteriorColor is its material; InteriorSpin is a slow self-rotation
+         (12 s/turn about local Y) for whichever source is active.
+         InteriorAnchorX/Y place the node against the inner volume (Center /
+         wall-left / wall-right and Center / floor / ceiling = the +/-H/2
+         cap planes) and InteriorOffsetX/Y move it from the anchor, signed,
+         unit chosen per axis by InteriorOffsetXUnits/YUnits (Percent clamps
+         to +/-100 = inner wall, Pixels to +/-500). InteriorFrame: Solid
+         keeps the node in the solid's frame (turns with it; the image still
+         billboards by default), View follows the camera orbit so anchors
+         and offsets read as the viewer's left/right and up/down, and Fixed
          welds the node to the solid's local axes with every camera-follow
-         forced OFF (billboard and front-park azimuth included): the object
-         stays completely still and only InteriorSpin rotates it. InteriorImage is
-         the 2D source (same local-only filter as CapImage) and
-         InteriorImageFacing keeps it Billboard (facing the camera) or Rigid.
-         Appended last: the convention for new entries; enums are INTEGERs
-         (KConfigXT rule) with the schema default as first choice. -->
+         OFF (billboard and front-park azimuth included): completely still,
+         only InteriorSpin rotates it. InteriorImage is the 2D source (same
+         local-only filter as CapImage) and InteriorImageFacing keeps it
+         Billboard (facing the camera) or Rigid. ModelFile/ModelScale load
+         the user's own file. Appended last: the convention for new
+         entries.-->
     <entry name="InteriorObject" type="Enum">
       <default>Off</default>
       <choices>
@@ -490,13 +475,12 @@
         <choice name="Front"/>
       </choices>
     </entry>
-    <!-- InteriorLightYaw / InteriorLightPitch (ADR-030 follow-up, the user's
-             2026-11-29 request): where the interior's DirectionalLight comes
-             FROM, in degrees. Yaw sweeps the full circle (-180..180, default
-             20), pitch the overhead-to-below band (-90..90, default -35);
-             the resolver clamps and answers the defaults on garbage. Only
-             lit materials notice (presets + the file model): faces and the
-             image are NoLighting. Appended last: the convention. -->
+    <!-- InteriorLightYaw / InteriorLightPitch: where the interior's
+             DirectionalLight comes FROM, in degrees. Yaw sweeps the full
+             circle (-180..180, default 20), pitch the overhead-to-below band
+             (-90..90, default -35); the resolver clamps and answers the
+             defaults on garbage. Only lit materials notice (shapes and the
+             file model): faces and the image are NoLighting.-->
     <entry name="InteriorLightYaw" type="Int">
       <default>20</default>
       <min>-180</min>
@@ -507,22 +491,18 @@
       <min>-90</min>
       <max>90</max>
     </entry>
-    <!-- Floor with reflection (ADR-031 amended 2026-11-30,
-         doc/requerimientos.md 4.5): a fixed horizontal SEMI-TRANSPARENT mat
-         under the solid's bottom cap (y = -H/2 minus FloorDistance), NOT a
-         billboard, plus a TRUE MIRROR: FloorMirror.qml re-renders the faces
-         flipped about the plane (scale 1,-1,1 at y = 2*planeY) reusing each
-         face's OWN grab Texture - one capture, two consumers, zero extra
-         thumbnail work, exact at any camera angle. SSR (ExtendedSceneEnvironment)
-         was tried and RETIRED: screen-space reflections sample screen pixels
-         and break with one object filling the screen (measured in the nested
-         session: wrong angles, the reflection band climbing over the faces).
-         FloorIOR (Double) is the mirror image strength (Fresnel-style linear: 1 = no
-         reflection, 3 = full mirror; no real material exceeds 3.0) and
-         FloorOpacity the mat's own tint (0 = pure window onto the mirror,
-         100 = solid mat). Floor off (default) = no plane, no mirror nodes
-         (empty Repeater model), virgin-cube pixel parity. Appended last:
-         the convention for new entries. -->
+    <!-- Floor with reflection: a fixed horizontal SEMI-TRANSPARENT
+         mat under the solid's bottom cap (y = -H/2 minus FloorDistance),
+         NOT a billboard, plus a TRUE MIRROR: FloorMirror.qml re-renders
+         the faces flipped about the plane (scale 1,-1,1 at y = 2*planeY)
+         reusing each face's OWN grab Texture - one capture, two consumers,
+         zero extra thumbnail work, zero post passes, exact at any camera
+         angle. FloorIOR (Double) is the mirror image strength
+         (Fresnel-style linear: 1 = no reflection, 3 = full mirror; no real
+         material exceeds 3.0) and FloorOpacity the mat's own tint (0 =
+         pure window onto the mirror, 100 = solid mat). Floor off
+         (default) = no plane, no mirror nodes, virgin-cube pixel parity.
+         Appended last: the convention for new entries.-->
     <entry name="Floor" type="Bool">
       <default>false</default>
     </entry>
@@ -549,14 +529,11 @@
       <min>0</min>
       <max>100</max>
     </entry>
-    <!-- InteriorSource (ADR-030 amended 2026-11-30, the user's "opciones
-         contradictorias" complaint): the KCM showed file, image and shape
-         pickers at once, which reads as "all three paint" while the runtime
-         only ever used one by priority. The source is now EXPLICIT and
-         exclusive: the KCM combo drives a QStackedWidget (the Background-tab
-         pattern) and the runtime paints exactly the chosen source - the
-         others' values stay stored but inert. Off (default) = empty
-         interior. Order: Off, Model, Image, Shape. -->
+    <!-- InteriorSource: the ONE active source of the interior object.
+         The KCM combo drives a QStackedWidget (the Background-tab pattern)
+         showing only the chosen source's controls, and the runtime paints
+         exactly that source - the others' values stay stored but inert.
+         Off (default) = empty interior. Order: Off, Model, Image, Shape.-->
     <entry name="InteriorSource" type="Enum">
       <default>Off</default>
       <choices>

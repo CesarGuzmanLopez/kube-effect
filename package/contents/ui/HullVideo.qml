@@ -5,7 +5,7 @@
 
 // Video hull layer (Background == Video). The ONLY QtMultimedia import of
 // the effect (optional qt6-multimedia), isolated here so HullBackground's
-// Loader degrades to the colour fallback without it (ADR-022): a top-level
+// Loader degrades to the colour fallback without it: a top-level
 // import elsewhere would kill the whole effect. This file only decodes and
 // exposes the VideoOutput; ScreenView/HullBackground own the layout (flat
 // layer vs 360 dome) and BackgroundImageFit.

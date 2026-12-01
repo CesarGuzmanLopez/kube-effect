@@ -3,15 +3,15 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
-// Window-layer geometry (ADR-028 model H): the pure depth formulas behind
-// WindowLayers.qml and the Cube LOD gate, the shared slab unit box, and the
-// kwinrc clamps for the WindowLayer* keys. Self-contained (like arcGeometry.js
-// and capGeometry.js) so scripts/check-layers.py validates the depths against an
-// independent Python oracle without loading the scene. isFiniteNumber/finiteOr
+// Window-layer geometry (model H): the pure depth formulas behind
+// WindowLayers.qml and the Cube LOD decision, the shared slab unit box, and
+// the kwinrc clamps for the WindowLayer* keys. Self-contained (like
+// arcGeometry.js and capGeometry.js) so diagnostics can validate the
+// depths without loading the scene. isFiniteNumber/finiteOr
 // are the SINGLE source of the string coercion KConfig needs: constants.js,
-// arcGeometry.js and capGeometry.js .import this module and alias them, and the
-// Python oracle mirrors the same coercion.
-//
+// arcGeometry.js and capGeometry.js .import this module and alias them.
+
+// Convention: +z on the face node is the OUTWARD normal and
 // Convention (ARQUITECTURA 2.4): +z on the face node is the OUTWARD normal and
 // the stack grows OUTWARDS — the whole pile floats, rank 0 one fitted step off
 // the face, the top window closest to the observer. Outward stacking crosses no
@@ -21,7 +21,7 @@
 // the "#Rectangle" primitive (100 units) scaled by size/100, no extra /100.
 
 // Finite test with the coercion KConfig needs: values arrive as strings and
-// Number.isFinite() would reject them. The Number() coercion lives only here.
+// Number.isFinite would reject them. The Number coercion lives only here.
 function isFiniteNumber(value) {
   return Number.isFinite(Number(value));
 }
@@ -39,7 +39,7 @@ function finiteOr(nullable) {
   return Number.isFinite(value) ? value : null;
 }
 
-// ADR-028 rule-4 discard, ONE source for the quad and both diagnostics:
+// The discard rule, ONE source for the quad and both diagnostics:
 // minimized does not exist, docks and the desktop window stay flat in the grab,
 // an empty window cannot win a hole. Flags tested "!== true": the safe side is
 // always fewer holes, never a hole without a quad.
@@ -47,13 +47,13 @@ function layerVisible(win) {
   return win !== null && win !== undefined && win.minimized !== true && win.width > 0 && win.height > 0 && win.dock !== true && win.desktopWindow !== true;
 }
 
-// Hard cap of the whole stack in px (the ADR-028 150 px budget): no layer travels
+// Hard cap of the whole stack in px (the 150 px budget): no layer travels
 // further out, no matter how many windows a face holds. Fixed budget for EVERY
 // shape — outward stacking has no inner walls to protect.
 const LAYER_DEPTH_CAP = 150;
 // Every quad sits this far IN FRONT of its computed depth so no layer lands on
 // z = 0, the face plane. Only WindowLayerGap 0 collapses every layer onto this
-// minimal depth (the flat-parity case, gate (e)).
+// minimal depth (the flat-parity case).
 const LAYER_EPSILON = 0.01;
 // The plate sits this far BEHIND the face plane (z = -PLATE_DEPTH_EXTRA): just
 // behind the grab, in front of the solid's interior. It veils the face holes so
@@ -121,7 +121,7 @@ function rotationOpacity(rawOpacity) {
 // maxRank + 1 STEPS (the bottom layer floats one step off the plane);
 // repartitioning one common smaller step keeps the strict rank order and lands the
 // outermost layer exactly on the cap. Clamping per layer instead would flatten the
-// outer ones onto one plane and lose their order (ARQUITECTURA 2.4 trap). A gap
+// outer ones onto one plane and lose their order. A gap
 // that already fits is never stretched to fill the cap.
 function fittedGap(gap, maxRank) {
   const rank = finiteOr(maxRank);
@@ -134,7 +134,7 @@ function fittedGap(gap, maxRank) {
 // floats: rank 0 sits one fitted step off the face, the top window
 // (rank == maxRank) is the outermost — exactly at cap + epsilon when the stack does
 // not fit. The epsilon keeps every quad strictly in front of z = 0; gap 0 puts them
-// ALL on +epsilon (flat parity, gate (e)).
+// ALL on +epsilon (flat parity).
 function layerDepthOut(rank, step) {
   const mine = finiteOr(rank);
   const gap = finiteOr(step);
@@ -145,13 +145,13 @@ function layerDepthOut(rank, step) {
 }
 
 // Where the plate sits: a magnitude of PLATE_DEPTH_EXTRA BEHIND the face plane
-// (callers negate it: z = -2). It veils the face holes — never in front of any quad
+// (callers flip the sign: z = -2). It veils the face holes — never in front of any quad
 // (those start at +epsilon), never deep enough for the interior geometry.
 function plateDepth() {
   return PLATE_DEPTH_EXTRA;
 }
 
-// The LOD gate (ADR-028 rule 3): distance of a face INDEX to the current desktop's
+// The LOD decision: distance of a face INDEX to the current desktop's
 // face, wrapped on the ring (the drum's empty slots and the sheet share the same
 // index distance). lod <= 0 answers true for every face; an unresolvable current
 // index (-1 mid-sync) answers false, so a face without a known centre never pays
@@ -173,7 +173,7 @@ function layerWithinLod(index, currentFaceIndex, faceCount, lod) {
 }
 
 // ---------------------------------------------------------------------------
-// Slab CALIBRATION (ADR-028). Qt trap: grabToImage on an item that is a
+// Slab CALIBRATION. Qt trap: grabToImage on an item that is a
 // Texture.sourceItem of QtQuick3D NEVER completes in KWin (bb=pending forever) and
 // disturbs the shared texture — the quads jump during rotation. NEVER call
 // grabToImage on the runtime path of a sourceItem. The runtime calibration is
@@ -183,15 +183,15 @@ function layerWithinLod(index, currentFaceIndex, faceCount, lod) {
 // WindowLayers assigns) and s = 1 the L/R split cancels and only the SUM survives:
 // the opaque frame lands centred on the item, inset by (item − frame)/2 per side.
 // Both numbers are QML-visible:
-//   extra    = row − frameGeometry          (the full shadow span, per axis)
-//   sub-rect = (extra/2, extra/2, fgW, fgH) (item px — visibleSubRect)
+// extra = row − frameGeometry (the full shadow span, per axis)
+// sub-rect = (extra/2, extra/2, fgW, fgH) (item px — visibleSubRect)
 // crop = the normalised sub-rect (bboxToUv); box = the same rect placed in the face
 // (bboxSceneRect): the rim hugs the painted body. extra 0 (frameless/maximized) ->
-// identity crop + box == item (A6).
-//
-// The harness seam feeds bbox rects straight into applyRimInset; NOTHING in the
-// runtime path calls grabToImage (clause (o) pins measureCalls == 0 without the
-// seam).
+// identity crop + box == item.
+
+// The calibration seam feeds bbox rects straight into applyRimInset; NOTHING in
+// the runtime path calls grabToImage, so without a probe measureCalls stays 0.
+
 //
 // The diagnostic marker (WindowLayerMarker): a square of MARKER_SIZE face pixels
 // at the row centre, MARKER_Z units IN FRONT of the layer's own face so the slab
@@ -201,15 +201,15 @@ const MARKER_SIZE = 24;
 const MARKER_Z = 1;
 
 // A sub-rect covering the item within this tolerance IS the whole item
-// (frameless/maximized without shadow, extra 0): identity crop, box == frame rect
-// (acceptance A6).
+// (frameless/maximized without shadow, extra 0): identity crop, box == frame
+// rect.
 const BBOX_IDENTITY_TOL = 1;
 
 // The DERIVED visible sub-rect (item px, y down) of the capture: row rect
 // (win.x/y/width/height = what the item is sized to) vs the scripting frameGeometry
 // rect. extra = row − frame per axis; the paintedRect centering term puts half of it
 // on each side regardless of the L/R split. Null only on degenerate input;
-// extra <= tol answers the FULL item rect (identity crop downstream, A6).
+// extra <= tol answers the FULL item rect (identity crop downstream).
 function visibleSubRect(rowWidth, rowHeight, frameWidth, frameHeight, shadow) {
   const iw = finiteOr(rowWidth);
   const ih = finiteOr(rowHeight);
@@ -263,10 +263,10 @@ function insetShadow(box, shadow) {
 }
 
 // The rim inset, user-configurable in TWO modes (WindowLayerRimMode):
-//   Pixels  (0): inset N px per side (WindowLayerShadow) — the shadow band.
-//   Percent (1): scale the rect about its OWN centre by P/100
-//                (WindowLayerRimPercent): P=100 is the full rect, P=50 puts the rim
-//                corners halfway between centre and row corners.
+// Pixels (0): inset N px per side (WindowLayerShadow) — the shadow band.
+// Percent (1): scale the rect about its OWN centre by P/100
+// (WindowLayerRimPercent): P=100 is the full rect, P=50 puts the rim
+// corners halfway between centre and row corners.
 // Both move crop AND box together (never one without the other). The X keeps
 // marking the full row rect, so the inset is always readable against it.
 const RIM_MODE_PIXELS = 0;
@@ -339,8 +339,8 @@ function bboxToUv(bbox, itemWidth, itemHeight) {
   };
 }
 
-// True when the measured body covers the item (frameless, no shadow): the identity
-// state of acceptance A6 (crop identity, box == frame rect).
+// True when the measured body covers the item (frameless, no shadow): the
+// identity state (crop identity, box == frame rect).
 function bboxIsFull(bbox, itemWidth, itemHeight) {
   const iw = finiteOr(itemWidth);
   const ih = finiteOr(itemHeight);
@@ -352,8 +352,8 @@ function bboxIsFull(bbox, itemWidth, itemHeight) {
 
 // The face-local rect of the measured body: the ITEM rect (centred on
 // localX/localY, 1 unit = 1 px) shifted by the bbox centre inside it. The box is
-// sized and placed to THIS rect (its front covers exactly what the flat twin shows
-// of the window, A1; the rim hugs it, A2).
+// sized and placed to THIS rect (its front covers exactly what the flat twin
+// shows of the window; the rim hugs it).
 function bboxSceneRect(bbox, localX, localY, itemWidth, itemHeight) {
   const iw = finiteOr(itemWidth);
   const ih = finiteOr(itemHeight);
@@ -369,8 +369,8 @@ function bboxSceneRect(bbox, localX, localY, itemWidth, itemHeight) {
 }
 
 // ---------------------------------------------------------------------------
-// Slab (ADR-028): the depth of the window BODY. Every rule below is pinned by
-// scripts/layers_contract.py.
+// Slab: the depth of the window BODY.
+
 //
 // WindowLayerThickness (Int 0-300 px): the REQUEST. The default is 0: no rim out of
 // the box, exactly the flat quad model. Any non-zero value is opt-in.
@@ -388,7 +388,7 @@ function thicknessUnits(rawThickness) {
 // The EFFECTIVE slab depth: the clamped request, cut to HALF the fitted step between
 // two ranks. With eff <= fittedGap / 2 the back of one slab can never reach the front
 // of the next (each front sits exactly one fitted step apart on the ladder), so two
-// layers never intersect (acceptance A3). A fitted step of 0 (gap 0, the flat-parity
+// layers never intersect. A fitted step of 0 (gap 0, the flat-parity
 // collapse) clips the thickness to 0 too.
 function thicknessEffective(rawThickness, fitted) {
   const step = finiteOr(fitted);
@@ -436,12 +436,12 @@ function edgeColor(rawColor) {
 
 // The slab box as ONE closed volume with THREE material subsets
 // (ProceduralMeshSubset carries offset/count/name ONLY):
-//   subset 0 = FRONT (frontCount indexes) -> materials[0]: textured
-//   subset 1 = BACK  (backCount indexes)  -> materials[1]: the SAME textured material
-//             object — the mirror comes from the per-position UVs and the viewpoint,
-//             one capture, never a dark panel (A4)
-//   subset 2 = SIDES (sideCount indexes)  -> materials[2]: the lit edge
-//
+// subset 0 = FRONT (frontCount indexes) -> materials[0]: textured
+// subset 1 = BACK (backCount indexes) -> materials[1]: the SAME textured material
+// object — the mirror comes from the per-position UVs and the viewpoint,
+// one capture, never a dark panel
+// subset 2 = SIDES (sideCount indexes) -> materials[2]: the lit edge
+
 // slabVertices(width, height, depth) builds an axis-aligned box centred on the origin
 // with OUTWARD normals and CCW winding seen from outside (the ProceduralMesh consumer
 // renders with Qt's default front-face, so BackFaceCulling culls exactly the inner
@@ -449,16 +449,16 @@ function edgeColor(rawColor) {
 // convention: one unit is one pixel) is built ONCE by SlabMesh.qml and never rebuilt:
 // the per-window size and the effective thickness arrive through the Model scale,
 // NEVER through vertices.
-//
+
 // UVs are STATIC by design and the front's match the built-in "#Rectangle" mapping
 // (u grows with x, v grows with y): the visible body lands on the DERIVED sub-rect of
 // the item (visibleSubRect), so the runtime applies that crop through the Texture
-// transform and scales the box to the same rect (A1/A2). The crop is identity only
-// when the row already equals the frame (frameless/maximized, A6). The back carries
+// transform and scales the box to the same rect. The crop is identity only
+// when the row already equals the frame (frameless/maximized). The back carries
 // the SAME uvs as the front, so seen from behind the image reads horizontally
 // mirrored. The sides get a mid-texel uv (solid baseColor; the map never binds for
 // them).
-//
+
 // Dotted diagonals for the diagnostic (WindowLayerMarker): DASH_STEPS dashes per
 // diagonal from the CENTRE of a unit square (100 x 100, the "#Rectangle" pixel
 // convention, z = 0) to each of its four corners, each dash shortened by DASH_GAP of
@@ -534,10 +534,10 @@ function slabVertices(width, height, depth) {
   const normals = [];
   const uvs = [];
   const indexes = [];
-  // The four sides share one mid-texel uv (the map never binds for them).
+ // The four sides share one mid-texel uv (the map never binds for them).
   const sideUv = [[0.5, 0.5], [0.5, 0.5], [0.5, 0.5], [0.5, 0.5]];
-  // Face order: +z (front), -z (back), +x, -x, +y, -y. Each face appends four
-  // vertices (CCW seen from its outward side) and two triangles.
+ // Face order: +z (front), -z (back), +x, -x, +y, -y. Each face appends four
+ // vertices (CCW seen from its outward side) and two triangles.
   const faces = [
     {
       n: Qt.vector3d(0, 0, 1),

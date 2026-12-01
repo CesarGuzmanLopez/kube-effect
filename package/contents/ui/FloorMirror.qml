@@ -3,16 +3,16 @@
     SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
-// True mirror of the solid under the floor (ADR-031, the KUESA technique):
-// the faces' OWN placement, mesh and grab Texture (Cube.mirrorFaces), inside
-// a node scaled (1, -1, 1) and pushed 2*planeY down — a geometrically exact
-// mirror image at any camera angle. This replaces SSR (ExtendedSceneEnvironment):
-// screen-space reflections sample screen pixels and fail with one object
-// filling the screen (measured in the nested session: wrong angles, the
-// band climbing over the face). The mirror costs zero extra captures (the
-// Texture is shared), zero post passes and zero QtQuick3D.Helpers.
-// Visibility rides the floor: the Repeater model is EMPTY while the floor
-// is hidden (zero nodes, virgin parity). The mat above must cover the
+// True mirror of the solid under the floor: the faces' OWN placement,
+// mesh and grab Texture (Cube.mirrorFaces), inside a node scaled (1, -1,
+// 1) and pushed 2*planeY down — a geometrically exact flipped copy at any
+// camera angle, costing zero extra captures (the Texture is shared), zero
+// post passes and zero QtQuick3D.Helpers. Visibility rides the floor: the
+// Repeater model is EMPTY while the floor is hidden (zero nodes, virgin
+// parity). The mat above must cover the mirror footprint (FloorSize
+// default does) or the flipped cube shows outside the floor edge; the
+// semi-transparent floor tints it into a reflection. Blend + NoCulling:
+// the negative scale flips winding.
 // mirror footprint (FloorSize default does) or the flipped cube shows
 // outside the floor edge; the semi-transparent floor tints it into a
 // reflection. Blend + NoCulling: the negative scale flips winding.

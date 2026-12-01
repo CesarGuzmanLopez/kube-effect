@@ -9,7 +9,7 @@ import org.kde.kwin as KWinComponents
 
 import "layerGeometry.js" as LayerGeometry
 
-// Window layers of ONE face (ADR-028 model H): order model, plate and gate
+// Window layers of ONE face (model H): order model, plate and calibration
 // accessors; delegates in LayerQuad/LayerMarker/LayerDash. Shown windows become
 // quads pushed OUTWARDS (+z, face normal) by stacking rank (highest = closest);
 // the face grab releases exactly layeredIds (holes), the face never moves. Step
@@ -29,14 +29,14 @@ Node {
   required property size faceSize
   property rect screenGeometry: Qt.rect(0, 0, faceSize.width, faceSize.height)
   property string screenName: ""
-  // Quad gate, resolved by Cube from WindowLayering + WindowLayerLodFaces
+  // Quad activation, resolved by Cube from WindowLayering + WindowLayerLodFaces
   // distance (false => zero nodes, visible effect).
   property bool active: false
   // Resolved by Cube via layerGeometry.js: requested step px (0-600) and plate
   // alpha (0-1). Budget is the fixed LAYER_DEPTH_CAP for every shape.
   property real layerGap: LayerGeometry.GAP_DEFAULT
   property real plateOpacity: LayerGeometry.PLATE_OPACITY_DEFAULT
-  // Slab (ADR-028): thickness request (0-300, clamped by Cube) + edge colour.
+  // Slab: thickness request (0-300, clamped by Cube) + edge colour.
   // Effective thickness computed HERE: clip = half the FITTED per-face step.
   // var, not real: a typed property coerces an unset raw to 0 and flattens the
   // slab (resolver-is-first-contact rule).
@@ -58,11 +58,11 @@ Node {
   // cos(face normal, live camera yaw), per delegate from Cube. Only the rim
   // SIDES read it: a turned-away closed box would leave floating dark bars.
   property real faceFacing: 1
-  // Calibration seam, ONLY for scripts/check-layers.qml; runtime always uses the
+  // Calibration seam; runtime always uses the
   // formula (visibleSubRect). Qt trap: grabToImage on a Texture.sourceItem never
   // completes in KWin and disturbs the shared texture — no runtime path calls it.
   property var bboxProbe: null
-  // Re-arm every shown delegate's seam measurement (gate/pixel probe inject the
+  // Re-arm every shown delegate's seam measurement (a probe injects the
   // seam on an already-built tree).
   function rearmMeasurement() {
     for (let i = 0; i < quads.count; ++i) {
@@ -170,7 +170,7 @@ Node {
   }
 
   // Normalised delegate access (objectAt may yield null/undefined): one source
-  // for the gate loops below.
+  // for the loops below.
   function quadRef(i) {
     const quad = quads.objectAt(i);
     return quad === undefined ? null : quad;
@@ -241,7 +241,7 @@ Node {
     }
   }
 
-  // --- gate accessors (scripts/check-layers.qml dumps the live tree) ---------
+  // --- live-state accessors ---
   readonly property int quadCount: quads.count
   function quadAt(i) {
     return quads.objectAt(i);

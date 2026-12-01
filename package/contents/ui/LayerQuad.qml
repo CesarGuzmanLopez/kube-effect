@@ -9,15 +9,15 @@ import org.kde.kwin as KWinComponents
 
 import "layerGeometry.js" as LayerGeometry
 
-// ONE layered window of a face (ADR-028): a Model pushed OUTWARDS along the face
+// ONE layered window of a face : a Model pushed OUTWARDS along the face
 // normal by its stacking rank; the face grab releases exactly this window
 // (wId = ""), leaving the hole. THE LADDER IS UNCONDITIONAL: position.z is always
 // the rank depth (pending/failed render flat, strict monotonicity); only the
-// box's half-thickness shifts it so the FRONT lands on the ladder (A3).
+// box's half-thickness shifts it so the FRONT lands on the ladder.
 // Front/back subsets share ONE textured material (one capture; mirror = static
 // UVs + viewpoint); the sides subset is the Fragment-lit edge. Runtime NEVER
-// calls grabToImage: bbox/measureCalls exist only for the check-layers seam,
-// which pins measureCalls == 0 without a probe.
+// calls grabToImage: bbox/measureCalls exist only for calibration
+// seam; without a probe the runtime path leaves measureCalls == 0.
 Model {
   id: quad
 
@@ -36,16 +36,16 @@ Model {
   readonly property string frameSource: framePropAgrees ? "frameGeometry" : "grab"
   // Raw stacking order; row index is only the tie-breaker without the property.
   readonly property int order: win !== null && win.stackingOrder !== undefined && win.stackingOrder !== null ? win.stackingOrder : index
-  // Discards (ADR-028 rule 4) live in layerGeometry.layerVisible: dropped rows
+  // Discards live in layerGeometry.layerVisible: dropped rows
   // stay flat in the grab. Safe side: fewer holes, never a hole without a quad.
   readonly property bool showLayer: LayerGeometry.layerVisible(win)
   // Guard-read on revision (maxRank pattern): re-evaluates when the rank map
   // changes, keeping step and depth in sync across quads.
   readonly property real layerDepthOut: face.revision >= 0 ? LayerGeometry.layerDepthOut(face.rankOf(quad.winnerId()), face.fittedGap) : LayerGeometry.LAYER_EPSILON
-  // The face's effective thickness; eff 0 is flat parity by definition (A3).
+  // The face's effective thickness; eff 0 is flat parity by definition.
   readonly property real slabEff: face.layerSlabEff
-  // Calibration seam state (check-layers only): pending -> flat; measured ->
-  // crop + box follow the seam rect; full (frameless/maximized, A6) -> identity;
+  // Calibration seam state: pending -> flat; measured ->
+  // crop + box follow the seam rect; full (frameless/maximized) -> identity;
   // failed -> flat, flagged.
   property var bbox: null
   property bool bboxFailed: false
@@ -71,7 +71,7 @@ Model {
   readonly property var formulaBox: win !== null && win.width > 0 && win.height > 0 ? LayerGeometry.visibleSubRect(win.width, win.height, quad.fgW, quad.fgH) : null
   readonly property bool seamActive: face.bboxProbe !== null && face.bboxProbe !== undefined
   readonly property bool bboxMeasured: bbox !== null && bbox !== undefined && !bboxFailed
-  // The box driving crop/rect: seam measurement when a probe is wired (gate),
+  // The box driving crop/rect: seam measurement when a probe is wired,
   // the formula otherwise (runtime: always).
   readonly property var calibBox: LayerGeometry.applyRimInset(seamActive ? (bboxMeasured ? bbox : null) : formulaBox, face.rimModeResolved, quad.shadowBand, face.rimPercentResolved)
   readonly property bool calibrated: calibBox !== null && calibBox !== undefined
@@ -88,8 +88,8 @@ Model {
   // Captured while the window still exists: onDestruction may face a null row,
   // and the id is still needed to prune the map.
   property var trackedId: null
-  // Face desktop re-exposed for picking: a click on a quad selects its face's
-  // desktop (ADR-028 rule 5).
+  // Face desktop re-exposed for picking: a click on a quad selects its
+  // face's desktop.
   readonly property QtObject desktop: face.desktop
 
   function winnerId() {
@@ -108,7 +108,7 @@ Model {
     }
   }
 
-  // Only the seam feeds measurements (scripts/check-layers.qml); without a probe
+  // Only the seam feeds measurements; without a probe
   // this does nothing (zero grabs at runtime).
   function scheduleMeasure() {
     if (face.bboxProbe === null || face.bboxProbe === undefined) {
@@ -153,11 +153,11 @@ Model {
   source: quad.boxActive ? "" : "#Rectangle"
   geometry: quad.boxActive ? face.slabBox : null
   // Box spans the DERIVED body rect (face units) x EFFECTIVE thickness (unit
-  // depth 100 -> scale eff/100); full bbox gives the item rect back (A6). Flat
+  // depth 100 -> scale eff/100); full bbox gives the item rect back. Flat
   // quad z scale stays 1.
   scale: Qt.vector3d(quad.placedRect !== null ? quad.placedRect.w / 100 : win !== null && win.width > 0 ? win.width / 100 : 1, quad.placedRect !== null ? quad.placedRect.h / 100 : win !== null && win.height > 0 ? win.height / 100 : 1, quad.boxActive ? face.slabDepth / 100 : 1)
   // x/y, source and crop are state-dependent; z is ALWAYS the ladder (the box's
-  // half-thickness shift is its only state influence, A3).
+  // half-thickness shift is its only state influence).
   position: Qt.vector3d(quad.placedRect !== null ? quad.placedRect.x : localX, quad.placedRect !== null ? quad.placedRect.y : localY, quad.boxActive ? layerDepthOut - face.slabDepth / 2 : layerDepthOut)
   // Front/back subsets share this ONE material (and its one Texture): one
   // capture per layer, never a second grab, never a coloured back (reads as a
@@ -167,7 +167,7 @@ Model {
     // CLOSED box must cull: NoCulling renders far inner walls over the near skin
     // through transparent pixels (black bezel). Flat quad stays two-sided.
     cullMode: quad.boxActive ? Material.BackFaceCulling : Material.NoCulling
-    // ADR-026 threshold over LAYER opacity: >= 0.99 Mask (depth writes settle
+    // threshold over LAYER opacity: >= 0.99 Mask (depth writes settle
     // overlap), below Blend with the fade. Applies always (oblique overlap).
     alphaMode: face.layerOpacity < 0.99 ? PrincipledMaterial.Blend : PrincipledMaterial.Mask
     // Pinned explicitly: never rely on a Qt default moving the edge.
@@ -175,7 +175,7 @@ Model {
     opacity: face.layerOpacity
     baseColorMap: Texture {
       // Crop (formula rect inset by rim px/%) normalised to the Texture
-      // transform; identity (0/1) while pending/failed/full (A6). bboxToUv
+      // transform; identity (0/1) while pending/failed/full. bboxToUv
       // flips V (origin bottom-left).
       positionU: quad.cropped ? quad.texUv.u0 : 0
       scaleU: quad.cropped ? quad.texUv.su : 1
@@ -213,9 +213,9 @@ Model {
     function onStackingOrderChanged() {
       quad.syncOrder();
     }
-    // NO onFrameGeometryChanged: the wrapper may not expose that signal (the
-    // stub cannot declare it); every resize that matters reaches the capture
-    // item anyway (width/height follow the row).
+    // NO onFrameGeometryChanged: the window wrapper may not expose that
+    // signal; every resize that matters reaches the capture item anyway
+    // (width/height follow the row).
   }
 
   // Resize re-arms the calibration seam (runtime no-op: formula path is pure

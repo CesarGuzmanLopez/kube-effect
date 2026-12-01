@@ -8,17 +8,17 @@ import QtQuick3D
 
 import "constants.js" as Constants
 
-// DebugOverlay (ADR-023): two live state lines over everything while the
+// DebugOverlay: two live state lines over everything while the
 // Advanced key is on — the ONLY visible diagnostic channel (console.log
 // never reaches this KWin's journal; supportInformation is empty for QML).
-// Nothing is composed when off: ScreenView gates debugEuler on the same
-// flag, so the default stays free.
+// Nothing is composed when off: ScreenView computes debugEuler only while
+// the same flag is on, so the default stays free.
 Text {
   id: hud
 
   required property Node solid
   required property real cameraRadius
-  // Once-per-change quaternion decomposition (ADR-022): .x pitch, .y yaw.
+  // Once-per-change quaternion decomposition: .x pitch, .y yaw.
   required property vector3d debugEuler
   required property int backgroundMode
   required property bool equirectMapping
@@ -59,9 +59,9 @@ Text {
     }
     line1 += " dim=" + (hud.cubeMoving ? 1 : 0) + " exp=" + hud.skyBoxExposure.toFixed(2) + " scr=" + hud.sceneScreenName + " cur=" + hud.cursorScreenName + " draw=" + (hud.drawOnThisScreen ? 1 : 0);
     // Per-face cos informative only; sheet=1/0 and the azimuth limit
-    // (ADR-024) are live state — a stuck clamp is invisible without them.
+    // are live state — a stuck clamp is invisible without them.
     let line2 = "yaw=" + solid.cameraYaw.toFixed(1) + " pitch=" + hud.debugEuler.x.toFixed(1) + " r=" + hud.cameraRadius.toFixed(0) + " op=" + hud.faceOpacity.toFixed(2) + " tick=" + solid.angleTick.toFixed(1) + " n=" + solid.faceCount + "/" + solid.geometryCount + " d=" + solid.faceDistance.toFixed(0) + " v=" + solid.viewRadius.toFixed(0) + " sheet=" + (solid.isSheet ? 1 : 0) + " lim=" + (hud.azimuthRange[0] === null ? "none" : hud.azimuthRange[0] + ".." + hud.azimuthRange[1]) + " slab=" + solid.layerBoxSummary();
-    // Shape state (ADR-025/026): resolved form; drum R + g_eff (post-clamp,
+    // Shape state: resolved form; drum R + g_eff (post-clamp,
     // mismatches expose a hand-edited kwinrc); slots=N/3 empty slots;
     // (fallback) = Cylinder without mesh; blend=1 = rotate-blend.
     line2 += " shape=" + Constants.shapeName(solid.shape) + " int=" + solid.interiorSummary;

@@ -3,27 +3,27 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
-// The window-slab box holder (ADR-028): ONE shared ProceduralMesh — a closed unit
+// The window-slab box holder : ONE shared ProceduralMesh — a closed unit
 // box (100 x 100 x 100, the "#Rectangle" pixel convention: one unit is one px)
 // whose per-window size and EFFECTIVE thickness arrive through the Model scale,
 // never through vertices. Built once: the numbers are constants.
-//
+
 // THREE material subsets split the one indexes list (ProceduralMeshSubset carries
 // offset/count/name ONLY). The subset ORDER IS the Model.materials order:
-//   subset 0 = FRONT (frontCount) -> materials[0]: textured, NoLighting
-//   subset 1 = BACK  (backCount)  -> materials[1]: the SAME material object as the
-//             front — one capture, and the mirror given by the static per-position
-//             UVs and the viewpoint, never a dark panel (acceptance A4: a coloured
-//             back reads as a black slab)
-//   subset 2 = SIDES (sideCount)  -> materials[2]: the lit edge colour (Fragment +
-//             the camera-anchored headlight of ScreenView)
-//
+// subset 0 = FRONT (frontCount) -> materials[0]: textured, NoLighting
+// subset 1 = BACK (backCount) -> materials[1]: the SAME material object as the
+// front — one capture, and the mirror given by the static per-position
+// UVs and the viewpoint, never a dark panel (a coloured back reads
+// as a black slab)
+// subset 2 = SIDES (sideCount) -> materials[2]: the lit edge colour (Fragment +
+// the camera-anchored headlight of ScreenView)
+
 // The texture crop is NOT in the mesh: layerGeometry.visibleSubRect derives the
 // painted body from the row and frameGeometry rects, then WindowLayers feeds it to
 // the Texture transform AND the box scale. The mesh's UVs stay static (u along x,
 // v along y — the "#Rectangle" convention) and the back reuses them for the mirror;
-// acceptance A1/A2 pins crop and box to the SAME derived rect.
-//
+// crop and box always land on the SAME derived rect.
+
 // Like CylinderArcMesh.qml and CapMesh.qml this is one of the ONLY files importing
 // QtQuick3D.Helpers, reached through a Loader source URL compiled at RUNTIME
 // (WindowLayers keeps zero knowledge of the module — the import stays isolated
@@ -31,7 +31,7 @@
 // every layer keeps the flat built-in #Rectangle (the thickness degrades with ONE
 // console.warn, the effect survives). The root is a zero-size holder Item because a
 // Loader can only load Item-based components.
-//
+
 // Winding/normals: outward per face, CCW seen from outside; all three box materials
 // use BackFaceCulling, so from any viewpoint the OUTER skin renders and the inner
 // walls never do (NoCulling would leak the box's black interior through the buffer's
@@ -49,8 +49,8 @@ Item {
   width: 0
   height: 0
 
-  // The unit box: pure generator in layerGeometry.js (the same module the Python
-  // oracle mirrors), evaluated ONCE.
+  // The unit box: pure generator in layerGeometry.js, evaluated ONCE.
+  // re-resolved identically), evaluated ONCE.
   readonly property var box: LayerGeometry.slabVertices(100, 100, 100)
 
   // The diagnostic's dotted diagonals (WindowLayerMarker): 4 x DASH_STEPS line

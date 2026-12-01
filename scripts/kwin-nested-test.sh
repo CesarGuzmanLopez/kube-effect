@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # kube-effect — KWin ANIDADO para probar el cubo A MANO.
 #
-#   ./scripts/kwin-nested-test.sh              # compila native/ y abre el KCM
-#   ./scripts/kwin-nested-test.sh --no-native  # experiencia SIN compilar
+#   ./scripts/kwin-nested-test.sh              # abre el anidado con el efecto
 #   ./scripts/kwin-nested-test.sh --no-test-wallpaper # wallpaper del sistema
 #   ./scripts/kwin-nested-test.sh --help
 #
@@ -11,10 +10,10 @@
 # ventana por cara y plasmashell con el panel y un WALLPAPER DE PRUEBA
 # direccional generado por el propio arnés (izquierda/derecha/arriba/abajo,
 # flecha, esquina magenta y rejilla; --no-test-wallpaper vuelve al wallpaper
-# del sistema). Como Plasma 6.8 no admite un wallpaper por escritorio virtual
-# (medido 2026-11-27), cada escritorio lleva además una ventana maximizada
-# E1/E2/E3 de color distinto. Los plasmoids descargados no se ven
-# (XDG_DATA_HOME temporal), así que sus errores no ensucian la prueba.
+# del sistema). Plasma no admite un wallpaper por escritorio virtual (KDE bug
+# 155150), así que cada escritorio se reconoce por la app que el arnés lanza
+# en él (konsole/dolphin/kate por defecto). Los plasmoids descargados no se
+# ven (XDG_DATA_HOME temporal), así que sus errores no ensucian la prueba.
 #
 # Dato para la prueba: dentro del anidado Meta+K NO llega (el KWin del host se
 # lo queda como atajo global). El arnés registra un atajo propio, por defecto
@@ -44,44 +43,34 @@
 # Para parar: kill del pid que se imprime al final.
 # se aconseja cerrar el anterior proceso para que no se consuma muchos recursos
 #
-# Lado nativo (ADR-015): si existe native/CMakeLists.txt se compila SIEMPRE
-# antes de arrancar (make native) y se aborta si falla: nunca se prueba contra
-# un binario viejo. Si el KCM nativo está instalado en el prefijo privado, se
-# abre kcmshell6 kcm_kube_effect_plus DENTRO del anidado (su kwinrc es el del test).
-# Sin lado nativo no se lanza nada: el efecto QML no lo necesita.
-# --no-native reproduce esa experiencia (nada de make native, prefix.sh ni
-# kcmshell6): sirve para ver la diferencia con el lado compilado.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 
 usage() {
   cat <<'EOF'
-uso: scripts/kwin-nested-test.sh [--no-native] [--no-plasma] [--no-apps]
+uso: scripts/kwin-nested-test.sh [--no-plasma] [--no-apps]
                       [--no-follow] [--no-test-wallpaper] [--help]
 
   Por defecto: como una INSTALACIÓN LIMPIA de Plasma — kwinrc de fábrica, 3
   escritorios virtuales, una ventana por cara y plasmashell con el panel y un
   WALLPAPER DE PRUEBA direccional generado al arrancar (IZQ/DER/ARR/ABA en los
   bordes, flecha centro→ARR, cuadrante magenta en la esquina superior-izquierda
-  y rejilla cada 100 px) más una ventana maximizada E1/E2/E3 por escritorio.
-  Sirve para ver de un vistazo rotaciones y espejos de caras y tapas (ADR-027),
-  por dónde asoma el casco y que la cara k muestra el escritorio k (ADR-004).
+  y rejilla cada 100 px) más una app distinta por escritorio.
+  Sirve para ver de un vistazo rotaciones y espejos de caras y tapas, por
+  dónde asoma el casco y que la cara k muestra el escritorio k.
   Los plasmoids DESCARGADOS no se cargan: el anidado usa XDG_DATA_HOME
   temporal, así que ni ~/.local/share/plasma/plasmoids (ni sus errores)
   aparece en la prueba; solo lo que trae el paquete del sistema.
 
-  --no-native     modo SIN COMPILAR: no compila native/, no sourcea prefix.sh
-                  ni lanza kcmshell6. El efecto QML sigue completo.
   --no-plasma     no lanza plasmashell: sin panel ni wallpaper de escritorio
                   (queda el casco del efecto y las ventanas; log más corto)
   --with-plasma   explícito (ya es el defecto)
   --no-apps       no lanza ventanas (las 3 caras salen vacías)
-  --all           plasmashell + ventanas (es el defecto desde 2026-11-25)
+  --all           plasmashell + ventanas (es el defecto)
   --no-follow     no sigue los logs: imprime el resumen y termina (el anidado
                   sigue vivo; se para con el 'kill' que imprime)
   --no-test-wallpaper  sin wallpaper de prueba: plasmashell conserva el
-                  wallpaper por defecto de Plasma y no se lanzan las etiquetas
-                  E1/E2/E3 (comportamiento anterior a 2026-11-27)
+                  wallpaper por defecto de Plasma
   -h, --help      muestra esta ayuda
 
 Variables de entorno:
@@ -98,13 +87,12 @@ Variables de entorno:
   KUBE_NESTED_APPS="konsole dolphin kate"
                   lista de ventanas a repartir entre los escritorios
   KUBE_NESTED_WALLPAPER=test|system
-                  test (defecto): wallpaper direccional generado + ventanas
-                  E1..EN (solo con plasmashell y KUBE_NESTED_CONFIG=clean)
+                  test (defecto): wallpaper direccional generado en línea
+                  (solo con plasmashell y KUBE_NESTED_CONFIG=clean)
                   system: equivale a --no-test-wallpaper
 EOF
 }
 
-NATIVE=1
 FOLLOW=1
 PLASMA=1
 APPS=1
@@ -116,9 +104,6 @@ NESTED_HEIGHT=900
 TEST_WP=""
 for argument in "$@"; do
   case "$argument" in
-  --no-native)
-    NATIVE=0
-    ;;
   --no-plasma)
     PLASMA=0
     ;;
@@ -167,34 +152,27 @@ fi
 
 echo "Deten el anterior escritorio anidado"
 SOCK="kube-effect-nested-0"
-# Second marker for the KCM guard (native/src/kcm/kube_effect_reload.cpp): the
-# socket name already carries it, and this flag makes it explicit for any child
-# that only inspects the environment.
-export KUBE_NESTED=1
 # El backend ffmpeg de QtMultimedia sondea dispositivos de aceleración por HW al
 # construir el MediaPlayer, y uno de ellos (vaapi) abre el X11 display con
 # XOpenDisplay. Dentro del anidado eso es un bloqueo MUTUO: el hilo principal de
 # kwin_wayland se queda en xcb_connect_to_fd esperando a su propio Xwayland, y
 # ese Xwayland necesita el bucle de eventos de KWin para terminar de nacer. El
-# resultado es el "se traba, no lanza el efecto y no hay nada en el log" (pila
-# tomada con eu-stack el 2026-11-25: QuickSceneEffect::addScreen → QQuickMediaPlayer
-# → av_hwdevice_ctx_create → XOpenDisplay → __poll). Vaciar la lista deja el
-# sondeo HW apagado y el MediaPlayer se construye sin tocar X11.
+# resultado es el "se traba, no lanza el efecto y no hay nada en el log" (pila:
+# QuickSceneEffect::addScreen → QQuickMediaPlayer → av_hwdevice_ctx_create →
+# XOpenDisplay → __poll). Vaciar la lista deja el sondeo HW apagado y el
+# MediaPlayer se construye sin tocar X11.
 export QT_FFMPEG_DECODING_HW_DEVICE_TYPES="${QT_FFMPEG_DECODING_HW_DEVICE_TYPES-}"
 RUN="$(id -u)"
 SAY() { echo "[$(date +%H:%M:%S)] $*"; }
 
-# Private per-uid harness root under ${TMPDIR:-/tmp} (0700, owner-verified,
-# symlinks refused): replaces the old fixed /tmp/kube-effect-test-config and
-# the fixed /tmp/kube-effect-nested.{log,pid,addr}, which any local user
-# could pre-create or symlink to hijack the nested config, the logs and the
-# cleanup rm -rf. Reuse across runs is PRESERVED on purpose: the data dir
-# keeps the installed effect package (kpackagetool6 --upgrade stays
-# incremental) and --no-follow leaves a live nested reading $CFG, so the
-# name is deterministic (uid-suffixed) instead of a fresh mktemp -d.
-# Private harness root: the two helpers below were inlined from the
-# retired scripts/nested-harness-root.sh so this is the ONLY shell script in
-# the repo. 0700, owner-verified, symlinks refused; every rm -rf is anchored.
+# Private per-uid harness root under ${TMPDIR:-/tmp}: 0700, owner-verified,
+# symlinks refused, every rm -rf anchored — a fixed /tmp name could be
+# pre-created or symlinked by any local user to hijack the nested config, the
+# logs and the cleanup. Reuse across runs is PRESERVED on purpose: the data
+# dir keeps the installed effect package (kpackagetool6 --upgrade stays
+# incremental) and --no-follow leaves a live nested reading $CFG, so the name
+# is deterministic (uid-suffixed) instead of a fresh mktemp -d. The helpers
+# below are inline: this is the only shell script of its kind in the repo.
 nested_harness_root_prepare() {
   local tmpbase="${TMPDIR:-/tmp}"
   tmpbase="${tmpbase%/}"
@@ -277,10 +255,8 @@ fi
 CFG="$HARNESS_ROOT/config"
 # Data dir propia: una instalación limpia no tiene plasmoids descargados, así que
 # el anidado tampoco debe ver los del host (~/.local/share/plasma/plasmoids).
-# El paquete del efecto se instala aquí: kpackagetool6 respeta XDG_DATA_HOME, y
-# NO se exporta global para no mover el stamp de make native
-# (~/.local/share/kube-effect). Se pasa por línea de mando a cada proceso del
-# anidado.
+# El paquete del efecto se instala aquí: kpackagetool6 respeta XDG_DATA_HOME.
+# Se pasa por línea de mando a cada proceso del anidado.
 DATA="$CFG/data"
 mkdir -p "$CFG" "$DATA"
 chmod 700 "$CFG"
@@ -288,16 +264,9 @@ ADDR="$HARNESS_ROOT/nested.addr"
 PIDFILE="$HARNESS_ROOT/nested.pid"
 KWIN_LOG="$HARNESS_ROOT/nested.log"
 PLASMA_LOG="$HARNESS_ROOT/plasma.log"
-KCM_LOG="$HARNESS_ROOT/kcm.log"
-BUILD_LOG="$HARNESS_ROOT/native-build.log"
 CHILD_PIDS=()
-KUBE_DATA="${XDG_DATA_HOME:-$HOME/.local/share}/kube-effect"
 
-# Migration notice for the old fixed path from earlier runs: only point at it,
-# never touch it blindly (it could be a symlink or owned by someone else).
-if [ ! -L /tmp/kube-effect-test-config ] && [ -O /tmp/kube-effect-test-config ]; then
-  SAY "aviso: quedó config de lanzamientos viejos en /tmp/kube-effect-test-config; puedes borrarla"
-fi
+
 
 # Exit cleanup: the tree is removed ONLY when this run stopped its own nested
 # (CLEAN_TREE=1, set by Ctrl+C/TERM and by the "compositor ended" path).
@@ -344,25 +313,6 @@ stop_nested() {
   rm -f "$PIDFILE" "$ADDR" "/run/user/$RUN/$SOCK" "/run/user/$RUN/$SOCK.lock"
 }
 
-# Qt plugin dir of the private prefix (ECM writes it into prefix.sh). It is
-# resolved by sourcing prefix.sh in a subshell (ECM expands variables unguarded,
-# so relax 'set -u' there) instead of parsing the assignment with sed; the
-# first absolute entry of QT_PLUGIN_PATH wins. The .so is checked by the caller.
-kcm_plugin_dir() {
-  local prefix_sh="$KUBE_DATA/prefix.sh"
-  [ -f "$prefix_sh" ] || return 1
-  local plugindir
-  plugindir=$(
-    set +u
-    # ECM's prefix.sh lives outside the repo; nothing to follow statically.
-    # shellcheck source=/dev/null
-    . "$prefix_sh" >/dev/null 2>&1
-    printf '%s\n' "${QT_PLUGIN_PATH:-}" | tr ':' '\n' | grep -m1 '^/'
-  )
-  [ -n "$plugindir" ] || return 1
-  printf '%s\n' "$plugindir"
-}
-
 # 0. Cerrar un anidado previo (solo si el pidfile apunta a un kwin_wayland).
 if [ -f "$PIDFILE" ]; then
   PREVIOUS_PID=$(cat "$PIDFILE" 2>/dev/null || true)
@@ -374,22 +324,6 @@ if [ -f "$PIDFILE" ]; then
   fi
 fi
 rm -f "/run/user/$RUN/$SOCK" "/run/user/$RUN/$SOCK.lock" "$ADDR"
-
-# 1. Lado nativo opcional: compilar ANTES de arrancar (ADR-015). Si falla se
-#    aborta: nunca se prueba con un .so viejo. Con --no-native no se compila.
-if [ "$NATIVE" -eq 0 ]; then
-  SAY "modo sin compilar: KCM nativo desactivado (--no-native)"
-elif [ -f "native/CMakeLists.txt" ]; then
-  SAY "compilando native/ (KCM opcional)..."
-  if ! make native >"$BUILD_LOG" 2>&1; then
-    SAY "error: make native falló; no arranco el anidado"
-    tail -n 20 "$BUILD_LOG"
-    exit 1
-  fi
-  SAY "native/: compilado e instalado (ver $KUBE_DATA/native-stamp.json)"
-else
-  SAY "native/: sin fuentes; sigo solo con el efecto QML"
-fi
 
 # 2. Instalar el efecto en la data aislada (para que el anidado lo encuentre,
 #    y solo él: el host no se entera de esta copia).
@@ -485,18 +419,15 @@ kwriteconfig6 --file "$CFG/kglobalshortcutsrc" --group kwin --key "Kube Effect" 
 # Forzar Background=1 (Image) sobre un kwinrc con Background=Video y SkyBox
 # apuntando a un .mp4 dejaba el casco sin pintar y parecía un fallo del efecto.
 
-# 3c. Wallpaper de prueba: un PNG direccional generado por el propio arnés
-#    (sin asset binario en el repo) aplicado al containment de escritorio del
-#    anidado. Plasma 6.8.3 no admite un wallpaper distinto por escritorio
-#    virtual (medido 2026-11-27: sin claves por escritorio en el main.xml del
-#    plugin org.kde.image ni lógica por desktop en el plugin; la petición
-#    upstream sigue abierta: KDE bug 155150), así que el patrón es ÚNICO y
-#    cada escritorio se identifica además con una ventana maximizada E1..EN
-#    (scripts/test-wallpaper-label.py). En modo host y sin plasmashell no se
-#    impone nada: conserva el comportamiento antiguo.
+# 3c. Wallpaper de prueba: un PNG direccional generado en línea (PIL, sin
+#    asset binario en el repo) aplicado al containment de escritorio del
+#    anidado. Plasma no admite un wallpaper distinto por escritorio virtual
+#    (sin claves por escritorio en el plugin org.kde.image; upstream abierto:
+#    KDE bug 155150), así que el patrón direccional es ÚNICO y la cara k se
+#    identifica por la app que el paso 5 lanza en ese escritorio. En modo host
+#    y sin plasmashell no se impone nada.
 WP_PNG=""
 WP_STATUS=""
-LABELS_ON=0
 if [ "$TEST_WP" -eq 0 ]; then
   SAY "wallpaper de prueba desactivado: plasmashell usara el del sistema"
   WP_STATUS="del sistema (desactivado)"
@@ -512,15 +443,31 @@ elif ! command -v python3 >/dev/null 2>&1 || ! python3 -c 'import PIL' 2>/dev/nu
 else
   WP_DIR="$HARNESS_ROOT/wallpaper"
   WP_PNG="$WP_DIR/directional.png"
-  if python3 scripts/make-test-wallpaper.py --output "$WP_PNG" \
-    --width "$NESTED_WIDTH" --height "$NESTED_HEIGHT" >/dev/null; then
+  mkdir -p "$WP_DIR"
+  python3 - "$WP_PNG" "$NESTED_WIDTH" "$NESTED_HEIGHT" <<'PYW' >/dev/null
+from PIL import Image, ImageDraw, ImageFont
+import sys
+out, w, h = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+img = Image.new("RGB", (w, h), (18, 32, 64))
+d = ImageDraw.Draw(img)
+step = 100
+for x in range(0, w, step):
+    d.line([(x, 0), (x, h)], fill=(40, 70, 120), width=1)
+for y in range(0, h, step):
+    d.line([(0, y), (w, y)], fill=(40, 70, 120), width=1)
+d.rectangle([0, 0, w // 2, h // 2], fill=(30, 90, 150))
+d.polygon([(w // 2, 8), (w // 2 - 40, 90), (w // 2 + 40, 90)], fill=(240, 240, 60))
+d.rectangle([8, 8, 60, 60], outline=(240, 80, 80), width=6)
+try:
+    f = ImageFont.truetype("DejaVuSans-Bold.ttf", max(28, h // 20))
+except Exception:
+    f = ImageFont.load_default()
+d.text((w // 2 - 150, h - 80), "ARRIBA", fill=(255, 255, 255), font=f)
+img.save(out)
+PYW
+  if [ -s "$WP_PNG" ]; then
     SAY "wallpaper de prueba generado: $WP_PNG (${NESTED_WIDTH}x${NESTED_HEIGHT})"
     WP_STATUS="de prueba (direccional): $WP_PNG"
-    if python3 -c 'import PySide6.QtWidgets' 2>/dev/null; then
-      LABELS_ON=1
-    else
-      SAY "aviso: sin PySide6; no se lanzan las ventanas E1..EN (el wallpaper vale igual)"
-    fi
   else
     SAY "aviso: el generador del wallpaper fallo; el anidado usara el del sistema"
     WP_STATUS="del sistema (fallo al generar)"
@@ -585,7 +532,7 @@ start_plasmashell() {
   # Ruido ajeno al cubo, silenciado SOLO en el shell del anidado: Qt 6.12 avisa
   # "Final member StackingOrder is overridden in class QQmlDMAbstractItemModelData"
   # cada vez que un applet de Plasma monta un delegate sobre el WindowModel de
-  # KWin (el rol viene marcado final en C++). Medido 2026-11-25: 20 avisos, todos
+  # KWin (el rol viene marcado final en C++). 20 avisos, todos
   # de plasmashell y 0 de kwin_wayland, o sea ni del efecto ni de KWin. No se
   # puede arreglar desde aquí (es de plasma-workspace/Qt); taparlo en el log del
   # anidado deja legible lo que sí importa (las líneas kube-effect:).
@@ -657,22 +604,6 @@ else
   SAY "sin plasmashell en el anidado (--no-plasma): sin panel ni wallpaper de escritorio"
 fi
 
-# 5b. Ventanas etiqueta E1..EN (maximizadas, color distinto por escritorio):
-#     identifican el escritorio de cada cara mientras Plasma no sepa poner un
-#     wallpaper por escritorio virtual. Se reparten igual que las apps del
-#     paso 6: por DBus setCurrentDesktop antes de lanzar cada una.
-if [ "$LABELS_ON" -eq 1 ]; then
-  for desktop in $(seq 1 "$DESKTOPS"); do
-    busctl --address="$NBA" call org.kde.KWin /KWin org.kde.KWin \
-      setCurrentDesktop i "$desktop" >/dev/null 2>&1 || true
-    DBUS_SESSION_BUS_ADDRESS="$NBA" XDG_DATA_HOME="$DATA" XDG_CONFIG_HOME="$CFG" WAYLAND_DISPLAY="$SOCK" \
-      python3 scripts/test-wallpaper-label.py --desktop "$desktop" >/dev/null 2>&1 </dev/null &
-    CHILD_PIDS+=("$!")
-    SAY "etiqueta E$desktop lanzada (maximizada) en el escritorio $desktop"
-    sleep 1
-  done
-fi
-
 # 6. Ventanas: una por escritorio virtual, para que las 3 caras tengan contenido.
 #    Se cambia de escritorio por DBus (setCurrentDesktop) antes de lanzar cada
 #    app; así la prueba siempre empieza con las caras llenas. Lista editable con
@@ -701,48 +632,6 @@ else
   SAY "sin ventanas en el anidado (--no-apps: las 3 caras salen vacías)"
 fi
 
-# 7. KCM nativo opcional DENTRO del anidado (ADR-015): mismo bus D-Bus y mismo
-#    XDG_CONFIG_HOME, así que escribe en el kwinrc del test, no en el del host.
-#    prefix.sh solo exporta QT_PLUGIN_PATH/XDG_DATA_DIRS al proceso, por eso se
-#    carga en un subshell.
-if [ "$NATIVE" -eq 0 ]; then
-  KCM_STATUS="desactivado (--no-native); el efecto QML sigue completo"
-  SAY "modo sin compilar: no abro el KCM nativo (sería el del host, no el del test)"
-else
-  KCM_PLUGIN_DIR=$(kcm_plugin_dir || true)
-  KCM_SO="$KCM_PLUGIN_DIR/plasma/kcms/systemsettings/kcm_kube_effect_plus.so"
-  if [ -z "$KCM_PLUGIN_DIR" ]; then
-    KCM_STATUS="sin $KUBE_DATA/prefix.sh; el efecto QML sigue completo"
-    SAY "aviso: no encuentro $KUBE_DATA/prefix.sh; ejecuta make native para el KCM"
-  elif [ ! -f "$KCM_SO" ]; then
-    KCM_STATUS="compilado pero no instalado ($KCM_SO); el efecto QML sigue completo"
-    SAY "aviso: falta $KCM_SO; no lanzo kcmshell6 (make native lo instala)"
-  else
-    KCM_STATUS="abierto dentro del anidado (log: $KCM_LOG)"
-    SAY "lanzando kcmshell6 kcm_kube_effect_plus dentro del anidado"
-    (
-      # ECM's prefix.sh expands variables unguarded, so relax 'set -u'
-      # while sourcing it in this subshell only.
-      set +u
-      # shellcheck source=/dev/null
-      . "$KUBE_DATA/prefix.sh"
-      set -u
-      DBUS_SESSION_BUS_ADDRESS="$NBA" XDG_DATA_HOME="$DATA" XDG_CONFIG_HOME="$CFG" WAYLAND_DISPLAY="$SOCK" \
-        kcmshell6 kcm_kube_effect_plus >"$KCM_LOG" 2>&1 </dev/null &
-      CHILD_PIDS+=("$!")
-    )
-    # System Settings only finds KCMs through the Qt plugin paths: a private
-    # install shows up there only with prefix.sh in the environment (or a
-    # system-wide install). Say it, so nobody hunts for a missing entry.
-    SAY "nota: en Preferencias del sistema solo aparece tras 'make native-install' (pide contraseña al instalar) o abriendo Preferencias con prefix.sh"
-  fi
-fi
-
-if [ "$NATIVE" -eq 1 ]; then
-  NATIVE_LABEL="nativo ACTIVADO (compilado antes de arrancar)"
-else
-  NATIVE_LABEL="--no-native = experiencia SIN compilar"
-fi
 
 # The hint is informational only: do not advertise a kill for a pid that is no
 # longer a nested kwin_wayland (or never was one).
@@ -771,20 +660,15 @@ cat <<EOF
       Con el wallpaper de prueba: la flecha debe apuntar a ARR y el cuadrante
       magenta debe quedar en la esquina superior-IZQUIERDA; si el patrón sale
       espejado o girado, esa cara (o tapa) está mapeando la textura al revés.
-      La ventana E<k> debe verse SOLO en la cara del escritorio k (ADR-004).
+      La app de cada escritorio debe verse SOLO en la cara de ese escritorio.
 
-   KCM nativo 'Kube Effect Plus' (escribe en $CFG/kwinrc): $KCM_STATUS
-
-   Engranaje del efecto = menú QML (config.ui), exista o no el nativo.
-   'Kube Effect Plus' = KCM nativo, solo en Personalización.
-   Modo de este arnés: $NATIVE_LABEL
+   Engranaje del efecto = menú QML (config.ui).
    Wallpaper del anidado: $WP_STATUS
 
    Parar el anidado:   $STOP_HINT
    Raíz del arnés:     $HARNESS_ROOT (config, data y logs)
    Logs:               $KWIN_LOG
                        $PLASMA_LOG
-                       $KCM_LOG
 ======================================================================
 EOF
 

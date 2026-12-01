@@ -7,27 +7,27 @@
 import QtQuick
 import QtQuick3D
 
-// One face node + its window layers (ADR-028: stack travels outwards).
-// The root Node carries ONLY the placement transform (ADR-026); face Model
+// One face node + its window layers (the stack travels outwards).
+// The root Node carries ONLY the placement transform; face Model
 // and quads inherit it, so the stack rises along the face normal (+z).
 // The SCALE lives on the face Model, not the root: quads apply their own
 // px scale without double-multiplying (polygon/sheet size/100; drum 1 for
-// the arc mesh but quads always size/100, ADR-028 rule 6).
+// the arc mesh but quads always size/100).
 Node {
   id: faceRoot
 
   required property QtObject desktop
   required property int index
   required property size faceSize
-  // Screen identity from Cube (ADR-022): DesktopView must not resolve
+  // Screen identity from Cube: DesktopView must not resolve
   // ScreenView.targetScreen through dynamic scope.
   required property string screenName
   required property rect screenGeometry
   // The face Model's own scale (see the node comment above); the Cube
   // delegate computes it.
   property vector3d faceScale: Qt.vector3d(1, 1, 1)
-  // Face opacity (ADR-021), animated by ScreenView. The render pass is
-  // EXPLICIT (ADR-026): PrincipledMaterial does not flag transparency from
+  // Face opacity, animated by ScreenView. The render pass is
+  // EXPLICIT: PrincipledMaterial does not flag transparency from
   // baseColorMap, so alphaMode states the intent — Blend while turning
   // (< 0.99, centroid sort), Mask at rest ONLY for curved faces (kept
   // pixels write depth; below-cutoff pixels keep the alpha holes). Opaque
@@ -38,19 +38,19 @@ Node {
   // cos(face normal vs live yaw), from Cube: rim sides fade with it
   // (slabFacing) so no dark side floats alone on edge-on faces.
   property real faceFacing: 1
-  // Shared arc mesh (ADR-025) or null = flat rectangle; Qt requires an
+  // Shared arc mesh or null = flat rectangle; Qt requires an
   // empty source with custom geometry, hence the switch.
   property Geometry cylinderMesh: null
-  // NoCulling always (ADR-023 inner wall); Cube.faceCullMode is the single
+  // NoCulling always (inner wall); Cube.faceCullMode is the single
   // source. Overlap is paint order, not culling.
   property int cullMode: Material.NoCulling
-  // Window layers (ADR-028), resolved in Cube: LOD decision, step request,
+  // Window layers, resolved in Cube: LOD decision, step request,
   // plate alpha; budget = fixed cap in layerGeometry.js. layersActive
-  // false = zero nodes, empty layeredIds, pixel parity.
+  // false = zero nodes, empty layeredIds (renders nothing).
   property bool layersActive: false
   property real layerGap: 120
   property real layerPlateOpacity: 0.25
-  // Slab forwarding (ADR-028): resolved request + colour + shared box
+  // Slab forwarding: resolved request + colour + shared box
   // (null = flat quad). WindowLayers derives the effective thickness.
   property real layerThickness: 24
   property color layerEdgeColor: "#141719"
@@ -63,14 +63,15 @@ Node {
   // Dotted-diagonals mesh (same holder as the box; null = dots only).
   property Geometry layerDashMesh: null
   property Geometry slabBox: null
-  // Calibration seam (check-layers only; null at runtime).
+  // Calibration seam: null at runtime; a test stub injects a contentRect.
   property var layerBboxProbe: null
   // Pile opacity (rotation key while turning, 1 at rest), animated in
-  // ScreenView. The face material NEVER reads it (face parity contract).
+  // ScreenView. The face material NEVER reads it: face rendering stays
+  // independent of the layer machinery.
   property real layerOpacity: 1
 
-  // Face grab of the desktop minus the layered windows (wId = "" holes,
-  // ADR-028). pickable + desktop on the hit Model for ScreenView's click.
+  // Face grab of the desktop minus the layered windows (wId = "" marks
+  // holes). pickable + desktop on the hit Model for ScreenView's click.
   Model {
     id: face
 
@@ -128,7 +129,7 @@ Node {
     faceFacing: faceRoot.faceFacing
   }
 
-  // --- mirror feed (ADR-031 true mirror) -----------------------------------
+  // --- mirror feed --------------------------------------------------
   // FloorMirror reuses the SAME grab Texture (one capture, two consumers) and
   // the face's own placement/scale/mesh: the reflection is the real geometry
   // flipped about the floor plane, exact at any camera angle.
@@ -137,11 +138,11 @@ Node {
   readonly property string mirrorModelSource: face.source
   readonly property Geometry mirrorModelGeometry: face.geometry
 
-  // --- gate accessors (scripts/check-layers.py reads the live tree) --------
+  // --- live-state accessors ---
   readonly property QtObject windowLayers: faceLayers
   readonly property QtObject grab: faceGrab
   // Live face material: follows faceOpacity/mesh/cull only, never the
-  // layer machinery (parity contract).
+  // layer machinery.
   readonly property string faceMatModeNow: face.materials[0].alphaMode === PrincipledMaterial.Mask ? "mask" : face.materials[0].alphaMode === PrincipledMaterial.Opaque ? "opaque" : face.materials[0].alphaMode === PrincipledMaterial.Blend ? "blend" : "unknown"
   readonly property real faceMatOpacityNow: face.materials[0].opacity
   readonly property real faceMatCutoffNow: face.materials[0].alphaCutoff

@@ -8,7 +8,7 @@ import QtQuick
 import QtQuick3D
 import "constants.js" as Constants
 
-// Orbit controller of the cube camera: drag + wheel + focus, the ADR-024/026
+// Orbit controller of the cube camera: drag + wheel + focus, the
 // turn range, and the close/distant STATES with their radius/azimuth formulas.
 // ScreenView only passes cube, camera and the limits.
 Item {
@@ -28,19 +28,19 @@ Item {
   property real ySpeed: 10
   property bool xInvert: false
   property bool yInvert: false
-  // Zoom bounds (ADR-022): ScreenView links them to solid.safeViewRadius so
+  // Zoom bounds: ScreenView links them to solid.safeViewRadius so
   // the limits follow the solid size; unclamped wheel steps cross clipNear.
   property real minRadius: 100
   property real maxRadius: 20000
-  // Turn range (ADR-024/026): null/null = free wrap (two-sided sheet, every
+  // Turn range: null/null = free wrap (two-sided sheet, every
   // cylinder with the arc mesh); [-80, 80] only for the flat sheet with one
   // desktop. The drag clamps the raw sum (no wrap — a pull crossing a bound
   // would teleport); arrows/states clamp via Constants.clampAzimuthRange.
   property var azimuthMin: null
   property var azimuthMax: null
 
-  // State target yaw: the desktop's azimuth through the range clamp
-  // (ADR-024/026); an open range returns the angle verbatim (free turn).
+  // State target yaw: the desktop's azimuth through the range clamp;
+  // an open range returns the angle verbatim (free turn).
   function targetAzimuth() {
     return Constants.clampAzimuthRange(solid.desktopAzimuth(solid.currentDesktop), root.azimuthMin, root.azimuthMax);
   }
@@ -60,7 +60,7 @@ Item {
   }
 
   // Re-apply the live state's yaw/radius after a shape change while the
-  // effect stays open (ADR-024): the states' PropertyChanges bindings die on
+  // effect stays open: the states' PropertyChanges bindings die on
   // the first interaction. Idempotent while alive; the next flip rebuilds them.
   function resyncToState() {
     const euler = rotation.toEulerAngles();
@@ -71,7 +71,7 @@ Item {
   }
 
   // The live face azimuths from Cube.faceAzimuth (the same function the
-  // delegate places faces with): arrows cycle REAL faces (ADR-026b).
+  // delegate places faces with): arrows cycle REAL faces.
   function faceAzimuthList() {
     const out = [];
     for (let i = 0; i < solid.faceCount; ++i) {
@@ -80,7 +80,7 @@ Item {
     return out;
   }
 
-  // Arrow turn (ADR-025 pt.13 + ADR-026b): limited ranges cycle the real
+  // Arrow turn (+): limited ranges cycle the real
   // faces; open ranges with holes (three-slot drum) advance to the next REAL
   // face with a full wrap; full grids keep the raw tick walk.
   function rotateBy(direction) {
@@ -171,7 +171,7 @@ Item {
     target: null
     onWheel: event => {
       let delta = (event.inverted ? -1 : 1) * event.angleDelta.y * 0.01;
-      // Relative step, clamped (ADR-022): the zoom is proportional, so a fast
+      // Relative step, clamped: the zoom is proportional, so a fast
       // wheel crosses clipNear without limits.
       root.radius = Math.max(root.minRadius, Math.min(root.maxRadius, root.radius + root.radius * 0.1 * delta));
     }
@@ -208,7 +208,7 @@ Item {
         // != null catches undefined too (a not-yet-evaluated binding must
         // read as "no range", never crash the drag branch).
         if (root.azimuthMin != null && root.azimuthMax != null) {
-          // Limited shape (ADR-024/025): the drag NEVER wraps — clamp the raw
+          // Limited shape: the drag NEVER wraps — clamp the raw
           // sum between the bounds so a hard pull cannot reappear on the
           // other side.
           const target = eulerRotation.y + azimuthDelta;

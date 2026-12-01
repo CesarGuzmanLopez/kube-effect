@@ -9,10 +9,10 @@ import "constants.js" as Constants
 
 // Hull gradient layer (Background == Gradient). Linear = Rectangle+Gradient
 // (no shader); radial = HullRadial.qml behind a Loader because QtQuick.Shapes
-// is OPTIONAL (ADR-022): without it only that Loader errors and the linear
-// gradient paints instead, warning once. Shapes over ShaderEffect (ADR-013):
+// is OPTIONAL: without it only that Loader errors and the linear
+// gradient paints instead, warning once. Shapes over ShaderEffect:
 // a shipped QML module, no .qsb compile step and no GL context of our own.
-// Rotation (ADR-017): Fixed still, FollowCube/Inverse turn the linear layer
+// Rotation: Fixed still, FollowCube/Inverse turn the linear layer
 // with a Rotation transform over a diagonal-sized Rectangle; a centred radial
 // cannot show turning, so it orbits its FOCAL point instead (focalDistance).
 Item {
@@ -27,7 +27,7 @@ Item {
   // layer must not walk up the scene graph itself (no expensive bindings).
   property real yaw: 0
 
-  // Turn angle (ADR-017); 0 = still. A yaw jump +180 -> -180 is harmless:
+  // Turn angle; 0 = still. A yaw jump +180 -> -180 is harmless:
   // the pattern is invariant under 360°.
   readonly property real rotationAngle: Constants.gradientRotationAngle(root.gradientRotation, root.yaw)
   readonly property real rotationRadians: root.rotationAngle * Math.PI / 180
@@ -87,7 +87,7 @@ Item {
   Loader {
     id: radialLoader
     anchors.fill: parent
-    // Only Shapes consumer (ADR-022): lazy Loader, never a top-level import.
+    // Only Shapes consumer: lazy Loader, never a top-level import.
     // On Error linearBackground paints the linear gradient, warning once.
     active: root.gradientType === Constants.BackgroundGradientType.Radial
     source: "HullRadial.qml"

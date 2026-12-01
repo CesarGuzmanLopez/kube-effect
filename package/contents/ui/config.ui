@@ -47,7 +47,7 @@
                                     <item row="0" column="1">
                                         <widget class="QComboBox" name="kcfg_Shape">
                                             <property name="toolTip">
-                                                <string>Polígono: N caras planas en un N-gono (el cubo virgen). Cilindro: las mismas caras curvadas sobre arcos isométricos — sin distorsión del contenido (ADR-002/ADR-025). Con 1-2 escritorios: Polígono usa la hoja plana (ADR-024) y Cilindro un tambor de 3 posiciones con las que faltan vacías — se ve el fondo por ahí (ADR-025/ADR-026).</string>
+                                                <string>Polígono: N caras planas en un N-gono (el cubo virgen). Cilindro: las mismas caras curvadas sobre arcos isométricos — sin distorsión del contenido . Con 1-2 escritorios: Polígono usa la hoja plana y Cilindro un tambor de 3 posiciones con las que faltan vacías — se ve el fondo por ahí .</string>
                                             </property>
                                             <item>
                                                 <property name="text">
@@ -79,7 +79,7 @@
                                         <item row="0" column="1">
                                             <widget class="QDoubleSpinBox" name="kcfg_CubeFaceDisplacement">
                                                 <property name="toolTip">
-                                                    <string>En Polígono (3+): separa las caras (negativo = se solapan); con 1-2 es la hoja y no aplica (ADR-024). En Cilindro es el hueco entre arcos medido sobre la superficie, SIEMPRE (tambor y tambor de 1-2 con 3 posiciones; negativo = 0, ADR-025/ADR-026).</string>
+                                                    <string>En Polígono (3+): separa las caras (negativo = se solapan); con 1-2 es la hoja y no aplica . En Cilindro es el hueco entre arcos medido sobre la superficie, SIEMPRE (tambor y tambor de 1-2 con 3 posiciones; negativo = 0).</string>
                                                 </property>
                                                 <property name="minimum">
                                                     <double>-500.0</double>
@@ -284,7 +284,7 @@
                                                         <number>100</number>
                                                     </property>
                                                     <property name="suffix">
-                                                        <string> %</string>
+                                                        <string>%</string>
                                                     </property>
                                                 </widget>
                                             </item>
@@ -791,7 +791,7 @@
                                                 <item row="1" column="0" colspan="2">
                                                     <widget class="QLabel" name="capHint">
                                                         <property name="text">
-                                                            <string>Las tapas cierran el sólido por arriba y por abajo (y=±alto de cara/2); entre las caras laterales sigue viéndose el fondo (ADR-003). La poligonal queda inscrita en el prisma; con cilindro es un disco que tapa también las posiciones vacías del tambor de 1-2 escritorios. Con la hoja 2D (Polígono con 1-2 escritorios) no hay volumen: las tapas se desactivan solas. 0 % = transparentes, 100 % = opacas.</string>
+                                                            <string>Las tapas cierran el sólido por arriba y por abajo (y=±alto de cara/2); entre las caras laterales sigue viéndose el fondo . La poligonal queda inscrita en el prisma; con cilindro es un disco que tapa también las posiciones vacías del tambor de 1-2 escritorios. Con la hoja 2D (Polígono con 1-2 escritorios) no hay volumen: las tapas se desactivan solas. 0 % = transparentes, 100 % = opacas.</string>
                                                         </property>
                                                         <property name="wordWrap">
                                                             <bool>true</bool>
@@ -872,7 +872,7 @@
                                                             <number>600</number>
                                                         </property>
                                                         <property name="suffix">
-                                                            <string> px</string>
+                                                            <string>px</string>
                                                         </property>
                                                     </widget>
                                                 </item>
@@ -969,7 +969,7 @@
                                                             <number>300</number>
                                                         </property>
                                                         <property name="suffix">
-                                                            <string> px</string>
+                                                            <string>px</string>
                                                         </property>
                                                     </widget>
                                                 </item>
@@ -1029,7 +1029,7 @@
                                                                             <number>120</number>
                                                                         </property>
                                                                         <property name="suffix">
-                                                                            <string> px</string>
+                                                                            <string>px</string>
                                                                         </property>
                                                                     </widget>
                                                                 </item>
@@ -1055,7 +1055,7 @@
                                                                             <number>1</number>
                                                                         </property>
                                                                         <property name="suffix">
-                                                                            <string> %</string>
+                                                                            <string>%</string>
                                                                         </property>
                                                                     </widget>
                                                                 </item>
@@ -1330,7 +1330,7 @@
                                             <property name="minimum"><double>0.05</double></property>
                                             <property name="maximum"><double>50</double></property>
                                             <property name="singleStep"><double>0.1</double></property>
-                                            <property name="suffix"><string> ×</string></property>
+                                            <property name="suffix"><string>×</string></property>
                                         </widget>
                                     </item>
                                     <item row="3" column="0" colspan="2">
@@ -1617,7 +1617,7 @@
                                                   <property name="maximum"><number>180</number></property>
                                                   <property name="singleStep"><number>5</number></property>
                                                   <property name="value"><number>20</number></property>
-                                                  <property name="suffix"><string> °</string></property>
+                                                  <property name="suffix"><string>°</string></property>
                                               </widget>
                                             </item>
                                         </layout>
@@ -1649,7 +1649,7 @@
                                                   <property name="maximum"><number>90</number></property>
                                                   <property name="singleStep"><number>5</number></property>
                                                   <property name="value"><number>-35</number></property>
-                                                  <property name="suffix"><string> °</string></property>
+                                                  <property name="suffix"><string>°</string></property>
                                               </widget>
                                             </item>
                                         </layout>
@@ -1722,7 +1722,7 @@
                                                   <property name="maximum"><number>500</number></property>
                                                   <property name="singleStep"><number>5</number></property>
                                                   <property name="value"><number>120</number></property>
-                                                  <property name="suffix"><string> px</string></property>
+                                                  <property name="suffix"><string>px</string></property>
                                               </widget>
                                             </item>
                                         </layout>
@@ -1752,7 +1752,7 @@
                                                   <property name="maximum"><number>600</number></property>
                                                   <property name="singleStep"><number>5</number></property>
                                                   <property name="value"><number>150</number></property>
-                                                  <property name="suffix"><string> %</string></property>
+                                                  <property name="suffix"><string>%</string></property>
                                               </widget>
                                             </item>
                                         </layout>
@@ -1782,7 +1782,7 @@
                                                   <property name="maximum"><number>100</number></property>
                                                   <property name="singleStep"><number>5</number></property>
                                                   <property name="value"><number>60</number></property>
-                                                  <property name="suffix"><string> %</string></property>
+                                                  <property name="suffix"><string>%</string></property>
                                               </widget>
                                             </item>
                                         </layout>
@@ -1971,7 +1971,7 @@
                                                             <number>100</number>
                                                         </property>
                                                         <property name="suffix">
-                                                            <string> %</string>
+                                                            <string>%</string>
                                                         </property>
                                                     </widget>
                                                 </item>
@@ -2101,76 +2101,6 @@
                                     </layout>
                                 </widget>
                             </item>
-                            <item>
-                                <widget class="QFrame" name="advancedSeparator4">
-                                    <property name="frameShape">
-                                        <enum>QFrame::HLine</enum>
-                                    </property>
-                                    <property name="frameShadow">
-                                        <enum>QFrame::Sunken</enum>
-                                    </property>
-                                </widget>
-                            </item>
-                            <item>
-                                <widget class="QCheckBox" name="showPlusSection">
-                                    <property name="text">
-                                        <string>¿Quieres funciones extra? (Kube Effect Plus)</string>
-                                    </property>
-                                </widget>
-                            </item>
-                            <item>
-                                <widget class="QGroupBox" name="plusSection">
-                                    <property name="visible">
-                                        <bool>false</bool>
-                                    </property>
-                                    <property name="title">
-                                        <string>Funciones extra (Kube Effect Plus)</string>
-                                    </property>
-                                    <layout class="QVBoxLayout" name="plusSectionLayout">
-                                        <item>
-                                            <widget class="QLabel" name="plusIntro">
-                                                <property name="text">
-                                                    <string>Kube Effect Plus aún no añade funciones; aquí aparecerán cuando exista alguna que el efecto no pueda hacer por sí solo.</string>
-                                                </property>
-                                                <property name="wordWrap">
-                                                    <bool>true</bool>
-                                                </property>
-                                            </widget>
-                                        </item>
-                                        <item>
-                                            <widget class="QPlainTextEdit" name="plusCommands">
-                                                <property name="font">
-                                                    <font>
-                                                        <family>Monospace</family>
-                                                        <pointsize>10</pointsize>
-                                                    </font>
-                                                </property>
-                                                <property name="lineWrapMode">
-                                                    <enum>QPlainTextEdit::NoWrap</enum>
-                                                </property>
-                                                <property name="readOnly">
-                                                    <bool>true</bool>
-                                                </property>
-                                                <property name="plainText">
-                                                    <string>cd ~/.local/share/kwin/effects/kube-effect/contents/native
-./build.sh            # solo para tu usuario
-./build.sh --system   # aparece en Preferencias (pide contraseña)</string>
-                                                </property>
-                                            </widget>
-                                        </item>
-                                        <item>
-                                            <widget class="QLabel" name="plusRepoNote">
-                                                <property name="text">
-                                                    <string>Si compilaste desde el repositorio, «make native» y «make native-install» equivalen.</string>
-                                                </property>
-                                                <property name="wordWrap">
-                                                    <bool>true</bool>
-                                                </property>
-                                            </widget>
-                                        </item>
-                                    </layout>
-                                </widget>
-                            </item>
                         </layout>
                     </widget>
                 </widget>
@@ -2291,12 +2221,6 @@
             <signal>toggled(bool)</signal>
             <receiver>kcfg_DimWhileRotatingAmount</receiver>
             <slot>setEnabled(bool)</slot>
-        </connection>
-        <connection>
-            <sender>showPlusSection</sender>
-            <signal>toggled(bool)</signal>
-            <receiver>plusSection</receiver>
-            <slot>setVisible(bool)</slot>
         </connection>
         <connection>
             <sender>kcfg_CapContent</sender>
