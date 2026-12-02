@@ -52,6 +52,10 @@ METADATA = ROOT / "package/metadata.json"
 
 KCFG = "{http://www.kde.org/standards/kcfg/1.0}"
 JS_ENUM = re.compile(r"const\s+(\w+)\s*=\s*\{(.*?)\};", re.DOTALL)
+JS_SCALAR = re.compile(
+  r"const\s+(\w+)\s*=\s*(true|false|-?(?:\d+(?:\.\d*)?|\.\d+)|"
+  r"\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|\w+\.\w+)\s*;"
+)
 # Possessive quantifiers: the plain form backtracks polynomially on long
 # whitespace/word runs (measured: 20k spaces ~3.9 s, 40k ~15 s). The classes
 # are disjoint, so locking them off costs nothing in matches.
@@ -67,6 +71,14 @@ WIDGET_CLASSES = {
   "String": {"QLineEdit"},
   "Url": {"KUrlRequester"},
   "Color": {"KColorButton"},
+}
+
+# Most value defaults use either DEFAULT_<ENTRY> or <ENTRY>_DEFAULT. These
+# aliases cover the intentionally shorter names used by constants.js.
+DEFAULT_CONSTANT_ALIASES = {
+  "BackgroundGradientStop": "DEFAULT_GRADIENT_STOP",
+  "DimWhileRotatingAmount": "DEFAULT_DIM_AMOUNT",
+  "FloorIOR": "FLOOR_IOR_DEFAULT",
 }
 
 
@@ -86,6 +98,7 @@ def read_schema():
     entries[name] = {
       "type": entry.get("type"),
       "choices": [c.get("name") for c in entry.iter(f"{KCFG}choice")],
+      "has_default": entry.find(f"{KCFG}default") is not None,
       "default": text_of(entry, "default"),
       "min": text_of(entry, "min"),
       "max": text_of(entry, "max"),
@@ -100,6 +113,69 @@ def read_constants():
     match.group(1): [(k, int(v)) for k, v in JS_FIELD.findall(match.group(2))]
     for match in JS_ENUM.finditer(source)
   }
+
+def read_scalar_constants(constants):
+  """Scalar constant name -> value, resolving enum-member references."""
+  source = CONSTANTS.read_text(encoding="utf-8")
+  values = {}
+  for match in JS_SCALAR.finditer(source):
+    name, raw = match.groups()
+    if raw in ("true", "false"):
+      values[name] = raw == "true"
+    elif raw[0] in "\"'":
+      values[name] = raw[1:-1]
+    elif re.fullmatch(r"-?(?:\d+(?:\.\d*)?|\.\d+)", raw):
+      values[name] = float(raw) if "." in raw else int(raw)
+    elif "." in raw:
+      enum_name, member = raw.split(".", 1)
+      if enum_name in constants:
+        table = dict(constants[enum_name])
+        if member in table:
+          values[name] = table[member]
+  return values
+
+
+def default_constant_names(name):
+  """Possible constants.js names for a non-enum schema entry."""
+  stem = re.sub(r"(?<!^)([A-Z])", r"_\1", name).upper()
+  names = [DEFAULT_CONSTANT_ALIASES.get(name), f"DEFAULT_{stem}", f"{stem}_DEFAULT"]
+  return [candidate for candidate in names if candidate]
+
+
+def _same_default(expected, actual, entry_type):
+  if entry_type == "Bool":
+    return expected.lower() == ("true" if actual else "false")
+  if entry_type in {"Int", "Double"}:
+    try:
+      return float(expected) == float(actual)
+    except (TypeError, ValueError):
+      return False
+  if entry_type == "Color":
+    return expected.casefold() == str(actual).casefold()
+  return expected == str(actual)
+
+
+def check_non_enum_defaults(entries, constants, problems):
+  scalar_constants = read_scalar_constants(constants)
+  validated = 0
+  for name, info in entries.items():
+    if info["type"] == "Enum" or not info["has_default"]:
+      continue
+    constant_name = next(
+      (candidate for candidate in default_constant_names(name)
+       if candidate in scalar_constants),
+      None,
+    )
+    if constant_name is None:
+      continue
+    validated += 1
+    actual = scalar_constants[constant_name]
+    if not _same_default(info["default"], actual, info["type"]):
+      problems.append(
+        f"constants.js {constant_name} for {name}: default {actual!r} "
+        f"does not match main.xml {info['default']!r}"
+      )
+  return validated
 
 
 def _read_widgets(root):
@@ -371,6 +447,7 @@ def main():
   problems = []
   check_schema_duplicates(schema_duplicates, problems)
   check_enums(entries, constants, problems)
+  non_enum_defaults = check_non_enum_defaults(entries, constants, problems)
 
   if not UI.exists():
     # A virgin cube (e.g. the upstream KDE cube) ships no config.ui: it
@@ -378,7 +455,8 @@ def main():
     # main.xml. There is no UI to cross-check then, so only the enum/schema
     # and constants.js checks run.
     print(
-      f"schema: {len(entries)} entries, no config.ui (generic KCM); UI checks skipped"
+      f"schema: {len(entries)} entries, {non_enum_defaults} non-enum defaults "
+      "validated, no config.ui (generic KCM); UI checks skipped"
     )
     if problems:
       print("FAIL")
@@ -398,7 +476,8 @@ def main():
   enums = sum(1 for info in entries.values() if info["type"] == "Enum")
   print(
     f"schema: {len(entries)} entries ({enums} enums), "
-    f"{len(widgets)} kcfg widgets, {cells} form cells"
+    f"{len(widgets)} kcfg widgets, {cells} form cells, "
+    f"{non_enum_defaults} non-enum defaults validated"
   )
   if problems:
     print("FAIL")
