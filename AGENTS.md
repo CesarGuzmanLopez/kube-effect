@@ -2,11 +2,12 @@
 
 Cubo de escritorios para KWin en **QML puro**, clon del cubo virgen de KDE.
 Id `kube-effect`. Sin compilación y sin módulo nativo: el artefacto es
-`package/` — eso y solo eso sube a la KDE Store; el repo mantiene únicamente
-dos herramientas (`scripts/verify.sh` + `scripts/check-schema.py`) y el
-arnés de prueba (`scripts/kwin-nested-test.sh`). Docs en español; código y
-comentarios en inglés. Un cambio por vez, verificado antes de pasar al
-siguiente.
+`package/` — eso y solo eso sube a la KDE Store; el repo mantiene tres
+herramientas (`scripts/verify.sh` + `scripts/check-schema.py` +
+`scripts/i18n.py`), el arnés de prueba (`scripts/kwin-nested-test.sh`) y
+los tests (`tests/`, qmltestrunner). Docs en español; código y comentarios
+en inglés; `config.ui` en inglés (fuente i18n) con traducciones en `po/`.
+Un cambio por vez, verificado antes de pasar al siguiente.
 
 ## Reglas
 
@@ -31,13 +32,20 @@ siguiente.
   `kcm_kwin4_genericscripted`: widgets `kcfg_*` y `<connections>` señal→slot,
   sin lógica propia) y `metadata.json`.
 - `scripts/verify.sh` — la batería de verificación (qmllint, qmlformat,
-  xmllint, JSON, contrato KCM, sintaxis del arnés, paquete store-only).
+  xmllint, JSON, contrato KCM, gate de catálogos i18n, sintaxis del arnés,
+  paquete store-only que admite `contents/locale/*.mo`).
 - `scripts/check-schema.py` — el contrato `main.xml ↔ config.ui ↔
   constants.js` (defaults, orden de enums, un widget por entry, tipos
-  KConfigXT, celdas sin solape).
+  KConfigXT, celdas sin solape; defaults NO-enum contra `DEFAULT_*`).
+- `scripts/i18n.py` — `extract` regenera `po/messages.pot` desde
+  `config.ui` + `i18nd` de QML; `build` compila los `po/*.po` a
+  `package/contents/locale/<lang>/LC_MESSAGES/*.mo` (msgfmt). Los `.mo`
+  se regeneran con `build`; no se editan a mano.
 - `scripts/kwin-nested-test.sh` — anidado KWin para la prueba visual del
   usuario (bus/config/data aislados, wallpaper direccional generado en
   línea, una app por escritorio).
+- `tests/` — 33 tests `qmltestrunner` (parser y mapeo 0-based de bordes,
+  resolvers de enums).
 - `README.md` + `LICENSES/` — página y licencias SPDX.
 
 ## Verificación
