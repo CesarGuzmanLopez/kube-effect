@@ -82,9 +82,17 @@ python3 scripts/check-schema.py || bad "check-schema"
 # 6. el arnés debe seguir siendo bash válido
 bash -n scripts/kwin-nested-test.sh && note "kwin-nested-test.sh: sintaxis OK" || bad "kwin-nested-test.sh"
 
-# 7. el paquete no contiene nada que no sea QML/JS/config/metadata
-extra=$(find package -type f ! -name '*.qml' ! -name '*.js' ! -name '*.xml' ! -name '*.ui' ! -name '*.json' | head)
-if [ -n "$extra" ]; then bad "ficheros fuera del contrato store-only: $extra"; else note "paquete: solo QML/JS/config/metadata"; fi
+# 7. el paquete no contiene nada que no sea QML/JS/config/metadata, salvo los
+# catálogos compilados del KCM en contents/locale/<lang>/LC_MESSAGES/*.mo
+extra=$(find package -type f ! -path 'package/contents/locale/*' ! -name '*.qml' ! -name '*.js' ! -name '*.xml' ! -name '*.ui' ! -name '*.json' | head)
+stray=$(find package/contents/locale -type f ! -name '*.mo' 2>/dev/null | head)
+if [ -n "$extra" ]; then
+  bad "ficheros fuera del contrato store-only: $extra"
+elif [ -n "$stray" ]; then
+  bad "locale: ficheros que no son .mo: $stray"
+else
+  note "paquete: solo QML/JS/config/metadata (+locale .mo)"
+fi
 
 # 8. lógica pura: suite qmltestrunner (tests/, fuera del paquete)
 tlog=$(mktemp "${TMPDIR:-/tmp}/kube-tests.XXXXXX")
@@ -95,5 +103,20 @@ else
   tail -20 "$tlog"
 fi
 rm -f "$tlog"
+
+# 9. i18n: los 6 locales del KCM existen y cada catálogo compila
+i18n_ok=1
+for lang in es fr zh_CN ja de pt_BR; do
+  mo="package/contents/locale/$lang/LC_MESSAGES/kwin_effect_kube_effect.mo"
+  [ -f "$mo" ] || {
+    bad "i18n: falta $mo"
+    i18n_ok=0
+  }
+  msgfmt --check -o /dev/null "po/$lang.po" 2>/dev/null || {
+    bad "i18n: po/$lang.po no compila"
+    i18n_ok=0
+  }
+done
+[ "$i18n_ok" -eq 1 ] && note "i18n: 6 locales .mo presentes y po compilan (msgfmt --check)"
 
 exit "$fail"
