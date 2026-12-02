@@ -191,8 +191,9 @@ const BBOX_IDENTITY_TOL = 1;
 // (win.x/y/width/height = what the item is sized to) vs the scripting frameGeometry
 // rect. extra = row − frame per axis; the paintedRect centering term puts half of it
 // on each side regardless of the L/R split. Null only on degenerate input;
-// extra <= tol answers the FULL item rect (identity crop downstream).
-function visibleSubRect(rowWidth, rowHeight, frameWidth, frameHeight, shadow) {
+// extra <= tol answers the FULL item rect (identity crop downstream). The
+// shadow/rim inset is applied downstream (applyRimInset), never here.
+function visibleSubRect(rowWidth, rowHeight, frameWidth, frameHeight) {
   const iw = finiteOr(rowWidth);
   const ih = finiteOr(rowHeight);
   const fw = finiteOr(frameWidth);
@@ -208,7 +209,7 @@ function visibleSubRect(rowWidth, rowHeight, frameWidth, frameHeight, shadow) {
     w: Math.min(fw, iw),
     h: Math.min(fh, ih)
   };
-  return insetShadow(box, shadowUnits(shadow));
+  return box;
 }
 
 // WindowLayerShadow (Int 0-120 px, default 0): the band the capture carries AROUND

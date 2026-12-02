@@ -76,7 +76,9 @@ Node {
         PrincipledMaterial {
           id: mirrorMaterial
           baseColorMap: faceMirror.haveFace ? faceMirror.faceNode.mirrorTexture : null
-          baseColor: Qt.rgba(1, 1, 1, mirror.strength)
+          // Alpha rides the face's live opacity: the reflection fades with
+          // the face while turning (FaceRotationOpacity), never outlives it.
+          baseColor: Qt.rgba(1, 1, 1, mirror.strength * (faceMirror.haveFace ? faceMirror.faceNode.faceOpacity : 1))
           lighting: PrincipledMaterial.NoLighting
           cullMode: Material.NoCulling
           alphaMode: PrincipledMaterial.Blend

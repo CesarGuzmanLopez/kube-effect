@@ -21,7 +21,21 @@ Item {
   focus: true
 
   readonly property QtObject targetScreen: KWinComponents.SceneView.screen // qmllint disable missing-property
-  property QtObject currentDesktop: KWinComponents.Workspace.currentDesktopForScreen(root.targetScreen) // qmllint disable missing-property
+  // Per-screen current desktop, refreshed imperatively with try/catch: the
+  // per-screen APIs (Workspace.currentDesktopForScreen and the SceneView
+  // attached currentDesktop) exist only since KWin 6.7, so a binding or the
+  // attached property would throw on 6.0-6.6. The catch degrades to the
+  // global Workspace.currentDesktop.
+  property QtObject currentDesktop: null
+
+  function refreshCurrentDesktop() {
+    try {
+      root.currentDesktop = KWinComponents.Workspace.currentDesktopForScreen(root.targetScreen); // qmllint disable missing-property
+    } catch (error) {
+      root.currentDesktop = KWinComponents.Workspace.currentDesktop; // qmllint disable missing-property
+    }
+  }
+  Component.onCompleted: root.refreshCurrentDesktop()
 
   function switchTo(desktop) {
     // desktopAt yields null while the model is mid-sync (guard in
@@ -29,7 +43,11 @@ Item {
     if (desktop === null || desktop === undefined || !effect.activated) {
       return;
     }
-    KWinComponents.Workspace.setCurrentDesktopForScreen(desktop, root.targetScreen); // qmllint disable missing-property
+    try {
+      KWinComponents.Workspace.setCurrentDesktopForScreen(desktop, root.targetScreen); // qmllint disable missing-property
+    } catch (error) {
+      KWinComponents.Workspace.currentDesktop = desktop; // qmllint disable missing-property
+    }
     effect.deactivate();
   }
   function switchToSelected() {
@@ -71,8 +89,8 @@ Item {
   // Constants.azimuthRangeFor so controller, states and HUD agree.
   readonly property var azimuthRange: Constants.azimuthRangeFor(cube.shape, cube.faceCount, cube.cylinderMesh !== null)
   // Quaternion decomposed ONCE per change, only while the overlay is on
-  // (gating); Cube reads .y, the HUD reads .x.
-  readonly property vector3d debugEuler: effect.configuration.DebugOverlay === true ? cameraController.rotation.toEulerAngles() : Qt.vector3d(0, 0, 0)
+  // AND this screen draws (gating); Cube reads .y, the HUD reads .x.
+  readonly property vector3d debugEuler: effect.configuration.DebugOverlay === true && root.drawOnThisScreen ? cameraController.rotation.toEulerAngles() : Qt.vector3d(0, 0, 0)
 
   // --- animated opacities -----------------------------
   // Rest value, or rotation value while the cube moves (wheel zoom is not a
@@ -119,7 +137,7 @@ Item {
     equirectMapping: root.equirectMapping
     cubeMoving: root.cubeMoving
     drawOnThisScreen: root.drawOnThisScreen
-    gradientYaw: root.backgroundMode === Constants.Background.Gradient ? cameraController.rotation.toEulerAngles().y : 0
+    gradientYaw: root.backgroundMode === Constants.Background.Gradient && root.drawOnThisScreen ? cameraController.rotation.toEulerAngles().y : 0
   }
 
   DebugHud {
@@ -176,8 +194,8 @@ Item {
       // rides on the camera (a child inherits its orientation). model 0
       // instantiates ZERO nodes, so flag-off keeps the virgin scene tree;
       // every other material is NoLighting, only the slab edge is
-      // Fragment-lit. "brightness" is the Qt 6.12 spelling; kept under 1 so
-      // the rim reads volume without bleaching the dark edge tone.
+      // Fragment-lit. brightness stays under 1 so the rim reads volume
+      // without bleaching the dark edge tone.
       Repeater3D {
         model: effect.configuration.WindowLayering === true ? 1 : 0
         DirectionalLight {
@@ -265,8 +283,9 @@ Item {
       floorReflectWindows: Constants.floorReflectWindows(effect.configuration.FloorReflectWindows)
       floorReflectInterior: Constants.floorReflectInterior(effect.configuration.FloorReflectInterior)
       // Live yaw for the slabs' side fade (WindowLayers.slabFacing), bound
-      // only while the layers exist.
-      cameraYawLive: cube.windowLayering ? cameraController.rotation.toEulerAngles().y : 0
+      // only while the layers exist AND this screen draws (hidden outputs
+      // keep a static yaw: no per-frame decomposition).
+      cameraYawLive: cube.windowLayering && root.drawOnThisScreen ? cameraController.rotation.toEulerAngles().y : 0
       faceSize: Qt.size(root.width, root.height)
       // Only the debug overlay reads cameraYaw (debugEuler, gated on the
       // DebugOverlay key).
@@ -342,11 +361,13 @@ Item {
 
   Connections {
     target: KWinComponents.Workspace // qmllint disable missing-property
+    // KWin 6.7+ appends the output argument; older signatures leave it
+    // undefined and the refresh resolves the global current desktop.
     function onCurrentDesktopChanged(previous, current, screen) {
-      if (screen !== root.targetScreen) {
+      if (screen !== undefined && screen !== root.targetScreen) {
         return;
       }
-      root.currentDesktop = current;
+      root.refreshCurrentDesktop();
       // The current desktop can change while the effect is open (a removal
       // lands on a neighbour); re-aim explicitly.
       if (effect.activated) {

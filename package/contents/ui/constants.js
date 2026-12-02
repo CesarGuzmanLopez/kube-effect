@@ -85,7 +85,7 @@ const CapImageFit = {
   Contain: 1,
   Stretch: 2
 };
-const DEFAULT_CAP_CONTENT = CapContent.Color;
+const DEFAULT_CAP_CONTENT = CapContent.Arrow;
 const DEFAULT_CAP_GRADIENT_TYPE = CapGradientType.LinearVertical;
 const DEFAULT_CAP_IMAGE_FIT = CapImageFit.Cover;
 const DEFAULT_CAP_OPACITY = 80;
@@ -181,7 +181,9 @@ const MODEL_SCALE_MAX = 50;
 // --- internal shared resolvers -------------------------------------------
 
 // Strict enum guard: includes is SameValueZero, so a string "1" never
-// passes; the known lists hold plain ints (no NaN quirk).
+// passes; the known lists hold plain ints (no NaN quirk). Every known list
+// enumerates ALL valid enum values; the fallback is the schema default for
+// unknown/garbage input (a missing valid value would silently remap it).
 function pick(value, known, fallback) {
   return known.includes(value) ? value : fallback;
 }
@@ -232,7 +234,7 @@ function usesEquirectMapping(mapping, hasImage) {
 
 // Flat-image fit: unknown -> Cover, the schema default.
 function imageFit(value) {
-  return pick(value, [BackgroundImageFit.Contain, BackgroundImageFit.Stretch], DEFAULT_IMAGE_FIT);
+  return pick(value, [BackgroundImageFit.Cover, BackgroundImageFit.Contain, BackgroundImageFit.Stretch], DEFAULT_IMAGE_FIT);
 }
 
 // --- dimming / gradient values --------------------------------------------
@@ -595,20 +597,20 @@ function capOpacity(value) {
   return percent01(value, DEFAULT_CAP_OPACITY);
 }
 
-// Known indexes pass; unknown (hand-edited kwinrc) -> Color, the safest
-// thing a cap can paint (the backgroundMode pattern).
+// Known indexes pass; unknown (hand-edited kwinrc) -> Arrow, the schema
+// default (the backgroundMode pattern).
 function capContent(value) {
-  return pick(value, [CapContent.Gradient, CapContent.Image, CapContent.Arrow], DEFAULT_CAP_CONTENT);
+  return pick(value, [CapContent.Color, CapContent.Gradient, CapContent.Image, CapContent.Arrow], DEFAULT_CAP_CONTENT);
 }
 
 // The imageFit pattern for the cap gradient type.
 function capGradientType(value) {
-  return pick(value, [CapGradientType.LinearHorizontal, CapGradientType.Radial], DEFAULT_CAP_GRADIENT_TYPE);
+  return pick(value, [CapGradientType.LinearVertical, CapGradientType.LinearHorizontal, CapGradientType.Radial], DEFAULT_CAP_GRADIENT_TYPE);
 }
 
 // The imageFit pattern for the cap image fit.
 function capImageFit(value) {
-  return pick(value, [CapImageFit.Contain, CapImageFit.Stretch], DEFAULT_CAP_IMAGE_FIT);
+  return pick(value, [CapImageFit.Cover, CapImageFit.Contain, CapImageFit.Stretch], DEFAULT_CAP_IMAGE_FIT);
 }
 
 // Cap image: local resources only, the SAME filter as the background.
@@ -620,25 +622,25 @@ function capImageSource(value) {
 
 // Unknown -> Off: a hand-edited index never conjures a source.
 function interiorSource(value) {
-  return pick(value, [InteriorSource.Model, InteriorSource.Image, InteriorSource.Shape], InteriorSource.Off);
+  return pick(value, [InteriorSource.Off, InteriorSource.Model, InteriorSource.Image, InteriorSource.Shape], InteriorSource.Off);
 }
 
 // Unknown -> Off: a hand-edited index never conjures a shape.
 function interiorObject(value) {
-  return pick(value, [InteriorObject.Cube, InteriorObject.Sphere, InteriorObject.Cylinder, InteriorObject.Cone, InteriorObject.Torus, InteriorObject.Plane], DEFAULT_INTERIOR_OBJECT);
+  return pick(value, [InteriorObject.Off, InteriorObject.Cube, InteriorObject.Sphere, InteriorObject.Cylinder, InteriorObject.Cone, InteriorObject.Torus, InteriorObject.Plane], DEFAULT_INTERIOR_OBJECT);
 }
 
 // View/Fixed only on their exact index; anything else is the Solid default.
 function interiorFrame(value) {
-  return pick(value, [InteriorFrame.View, InteriorFrame.Fixed], DEFAULT_INTERIOR_FRAME);
+  return pick(value, [InteriorFrame.Solid, InteriorFrame.View, InteriorFrame.Fixed], DEFAULT_INTERIOR_FRAME);
 }
 
 function interiorAnchorX(value) {
-  return pick(value, [InteriorAnchorX.Left, InteriorAnchorX.Right], DEFAULT_INTERIOR_ANCHOR_X);
+  return pick(value, [InteriorAnchorX.Center, InteriorAnchorX.Left, InteriorAnchorX.Right], DEFAULT_INTERIOR_ANCHOR_X);
 }
 
 function interiorAnchorY(value) {
-  return pick(value, [InteriorAnchorY.Floor, InteriorAnchorY.Ceiling], DEFAULT_INTERIOR_ANCHOR_Y);
+  return pick(value, [InteriorAnchorY.Center, InteriorAnchorY.Floor, InteriorAnchorY.Ceiling], DEFAULT_INTERIOR_ANCHOR_Y);
 }
 
 // The two unit tables share indexes (both Percent=0, Pixels=1), so one
@@ -648,11 +650,11 @@ function interiorOffsetUnits(value) {
 }
 
 function interiorImageFacing(value) {
-  return pick(value, [InteriorImageFacing.Rigid], DEFAULT_INTERIOR_IMAGE_FACING);
+  return pick(value, [InteriorImageFacing.Billboard, InteriorImageFacing.Rigid], DEFAULT_INTERIOR_IMAGE_FACING);
 }
 
 function interiorSide(value) {
-  return pick(value, [InteriorSide.Behind, InteriorSide.Front], DEFAULT_INTERIOR_SIDE);
+  return pick(value, [InteriorSide.Auto, InteriorSide.Behind, InteriorSide.Front], DEFAULT_INTERIOR_SIDE);
 }
 
 // One hex guard for every Color entry the KCM may hand as a STRING

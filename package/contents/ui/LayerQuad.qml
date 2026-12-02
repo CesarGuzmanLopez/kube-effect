@@ -45,7 +45,7 @@ Model {
   readonly property bool showLayer: LayerGeometry.layerVisible(win)
   // Guard-read on revision (maxRank pattern): re-evaluates when the rank map
   // changes, keeping step and depth in sync across quads.
-  readonly property real layerDepthOut: face.revision >= 0 ? LayerGeometry.layerDepthOut(face.rankOf(quad.winnerId()), face.fittedGap) : LayerGeometry.LAYER_EPSILON
+  readonly property real layerDepthOut: face.revision >= 0 ? LayerGeometry.layerDepthOut(face.rankOf(quad.trackedId), face.fittedGap) : LayerGeometry.LAYER_EPSILON
   // The face's effective thickness; eff 0 is flat parity by definition.
   readonly property real slabEff: face.layerSlabEff
   // Calibration seam state: pending -> flat; measured ->
@@ -89,27 +89,20 @@ Model {
   // One source for the crop guards and the placed-box scale/position below.
   readonly property bool cropped: quad.texUv !== null && quad.texUv !== undefined
   readonly property var placedRect: quad.boxActive && quad.boxRect !== null ? quad.boxRect : null
-  // Captured while the window still exists: onDestruction may face a null row,
-  // and the id is still needed to prune the map.
+  // Pinned while the window still exists: the flush keys the face map by it
+  // and the depth binding reads it.
   property var trackedId: null
   // Face desktop re-exposed for picking: a click on a quad selects its
   // face's desktop.
   readonly property QtObject desktop: face.desktop
 
-  function winnerId() {
+  function syncOrder() {
+    // Pin the id while the window still exists; the face derives its map
+    // from the live delegates at flush (no incremental note/forget).
     if (quad.win !== null) {
       quad.trackedId = quad.win.internalId;
     }
-    return quad.trackedId;
-  }
-
-  function syncOrder() {
-    const id = quad.winnerId();
-    if (quad.showLayer) {
-      face.noteOrder(id, quad.order);
-    } else {
-      face.forgetOrder(id);
-    }
+    face.scheduleOrderRefresh();
   }
 
   // Only the seam feeds measurements; without a probe
@@ -217,9 +210,8 @@ Model {
     function onStackingOrderChanged() {
       quad.syncOrder();
     }
-    // NO onFrameGeometryChanged: the window wrapper may not expose that
-    // signal; every resize that matters reaches the capture item anyway
-    // (width/height follow the row).
+    // No onFrameGeometryChanged handler needed: every resize that matters
+    // reaches the capture item anyway (width/height follow the row).
   }
 
   // Resize re-arms the calibration seam (runtime no-op: formula path is pure
@@ -236,6 +228,11 @@ Model {
     }
   }
 
+  // A recycled row points at a different window: re-pin the id and mark the
+  // face dirty; the flush derives the map from the live delegates (no ghost
+  // hole, no double paint, no stolen entry).
+  onWinChanged: quad.syncOrder()
+
   onShowLayerChanged: {
     quad.syncOrder();
     quad.scheduleMeasure();
@@ -245,5 +242,10 @@ Model {
     quad.syncOrder();
     quad.scheduleMeasure();
   }
-  Component.onDestruction: face.forgetOrder(quad.trackedId)
+  Component.onDestruction: {
+    // The face may already be tearing down; its map dies with it anyway.
+    if (quad.face !== null && quad.face !== undefined) {
+      quad.face.scheduleOrderRefresh();
+    }
+  }
 }

@@ -124,8 +124,10 @@ Node {
       return cube.faceCount === 2 && number >= 2 ? 180 : 0;
     }
     // x11DesktopNumber is the role NAME of KWin's desktop model; under
-    // Wayland it is the desktop number 1..N (not an X11 path).
-    return cube.angleTick * (desktop.x11DesktopNumber - 1);
+    // Wayland it is the desktop number 1..N (not an X11 path). null mid-sync
+    // answers face 0 (the sheet branch pattern); the camera re-aims on resync.
+    const number = desktop !== null && desktop !== undefined ? desktop.x11DesktopNumber : 1;
+    return cube.angleTick * (number - 1);
   }
 
   // ONE ProceduralMesh shared by all arcs: they differ only by
@@ -284,7 +286,7 @@ Node {
   property real layerOpacity: 1
   // The desktop the camera is aimed at (ScreenView's currentDesktop), for
   // the LOD distance. Compared by desktop NUMBER, not by wrapper identity:
-  // the model rows and Workspace.currentDesktopForScreen may hand out
+  // the model rows and the workspace current-desktop query may hand out
   // different wrapper objects around the same desktop.
   property var currentDesktop: null
   readonly property real layerGapResolved: LayerGeometry.gapUnits(cube.windowLayerGap)

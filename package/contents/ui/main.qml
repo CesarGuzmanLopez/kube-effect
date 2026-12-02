@@ -8,6 +8,8 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 import org.kde.kwin as KWinComponents
 
+import "edges.js" as Edges
+
 KWinComponents.SceneEffect {
   id: effect
 
@@ -28,30 +30,22 @@ KWinComponents.SceneEffect {
     id: cubeComponent
     ScreenView {}
   }
-  // Screen edges are stored as a comma-separated string ("1,7") so the generic
-  // KCM (QLineEdit) can edit them; a list value is also accepted.
-  function toEdges(value) {
-    if (value === undefined || value === null || value === "")
-      return [];
-    if (typeof value === "string")
-      return value.split(",").map(part => parseInt(part.trim(), 10)).filter(n => !isNaN(n) && n >= 1 && n <= 8);
-    return Array.from(value).map(n => Number(n)).filter(n => !isNaN(n) && n >= 1 && n <= 8);
-  }
-
+  // KCM convention 1..8 (1=Top .. 8=TopLeft); Edges.edgeIndex maps it onto
+  // the 0-based ScreenEdgeHandler.Edge enum (TopEdge=0 .. TopLeftEdge=7).
   Instantiator {
-    model: effect.toEdges(effect.configuration.BorderActivate)
+    model: Edges.parseEdges(effect.configuration.BorderActivate)
     KWinComponents.ScreenEdgeHandler {
       mode: KWinComponents.ScreenEdgeHandler.Pointer // qmllint disable missing-property
-      edge: modelData
+      edge: Edges.edgeIndex(modelData)
       onActivated: toggle()
     }
   }
 
   Instantiator {
-    model: effect.toEdges(effect.configuration.TouchBorderActivate)
+    model: Edges.parseEdges(effect.configuration.TouchBorderActivate)
     KWinComponents.ScreenEdgeHandler {
       mode: KWinComponents.ScreenEdgeHandler.Touch // qmllint disable missing-property
-      edge: modelData
+      edge: Edges.edgeIndex(modelData)
       onActivated: toggle()
     }
   }

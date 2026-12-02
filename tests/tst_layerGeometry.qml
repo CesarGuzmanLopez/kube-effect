@@ -11,10 +11,11 @@ TestCase {
         compare(G.layerDepthOut(2, 10), 30.01); compare(G.plateDepth(), 2)
     }
     function test_rectangles_and_uv_edges() {
-        compare(G.visibleSubRect(100, 80, 100, 80, 0), {x: 0, y: 0, w: 100, h: 80})
-        compare(G.visibleSubRect(120, 100, 100, 80, 5), {x: 15, y: 15, w: 90, h: 70})
-        compare(G.visibleSubRect(0, 80, 100, 80, 0), null)
-        compare(G.visibleSubRect(100, 80, 100, 80, 999), {x: 0, y: 0, w: 100, h: 80})
+        compare(G.visibleSubRect(100, 80, 100, 80), {x: 0, y: 0, w: 100, h: 80})
+        compare(G.visibleSubRect(120, 100, 100, 80), {x: 10, y: 10, w: 100, h: 80})
+        compare(G.visibleSubRect(0, 80, 100, 80), null)
+        compare(G.applyRimInset({x: 10, y: 10, w: 100, h: 80}, 0, 5, 100), {x: 15, y: 15, w: 90, h: 70})
+        compare(G.applyRimInset({x: 0, y: 0, w: 100, h: 80}, 0, 999, 100), {x: 0, y: 0, w: 100, h: 80})
         var uv = G.bboxToUv({x: -10, y: 10, w: 60, h: 50}, 100, 100)
         compare(uv.u0, 0); compare(uv.su, 0.5); compare(uv.v0, 0.4); compare(uv.sv, 0.5)
         compare(G.bboxToUv({x: 0, y: 0, w: 0, h: 3}, 100, 100), null)

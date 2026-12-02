@@ -178,7 +178,7 @@
              marker (arrow + magenta corner quadrant) makes rotation and
              mirroring readable at a glance, which is what keeps the bottom
              cap's 180-deg-Z mirror verifiable. Unknown kwinrc values fall
-             back to Color through constants.js capContent.-->
+             back to Arrow through constants.js capContent.-->
     <entry name="CapContent" type="Enum">
       <default>Arrow</default>
       <choices>

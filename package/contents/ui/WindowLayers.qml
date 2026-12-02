@@ -16,7 +16,9 @@ import "layerGeometry.js" as LayerGeometry
 // fitted to LAYER_DEPTH_CAP (outermost lands on cap); gap 0 -> +epsilon (flat
 // parity). Plate: dark veil at z=-2, always Blend. Quads/plate fade with
 // layerOpacity, never the face opacity. Ranks from orderById + revision, never
-// delegate completion order; closed windows MUST leave the map (ids recycled).
+// delegate completion order; the map is derived from the LIVE delegates on each
+// flush, so a recycled proxy row never strands or steals an entry (internalId
+// is a global counter, never recycled; the proxy ROWS are what recycle).
 // LOD: inactive faces = no quads + hidden plate; the grab is NEVER reduced.
 // Qt trap: id must NOT be "layers" — Node carries an int member "layers" and
 // unqualified refs resolve members before ids, so id "layers" reads as 1.
@@ -81,37 +83,47 @@ Node {
   // turning. alphaMode reads THIS: >= 0.99 Mask (depth writes), below Blend.
   property real layerOpacity: 1
 
-  // internalId -> stackingOrder over the layered windows of THIS face only.
+  // internalId -> stackingOrder over the layered windows of THIS face only,
+  // derived from the live quads on each flush (no incremental owners).
   property var orderById: ({})
-  // Bumped on every map change; depth bindings read it to re-evaluate (ranks
-  // never depend on delegate completion order).
+  // Bumped once per coalesced refresh; depth bindings read it to re-evaluate
+  // (ranks never depend on delegate completion order).
   property int revision: 0
   // Snapshot id -> true of windows with a quad: CubeFace feeds the face grab so
   // exactly these ids are released with wId = "".
   property var layeredIds: ({})
+  // One pending refresh per event-loop cycle: a burst of syncOrder calls
+  // (K quads completing) costs ONE map rebuild and ONE grab re-filter,
+  // not K of each (the O(K^2) rank walk runs once per cycle).
+  property bool orderRefreshPending: false
 
-  // revision read registers the dependency on the in-place map (counts up only),
-  // so every binding re-evaluates on note/forget.
+  // revision read registers the dependency (counts up only), so every binding
+  // re-evaluates on each coalesced refresh.
   readonly property int maxRank: root.revision >= 0 ? Math.max(0, Object.keys(root.orderById).length - 1) : 0
   readonly property real fittedGap: LayerGeometry.fittedGap(root.layerGap, root.maxRank)
 
-  function noteOrder(id, order) {
-    if (id === null || id === undefined || order === undefined || order === null) {
+  function scheduleOrderRefresh() {
+    if (root.orderRefreshPending) {
       return;
     }
-    if (root.orderById[id] === order) {
-      return;
-    }
-    root.orderById[id] = order;
-    root.revision += 1;
-    root.refreshLayeredIds();
+    root.orderRefreshPending = true;
+    // Qt.callLater guards the scope object: a face destroyed before the tick
+    // skips the call (the map dies with the face).
+    Qt.callLater(root.flushOrderRefresh);
   }
 
-  function forgetOrder(id) {
-    if (id === null || id === undefined || !(id in root.orderById)) {
-      return;
+  function flushOrderRefresh() {
+    root.orderRefreshPending = false;
+    // Derive from the LIVE delegates: a recycled row can neither strand its
+    // old id nor delete an entry another delegate already registered.
+    const next = {};
+    for (let i = 0; i < quads.count; ++i) {
+      const q = root.quadRef(i);
+      if (q !== null && q.showLayer && q.trackedId !== null && q.trackedId !== undefined) {
+        next[q.trackedId] = q.order;
+      }
     }
-    delete root.orderById[id];
+    root.orderById = next;
     root.revision += 1;
     root.refreshLayeredIds();
   }
@@ -143,7 +155,7 @@ Node {
   }
 
   // Ladder depth of a row; one source for marker/dashes (the quad uses its own
-  // captured winnerId/trackedId instead).
+  // captured trackedId instead).
   function depthOf(w) {
     return root.revision >= 0 ? LayerGeometry.layerDepthOut(w !== null && w !== undefined ? root.rankOf(w.internalId) : 0, root.fittedGap) : LayerGeometry.LAYER_EPSILON;
   }

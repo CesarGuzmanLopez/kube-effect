@@ -322,16 +322,18 @@ Node {
   // Aspect probe: decodes the SAME filtered source at 64 px wide (the
   // HullBackground probe pattern). imageFitSize reads only the w/h ratio, which
   // the scaled decode preserves; the visible map is the full-size Texture below.
+  // Both decode ONLY while the Image source is active: an inactive
+  // InteriorSource never loads the stored file.
   Image {
     id: imageReader
-    source: interior.imageSource
+    source: interior.imageActive ? interior.imageSource : ""
     sourceSize.width: 64
     visible: false
   }
 
   Texture {
     id: imageTexture
-    source: interior.imageSource
+    source: interior.imageActive ? interior.imageSource : ""
   }
 
   PrincipledMaterial {
