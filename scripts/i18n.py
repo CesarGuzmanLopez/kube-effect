@@ -66,6 +66,23 @@ def _po_string(prefix, text):
     return "\n".join(lines)
 
 
+def _collect_ui(add):
+    if UI.exists():
+        for node in ET.parse(UI).getroot().iter("string"):
+            if node.get("notr") == "true":
+                continue
+            add(node.get("comment"), node.text or "", "package/contents/ui/config.ui")
+
+
+def _collect_qml(add):
+    for qml in sorted(QML_DIR.glob("*.qml")):
+        rel = str(qml.relative_to(ROOT))
+        for match in QML_I18N.finditer(qml.read_text(encoding="utf-8")):
+            if match.group("domain") != DOMAIN:
+                continue
+            add(match.group("ctx"), match.group("text"), rel)
+
+
 def collect():
     """Ordered unique (msgctxt, msgid, source) from config.ui and QML i18nd."""
     entries = []
@@ -79,17 +96,8 @@ def collect():
             seen.add(key)
             entries.append((ctx, text, source))
 
-    if UI.exists():
-        for node in ET.parse(UI).getroot().iter("string"):
-            if node.get("notr") == "true":
-                continue
-            add(node.get("comment"), node.text or "", "package/contents/ui/config.ui")
-    for qml in sorted(QML_DIR.glob("*.qml")):
-        rel = str(qml.relative_to(ROOT))
-        for match in QML_I18N.finditer(qml.read_text(encoding="utf-8")):
-            if match.group("domain") != DOMAIN:
-                continue
-            add(match.group("ctx"), match.group("text"), rel)
+    _collect_ui(add)
+    _collect_qml(add)
     return entries
 
 

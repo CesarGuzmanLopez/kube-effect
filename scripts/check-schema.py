@@ -114,26 +114,31 @@ def read_constants():
     for match in JS_ENUM.finditer(source)
   }
 
+def _parse_scalar(raw, constants):
+  """Parse one scalar constant, resolving enum-member references."""
+  if raw in ("true", "false"):
+    return raw == "true"
+  if raw[0] in "\"'":
+    return raw[1:-1]
+  if re.fullmatch(r"-?(?:\d+(?:\.\d*)?|\.\d+)", raw):
+    return float(raw) if "." in raw else int(raw)
+  if "." in raw:
+    enum_name, member = raw.split(".", 1)
+    table = dict(constants.get(enum_name, []))
+    return table.get(member)
+  return None
+
+
 def read_scalar_constants(constants):
   """Scalar constant name -> value, resolving enum-member references."""
   source = CONSTANTS.read_text(encoding="utf-8")
   values = {}
   for match in JS_SCALAR.finditer(source):
     name, raw = match.groups()
-    if raw in ("true", "false"):
-      values[name] = raw == "true"
-    elif raw[0] in "\"'":
-      values[name] = raw[1:-1]
-    elif re.fullmatch(r"-?(?:\d+(?:\.\d*)?|\.\d+)", raw):
-      values[name] = float(raw) if "." in raw else int(raw)
-    elif "." in raw:
-      enum_name, member = raw.split(".", 1)
-      if enum_name in constants:
-        table = dict(constants[enum_name])
-        if member in table:
-          values[name] = table[member]
+    value = _parse_scalar(raw, constants)
+    if value is not None:
+      values[name] = value
   return values
-
 
 def default_constant_names(name):
   """Possible constants.js names for a non-enum schema entry."""

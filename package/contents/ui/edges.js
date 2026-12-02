@@ -14,10 +14,10 @@ function saneEdge(n) {
 
 function parseEdges(value) {
   if (typeof value === "string") {
-    return value.split(",").map(part => parseInt(part.trim(), 10)).filter(saneEdge);
+    return value.split(",").map(part => Number.parseInt(part.trim(), 10)).filter(saneEdge);
   }
   if (Array.isArray(value)) {
-    return value.map(n => Number(n)).filter(saneEdge);
+    return value.map(Number).filter(saneEdge);
   }
   return [];
 }
