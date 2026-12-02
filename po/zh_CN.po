@@ -795,15 +795,6 @@ msgid ""
 msgstr "打开后移动指针，立方体仍留在打开时的屏幕上，直到下次。"
 
 #: package/contents/ui/config.ui
-msgid "Background video (optional)"
-msgstr "背景视频 (可选)"
-
-#: package/contents/ui/config.ui
-msgid ""
-"Needs QtMultimedia (qt6-multimedia on Arch); without it, the video is replaced by the fallback color."
-msgstr "需要 QtMultimedia (Arch 上是 qt6-multimedia)；没有它时，视频由备用颜色代替。"
-
-#: package/contents/ui/config.ui
 msgid "Diagnostics"
 msgstr "诊断"
 

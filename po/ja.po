@@ -797,15 +797,6 @@ msgid ""
 msgstr "開いた後にポインターを動かしても、次回までキューブは開いた画面に留まります。"
 
 #: package/contents/ui/config.ui
-msgid "Background video (optional)"
-msgstr "背景動画 (オプション)"
-
-#: package/contents/ui/config.ui
-msgid ""
-"Needs QtMultimedia (qt6-multimedia on Arch); without it, the video is replaced by the fallback color."
-msgstr "QtMultimedia が必要 (Arch では qt6-multimedia)。ない場合、動画はフォールバック色に置き換わります。"
-
-#: package/contents/ui/config.ui
 msgid "Diagnostics"
 msgstr "診断"
 

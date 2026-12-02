@@ -820,16 +820,6 @@ msgstr ""
 "Wenn Sie den Zeiger nach dem Öffnen bewegen, bleibt der Würfel auf dem Bildschirm, auf dem Sie ihn geöffnet haben, bis zum nächsten Mal."
 
 #: package/contents/ui/config.ui
-msgid "Background video (optional)"
-msgstr "Hintergrundvideo (optional)"
-
-#: package/contents/ui/config.ui
-msgid ""
-"Needs QtMultimedia (qt6-multimedia on Arch); without it, the video is replaced by the fallback color."
-msgstr ""
-"Benötigt QtMultimedia (qt6-multimedia unter Arch); ohne QtMultimedia wird das Video durch die Ersatzfarbe ersetzt."
-
-#: package/contents/ui/config.ui
 msgid "Diagnostics"
 msgstr "Diagnose"
 

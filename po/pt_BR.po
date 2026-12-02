@@ -820,16 +820,6 @@ msgstr ""
 "Se você mover o ponteiro depois de abrir, o cubo fica na tela onde foi aberto até a próxima vez."
 
 #: package/contents/ui/config.ui
-msgid "Background video (optional)"
-msgstr "Vídeo de fundo (opcional)"
-
-#: package/contents/ui/config.ui
-msgid ""
-"Needs QtMultimedia (qt6-multimedia on Arch); without it, the video is replaced by the fallback color."
-msgstr ""
-"Precisa de QtMultimedia (qt6-multimedia no Arch); sem ele, o vídeo é substituído pela cor de reserva."
-
-#: package/contents/ui/config.ui
 msgid "Diagnostics"
 msgstr "Diagnóstico"
 

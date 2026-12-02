@@ -821,16 +821,6 @@ msgstr ""
 "Si vous déplacez le pointeur après l'ouverture, le cube reste sur l'écran où vous l'avez ouvert jusqu'à la prochaine fois."
 
 #: package/contents/ui/config.ui
-msgid "Background video (optional)"
-msgstr "Vidéo d'arrière-plan (facultatif)"
-
-#: package/contents/ui/config.ui
-msgid ""
-"Needs QtMultimedia (qt6-multimedia on Arch); without it, the video is replaced by the fallback color."
-msgstr ""
-"Nécessite QtMultimedia (qt6-multimedia sur Arch) ; sans lui, la vidéo est remplacée par la couleur de secours."
-
-#: package/contents/ui/config.ui
 msgid "Diagnostics"
 msgstr "Diagnostic"
 

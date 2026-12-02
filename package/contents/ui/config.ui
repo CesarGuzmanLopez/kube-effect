@@ -1060,19 +1060,6 @@
                                 </widget>
                             </item>
                             <item>
-                                <widget class="QGroupBox" name="advancedVideoGroup">
-                                    <property name="title"><string>Background video (optional)</string></property>
-                                    <layout class="QVBoxLayout" name="advancedVideoLayout">
-                                        <item>
-                                            <widget class="QLabel" name="advancedVideoHint">
-                                                <property name="text"><string>Needs QtMultimedia (qt6-multimedia on Arch); without it, the video is replaced by the fallback color.</string></property>
-                                                <property name="wordWrap"><bool>true</bool></property>
-                                            </widget>
-                                        </item>
-                                    </layout>
-                                </widget>
-                            </item>
-                            <item>
                                 <widget class="QFrame" name="advancedSeparator3">
                                     <property name="frameShape"><enum>QFrame::HLine</enum></property>
                                     <property name="frameShadow"><enum>QFrame::Sunken</enum></property>
