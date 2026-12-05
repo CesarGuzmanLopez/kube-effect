@@ -74,6 +74,15 @@ uso: scripts/kwin-nested-test.sh [--no-plasma] [--no-apps]
   -h, --help      muestra esta ayuda
 
 Variables de entorno:
+  KUBE_NESTED_LOG_RULES=<reglas>  QT_LOGGING_RULES del anidado; por defecto
+                  *=true con portales/systemd/SQL apagados (logs completos
+                  del compositor y de plasmashell, con hora/tipo/categoria)
+  KUBE_NESTED_INHERIT_EFFECT_SECTION=0
+                  no hereda [Effect-kube-effect] del host: el efecto arranca
+                  de fabrica (fondo Color, sin video) para descartar el
+                  bloqueo del pipeline de video al activar el cubo
+  KUBE_NESTED_WAYLAND_DEBUG=1  vuelca tambien el protocolo Wayland
+                  (millares de lineas; solo para cazar deadlocks de eventos)
   KUBE_NESTED_CONFIG=clean|host
                   clean (defecto): config de FÁBRICA, como una instalación limpia
                   de Plasma (solo se hereda [Effect-kube-effect] del host)
@@ -360,7 +369,12 @@ kwriteconfig6 --file "$CFG/kwinrc" --group Desktops --key Number "$DESKTOPS"
 kwriteconfig6 --file "$CFG/kwinrc" --group Desktops --key Rows 1
 
 # En limpio: solo la sección del efecto, copiada del host si existe.
-if [ "$CONFIG_MODE" = "clean" ] && [ -f "$HOME/.config/kwinrc" ]; then
+# KUBE_NESTED_INHERIT_EFFECT_SECTION=0 no la copia: el efecto arranca con sus
+# valores de fabrica (fondo Color, sin video) — sirve para separar un bloqueo
+# del pipeline de video (Background=Video) de un problema del propio QML.
+if [ "$CONFIG_MODE" = "clean" ] && [ "${KUBE_NESTED_INHERIT_EFFECT_SECTION:-1}" = "0" ]; then
+  SAY "sección [Effect-kube-effect] NO heredada (KUBE_NESTED_INHERIT_EFFECT_SECTION=0): fondo de fabrica"
+elif [ "$CONFIG_MODE" = "clean" ] && [ -f "$HOME/.config/kwinrc" ]; then
   awk '
         /^\[/ { inGroup = ($0 == "[Effect-kube-effect]") }
         inGroup { print }
@@ -372,6 +386,18 @@ if [ "$CONFIG_MODE" = "clean" ] && [ -f "$HOME/.config/kwinrc" ]; then
     SAY "el host no tiene [Effect-kube-effect]: fondo por defecto (Color)"
   fi
   rm -f "$CFG/kube-effect-section.tmp"
+fi
+
+# En limpio, siempre queda UNA via de activacion usable dentro del anidado:
+# Meta+K no sirve (el compositor del host se queda el atajo global antes de
+# que exista un evento que reenviar). Si la seccion efectiva no define ningun
+# borde, se fuerza el borde superior (BorderActivate=1): capturar el puntero
+# (clic derecho dentro) y subirlo al canto de la ventana anidada = cubo.
+if [ "$CONFIG_MODE" = "clean" ]; then
+  if ! grep -qE '^BorderActivate=' "$CFG/kwinrc"; then
+    kwriteconfig6 --file "$CFG/kwinrc" --group Effect-kube-effect --key BorderActivate 1
+    SAY "activacion forzada en el anidado: borde superior (BorderActivate=1)"
+  fi
 fi
 
 # En modo host se apagan los demás efectos (menos carga y menos ruido); en modo
@@ -491,8 +517,21 @@ fi
 #    Wayland: sin --xwayland. El proyecto no apunta a X11, y levantar un Xwayland
 #    dentro del anidado abre un bloqueo mutuo con el sondeo HW de ffmpeg (ver el
 #    export QT_FFMPEG_DECODING_HW_DEVICE_TYPES de arriba).
-SAY "arrancando KWin anidado (ventana ${NESTED_WIDTH}x${NESTED_HEIGHT}, solo Wayland)..."
-XDG_DATA_HOME="$DATA" XDG_CONFIG_HOME="$CFG" WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-1}" setsid \
+#    Logs COMPLETOS del compositor: Qt calla por defecto las categorias debug/
+#    info (qt.qml.*, KWin.*), asi que se fuerzan todas y el patron anade tiempo,
+#    tipo y categoria a cada linea (sin ellos un console.warn o un binding loop
+#    quedan ilegibles o perdidos). KUBE_NESTED_LOG_RULES sustituye la regla; lo
+#    que siempre se apaga es el sondeo de portales/systemd (el bus privado no
+#    responde nunca) y qt.sql (spam del reloj de Plasma).
+LOG_RULES="${KUBE_NESTED_LOG_RULES:-*=true;qt.qpa.services=false;qt.core.settings=false;qt.sql*=false}"
+LOG_PATTERN='[%{time process} %{type} %{category}@%{file}:%{line}] %{message}'
+# WAYLAND_DEBUG=1 vuelca cada pedido/evento del protocolo (millares de lineas
+# por segundo): solo a demanda, no de fabrica.
+[ -n "${KUBE_NESTED_WAYLAND_DEBUG:-}" ] && export WAYLAND_DEBUG=1
+SAY "arrancando KWin anidado (ventana ${NESTED_WIDTH}x${NESTED_HEIGHT}, solo Wayland, logs completos)..."
+XDG_DATA_HOME="$DATA" XDG_CONFIG_HOME="$CFG" WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-1}" \
+  QT_LOGGING_RULES="$LOG_RULES" QT_MESSAGE_PATTERN="$LOG_PATTERN" QML_IMPORT_TRACE=1 \
+  KDE_DISABLE_KDEBUGSETUP=1 setsid \
   dbus-run-session -- \
   sh -c 'echo $$ > "$1"; echo "$DBUS_SESSION_BUS_ADDRESS" > "$2"; exec kwin_wayland --socket "$3" --no-lockscreen --width "$4" --height "$5"' _ \
   "$PIDFILE" "$ADDR" "$SOCK" "$NESTED_WIDTH" "$NESTED_HEIGHT" \
@@ -535,7 +574,7 @@ start_plasmashell() {
   # Si el usuario trae sus propias QT_LOGGING_RULES se conservan detrás.
   local rules="qt.qml.propertyCache.append=false${QT_LOGGING_RULES:+;$QT_LOGGING_RULES}"
   DBUS_SESSION_BUS_ADDRESS="$NBA" XDG_DATA_HOME="$DATA" XDG_CONFIG_HOME="$CFG" WAYLAND_DISPLAY="$SOCK" \
-    QT_LOGGING_RULES="$rules" \
+    QT_LOGGING_RULES="$rules" QT_MESSAGE_PATTERN="$LOG_PATTERN" QML_IMPORT_TRACE=1 KDE_DISABLE_KDEBUGSETUP=1 \
     plasmashell >>"$PLASMA_LOG" 2>&1 </dev/null &
   PLASMA_PID=$!
   CHILD_PIDS+=("$PLASMA_PID")
