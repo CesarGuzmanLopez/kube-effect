@@ -1,0 +1,3 @@
+module org.kde.kwin
+depends QtQuick
+typeinfo kwin-lint-stub.qmltypes

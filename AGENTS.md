@@ -41,6 +41,10 @@ Un cambio por vez, verificado antes de pasar al siguiente.
   `config.ui` + `i18nd` de QML; `build` compila los `po/*.po` a
   `package/contents/locale/<lang>/LC_MESSAGES/*.mo` (msgfmt). Los `.mo`
   se regeneran con `build`; no se editan a mano.
+- `tools/kwin-stub/` — typeinfo de `org.kde.kwin` solo para lint/LSP (el
+  upstream enlaza ese módulo dentro de `kwin_wayland`, sin qmldir en disco).
+  No se instala ni viaja en `package/`: `verify.sh` lo pasa con `-I` y
+  `.qmlls.ini` lo declara en `importPaths`.
 - `scripts/kwin-nested-test.sh` — anidado KWin para la prueba visual del
   usuario (bus/config/data aislados, wallpaper direccional generado en
   línea, una app por escritorio).

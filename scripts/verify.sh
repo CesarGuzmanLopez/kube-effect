@@ -29,7 +29,10 @@ if [ "${#files[@]}" -eq 0 ]; then
   bad "qmllint: no .qml files under package/"
 else
   log=$(mktemp "${TMPDIR:-/tmp}/kube-qmllint.XXXXXX")
-  "$QT6_BIN/qmllint" -I "$QML_IMPORT" "${files[@]}" >"$log" 2>&1
+  # -I tools/kwin-stub: typeinfo for org.kde.kwin (the upstream links that
+  # module into kwin_wayland via ecm_add_qml_module QT_NO_PLUGIN: no qmldir on
+  # disk). Lint-only stub; nothing here travels in package/.
+  "$QT6_BIN/qmllint" -I "$QML_IMPORT" -I "$(pwd)/tools/kwin-stub" "${files[@]}" >"$log" 2>&1
   rc=$?
   if grep -q '^Error:' "$log"; then
     bad "qmllint: errors"
