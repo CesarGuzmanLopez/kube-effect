@@ -198,9 +198,6 @@ Node {
   // screen). Discards are per-delegate (showLayer): the grab keeps dropped rows.
   KWinComponents.WindowFilterModel {
     id: windowFilter
-    // Localized disable: org.kde.kwin registers types at RUNTIME inside kwin (no
-    // static.qmltypes for standalone qmllint) — unresolved-type is allowed noise.
-    // qmllint disable unresolved-type
     activity: KWinComponents.Workspace.currentActivity // qmllint disable missing-property
     // qmllint enable unresolved-type
     desktop: root.desktop
@@ -208,6 +205,9 @@ Node {
     windowModel: root.windowModel
   }
 
+  // The three delegates pass the file's own id (face: root) across
+  // components, the same unbound pattern kwin's own effects use.
+  // qmllint disable unqualified
   // Diagnostic dots: one per layered row (LayerMarker.qml).
   Repeater3D {
     id: markers

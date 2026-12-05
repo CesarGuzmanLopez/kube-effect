@@ -524,10 +524,10 @@ function slabVertices(width, height, depth) {
   const normals = [];
   const uvs = [];
   const indexes = [];
- // The four sides share one mid-texel uv (the map never binds for them).
+  // The four sides share one mid-texel uv (the map never binds for them).
   const sideUv = [[0.5, 0.5], [0.5, 0.5], [0.5, 0.5], [0.5, 0.5]];
- // Face order: +z (front), -z (back), +x, -x, +y, -y. Each face appends four
- // vertices (CCW seen from its outward side) and two triangles.
+  // Face order: +z (front), -z (back), +x, -x, +y, -y. Each face appends four
+  // vertices (CCW seen from its outward side) and two triangles.
   const faces = [
     {
       n: Qt.vector3d(0, 0, 1),

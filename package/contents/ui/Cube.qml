@@ -12,8 +12,10 @@ import "constants.js" as Constants
 import "layerGeometry.js" as LayerGeometry
 
 // qmllint: Repeater3D/Loader delegates and mesh holders are concrete
-// components at runtime; their base types hide the members.
-// qmllint disable missing-property
+// components at runtime; their base types hide the members, and delegates
+// read cube.*/effect.* through the creation context (KWin effects are
+// unbound by upstream design: no pragma ComponentBehavior in kwin's QML).
+// qmllint disable missing-property unqualified
 
 Node {
   id: cube

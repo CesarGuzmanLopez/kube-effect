@@ -9,8 +9,10 @@ import QtQuick3D
 import "constants.js" as Constants
 
 // qmllint: solid is Cube and the loader item a cap-mesh holder at runtime;
-// the declared Node/QObject base types hide those members.
-// qmllint disable missing-property
+// the declared Node/QObject base types hide those members. The Repeater3D
+// delegate reads pair.* across components by design (KWin effects never
+// bound-load this file).
+// qmllint disable missing-property unqualified
 
 // Top and bottom closing surfaces of the solid, enabled separately and
 // off by default. Raw kwinrc values arrive from ScreenView and are

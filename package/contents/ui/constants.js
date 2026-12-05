@@ -386,8 +386,8 @@ function clampAzimuthRange(azimuth, min, max) {
   if (!isFiniteNumber(angle)) {
     return 0;
   }
- // null BEFORE Number: Number(null) is 0, a finite number — coercing
- // first would turn the open range into the degenerate [0, 0] .
+  // null BEFORE Number: Number(null) is 0, a finite number — coercing
+  // first would turn the open range into the degenerate [0, 0] .
   if (min === null || min === undefined || max === null || max === undefined) {
     return angle;
   }
@@ -538,7 +538,7 @@ function ringArrowAzimuth(faces, current, centre, step, threshold) {
       wrap = offset;
     }
   }
- // Plain Number.isFinite on purpose: null sentinels must not pass as 0.
+  // Plain Number.isFinite on purpose: null sentinels must not pass as 0.
   const offset = Number.isFinite(ahead) ? ahead : wrap;
   if (offset === null) {
     return current;
@@ -904,8 +904,8 @@ function localSource(value, schemes) {
   if (scheme !== null && !schemes.includes(scheme[1])) {
     return "";
   }
- // ".." as a whole segment on "/" only: a backslash is a legal character
- // on Linux, not a separator.
+  // ".." as a whole segment on "/" only: a backslash is a legal character
+  // on Linux, not a separator.
   if (/(^|\/)\.\.(\/|$)/.test(source)) {
     return "";
   }

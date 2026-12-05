@@ -10,6 +10,11 @@ import org.kde.kwin as KWinComponents
 
 import "edges.js" as Edges
 
+// qmllint: modelData/i18nd/effect-qualified members come from the KWin
+// context of the SceneEffect (unbound by KWin design). org.kde.kwin itself
+// resolves via tools/kwin-stub (qmllint -I / qmlls importPaths).
+// qmllint disable unqualified
+
 KWinComponents.SceneEffect {
   id: effect
 

@@ -168,7 +168,7 @@ def check_non_enum_defaults(entries, constants, problems):
       continue
     constant_name = next(
       (candidate for candidate in default_constant_names(name)
-       if candidate in scalar_constants),
+        if candidate in scalar_constants),
       None,
     )
     if constant_name is None:

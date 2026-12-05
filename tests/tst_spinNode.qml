@@ -9,9 +9,20 @@ import "../package/contents/ui" as Ui
 TestCase {
   name: "SpinNodeCopy"
 
-  Ui.SpinNode { id: original; spinning: true }
-  Ui.SpinNode { id: copy; spinning: false; copyAngle: original.eulerRotation.y }
-  Ui.SpinNode { id: pinned; spinning: true; copyAngle: 123 }
+  Ui.SpinNode {
+    id: original
+    spinning: true
+  }
+  Ui.SpinNode {
+    id: copy
+    spinning: false
+    copyAngle: original.eulerRotation.y
+  }
+  Ui.SpinNode {
+    id: pinned
+    spinning: true
+    copyAngle: 123
+  }
 
   function test_copy_angle_overrides_animation() {
     compare(pinned.eulerRotation.y, 123);

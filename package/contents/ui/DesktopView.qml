@@ -7,6 +7,11 @@
 import QtQuick
 import org.kde.kwin as KWinComponents
 
+// qmllint: the Repeater delegate reads model roles through the view's
+// creation context (unbound by KWin design). org.kde.kwin resolves via
+// tools/kwin-stub.
+// qmllint disable unqualified
+
 // Flat grab of one desktop: one WindowThumbnail per row composited into
 // the face's baseColorMap. layeredIds are released (wId = "")
 // leaving transparent holes; the quads behind them live in WindowLayers,

@@ -48,7 +48,7 @@ Node {
     // One delegate per face; created/destroyed only when the count changes.
     // model 0 while the floor is off: zero nodes (the parity contract), and no
     // delegate binding evaluates. facesSource is Node-typed (Cube at runtime).
-    // qmllint disable missing-property
+    // qmllint disable missing-property unqualified
     model: mirror.mirrorOn ? mirror.facesSource.faceCount : 0
     delegate: Node {
       id: faceMirror

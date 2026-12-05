@@ -11,6 +11,11 @@ import org.kde.kwin as KWinComponents
 import "constants.js" as Constants
 import "layerGeometry.js" as LayerGeometry
 
+// qmllint: effect.* and effect.configuration.* are KWin context properties
+// read across nested loaders (unbound by KWin design). org.kde.kwin
+// resolves via tools/kwin-stub.
+// qmllint disable unqualified
+
 // Scene root: flag resolution, animated opacities, the View3D (environment,
 // camera + headlight, VideoDome, Cube with the RAW kcfg wiring) and the
 // camera controller. Hull: HullBackground.qml; overlay:

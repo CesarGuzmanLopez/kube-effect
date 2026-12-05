@@ -9,7 +9,7 @@ import QtQuick3D
 import "constants.js" as Constants
 
 // qmllint: solid is Cube at runtime; the Node-typed property hides its members.
-// qmllint disable missing-property
+// qmllint disable missing-property unqualified
 
 // DebugOverlay: two live state lines over everything while the
 // Advanced key is on — the ONLY visible diagnostic channel (console.log

@@ -8,6 +8,10 @@ import QtQuick
 
 import "constants.js" as Constants
 
+// qmllint: effect/configuration.* is the KWin effect context and delegates
+// read hull.* across components (unbound by KWin design).
+// qmllint disable unqualified
+
 // The 2D hull behind the View3D: solid colour, gradient, flat
 // image, the video loader with its diagnosis timer, the dim veil, and the
 // 64-px probe that decides when the 3D SkyBox may take over. One scene per
