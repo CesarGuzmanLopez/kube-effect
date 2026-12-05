@@ -135,18 +135,16 @@ Item {
       name: "close"
 
       PropertyChanges {
-        target: root
-        radius: closeRadius()
-        rotation: Quaternion.fromEulerAngles(0, targetAzimuth(), 0)
+        root.radius: closeRadius()
+        root.rotation: Quaternion.fromEulerAngles(0, targetAzimuth(), 0)
       }
     },
     State {
       name: "distant"
 
       PropertyChanges {
-        target: root
-        radius: distantRadius()
-        rotation: Quaternion.fromEulerAngles(0, targetAzimuth(), 0).times(Quaternion.fromEulerAngles(-20, 0, 0))
+        root.radius: distantRadius()
+        root.rotation: Quaternion.fromEulerAngles(0, targetAzimuth(), 0).times(Quaternion.fromEulerAngles(-20, 0, 0))
       }
     }
   ]
@@ -157,13 +155,13 @@ Item {
     target: null
     acceptedModifiers: Qt.NoModifier
     onCentroidChanged: {
-      mouseMoved(Qt.vector2d(centroid.position.x, centroid.position.y));
+      root.mouseMoved(Qt.vector2d(centroid.position.x, centroid.position.y));
     }
     onActiveChanged: {
       if (dragHandler.active)
-        mousePressed(Qt.vector2d(centroid.position.x, centroid.position.y));
+        root.mousePressed(Qt.vector2d(centroid.position.x, centroid.position.y));
       else
-        mouseReleased();
+        root.mouseReleased();
     }
   }
 
@@ -203,8 +201,8 @@ Item {
         const eulerRotation = root.rotation.toEulerAngles();
         const pixelDelta = Qt.vector2d(lastPos.x - currentPos.x, lastPos.y - currentPos.y);
         lastPos = currentPos;
-        let azimuthDelta = pixelDelta.x * xSpeed * dt;
-        if (xInvert)
+        let azimuthDelta = pixelDelta.x * root.xSpeed * dt;
+        if (root.xInvert)
           azimuthDelta = -azimuthDelta;
 
         let azimuth;
@@ -220,8 +218,8 @@ Item {
           // Two-sided sheet, drum and polygon: full turn, wrap kept.
           azimuth = (eulerRotation.y + azimuthDelta) % 360;
         }
-        let elevationDelta = pixelDelta.y * ySpeed * dt;
-        if (yInvert)
+        let elevationDelta = pixelDelta.y * root.ySpeed * dt;
+        if (root.yInvert)
           elevationDelta = -elevationDelta;
 
         let elevation = eulerRotation.x + elevationDelta;

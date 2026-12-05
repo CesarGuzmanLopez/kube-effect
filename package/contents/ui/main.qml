@@ -37,7 +37,7 @@ KWinComponents.SceneEffect {
     KWinComponents.ScreenEdgeHandler {
       mode: KWinComponents.ScreenEdgeHandler.Pointer // qmllint disable missing-property
       edge: Edges.edgeIndex(modelData)
-      onActivated: toggle()
+      onActivated: effect.toggle()
     }
   }
 
@@ -46,7 +46,7 @@ KWinComponents.SceneEffect {
     KWinComponents.ScreenEdgeHandler {
       mode: KWinComponents.ScreenEdgeHandler.Touch // qmllint disable missing-property
       edge: Edges.edgeIndex(modelData)
-      onActivated: toggle()
+      onActivated: effect.toggle()
     }
   }
 
@@ -54,7 +54,7 @@ KWinComponents.SceneEffect {
     name: "Kube Effect"
     text: i18nd("kwin_effect_kube_effect", "Toggle Kube Effect")
     sequence: "Meta+K"
-    onActivated: toggle()
+    onActivated: effect.toggle()
   }
 
   Timer {

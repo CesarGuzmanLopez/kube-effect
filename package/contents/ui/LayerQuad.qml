@@ -166,10 +166,10 @@ Model {
     cullMode: quad.boxActive ? Material.BackFaceCulling : Material.NoCulling
     // threshold over LAYER opacity: >= 0.99 Mask (depth writes settle
     // overlap), below Blend with the fade. Applies always (oblique overlap).
-    alphaMode: face.layerOpacity < 0.99 ? PrincipledMaterial.Blend : PrincipledMaterial.Mask
+    alphaMode: quad.face.layerOpacity < 0.99 ? PrincipledMaterial.Blend : PrincipledMaterial.Mask
     // Pinned explicitly: never rely on a Qt default moving the edge.
     alphaCutoff: 0.5
-    opacity: face.layerOpacity
+    opacity: quad.face.layerOpacity
     baseColorMap: Texture {
       // Crop (formula rect inset by rim px/%) normalised to the Texture
       // transform; identity (0/1) while pending/failed/full. bboxToUv
@@ -196,10 +196,10 @@ Model {
     roughness: 0.7
     metalness: 0.0
     cullMode: Material.BackFaceCulling
-    alphaMode: face.layerOpacity < 0.99 ? PrincipledMaterial.Blend : PrincipledMaterial.Mask
+    alphaMode: quad.face.layerOpacity < 0.99 ? PrincipledMaterial.Blend : PrincipledMaterial.Mask
     alphaCutoff: 0.5
-    baseColor: face.edgeColor
-    opacity: face.layerOpacity
+    baseColor: quad.face.edgeColor
+    opacity: quad.face.layerOpacity
   }
   // Subset order of SlabMesh.qml: 0 = front, 1 = BACK, 2 = sides.
   materials: [quad.frontMat, quad.frontMat, quad.edgeMat]

@@ -57,7 +57,7 @@ Model {
   // NoLighting/Blend: the reflection is geometry, not a lighting pass.
   PrincipledMaterial {
     id: floorMaterial
-    baseColor: Qt.rgba(floorColor.r, floorColor.g, floorColor.b, floor.floorAlpha)
+    baseColor: Qt.rgba(floor.floorColor.r, floor.floorColor.g, floor.floorColor.b, floor.floorAlpha)
     lighting: PrincipledMaterial.NoLighting
     cullMode: Material.NoCulling
     alphaMode: PrincipledMaterial.Blend

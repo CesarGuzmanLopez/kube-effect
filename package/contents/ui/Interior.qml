@@ -239,7 +239,7 @@ Node {
     id: shapePivot
     // View frame pose: the shape keeps the camera's orientation, so it
     // stands visually still while the cube turns behind it.
-    rotation: interior.viewFrame ? solid.interiorCameraRotation : Qt.quaternion(1, 0, 0, 0)
+    rotation: interior.viewFrame ? interior.solid.interiorCameraRotation : Qt.quaternion(1, 0, 0, 0)
     visible: interior.presetActive
     // The spin lives in a SpinNode: an animated eulerRotation needs a node
     // without a rotation binding (a binding on the same node wins and the
@@ -302,7 +302,7 @@ Node {
     visible: interior.imageActive && interior.imageFitSize.width > 0
     // Fixed forces the billboard off too: nothing in the subtree ever
     // tracks the camera.
-    rotation: !interior.fixedFrame && interior.facingResolved === Constants.InteriorImageFacing.Billboard ? solid.interiorCameraRotation : Qt.quaternion(1, 0, 0, 0)
+    rotation: !interior.fixedFrame && interior.facingResolved === Constants.InteriorImageFacing.Billboard ? interior.solid.interiorCameraRotation : Qt.quaternion(1, 0, 0, 0)
     // Spin rides every source: its own node inside the pose. Billboard
     // turns the card about the viewer's vertical axis (it faces away at
     // 90 deg, that IS the spin); Rigid spins in the solid's axes.
