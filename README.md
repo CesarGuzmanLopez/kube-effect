@@ -1,132 +1,63 @@
 # Kube Effect
 
-Cubo de escritorios para KWin (clon del cubo virgen de KDE) en **QML puro**:
-nada que compilar, todo en runtime con QtQuick3D. Solo Wayland.
+Virtual desktop cube for KWin, a clone of the classic KDE cube. Pure QML with
+QtQuick3D: nothing to compile, everything in runtime. Wayland only.
 
-## Requisitos
+## Features
 
-- **Plasma / KWin 6.0+ en Wayland** con el módulo QML `QtQuick3D`
-  instalado (`qt6-quick3d` en Arch; el cubo oficial de KDE vive en
-  `kdeplasma-addons` y usa el mismo módulo). Sin él, el efecto no carga:
-  *«module QtQuick3D is not installed»*.
-- **Recomendado KWin 6.6+**: en versiones anteriores las animaciones QtQuick
-  están limitadas a 60 Hz (bug 485927). En NVIDIA, **KWin 6.8+**: stutter al
-  crear contextos QtQuick (bug 522424). El MR kwin!4537 corrige la
-  programación de repaints de QtQuick3D.
+- Draws the virtual desktops on a cube: N-gon polygon or isometric cylinder;
+  with 1-2 desktops it uses a flat sheet or the three-position drum.
+- Configurable hull: color, gradient (linear/radial, fixed or rotating with
+  the center), 360° equirectangular image (SkyBox) or background video.
+- Top and bottom caps with an orientation marker (arrow + quadrant).
+- Optional 3D window layers: each window floats in front of its face by its
+  stacking order, with an exact hole in the grab, thickness (slab with a lit
+  edge) and a per-face cost budget (LOD).
+- Decorative interior object: a single object — your 3D model (local
+  .glb/.gltf/.obj), a 2D image (PNG with alpha) or factory procedural
+  shapes — with anchors, signed offsets (percentage or pixels),
+  Solid/View/Quiet frame, its own rotation and an orientable light.
+- Configurable mirror floor: a semi-transparent mat under the cube with a
+  true geometric reflection (a flipped copy, exact at any angle, no post
+  passes). The hull always reflects; window layers and the interior object
+  are optional (Reflection tab). Windows share the already-captured textures
+  (zero extra captures); the interior loads a second copy of its source while
+  the floor is visible.
 
-El efecto degrada con elegancia según la versión de Qt:
+## Requirements
 
-| Pieza | Módulo | Requiere | Sin él |
-|---|---|---|---|
-| Casco, cilindro, tapas | ProceduralMesh | Qt 6.6+ | caras planas |
-| Preset toro | TorusGeometry | Qt 6.9+ | cubo built-in |
-| Modelos .glb/.gltf/.obj | RuntimeLoader (QtQuick3D.AssetUtils) | — | — |
+- Plasma / KWin 6.0+ on Wayland with the `QtQuick3D` QML module
+  (`qt6-quick3d`); without it the effect fails to load ("module QtQuick3D
+  is not installed").
+- Recommended KWin 6.6+ (animations limited to 60 Hz before, bug 485927);
+  KWin 6.8+ on NVIDIA (bug 522424).
 
-Las APIs per-screen de KWin (`currentDesktopForScreen`,
-`setCurrentDesktopForScreen` y `SceneView.currentDesktop`) existen desde
-KWin 6.7; el efecto usa fallback imperativo a `Workspace.currentDesktop`
-para 6.0–6.6.
+## Install
 
-## Qué hace
+From the store: System Settings → Window Management → Desktop Effects →
+"Get New Effects…" → **Kube Effect**.
 
-- Escribe los escritorios virtuales en un cubo: polígono N-gono o cilindro
-  isométrico; con 1-2 escritorios usa la hoja plana o el tambor de tres
-  posiciones.
-- Casco configurable: color, degradado (lineal/radial, fijo o girando con el
-  centro), imagen 360 equirectangular (SkyBox) o vídeo de fondo.
-- Tapas superior e inferior con marcador de orientación (flecha + cuadrante).
-- Capas de ventana 3D opt-in: cada ventana flota delante de su cara según su
-  orden de apilado, con hueco exacto en el grab, grosor (losa con canto
-  iluminado) y presupuesto de coste por caras (LOD).
-- Interior decorativo: un solo objeto — tu modelo 3D (.glb/.gltf/.obj local),
-  una imagen 2D (PNG con alpha) o formas de fábrica procedurales — con
-  anclas, offsets con signo (porcentaje o píxeles), marco
-  Sólido/Vista/Quieto, rotación propia y luz orientable.
-- Suelo espejo configurable: tapete semitransparente bajo el cubo con reflejo
-  geométrico real (copia volteada, exacta a cualquier ángulo, sin pases post).
-  El casco se refleja siempre; las ventanas-capa y el objeto interior son
-  opcionales (pestaña Reflejo). Las ventanas comparten las texturas ya
-  capturadas (cero capturas extra); el interior carga una segunda copia de su
-  fuente mientras el suelo se ve.
-
-## Usar
-
-- Atajo: **Meta+K** (se cambia en Preferencias del sistema → Atajos de
-  teclado → KWin → «Toggle Kube Effect»).
-- Activación por bordes de pantalla (configurable; el KCM numera los
-  bordes 1..8 — 1=Arriba … 8=ArribaIzq — y `edges.js` los mapea al enum
-  0-based de KWin, `TopEdge=0`).
-- Ajustes: engranaje del efecto en Preferencias del sistema → Gestión de
-  ventanas → Efectos de escritorio → Kube Effect (pestañas Shape,
-  Background, Appearance, Windows, Interior, Reflejo, Input, Advanced).
-
-## Instalar
-
-Desde la tienda: Preferencias del sistema → Gestión de ventanas → Efectos de
-escritorio → «Obtener nuevos efectos…» → **Kube Effect**.
-
-Manual (desarrollo o prueba):
+Manual (development or testing):
 
 ```sh
-kpackagetool6 --type KWin/Effect --upgrade package/    # o --install
-./scripts/kwin-nested-test.sh                          # sesión anidada de prueba
-```
-
-Cambiar el QML exige reiniciar KWin (el compositor cachea los scripts, bug
-#514131).
-
-## Traducciones
-
-- Idioma fuente: **inglés** (`config.ui` y strings QML). Traducciones:
-  `es`, `fr`, `zh_CN`, `ja`, `de`, `pt_BR` en `po/*.po`
-  (dominio `kwin_effect_kube_effect`, 192 msgids).
-- El KCM genérico `kcm_kwin4_genericscripted` lee
-  `X-KWin-Config-TranslationDomain` del `metadata.json` y carga
-  `package/contents/locale/<lang>/LC_MESSAGES/*.mo`; se muestra en el
-  idioma de la sesión.
-- Herramienta: `scripts/i18n.py` — `extract` regenera
-  `po/messages.pot` desde `config.ui` + `i18nd` de QML; `build`
-  compila los `.po` a `.mo` dentro de `package/contents/locale/`
-  (msgfmt).
-
-```sh
-# editar strings → extract → actualizar po (msgmerge) → build → verify
-scripts/i18n.py extract
-scripts/i18n.py build
-```
-
-- Limitación conocida: el runtime QML de KWin no registra
-  `contents/locale`; el texto del atajo («Toggle Kube Effect») solo se
-  traduce si el `.mo` está en `~/.local/share/locale/<lang>/LC_MESSAGES/`.
-  El KCM sí se traduce siempre.
-- Los `.mo` viajan dentro del paquete (artefacto store); `verify.sh`
-  valida los catálogos (gate i18n).
-
-## Desarrollo
-
-El repo es el paquete `package/` más las herramientas:
-`scripts/verify.sh` (batería: qmllint/qmlformat/xmllint/JSON/contrato KCM,
-gate de catálogos i18n, paquete store-only que admite
-`contents/locale/*.mo`), `scripts/check-schema.py` (contrato
-`main.xml ↔ config.ui ↔ constants.js`, incluidos los defaults NO-enum
-contra `DEFAULT_*`), `scripts/i18n.py` (extract/build de catálogos) y
-`scripts/kwin-nested-test.sh` (anidado para la prueba visual). Tests:
-`tests/` con 33 tests `qmltestrunner` (parser y mapeo 0-based de bordes,
-resolvers de enums). Nada se compila: todo el efecto es QML/JS en runtime.
-
-## Diagnóstico
-
-```sh
-QT_QPA_PLATFORM=offscreen scripts/verify.sh   # batería completa sin sesión gráfica
 kpackagetool6 --type KWin/Effect --upgrade package/
-journalctl --user -b | grep -Ei 'qml|quick3d|kwin|rhi'
 ```
 
-Si el efecto no carga: comprobar que `qt6-quick3d` está instalado y
-reiniciar KWin (caché QML).
+## Usage
 
-## Licencia
+- **Meta+K** toggles the effect (rebindable in System Settings → Shortcuts →
+  KWin → "Toggle Kube Effect").
+- Screen-edge activation (configurable; the settings number the edges 1..8).
+- Settings gear at System Settings → Window Management → Desktop Effects →
+  Kube Effect (tabs: Shape, Background, Appearance, Windows, Interior,
+  Reflection, Input, Advanced).
 
-GPL-2.0-or-later (SPDX en `LICENSES/`; los ficheros aceptan también
-GPL-3.0-only y LicenseRef-KDE-Accepted-GPL). El código QML parte del efecto
-cube oficial de KDE (Vlad Zahorodnii y contribuidores).
+Changing QML requires restarting KWin (it caches scripts, bug #514131).
+
+## Translations
+
+Available in es, fr, de, ja, pt_BR, zh_CN.
+
+## License
+
+GPL-2.0-or-later.

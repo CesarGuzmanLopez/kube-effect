@@ -104,12 +104,12 @@ msgid "Gradient type:"
 msgstr "Tipo de gradiente:"
 
 #: package/contents/ui/config.ui
-msgid "Vertical (LinearVertical)"
-msgstr "Vertical (LinearVertical)"
+msgid "Linear vertical"
+msgstr "Vertical"
 
 #: package/contents/ui/config.ui
-msgid "Horizontal (LinearHorizontal)"
-msgstr "Horizontal (LinearHorizontal)"
+msgid "Linear horizontal"
+msgstr "Horizontal"
 
 #: package/contents/ui/config.ui
 msgid "Radial"
@@ -136,12 +136,12 @@ msgid "Fixed"
 msgstr "Fixa"
 
 #: package/contents/ui/config.ui
-msgid "Follow cube (FollowCube)"
-msgstr "Seguir o cubo (FollowCube)"
+msgid "Follow cube"
+msgstr "Seguir o cubo"
 
 #: package/contents/ui/config.ui
-msgid "Follow cube, inverted (FollowCubeInverse)"
-msgstr "Seguir o cubo, invertido (FollowCubeInverse)"
+msgid "Follow cube (inverse)"
+msgstr "Seguir o cubo, invertido"
 
 #: package/contents/ui/config.ui
 msgid ""
@@ -232,12 +232,12 @@ msgid "Caps"
 msgstr "Tampas"
 
 #: package/contents/ui/config.ui
-msgid "Top cap (CapTop)"
-msgstr "Tampa superior (CapTop)"
+msgid "Top cap"
+msgstr "Tampa superior"
 
 #: package/contents/ui/config.ui
-msgid "Bottom cap (CapBottom)"
-msgstr "Tampa inferior (CapBottom)"
+msgid "Bottom cap"
+msgstr "Tampa inferior"
 
 #: package/contents/ui/config.ui
 msgid "Cap content:"

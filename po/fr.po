@@ -105,12 +105,12 @@ msgid "Gradient type:"
 msgstr "Type de dégradé :"
 
 #: package/contents/ui/config.ui
-msgid "Vertical (LinearVertical)"
-msgstr "Vertical (LinearVertical)"
+msgid "Linear vertical"
+msgstr "Vertical"
 
 #: package/contents/ui/config.ui
-msgid "Horizontal (LinearHorizontal)"
-msgstr "Horizontal (LinearHorizontal)"
+msgid "Linear horizontal"
+msgstr "Horizontal"
 
 #: package/contents/ui/config.ui
 msgid "Radial"
@@ -137,12 +137,12 @@ msgid "Fixed"
 msgstr "Fixe"
 
 #: package/contents/ui/config.ui
-msgid "Follow cube (FollowCube)"
-msgstr "Suivre le cube (FollowCube)"
+msgid "Follow cube"
+msgstr "Suivre le cube"
 
 #: package/contents/ui/config.ui
-msgid "Follow cube, inverted (FollowCubeInverse)"
-msgstr "Suivre le cube, inversé (FollowCubeInverse)"
+msgid "Follow cube (inverse)"
+msgstr "Suivre le cube, inversé"
 
 #: package/contents/ui/config.ui
 msgid ""
@@ -233,12 +233,12 @@ msgid "Caps"
 msgstr "Couvercles"
 
 #: package/contents/ui/config.ui
-msgid "Top cap (CapTop)"
-msgstr "Couvercle supérieur (CapTop)"
+msgid "Top cap"
+msgstr "Couvercle supérieur"
 
 #: package/contents/ui/config.ui
-msgid "Bottom cap (CapBottom)"
-msgstr "Couvercle inférieur (CapBottom)"
+msgid "Bottom cap"
+msgstr "Couvercle inférieur"
 
 #: package/contents/ui/config.ui
 msgid "Cap content:"

@@ -7,7 +7,6 @@
 
 # tools
 .scannerwork/
-.serena/
 .cache/
 .ruff_cache/
 __pycache__/

@@ -103,12 +103,12 @@ msgid "Gradient type:"
 msgstr "グラデーションの種類:"
 
 #: package/contents/ui/config.ui
-msgid "Vertical (LinearVertical)"
-msgstr "垂直 (LinearVertical)"
+msgid "Linear vertical"
+msgstr "垂直"
 
 #: package/contents/ui/config.ui
-msgid "Horizontal (LinearHorizontal)"
-msgstr "水平 (LinearHorizontal)"
+msgid "Linear horizontal"
+msgstr "水平"
 
 #: package/contents/ui/config.ui
 msgid "Radial"
@@ -135,12 +135,12 @@ msgid "Fixed"
 msgstr "固定"
 
 #: package/contents/ui/config.ui
-msgid "Follow cube (FollowCube)"
-msgstr "キューブに追従 (FollowCube)"
+msgid "Follow cube"
+msgstr "キューブに追従"
 
 #: package/contents/ui/config.ui
-msgid "Follow cube, inverted (FollowCubeInverse)"
-msgstr "キューブに追従・反転 (FollowCubeInverse)"
+msgid "Follow cube (inverse)"
+msgstr "キューブに追従・反転"
 
 #: package/contents/ui/config.ui
 msgid ""
@@ -227,12 +227,12 @@ msgid "Caps"
 msgstr "キャップ"
 
 #: package/contents/ui/config.ui
-msgid "Top cap (CapTop)"
-msgstr "上キャップ (CapTop)"
+msgid "Top cap"
+msgstr "上キャップ"
 
 #: package/contents/ui/config.ui
-msgid "Bottom cap (CapBottom)"
-msgstr "下キャップ (CapBottom)"
+msgid "Bottom cap"
+msgstr "下キャップ"
 
 #: package/contents/ui/config.ui
 msgid "Cap content:"

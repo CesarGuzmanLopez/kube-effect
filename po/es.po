@@ -15,7 +15,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid "Shape"
-msgstr "Shape"
+msgstr "Forma"
 
 #: package/contents/ui/config.ui
 msgid "Shape:"
@@ -60,7 +60,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid "Background"
-msgstr "Background"
+msgstr "Fondo"
 
 #: package/contents/ui/config.ui
 msgid "Background mode:"
@@ -105,12 +105,12 @@ msgid "Gradient type:"
 msgstr "Tipo de degradado:"
 
 #: package/contents/ui/config.ui
-msgid "Vertical (LinearVertical)"
-msgstr "Vertical (LinearVertical)"
+msgid "Linear vertical"
+msgstr "Vertical"
 
 #: package/contents/ui/config.ui
-msgid "Horizontal (LinearHorizontal)"
-msgstr "Horizontal (LinearHorizontal)"
+msgid "Linear horizontal"
+msgstr "Horizontal"
 
 #: package/contents/ui/config.ui
 msgid "Radial"
@@ -137,12 +137,12 @@ msgid "Fixed"
 msgstr "Fija (Fixed)"
 
 #: package/contents/ui/config.ui
-msgid "Follow cube (FollowCube)"
-msgstr "Seguir al cubo (FollowCube)"
+msgid "Follow cube"
+msgstr "Seguir al cubo"
 
 #: package/contents/ui/config.ui
-msgid "Follow cube, inverted (FollowCubeInverse)"
-msgstr "Seguir al cubo, invertido (FollowCubeInverse)"
+msgid "Follow cube (inverse)"
+msgstr "Seguir al cubo, invertido"
 
 #: package/contents/ui/config.ui
 msgid ""
@@ -204,7 +204,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid "Appearance"
-msgstr "Appearance"
+msgstr "Apariencia"
 
 #: package/contents/ui/config.ui
 msgid "Faces (transparency)"
@@ -233,12 +233,12 @@ msgid "Caps"
 msgstr "Tapas (Caps)"
 
 #: package/contents/ui/config.ui
-msgid "Top cap (CapTop)"
-msgstr "Tapa superior (CapTop)"
+msgid "Top cap"
+msgstr "Tapa superior"
 
 #: package/contents/ui/config.ui
-msgid "Bottom cap (CapBottom)"
-msgstr "Tapa inferior (CapBottom)"
+msgid "Bottom cap"
+msgstr "Tapa inferior"
 
 #: package/contents/ui/config.ui
 msgid "Cap content:"
@@ -302,7 +302,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid "Windows"
-msgstr "Windows"
+msgstr "Ventanas"
 
 #: package/contents/ui/config.ui
 msgid "Window layers"
@@ -600,7 +600,7 @@ msgstr "Techo (Ceiling, cara superior)"
 
 #: package/contents/ui/config.ui
 msgid "Offset X:"
-msgstr "Offset X:"
+msgstr "Desplazamiento X:"
 
 #: package/contents/ui/config.ui
 msgid "Unit of Offset X."
@@ -608,7 +608,7 @@ msgstr "Unidad del Offset X."
 
 #: package/contents/ui/config.ui
 msgid "Offset Y:"
-msgstr "Offset Y:"
+msgstr "Desplazamiento Y:"
 
 #: package/contents/ui/config.ui
 msgid "Unit of Offset Y."
@@ -740,7 +740,7 @@ msgstr "Cámara por debajo del plano: el suelo y el espejo se ocultan solos."
 
 #: package/contents/ui/config.ui
 msgid "Input"
-msgstr "Input"
+msgstr "Entrada"
 
 #: package/contents/ui/config.ui
 msgid "Activation"
@@ -786,7 +786,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid "Advanced"
-msgstr "Advanced"
+msgstr "Avanzado"
 
 #: package/contents/ui/config.ui
 msgid "Dim while rotating"

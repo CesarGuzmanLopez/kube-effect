@@ -98,11 +98,11 @@ msgid "Gradient type:"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Vertical (LinearVertical)"
+msgid "Linear vertical"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Horizontal (LinearHorizontal)"
+msgid "Linear horizontal"
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -130,11 +130,11 @@ msgid "Fixed"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Follow cube (FollowCube)"
+msgid "Follow cube"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Follow cube, inverted (FollowCubeInverse)"
+msgid "Follow cube (inverse)"
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -222,11 +222,11 @@ msgid "Caps"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Top cap (CapTop)"
+msgid "Top cap"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Bottom cap (CapBottom)"
+msgid "Bottom cap"
 msgstr ""
 
 #: package/contents/ui/config.ui
