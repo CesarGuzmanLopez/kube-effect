@@ -8,6 +8,10 @@ import QtQuick
 import QtQuick3D
 import "constants.js" as Constants
 
+// qmllint: effect.* here is the KWin effect context of the hosting
+// SceneEffect, the documented unbound usage for effect QML.
+// qmllint disable unqualified
+
 // Orbit controller of the cube camera: drag + wheel + focus, the
 // turn range, and the close/distant STATES with their radius/azimuth formulas.
 // ScreenView only passes cube, camera and the limits.
@@ -22,7 +26,9 @@ Item {
   // The solid the formulas measure (faceSize/faceDistance/safeViewRadius/
   // currentDesktop/desktopAzimuth/angleTick/faceAzimuth/faceCount).
   required property Node solid
-  property quaternion rotation: Quaternion.fromEulerAngles(0, 0, 0)
+  // "final": intentional quaternion override of QQuickItem.rotation (this
+  // Item is never rendered; the states/handlers below drive the camera).
+  final property quaternion rotation: Quaternion.fromEulerAngles(0, 0, 0)
   property real radius: 2000
   property real xSpeed: 10
   property real ySpeed: 10
