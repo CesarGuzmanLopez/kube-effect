@@ -11,19 +11,29 @@ TestCase {
     compare(Atlantis.atlantisFishCount(6), 6);
     compare(Atlantis.atlantisFishCount(24), 24);
     compare(Atlantis.atlantisFishCount(40), 40);
-    compare(Atlantis.atlantisFishCount(41), 10);
-    compare(Atlantis.atlantisFishCount(null), 10);
-    compare(Atlantis.atlantisFishCount("garbage"), 10);
+    compare(Atlantis.atlantisFishCount(41), 6);
+    compare(Atlantis.atlantisFishCount(null), 6);
+    compare(Atlantis.atlantisFishCount("garbage"), 6);
     compare(Atlantis.atlantisFishCount(undefined), Atlantis.DEFAULT_ATLANTIS_FISH_COUNT);
     compare(Atlantis.atlantisFishCount("abc"), Atlantis.DEFAULT_ATLANTIS_FISH_COUNT);
     compare(Atlantis.atlantisFishCount(0), Atlantis.DEFAULT_ATLANTIS_FISH_COUNT);
     compare(Atlantis.atlantisFishCount(99), Atlantis.DEFAULT_ATLANTIS_FISH_COUNT);
   }
 
-  function test_atlantis_fish_speed_default() {
+  // Speed knob: 0..5 maps linearly onto the 0.25..2.5 multiplier band and
+  // never saturates; garbage falls back to the schema default's multiplier.
+  function test_atlantis_fish_speed_multiplier_map() {
     compare(typeof Atlantis.atlantisFishSpeed, "function");
-    compare(Atlantis.atlantisFishSpeed(0), 0);
-    compare(Atlantis.atlantisFishSpeed(null), Atlantis.DEFAULT_ATLANTIS_FISH_SPEED);
+    compare(Atlantis.atlantisFishSpeed(0), Atlantis.FISH_SPEED_MIN_MULTIPLIER);
+    compare(Atlantis.atlantisFishSpeed(5), Atlantis.FISH_SPEED_MAX_MULTIPLIER);
+    let prev = -1;
+    for (let v = 0; v <= 5; v++) {
+      const m = Atlantis.atlantisFishSpeed(v);
+      compare(m > prev, true);
+      prev = m;
+    }
+    compare(Atlantis.atlantisFishSpeed(null), Atlantis.atlantisFishSpeed(Atlantis.DEFAULT_ATLANTIS_FISH_SPEED));
+    compare(Atlantis.atlantisFishSpeed("garbage"), Atlantis.atlantisFishSpeed(Atlantis.DEFAULT_ATLANTIS_FISH_SPEED));
   }
 
   function test_atlantis_water_level_clamp() {
@@ -85,18 +95,90 @@ TestCase {
     compare(Atlantis.atlantisWaterQuality(null), Atlantis.DEFAULT_ATLANTIS_WATER_QUALITY);
   }
 
-  // Species pool: more species than the 24-fish cap, distinct per index.
+  // Species pool: 9 distinct models, distinct per index. Every species
+  // declares a non-empty swim rotation, an axis and an attack field
+  // ("" = no attack); the contain-fit box is the shared FISH_BODY_ASPECT.
   function test_fish_pool_size_and_distinct() {
-    compare(Atlantis.FISH_POOL.length, 10);
+    compare(Atlantis.FISH_POOL.length, 9);
     const seen = {};
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 9; i++) {
       const e = Atlantis.fishPoolEntry(i);
       compare(typeof e.path, "string");
-      compare(typeof e.clip, "string");
-      compare(e.clip.length > 0, true);
+      compare(Array.isArray(e.clips), true);
+      compare(e.clips.length >= 1, true);
+      for (const c of e.clips) {
+        compare(typeof c, "string");
+        compare(c.length > 0, true);
+        compare(c !== "Attack", true);
+        compare(c !== "attack", true);
+        compare(c.indexOf("turn_") !== 0, true);
+      }
+      compare(typeof e.attack, "string");
+      compare(["Zp", "Zm", "Xp", "Xm"].indexOf(e.axis) >= 0, true);
+      compare(typeof e.roll, "number");
+      compare(typeof e.pitchOff, "number");
       compare(seen[e.path] === undefined, true);
       seen[e.path] = true;
     }
+    compare(Atlantis.FISH_BODY_ASPECT > 1, true);
+  }
+
+  // Proximity attacks are disabled on purpose: the school crosses the
+  // 1.2-body range constantly, so every swimmer spent its time striking.
+  function test_fish_pool_attacks_disabled() {
+    for (const e of Atlantis.FISH_POOL) {
+      compare(e.attack, "");
+    }
+  }
+
+  // Breaching is per species: the shark and both turtles never jump.
+  function test_fish_pool_jump_gate() {
+    const jump = {};
+    for (const e of Atlantis.FISH_POOL) {
+      jump[e.path] = e.jump === undefined ? true : e.jump;
+    }
+    compare(jump["examples/reef-shark.glb"], false);
+    compare(jump["examples/sea-turtle.glb"], false);
+    compare(jump["examples/sea-turtle-vuena.glb"], false);
+    compare(jump["examples/clownfish.glb"], true);
+    compare(jump["examples/clownfish-vuena.glb"], true);
+    compare(jump["examples/reef-fish.glb"], true);
+    compare(jump["examples/manta-ray.glb"], true);
+    compare(jump["examples/seahorse.glb"], true);
+  }
+
+  // Skinned only where the asset has a skin; the three Vinish files do not.
+  function test_fish_pool_skinned_flags() {
+    const skinned = {};
+    for (const e of Atlantis.FISH_POOL) {
+      skinned[e.path] = e.skinned === true;
+    }
+    compare(skinned["examples/clownfish.glb"], false);
+    compare(skinned["examples/seahorse.glb"], false);
+    compare(skinned["examples/reef-fish-vinish.glb"], false);
+    for (const path of ["examples/clownfish-vuena.glb", "examples/reef-fish.glb", "examples/reef-shark.glb", "examples/manta-ray.glb", "examples/sea-turtle.glb", "examples/sea-turtle-vuena.glb"]) {
+      compare(skinned[path], true);
+    }
+  }
+
+  // Measured orientation: the tevy reef-fish rolls 90 and faces -Z; the tevy
+  // sea-turtle faces -Z; everything else faces +Z.
+  function test_fish_pool_measured_orientation() {
+    const axis = {};
+    const roll = {};
+    for (const e of Atlantis.FISH_POOL) {
+      axis[e.path] = e.axis;
+      roll[e.path] = e.roll;
+    }
+    // Both were measured again with fiducial spheres (+X red, +Z green) and a
+    // top camera: nose toward +Z, dorsal up at identity -> Zp, roll 0.
+    compare(axis["examples/reef-fish.glb"], "Zp");
+    compare(roll["examples/reef-fish.glb"], 0);
+    compare(axis["examples/sea-turtle.glb"], "Zp");
+    compare(axis["examples/clownfish-vuena.glb"], "Zp");
+    compare(axis["examples/reef-shark.glb"], "Zp");
+    compare(axis["examples/manta-ray.glb"], "Zp");
+    compare(axis["examples/sea-turtle-vuena.glb"], "Zp");
   }
 
   function test_fish_pool_entry_wrap_and_garbage() {

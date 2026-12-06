@@ -141,7 +141,11 @@ Model {
     applyBox(face.bboxProbe(quad));
   }
 
-  visible: showLayer
+  // Hand-off gate: a quad paints ONLY after the face grab released its wId.
+  // Both sides read the same map (built in one call), so a window is never
+  // drawn twice for a frame (flat in the grab AND as a box) at activation.
+  readonly property bool released: quad.trackedId !== null && quad.trackedId !== undefined && quad.face.layeredIds[quad.trackedId] === true
+  visible: quad.showLayer && quad.released
   pickable: true
   castsShadows: false
   receivesShadows: false

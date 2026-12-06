@@ -100,6 +100,7 @@ Item {
 
   // --- live camera state shared by hull, pile and HUD ---------------------
   readonly property bool cubeMoving: cameraController.turning
+
   // [min, max] degrees or [null, null] = free wrap; computed ONCE through
   // Constants.azimuthRangeFor so controller, states and HUD agree.
   readonly property var azimuthRange: Constants.azimuthRangeFor(cube.shape, cube.faceCount, cube.cylinderMesh !== null)
@@ -316,6 +317,7 @@ Item {
       interiorAtlantisBreachRate: effect.configuration.AtlantisBreachRate
       drawOnThisScreen: root.drawOnThisScreen
       interiorScreenVisible: root.drawOnThisScreen
+      interiorSceneActive: effect.visible
       interiorDebugDump: effect.configuration.DebugOverlay === true
       floorEnabled: Constants.floorEnabled(effect.configuration.Floor)
       floorDistance: effect.configuration.FloorDistance

@@ -667,7 +667,7 @@
       <default>true</default>
     </entry>
     <entry name="AtlantisFishCount" type="Int">
-      <default>10</default>
+      <default>6</default>
       <min>1</min>
       <max>40</max>
     </entry>
@@ -696,7 +696,7 @@
       <default>true</default>
     </entry>
     <entry name="AtlantisFishSize" type="Int">
-      <default>14</default>
+      <default>9</default>
       <min>4</min>
       <max>60</max>
     </entry>
@@ -733,7 +733,7 @@
       <default>true</default>
     </entry>
     <entry name="AtlantisBreachRate" type="Int">
-      <default>30</default>
+      <default>70</default>
       <min>0</min>
       <max>100</max>
     </entry>

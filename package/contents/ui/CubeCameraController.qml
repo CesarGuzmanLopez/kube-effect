@@ -20,9 +20,28 @@ Item {
   id: root
 
   readonly property bool busy: status.useMouse
-  // "Cube is moving" signal: drag or the rotation Behavior's animation —
-  // never the wheel zoom, which is not a turn.
-  readonly property bool turning: root.busy || rotationAnimation.running
+  // "Cube is moving" signal: drag or a rotation Behavior's animation — never
+  // the wheel zoom (not a turn) and never the open/close STATE transition,
+  // which moves rotation AND radius together. Keying the fade on it made every
+  // open pulse the faces, the window pile and the skybox for the whole
+  // transition (the layered pile even flipped Blend/Mask twice).
+  // The open/close STATE transition animates radius and rotation together: it
+  // is not a turn, so it must not key the fades (faces, window pile, skybox).
+  // The inhibit window is sized to the animation and ALWAYS self-clears; a
+  // distance test against the state radius would stay stuck if a wheel zoom
+  // interrupted the transition.
+  property bool transitionInhibit: false
+  onStateChanged: {
+    root.transitionInhibit = true;
+    inhibitTimer.restart();
+  }
+  Timer {
+    id: inhibitTimer
+    interval: effect.animationDuration + 50
+    onTriggered: root.transitionInhibit = false
+  }
+  readonly property bool turning: root.busy || (rotationAnimation.running && !root.transitionInhibit)
+
   required property Camera viewCamera
   // The solid the formulas measure (faceSize/faceDistance/safeViewRadius/
   // currentDesktop/desktopAzimuth/angleTick/faceAzimuth/faceCount).
@@ -252,6 +271,7 @@ Item {
 
   Behavior on radius {
     NumberAnimation {
+      id: radiusAnimation
       duration: effect.animationDuration
       easing.type: Easing.OutCubic
     }

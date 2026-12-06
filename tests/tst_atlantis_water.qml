@@ -82,6 +82,21 @@ TestCase {
     compare(W.lodMesh(2).segments, 16);
   }
 
+  // The sheet must reach the POLYGON CORNERS: an angular grid that misses them
+  // (e.g. 12 samples around a square) cuts the tips with chords.
+  function test_grid_reaches_polygon_corners() {
+    for (const sides of [3, 4, 5, 6, 8]) {
+      const apothem = 100;
+      const g = W.waterGridGeometry(sides, apothem, 0, false, 4, 12);
+      let maxR = 0;
+      for (const p of g.positions) {
+        maxR = Math.max(maxR, Math.sqrt(p.x * p.x + p.z * p.z));
+      }
+      const corner = apothem / Math.cos(Math.PI / sides);
+      compare(Math.abs(maxR - corner) < 1e-3, true);
+    }
+  }
+
   // Static relief: seeded, edge-smoothed, bounded; mesh built once.
   function test_substrate_height_and_mesh() {
     const a = Sub.heightAt(40, -30, 350, 250, 7);

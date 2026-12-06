@@ -6,7 +6,7 @@
 #   ./scripts/kwin-nested-test.sh --help
 #
 # Abre un escritorio KWin VIRTUAL (ventana 1600x900 sobre tu sesión) como si
-# fuera una INSTALACIÓN LIMPIA: kwinrc de fábrica, 4 escritorios virtuales (KUBE_NESTED_DESKTOPS), una
+# fuera una INSTALACIÓN LIMPIA: kwinrc de fábrica, 3 escritorios virtuales (KUBE_NESTED_DESKTOPS), una
 # ventana por cara y plasmashell con el panel y un WALLPAPER DE PRUEBA
 # direccional generado por el propio arnés (izquierda/derecha/arriba/abajo,
 # flecha, esquina magenta y rejilla; --no-test-wallpaper vuelve al wallpaper
@@ -52,8 +52,10 @@ usage() {
 uso: scripts/kwin-nested-test.sh [--no-plasma] [--no-apps]
                       [--no-follow] [--no-test-wallpaper] [--help]
 
-  Por defecto: como una INSTALACIÓN LIMPIA de Plasma — kwinrc de fábrica, 3
-  escritorios virtuales, una ventana por cara y plasmashell con el panel y un
+  Por defecto: como una INSTALACIÓN LIMPIA de Plasma — kwinrc de fábrica,
+  escritorios virtuales (KUBE_NESTED_DESKTOPS, 3 por defecto: el mínimo que el
+  acuario Atlantis necesita), una ventana por
+  cara y plasmashell con el panel y un
   WALLPAPER DE PRUEBA direccional generado al arrancar (IZQ/DER/ARR/ABA en los
   bordes, flecha centro→ARR, cuadrante magenta en la esquina superior-izquierda
   y rejilla cada 100 px) más una app distinta por escritorio.
@@ -66,7 +68,7 @@ uso: scripts/kwin-nested-test.sh [--no-plasma] [--no-apps]
   --no-plasma     no lanza plasmashell: sin panel ni wallpaper de escritorio
                   (queda el casco del efecto y las ventanas; log más corto)
   --with-plasma   explícito (ya es el defecto)
-  --no-apps       no lanza ventanas (las 3 caras salen vacías)
+  --no-apps       no lanza ventanas (las caras salen vacías)
   --all           plasmashell + ventanas (es el defecto)
   --no-follow     no sigue los logs: imprime el resumen y termina (el anidado
                   sigue vivo; se para con el 'kill' que imprime)
@@ -75,9 +77,10 @@ uso: scripts/kwin-nested-test.sh [--no-plasma] [--no-apps]
   -h, --help      muestra esta ayuda
 
 Variables de entorno:
-  KUBE_NESTED_LOG_RULES=<reglas>  QT_LOGGING_RULES del anidado; por defecto
-                  *=true con portales/systemd/SQL apagados (logs completos
-                  del compositor y de plasmashell, con hora/tipo/categoria)
+  KUBE_NESTED_LOG_RULES=<reglas>  QT_LOGGING_RULES del anidado. Por defecto
+                  kwin*=true (compositor) con portales/systemd/SQL apagados.
+                  "*=true" enciende también qt.qml.* y ahoga el anidado con
+                  miles de líneas/s: úsalo solo para cazar un fallo concreto
   KUBE_NESTED_INHERIT_EFFECT_SECTION=1
                   hereda [Effect-kube-effect] del kwinrc del host (el
                   comportamiento antiguo). Por defecto (0) NO se hereda: el
@@ -108,7 +111,7 @@ EOF
 FOLLOW=1
 PLASMA=1
 APPS=1
-DESKTOPS="${KUBE_NESTED_DESKTOPS:-4}"
+DESKTOPS="${KUBE_NESTED_DESKTOPS:-3}"
 NESTED_WIDTH=1600
 NESTED_HEIGHT=900
 # Empty until decided: --no-test-wallpaper forces 0; otherwise the
@@ -162,7 +165,6 @@ if [ -z "$TEST_WP" ]; then
   esac
 fi
 
-echo "Deten el anterior escritorio anidado"
 SOCK="kube-effect-nested-0"
 # El backend ffmpeg de QtMultimedia sondea dispositivos de aceleración por HW al
 # construir el MediaPlayer, y uno de ellos (vaapi) abre el X11 display con
@@ -176,6 +178,10 @@ SOCK="kube-effect-nested-0"
 export QT_FFMPEG_DECODING_HW_DEVICE_TYPES="${QT_FFMPEG_DECODING_HW_DEVICE_TYPES-}"
 RUN="$(id -u)"
 SAY() { echo "[$(date +%H:%M:%S)] $*"; }
+
+if [ "$PLASMA" -eq 0 ] && [ "$APPS" -eq 0 ]; then
+  SAY "aviso: --no-plasma --no-apps deja el anidado VACÍO: la ventana estará negra hasta que abras el cubo (usa --all para verlo con panel y ventanas)"
+fi
 
 # Private per-uid harness root under ${TMPDIR:-/tmp}: 0700, owner-verified,
 # symlinks refused, every rm -rf anchored — a fixed /tmp name could be
@@ -270,7 +276,13 @@ CFG="$HARNESS_ROOT/config"
 # El paquete del efecto se instala aquí: kpackagetool6 respeta XDG_DATA_HOME.
 # Se pasa por línea de mando a cada proceso del anidado.
 DATA="$CFG/data"
-mkdir -p "$CFG" "$DATA"
+# XDG_CACHE_HOME también va dentro del árbol: sin él el anidado comparte la
+# caché de QML/KWin del host y puede ejecutar QML VIEJO (un main.qml que ya se
+# corrigió sigue fallando dentro del anidado). QML_DISABLE_DISK_CACHE remata el
+# caso: el anidado siempre parsea el paquete que acaba de instalar.
+CACHE="$CFG/cache"
+STATE="$CFG/state"
+mkdir -p "$CFG" "$DATA" "$CACHE" "$STATE"
 chmod 700 "$CFG"
 ADDR="$HARNESS_ROOT/nested.addr"
 PIDFILE="$HARNESS_ROOT/nested.pid"
@@ -326,6 +338,7 @@ stop_nested() {
 if [ -f "$PIDFILE" ]; then
   PREVIOUS_PID=$(cat "$PIDFILE" 2>/dev/null || true)
   if is_nested_pid "$PREVIOUS_PID"; then
+    SAY "deteniendo el anidado anterior (pid $PREVIOUS_PID)"
     kill "$PREVIOUS_PID" 2>/dev/null || true
     sleep 1
   else
@@ -368,8 +381,9 @@ host)
   ;;
 esac
 
-# 4 escritorios por defecto = 4 caras: el acuario Atlantis exige >3.
-# KUBE_NESTED_DESKTOPS lo cambia (p.ej. 3 prueba el gate apagado).
+# 3 escritorios por defecto = 3 caras: el mínimo que el acuario Atlantis
+# necesita (el gate exige >= 3). KUBE_NESTED_DESKTOPS lo cambia; con 1-2 el
+# cubo queda como hoja y el acuario no pinta nada (paridad virgen).
 kwriteconfig6 --file "$CFG/kwinrc" --group Desktops --key Number "$DESKTOPS"
 kwriteconfig6 --file "$CFG/kwinrc" --group Desktops --key Rows 1
 
@@ -393,16 +407,13 @@ elif [ "$CONFIG_MODE" = "clean" ] && [ -f "$HOME/.config/kwinrc" ]; then
   rm -f "$CFG/kube-effect-section.tmp"
 fi
 
-# En limpio, siempre queda UNA via de activacion usable dentro del anidado:
-# Meta+K no sirve (el compositor del host se queda el atajo global antes de
-# que exista un evento que reenviar). Si la seccion efectiva no define ningun
-# borde, se fuerza el borde superior (BorderActivate=1): capturar el puntero
-# (clic derecho dentro) y subirlo al canto de la ventana anidada = cubo.
+# NO se fuerzan bordes de pantalla. El puntero virtual del anidado arranca
+# en la esquina superior izquierda, o sea SOBRE el borde superior: con
+# BorderActivate=1 el ScreenEdgeHandler disparaba solo y el cubo se abria y
+# se cerraba sin tocar nada (parecia un efecto inestable). La via de
+# activacion del anidado es el atajo del paso 3b.
 if [ "$CONFIG_MODE" = "clean" ]; then
-  if ! grep -qE '^BorderActivate=' "$CFG/kwinrc"; then
-    kwriteconfig6 --file "$CFG/kwinrc" --group Effect-kube-effect --key BorderActivate 1
-    SAY "activacion forzada en el anidado: borde superior (BorderActivate=1)"
-  fi
+  SAY "sin bordes de pantalla forzados (el puntero del anidado vive en la esquina: un borde dispararia solo)"
 fi
 
 # En modo host se apagan los demás efectos (menos carga y menos ruido); en modo
@@ -528,7 +539,11 @@ fi
 #    quedan ilegibles o perdidos). KUBE_NESTED_LOG_RULES sustituye la regla; lo
 #    que siempre se apaga es el sondeo de portales/systemd (el bus privado no
 #    responde nunca) y qt.sql (spam del reloj de Plasma).
-LOG_RULES="${KUBE_NESTED_LOG_RULES:-*=true;qt.qpa.services=false;qt.core.settings=false;qt.sql*=false}"
+# OJO: "*=true" NO. Enciende también qt.qml.* (resolución de tipos, bindings)
+# e imágenes: medido >3.000 líneas/s que bloquean el compositor anidado y
+# entierran el error que se busca. El console.warn del efecto no necesita
+# reglas (siempre sale), así que solo se encienden las categorías de KWin.
+LOG_RULES="${KUBE_NESTED_LOG_RULES:-kwin*=true;qt.qpa.services=false;qt.core.settings=false;qt.sql*=false}"
 LOG_PATTERN='[%{time process} %{type} %{category}@%{file}:%{line}] %{message}'
 # WAYLAND_DEBUG=1 vuelca cada pedido/evento del protocolo (millares de lineas
 # por segundo): solo a demanda, no de fabrica.
@@ -537,7 +552,8 @@ LOG_PATTERN='[%{time process} %{type} %{category}@%{file}:%{line}] %{message}'
 # in-effect glTF animation player needs it to parse the user's .glb. Scoped to
 # the nested compositor only (the host session keeps its own environment).
 SAY "arrancando KWin anidado (ventana ${NESTED_WIDTH}x${NESTED_HEIGHT}, solo Wayland, logs completos)..."
-XDG_DATA_HOME="$DATA" XDG_CONFIG_HOME="$CFG" WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-1}" \
+XDG_DATA_HOME="$DATA" XDG_CONFIG_HOME="$CFG" XDG_CACHE_HOME="$CACHE" XDG_STATE_HOME="$STATE" \
+  WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-1}" QML_DISABLE_DISK_CACHE=1 \
   QT_LOGGING_RULES="$LOG_RULES" QT_MESSAGE_PATTERN="$LOG_PATTERN" QML_IMPORT_TRACE=1 \
   QML_XHR_ALLOW_FILE_READ="${QML_XHR_ALLOW_FILE_READ:-1}" \
   KDE_DISABLE_KDEBUGSETUP=1 setsid \
@@ -561,6 +577,31 @@ fi
 NESTED_PID=$(cat "$PIDFILE" 2>/dev/null || true)
 SAY "nested pid=$NESTED_PID bus=$NBA socket=$SOCK"
 
+# 4b. El efecto TIENE que cargar: KWin se queda con un main.qml que falló, el
+#     anidado pinta negro y no avisa de nada ("está trabado, no muestra nada").
+#     Se consulta isEffectLoaded y, si no carga, se imprime el error REAL del
+#     compositor anidado (su journal, filtrado por pid) para no adivinar.
+effect_loaded() {
+  [ "$(busctl --address="$NBA" call org.kde.KWin /Effects org.kde.kwin.Effects \
+    isEffectLoaded s kube-effect 2>/dev/null | awk '{print $2}')" = "true" ]
+}
+for _ in $(seq 1 24); do
+  effect_loaded && break
+  sleep 0.5
+done
+if effect_loaded; then
+  SAY "efecto kube-effect CARGADO en el anidado"
+else
+  if [ "$(busctl --address="$NBA" call org.kde.KWin /Effects org.kde.kwin.Effects \
+    isEffectSupported s kube-effect 2>/dev/null | awk '{print $2}')" = "true" ]; then
+    SAY "ERROR: kube-effect está instalado pero KWin NO lo pudo cargar (el cubo no abrirá):"
+  else
+    SAY "ERROR: kube-effect no está instalado/soportado en el anidado (revisa kpackagetool6):"
+  fi
+  journalctl --user _PID="$NESTED_PID" -p warning -n 12 --no-pager 2>/dev/null | sed 's/^/     /'
+  tail -n 12 "$KWIN_LOG" 2>/dev/null | sed 's/^/     /'
+fi
+
 # 5. plasmashell dentro del anidado: panel y wallpaper. Con XDG_DATA_HOME
 #    temporal no se carga ningún plasmoid descargado (ni sus errores con Plasma
 #    6.8): solo los de /usr/share. Para quitarlo: --no-plasma.
@@ -582,7 +623,8 @@ start_plasmashell() {
   # anidado deja legible lo que sí importa (las líneas kube-effect:).
   # Si el usuario trae sus propias QT_LOGGING_RULES se conservan detrás.
   local rules="qt.qml.propertyCache.append=false${QT_LOGGING_RULES:+;$QT_LOGGING_RULES}"
-  DBUS_SESSION_BUS_ADDRESS="$NBA" XDG_DATA_HOME="$DATA" XDG_CONFIG_HOME="$CFG" WAYLAND_DISPLAY="$SOCK" \
+  DBUS_SESSION_BUS_ADDRESS="$NBA" XDG_DATA_HOME="$DATA" XDG_CONFIG_HOME="$CFG" \
+    XDG_CACHE_HOME="$CACHE" XDG_STATE_HOME="$STATE" WAYLAND_DISPLAY="$SOCK" QML_DISABLE_DISK_CACHE=1 \
     QT_LOGGING_RULES="$rules" QT_MESSAGE_PATTERN="$LOG_PATTERN" QML_IMPORT_TRACE=1 KDE_DISABLE_KDEBUGSETUP=1 \
     plasmashell >>"$PLASMA_LOG" 2>&1 </dev/null &
   PLASMA_PID=$!
@@ -662,7 +704,8 @@ if [ "$APPS" -eq 1 ]; then
     desktop=$(((index % DESKTOPS) + 1))
     busctl --address="$NBA" call org.kde.KWin /KWin org.kde.KWin \
       setCurrentDesktop i "$desktop" >/dev/null 2>&1 || true
-    DBUS_SESSION_BUS_ADDRESS="$NBA" XDG_DATA_HOME="$DATA" XDG_CONFIG_HOME="$CFG" WAYLAND_DISPLAY="$SOCK" \
+    DBUS_SESSION_BUS_ADDRESS="$NBA" XDG_DATA_HOME="$DATA" XDG_CONFIG_HOME="$CFG" \
+      XDG_CACHE_HOME="$CACHE" XDG_STATE_HOME="$STATE" WAYLAND_DISPLAY="$SOCK" \
       "$app" >/dev/null 2>&1 </dev/null &
     CHILD_PIDS+=("$!")
     SAY "lanzado $app en el escritorio $desktop"
@@ -687,7 +730,7 @@ fi
 cat <<EOF
 
 ======================================================================
- KWin anidado LISTO. 4 escritorios virtuales = 4 caras del cubo (el acuario exige >3).
+ KWin anidado LISTO. $DESKTOPS escritorios virtuales = $DESKTOPS caras del cubo (el acuario exige 3 o más).
 
  >>> LAS PRUEBAS LAS HACES TÚ, DIRECTAMENTE EN LA VENTANA ANIDADA. <<<
      (Este script NO toma capturas de pantalla.)
@@ -695,8 +738,8 @@ cat <<EOF
    1. Dale foco a la ventana del anidado (clic dentro).
    2. Pulsa $NESTED_SHORTCUT para abrir / cerrar el cubo. Meta+K NO vale:
       el compositor del host se queda ese atajo global y dentro del anidado
-      nunca llega a KWin. Alternativa sin teclado: el borde superior
-      (BorderActivate=1) con el puntero capturado (Ctrl derecho captura/suelta).
+      nunca llega a KWin. No hay borde de activacion: el puntero virtual vive
+      en la esquina superior izquierda y el borde dispararia solo.
    3. Configura el efecto DENTRO del anidado (System Settings), o edita
       $CFG/kwinrc  sección [Effect-kube-effect].
    4. Rota los escritorios/fondos y comprueba lo que quieras.
@@ -707,6 +750,11 @@ cat <<EOF
 
    Engranaje del efecto = menú QML (config.ui).
    Wallpaper del anidado: $WP_STATUS
+
+   Comprobar el efecto desde el host (sin adivinar):
+     busctl --address="$(cat $ADDR)" call org.kde.KWin /Effects \
+       org.kde.kwin.Effects isEffectLoaded s kube-effect
+     (si dice "false", el journal del anidado trae el error QML exacto)
 
    Parar el anidado:   $STOP_HINT
    Raíz del arnés:     $HARNESS_ROOT (config, data y logs)

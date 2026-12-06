@@ -89,7 +89,10 @@ function gridNeighbors(grid, position, radius) {
 
 function startBreach(fish, surfaceY, usableHeight, draw) {
   const apex = surfaceY + usableHeight * (0.10 + 0.10 * draw());
-  const T = 1.2 + 0.8 * draw();
+  // Airtime: a short arc crosses the tank at >1000 px/s and reads as a blink.
+  // The measured 1.6 s flight peaks at ~1190 px/s; 3.0-4.2 s decelerates the
+  // climb to a readable ~450 px/s with the same apex (gravity does the rest).
+  const T = 3.0 + 1.2 * draw();
   const H = Math.max(20, apex - fish.position.y);
   fish.breach = { vy: 4 * H / T, g: 8 * H / (T * T), out: false, maxY: fish.position.y, t0: 0 };
   return fish.breach;
@@ -148,16 +151,23 @@ function splashPick(states, n) {
   return out;
 }
 
-function clampPosition(position, walls, levelY, body) {
-  const margin = Math.max(6, (finiteOr(body) === null ? 0 : body) * 0.55);
+function clampPosition(position, walls, levelY, body, radius, halfHeight) {
+  // The margin is the body's own horizontal radius when the holder knows it:
+  // the centre then stays far enough inside the face for the head and tail.
+  const r = finiteOr(radius);
+  const margin = Math.max(6, r !== null ? r : (finiteOr(body) === null ? 0 : body) * 0.55);
   let x = finiteOr(position.x) === null ? 0 : position.x;
   let z = finiteOr(position.z) === null ? 0 : position.z;
   const y = finiteOr(position.y) === null ? 0 : position.y;
   if (walls.halfX !== undefined) {
     const hx = finiteOr(walls.halfX) === null ? 100 : walls.halfX;
     const hz = finiteOr(walls.halfZ) === null ? 100 : walls.halfZ;
-    x = clamp(x, -hx * 0.9, hx * 0.9);
-    z = clamp(z, -hz * 0.9, hz * 0.9);
+    // Same inset rule as the polygon: the body radius, never less than the
+    // legacy 10 % of the half size.
+    const ix = Math.max(hx * 0.1, margin);
+    const iz = Math.max(hz * 0.1, margin);
+    x = clamp(x, -Math.max(0, hx - ix), Math.max(0, hx - ix));
+    z = clamp(z, -Math.max(0, hz - iz), Math.max(0, hz - iz));
   } else if (walls.cylinder === true) {
     const limit = finiteOr(walls.radius) - margin;
     const rho = Math.sqrt(x * x + z * z);
@@ -183,6 +193,19 @@ function clampPosition(position, walls, levelY, body) {
   const yMin = finiteOr(walls.yMin);
   const yMax = finiteOr(walls.yMax);
   const hy = finiteOr(levelY) === null ? 0 : levelY;
+  // With a known half height the TOP and BOTTOM stay inside the column:
+  // floor raised, water surface lowered. A crossed range (tiny tank, big fish)
+  // falls back to the plain clamp so the fish never gets a dead position.
+  const half = finiteOr(halfHeight);
+  if (half !== null && half > 0 && yMin !== null) {
+    const surface = finiteOr(walls.surfaceY);
+    const ceiling = yMax !== null ? (surface !== null ? Math.min(yMax, surface) : yMax) : surface;
+    const floor = yMin + half;
+    const top = ceiling !== null ? ceiling - half : null;
+    if (top !== null && top > floor) {
+      return Qt.vector3d(x, clamp(y, floor, top), z);
+    }
+  }
   const ry = yMin !== null && yMax !== null && yMax > yMin ? clamp(y, yMin, yMax) : clamp(y, hy - 80, hy + 80);
   return Qt.vector3d(x, ry, z);
 }

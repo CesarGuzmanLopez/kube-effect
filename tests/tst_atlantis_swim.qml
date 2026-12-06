@@ -151,6 +151,42 @@ TestCase {
     compare(s2.speed > s1.speed, true);
   }
 
+  // The knob is a real scale: the same fish covers ~2x the distance at
+  // multiplier 2, with no clamp saturation at either end.
+  function test_speed_multiplier_scales_distance() {
+    const walls = {
+      halfX: 2000,
+      halfZ: 2000,
+      yMin: -1000,
+      yMax: 1000
+    };
+    const a = new Swim.Fish(0, 11, 400, 400, 0, 60);
+    const b = new Swim.Fish(0, 11, 400, 400, 0, 60);
+    // Same seeded swim state in both (the constructor draws from the shared
+    // RNG, so two constructions are NOT identical), and a doubled initial
+    // velocity: with a linear multiplier the whole trajectory doubles.
+    b.speed = a.speed;
+    b.speedPeriod = a.speedPeriod;
+    b.speedPhase = a.speedPhase;
+    b.wph = a.wph.slice();
+    b.wf = a.wf.slice();
+    b.yaw = a.yaw;
+    b.pitch = a.pitch;
+    b.clock = a.clock;
+    a.position = Qt.vector3d(0, 0, 0);
+    b.position = Qt.vector3d(0, 0, 0);
+    a.velocity = Qt.vector3d(1, 0, 0);
+    b.velocity = Qt.vector3d(2, 0, 0);
+    for (let i = 0; i < 60; i++) {
+      Swim.step(a, [], walls, 0, 60, 1, 70, null, 0.016);
+      Swim.step(b, [], walls, 0, 60, 2, 70, null, 0.016);
+    }
+    const da = Math.sqrt(a.position.x * a.position.x + a.position.y * a.position.y + a.position.z * a.position.z);
+    const db = Math.sqrt(b.position.x * b.position.x + b.position.y * b.position.y + b.position.z * b.position.z);
+    compare(da > 10, true);
+    compare(Math.abs(db - 2 * da) < 1e-3 * 2 * da, true);
+  }
+
   // Orientation: nose along velocity for every forward axis (no reverse).
   function test_heading_to_yaw() {
     function worldForward(axis, phi) {
@@ -215,6 +251,57 @@ TestCase {
     compare(Swim.resolveOverlaps([f0, f1], walls, [70, 70]), 0);
     compare(f0.position.x, -200);
     compare(f1.position.x, 200);
+  }
+
+  // 40 fish in a just-enough volume: after 5 simulated seconds the hard pass
+  // must keep every pair above 0.8 * the body-scaled minimum (20 % slack; the
+  // pass itself aims at the full minSep).
+  function test_forty_fish_no_pair_below_slack() {
+    Swim.setSeed(123);
+    const body = 70;
+    const minSep = Math.max(Swim.MIN_DISTANCE, body * 1.4);
+    const walls = {
+      sides: 6,
+      apothem: 250,
+      azimuth0: 0,
+      yMin: -110,
+      yMax: 110,
+      surfaceY: 110,
+      topY: 160,
+      perception: 125
+    };
+    const fish = [];
+    for (let i = 0; i < 40; i++) {
+      const f = new Swim.Fish(i, 500 + i, 250, 250, 0, 60, i % 3);
+      // Deliberately packed tighter than minSep: the hard pass has work to do.
+      f.position = Qt.vector3d(((i % 8) - 3.5) * 55, ((Math.floor(i / 8) % 7) - 3) * 28, (Math.floor(i / 8) - 2.5) * 55);
+      f.velocity = Qt.vector3d(1, 0, 0);
+      fish.push(f);
+    }
+    const bodies = [];
+    for (let i = 0; i < 40; i++) {
+      bodies.push(body);
+    }
+    const dt = 1 / 62.5;
+    for (let s = 0; s < 313; s++) {
+      const grid = Swim.buildGrid(fish, 200);
+      for (let i = 0; i < 40; i++) {
+        Swim.step(fish[i], fish, walls, 0, 60, 1, body, grid, dt);
+      }
+      Swim.resolveOverlaps(fish, walls, bodies);
+    }
+    let minPair = 1e9;
+    for (let i = 0; i < 40; i++) {
+      for (let j = i + 1; j < 40; j++) {
+        const a = fish[i].position;
+        const b = fish[j].position;
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        const dz = a.z - b.z;
+        minPair = Math.min(minPair, Math.sqrt(dx * dx + dy * dy + dz * dz));
+      }
+    }
+    compare(minPair >= 0.8 * minSep - 1e-6, true, "minPair=" + minPair.toFixed(2) + " minSep=" + minSep.toFixed(2));
   }
 
   function test_max_fish_is_40() {
@@ -403,6 +490,29 @@ TestCase {
     compare(s.speed >= Swim.MIN_SPEED, true);
     const v = Math.sqrt(f.velocity.x * f.velocity.x + f.velocity.y * f.velocity.y + f.velocity.z * f.velocity.z);
     compare(v >= Swim.MIN_SPEED - 1e-6, true);
+  }
+
+  // Containment uses the body's horizontal radius: a big fish stays its own
+  // radius away from every face, so the head and the tail stay inside.
+  function test_clamp_position_radius_clears_faces() {
+    const walls = { sides: 3, apothem: 300, azimuth0: 0, yMin: -100, yMax: 100 };
+    const c = Swim.clampPosition(Qt.vector3d(500, 0, 0), walls, 0, 0, 60);
+    for (let k = 0; k < 3; k++) {
+      const az = k * 120 * Math.PI / 180;
+      const d = c.x * Math.sin(az) + c.z * Math.cos(az);
+      // vector3d stores float32: the projected point can land ~1e-5 short.
+      compare(300 - d >= 60 - 1e-3, true);
+    }
+  }
+
+  // The vertical clamp keeps the body inside the column: the floor raises y
+  // and the water surface lowers it by the fish's half height.
+  function test_clamp_position_half_height_limits() {
+    const walls = { sides: 4, apothem: 300, azimuth0: 0, yMin: -400, yMax: 300, surfaceY: 200, topY: 400 };
+    const up = Swim.clampPosition(Qt.vector3d(0, 1000, 0), walls, 0, 0, undefined, 40);
+    const down = Swim.clampPosition(Qt.vector3d(0, -1000, 0), walls, 0, 0, undefined, 40);
+    compare(up.y, 160);
+    compare(down.y, -360);
   }
 
   // Tangential steering keeps speed while turning parallel near a wall.

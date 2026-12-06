@@ -62,7 +62,12 @@ Item {
       x: model.window !== null && model.window !== undefined ? model.window.x - desktopView.screenGeometry.x : 0
       y: model.window !== null && model.window !== undefined ? model.window.y - desktopView.screenGeometry.y : 0
       z: model.window !== null && model.window !== undefined ? model.window.stackingOrder : 0
-      visible: model.window !== null && model.window !== undefined ? !model.window.minimized : false
+      // A layered window is released from the grab TWICE: wId "" detaches the
+      // capture and visible false removes the row from the composited face.
+      // Detaching alone left the last painted frame in the face texture (the
+      // window showed twice: frozen flat plus its 3D box).
+      readonly property bool layered: model.window !== null && model.window !== undefined && desktopView.layeredIds[model.window.internalId] === true
+      visible: model.window !== null && model.window !== undefined ? !model.window.minimized && !layered : false
     }
   }
 }

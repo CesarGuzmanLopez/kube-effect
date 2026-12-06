@@ -3,6 +3,11 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
+// Shared library scope: the parse cache is one per engine and the top-level
+// code is evaluated once (per-context evaluation during teardown raised
+// "Cannot call method 'create' of undefined" on Object.create).
+.pragma library
+
 // Pure glTF animation reader behind InteriorModel.qml: parses the binary
 // .glb container (JSON + BIN chunks), builds ONE clip as sampled channels
 // and samples a channel at a time t. No KWin or scene imports (the
@@ -190,9 +195,11 @@ function isRootTranslation(path, nodeName, rootNames) {
 }
 
 // Report of the ignored root translations: channel count and travel range
-// (px in glTF units) sampled over the clip, for diagnostics.
-function rootTranslationReport(parsed, clipIndex, rootNames) {
-  const clip = buildClip(parsed, clipIndex);
+// (px in glTF units) sampled over the clip, for diagnostics. A caller that
+// already built the clip passes it as prebuilt: rebuilding it here walked
+// every accessor a second time on each clip change.
+function rootTranslationReport(parsed, clipIndex, rootNames, prebuilt) {
+  const clip = prebuilt !== undefined && prebuilt !== null ? prebuilt : buildClip(parsed, clipIndex);
   if (clip === null) {
     return { channels: 0, range: 0 };
   }
@@ -330,6 +337,15 @@ function readAccessor(parsed, bin, index, type) {
   if (bv?.buffer !== 0 || !Number.isInteger(bv?.byteLength)) {
     return null;
   }
+  // Interleaved views declare byteStride and compressed views (meshopt)
+  // carry extensions: reading either as tightly packed yields finite garbage
+  // (an exploded mesh) instead of an honest drop, so the channel is refused.
+  if (bv.byteStride !== undefined && bv.byteStride !== components * 4) {
+    return null;
+  }
+  if (bv.extensions !== undefined) {
+    return null;
+  }
   const bvOffset = bv.byteOffset === undefined ? 0 : bv.byteOffset;
   const accOffset = acc.byteOffset === undefined ? 0 : acc.byteOffset;
   if (!Number.isInteger(bvOffset) || bvOffset < 0 || !Number.isInteger(accOffset) || accOffset < 0) {
@@ -385,6 +401,14 @@ function buildChannel(parsed, bin, anim, ch, nodes) {
     return null;
   }
   if (times.length !== values.length) {
+    return null;
+  }
+  // A channel whose samples never change carries no motion: applying it only
+  // overwrites the joint's rest TRS with a baked offset (deforms the fish for
+  // nothing). Drop it.
+  const first = values[0];
+  const constant = values.every(row => row.every((v, i) => Math.abs(v - first[i]) < 1e-6));
+  if (constant) {
     return null;
   }
   return { name: node.name, path: path, interp: interp, times: times.map(row => row[0]), values: values };
@@ -500,12 +524,22 @@ function sampleChannel(channel, t, out) {
   if (t >= times[last]) {
     return emitRow(values[last], out);
   }
-  let i = 0;
-  // <= : at an exact key time the NEXT interval starts (glTF STEP holds
-  // values[i] on [times[i], times[i+1]); LINEAR lands on u = 0 there).
-  while (i < last - 1 && times[i + 1] <= t) {
-    ++i;
+  // Binary search for the LAST key at or before t: keys are time-ascending
+  // and the clock wraps, so scanning from 0 costs O(keys) per channel per
+  // frame (every bone, every tick). <= keeps the exact-key semantics: at a
+  // key time the NEXT interval starts (glTF STEP holds values[i] on
+  // [times[i], times[i+1]); LINEAR lands on u = 0 there).
+  let lo = 0;
+  let hi = last;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (times[mid] <= t) {
+      lo = mid;
+    } else {
+      hi = mid - 1;
+    }
   }
+  const i = Math.min(lo, last - 1);
   if (channel.interp === "STEP") {
     return emitRow(values[i], out);
   }

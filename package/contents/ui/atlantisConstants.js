@@ -9,12 +9,21 @@
 // constants.js stays under 1000 lines.
 
 // Clamped like schema ranges; garbage/null answers the schema default.
-const DEFAULT_ATLANTIS_FISH_COUNT = 10;
+const DEFAULT_ATLANTIS_FISH_COUNT = 6;
 const DEFAULT_ATLANTIS_FISH_SPEED = 1.0;
 const DEFAULT_ATLANTIS_WATER_LEVEL = 80;
 const DEFAULT_ATLANTIS_WATER_OPACITY = 45;
 const DEFAULT_ATLANTIS_SEED = 0;
-const DEFAULT_ATLANTIS_FISH_SIZE = 14;
+const DEFAULT_ATLANTIS_FISH_SIZE = 9;
+// Speed knob ends: the schema value is a SCALE around its own default, not a
+// straight line, so the factory setting keeps the seeded cruise (1x) instead
+// of silently slowing the school to 0.7x.
+const FISH_SPEED_MIN_MULTIPLIER = 0.25;
+const FISH_SPEED_MAX_MULTIPLIER = 2.5;
+// Contain-fit box of every fish: height x (height * FISH_BODY_ASPECT), so the
+// visible length of each species lands in the same band and the collision
+// body derived from it is meaningful.
+const FISH_BODY_ASPECT = 2.4;
 
 function clampInt(value, min, max, def) {
   if (value === undefined || value === null) {
@@ -48,8 +57,20 @@ function atlantisFishSize(value) {
   return clampInt(value, 4, 60, DEFAULT_ATLANTIS_FISH_SIZE);
 }
 
+// Fish speed: the schema value 0..5 maps LINEARLY onto a multiplier
+// 0.25..2.5 (garbage/null -> the schema default's multiplier). The multiplier
+// scales the whole school; each fish keeps its seeded cruise speed as the
+// variety source.
 function atlantisFishSpeed(value) {
-  return clampDouble(value, 0.0, 5.0, DEFAULT_ATLANTIS_FISH_SPEED);
+  const v = clampDouble(value, 0.0, 5.0, DEFAULT_ATLANTIS_FISH_SPEED);
+  const pivot = DEFAULT_ATLANTIS_FISH_SPEED;
+  if (v <= pivot) {
+    const t = pivot > 0 ? v / pivot : 1;
+    return FISH_SPEED_MIN_MULTIPLIER + t * (1 - FISH_SPEED_MIN_MULTIPLIER);
+  }
+  const span = 5 - pivot;
+  const t = span > 0 ? (v - pivot) / span : 1;
+  return 1 + t * (FISH_SPEED_MAX_MULTIPLIER - 1);
 }
 
 function atlantisWaterLevel(value) {
@@ -102,7 +123,7 @@ function atlantisWaterQuality(value) {
 
 // Breaching: seeded parabolic jumps out of the water (one fish at a time).
 // Rate 0 = never, 30 ~ one event / 48 s, 100 ~ one / 20 s.
-const DEFAULT_ATLANTIS_BREACH_RATE = 30;
+const DEFAULT_ATLANTIS_BREACH_RATE = 70;
 
 function atlantisBreachOn(value) {
   return value === true;
@@ -120,24 +141,45 @@ function atlantisVolumeOk(faceCount, isSheet) {
   return Number.isFinite(faceCount) && faceCount >= 3 && isSheet !== true;
 }
 
-// Fish species pool: 30 distinct species (> the 24-fish schema cap), so a
-// full school never repeats a species. The 24 Quaternius low-poly fish are
-// CC0 (pack "Lowpoly Animated Fish", https://quaternius.itch.io/lowpoly-animated-fish
-// dataset https://huggingface.co/datasets/codepawl/quaternius-glb); their swim
-// clip is "Swimming_Normal". The six curated aquatic .glb (Vinish.dev CC BY 4.0
-// and the Khronos-style samples) swim with "Swim". Order interleaves old/new
-// so small schools already read diverse.
+// Breaching (jumping out of the water) is per species: the shark and both
+// turtles carry `jump: false` (a shark does not leap, a turtle does not
+// leave the water like that), every other species may jump at random.
+// Proximity attacks are DISABLED: a dense school crossed the 1.2-body range
+// constantly, so every fish spent its time in the attack clip and the aquarium
+// read as a brawl. The behaviour code stays (attack: "") for a future opt-in.
+// Fish species pool: 9 distinct models. With 9 fish or fewer no species
+// repeats; past that the pool wraps. Every model is skinned except the three
+// Vinish ones (clownfish, seahorse, reef-fish-vinish: verified no skin).
+//
+// Licences: all allow redistribution.
+//  - Vuena "Cute Pets & Wildlife: Ocean & Sea Life", CC0 1.0 (explicit waiver
+//    in the pack LICENSE): clownfish-vuena, sea-turtle-vuena.
+//  - tevy / Iñaki Ruiz Salinas, CC0 1.0: reef-fish, reef-shark, manta-ray,
+//    sea-turtle.
+//  - Vinish.dev, CC BY 4.0: clownfish, seahorse, reef-fish-vinish.
+//
+// Assets were re-exported to what Qt's RuntimeLoader reads: the tevy files
+// carried EXT_meshopt_compression + KHR_texture_basisu (unsupported), so the
+// meshopt buffers were decoded, KTX2 textures converted to PNG and the
+// quantized animation rotations rewritten as float32; the Vuena LOD1 scene
+// node was dropped (Qt paints every scene node) and their albedo downsized to
+// 512. Large tevy textures were capped at 256 because the models render at
+// ~100-200 px, keeping every file under 600 KB.
+//
+// axis/roll/pitchOff were measured with isolated renders from +Z and +X: the
+// tevy reef-fish needs a 90-degree roll and faces -Z; the tevy sea-turtle
+// faces -Z; everything else faces +Z, upright and level. turn_L is unused by
+// design (turns stay out of the random swim rotation).
 const FISH_POOL = [
-  { path: "examples/clownfish.glb", axis: "Zp", size: 0, clip: "Swim", roll: 0, pitchOff: 0 },
-  { path: "examples/blue-tang.glb", axis: "Zp", size: 1, clip: "Swimming_Normal", roll: 0, pitchOff: 0 },
-  { path: "examples/koi.glb", axis: "Zp", size: 1, clip: "Swimming_Normal", roll: 0, pitchOff: 0 },
-  { path: "examples/reef-fish.glb", axis: "Zp", size: 0, clip: "Swim", roll: 0, pitchOff: 0 },
-  { path: "examples/yellow-tang.glb", axis: "Zp", size: 1, clip: "Swimming_Normal", roll: 0, pitchOff: 0 },
-  { path: "examples/betta.glb", axis: "Zp", size: 0, clip: "Swimming_Normal", roll: 0, pitchOff: 0 },
-  { path: "examples/seahorse.glb", axis: "Zp", size: 0, clip: "Swim", roll: 0, pitchOff: 0 },
-  { path: "examples/lionfish.glb", axis: "Zp", size: 1, clip: "Swimming_Normal", roll: 0, pitchOff: 0 }, // spikyFins: long fin rays are model anatomy (poseRatio 1.00, channel map clean), not a broken pose
-  { path: "examples/puffer.glb", axis: "Zp", size: 1, clip: "Swimming_Normal", roll: 0, pitchOff: 0 }, // spikyFins: spine nodes are model anatomy (poseRatio 1.00), not a broken pose
-  { path: "examples/swordfish.glb", axis: "Zp", size: 2, clip: "Swimming_Normal", roll: 0, pitchOff: 0 }
+  { path: "examples/clownfish.glb", axis: "Zp", size: 0, clips: ["Swim", "Idle"], attack: "", roll: 0, pitchOff: 0 },
+  { path: "examples/clownfish-vuena.glb", axis: "Zp", size: 0, clips: ["swim", "swim_fast"], attack: "", roll: 0, pitchOff: 0, skinned: true },
+  { path: "examples/reef-fish.glb", axis: "Zp", size: 0, clips: ["swim", "swim_fast"], attack: "", roll: 0, pitchOff: 0, skinned: true },
+  { path: "examples/reef-shark.glb", axis: "Zp", size: 2, clips: ["swim", "swim_fast"], attack: "", roll: 0, pitchOff: 0, skinned: true, jump: false },
+  { path: "examples/seahorse.glb", axis: "Zp", size: 0, clips: ["Swim"], attack: "", roll: 0, pitchOff: 0 },
+  { path: "examples/manta-ray.glb", axis: "Zp", size: 2, clips: ["swim", "glide"], attack: "", roll: 0, pitchOff: 0, skinned: true },
+  { path: "examples/sea-turtle.glb", axis: "Zp", size: 2, clips: ["swim", "glide"], attack: "", roll: 0, pitchOff: 0, skinned: true, jump: false },
+  { path: "examples/sea-turtle-vuena.glb", axis: "Zp", size: 1, clips: ["swim", "swim_fast"], attack: "", roll: 0, pitchOff: 0, skinned: true, jump: false },
+  { path: "examples/reef-fish-vinish.glb", axis: "Zp", size: 0, clips: ["Swim"], attack: "", roll: 0, pitchOff: 0 }
 ];
 
 // Species for one fish index: DISTINCT while index < pool length (the schema

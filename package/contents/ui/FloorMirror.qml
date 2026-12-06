@@ -275,6 +275,9 @@ Node {
     atlantisSwimSource: mirror.interiorOn ? mirror.interiorSource.aquariumBlock : null
     // Hidden outputs run no swim clock in the copy either.
     screenVisible: mirror.interiorOn && mirror.facesSource.drawOnThisScreen   // qmllint disable missing-property
+    // The copy runs its own bubbles/water clock: without the leader's gate its
+    // pool and sheets stay frozen (and it still paid their loaders).
+    sceneActive: mirror.interiorOn && mirror.interiorSource.sceneActive
     // The interior copy fades with the SAME strength as the hull/window
     // reflection (mirror.strength, from FloorIOR): one fade, never a second
     // invented value.

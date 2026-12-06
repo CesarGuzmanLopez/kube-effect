@@ -24,16 +24,34 @@ function num(value, def) {
 }
 
 // Face normals of the N-gon in the XZ plane (outward), azimuth0 + k*360/n.
+// Cached by polygon parameters: the swim asks for the same walls per fish and
+// per wall pass, and rebuilding the array allocated ~700 objects per frame at
+// 40 fish. The returned array is SHARED: callers must never mutate it.
+const NORMAL_CACHE = [];
+const NORMAL_CACHE_MAX = 8;
+
 function faceNormals(sides, azimuth0) {
   const n = Math.floor(num(sides, 0));
   const a0 = num(azimuth0, 0);
-  const out = [];
-  if (n < 3) {
-    return out;
+  for (const cached of NORMAL_CACHE) {
+    if (cached.sides === n && cached.azimuth0 === a0) {
+      return cached.normals;
+    }
   }
-  for (let k = 0; k < n; k++) {
-    const az = (a0 + k * 360 / n) * Math.PI / 180;
-    out.push({ x: Math.sin(az), z: Math.cos(az) });
+  const out = [];
+  if (n >= 3) {
+    for (let k = 0; k < n; k++) {
+      const az = (a0 + k * 360 / n) * Math.PI / 180;
+      out.push({ x: Math.sin(az), z: Math.cos(az) });
+    }
+  }
+  NORMAL_CACHE.push({
+    sides: n,
+    azimuth0: a0,
+    normals: out
+  });
+  if (NORMAL_CACHE.length > NORMAL_CACHE_MAX) {
+    NORMAL_CACHE.shift();
   }
   return out;
 }

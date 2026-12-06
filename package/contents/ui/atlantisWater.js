@@ -173,7 +173,12 @@ function silhouetteRadius(theta, sides, apothem, radius, useDisc) {
 // Degenerate input answers EMPTY arrays (the safe mid-sync state).
 function waterGridGeometry(sides, apothem, radius, useDisc, rings, segments) {
   const nr = Math.floor(finiteOr(rings) === null ? 0 : rings);
-  const ns = Math.floor(finiteOr(segments) === null ? 0 : segments);
+  // POLYGON: two samples per side, so the ring lands on every CORNER and on
+  // every face midpoint. A regular angular grid (e.g. 12 around a square)
+  // never samples the corners: the boundary becomes a chord and the sheet
+  // visibly cuts the polygon's tips. The counted LOD keeps governing the
+  // radial rings; the angular count is the silhouette's own.
+  const ns = useDisc === true ? Math.floor(finiteOr(segments) === null ? 0 : segments) : 2 * Math.max(3, Math.floor(finiteOr(sides) === null ? 0 : sides));
   const empty = {
     positions: [],
     normals: [],

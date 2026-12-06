@@ -67,6 +67,11 @@ Node {
   property var atlantisSwimSource: null
   // Screen gate (ScreenView.drawOnThisScreen): hidden outputs run no clocks.
   property bool screenVisible: true
+  // Effect gate (ScreenView.effect.visible): with the cube closed the
+  // aquarium stays BUILT (the load-time warm-up pays the .glb parse and the
+  // pipeline compile) but never simulated: no joint writes, no bubbles, no
+  // water, no compositor work behind an invisible scene.
+  property bool sceneActive: false
   // The live aquarium block (FloorMirror reads it as the swim leader).
   readonly property var aquariumBlock: aquarium
   // Mirror fade input: FloorMirror binds its live strength here so the copy's
@@ -129,6 +134,7 @@ Node {
   Component.onCompleted: {
     interior.checkEmptyModelSource();
     interior.checkAtlantisVolume();
+    interior.updateClock();
   }
   // Atlantis volume warn: once per holder while the source is Atlantis but
   // the solid encloses no aquarium volume; the flag resets when a valid
@@ -155,6 +161,19 @@ Node {
   // Every child and the swim Timer gate on this flag, and the mirror copy
   // inherits it from its own solid (the same Cube).
   readonly property bool atlantisActive: sourceResolved === Constants.InteriorSource.Atlantis && Atlantis.atlantisVolumeOk(solid.faceCount, solid.isSheet)
+  // Atlantis content is heavy: one RuntimeLoader per fish and per plant, each
+  // parsing a .glb on the compositor's own thread (~270 ms per fish measured).
+  // Building it when the shortcut fires blocked KWin for ~2.7 s, so the effect
+  // warms the interior up when it is LOADED (KWin instantiates scripted
+  // effects at startup, idle) and activation only shows the cube.
+  readonly property bool atlantisWarm: sourceResolved === Constants.InteriorSource.Atlantis
+  property bool atlantisReady: false
+  Timer {
+    interval: 120
+    repeat: false
+    running: interior.atlantisWarm
+    onTriggered: interior.atlantisReady = true
+  }
   readonly property bool interiorActive: modelActive || imageActive || presetActive || atlantisActive
   // Atlantis resolved knobs (defensive resolvers, garbage -> schema default).
   readonly property bool atlantisFishOn: Atlantis.atlantisFishOn(atlantisFishOnRaw)
@@ -486,7 +505,7 @@ Node {
     fishSpeed: interior.atlantisFishSpeed
     seed: interior.atlantisSeed
     waterLevel: interior.atlantisWaterLevel
-    active: interior.atlantisActive && interior.atlantisFishOn
+    active: (interior.atlantisActive || interior.atlantisWarm) && interior.atlantisReady && interior.atlantisFishOn
     fishPool: interior.atlantisFishPool
     followAquarium: interior.atlantisSwimSource
     mirrorStrength: interior.mirrorOpacity
@@ -500,7 +519,7 @@ Node {
   AtlantisWater {
     id: atlantisWater
     solid: interior.solid
-    waterOn: interior.atlantisActive && interior.atlantisWaterOn
+    waterOn: (interior.atlantisActive || interior.atlantisWarm) && interior.atlantisReady && interior.atlantisWaterOn
     waterLevel: interior.atlantisWaterLevel
     waterOpacity: interior.atlantisWaterOpacity
     mirrorStrength: interior.mirrorOpacity
@@ -514,17 +533,29 @@ Node {
   AtlantisSeabed {
     id: atlantisSeabed
     solid: interior.solid
-    seabedOn: interior.atlantisActive && interior.atlantisSeabedOn
+    seabedOn: (interior.atlantisActive || interior.atlantisWarm) && interior.atlantisReady && interior.atlantisSeabedOn
     mirrorStrength: interior.mirrorOpacity
     screenVisible: interior.screenVisible
     reliefSeed: interior.atlantisSeed
+  }
+
+  // Atlantis seabed decoration: STATIC grass, rocks and corals on the sand.
+  // No clock at all: the pieces never move (the sway round is gone, see
+  // atlantisFlora.js). The mirror copy rebuilds the same seeded plan.
+  AtlantisFlora {
+    id: atlantisFlora
+    solid: interior.solid
+    floraOn: (interior.atlantisActive || interior.atlantisWarm) && interior.atlantisReady && interior.atlantisSeabedOn
+    seed: interior.atlantisSeed
+    mirrorCopy: interior.isMirrorCopy
+    mirrorStrength: interior.mirrorOpacity
   }
 
   // Atlantis bubbles: small spheres rising from the seabed.
   AtlantisBubbles {
     id: atlantisBubbles
     solid: interior.solid
-    bubblesOn: interior.atlantisActive && interior.atlantisBubblesOn
+    bubblesOn: (interior.atlantisActive || interior.atlantisWarm) && interior.atlantisReady && interior.atlantisBubblesOn
     waterLevel: interior.atlantisWaterLevel
     fishSize: interior.atlantisFishSize
     seed: interior.atlantisSeed
@@ -533,27 +564,33 @@ Node {
   }
 
   // ONE aquarium clock (16 ms): swim (62.5 Hz, 31 Hz above 12 fish), glTF
-  // clips, flora sway (15 Hz targets / 30 Hz smooth), bubbles (20 Hz) and
-  // water (30 Hz) share phases; hidden screens freeze everything.
+  // clips, bubbles (20 Hz) and water (30 Hz) share phases; hidden screens
+  // freeze everything. The flora is static and owns no clock.
   property int clockPhase: 0
   // Harness-only jitter hook: KWin pacing is irregular; the sim can vary the
   // clock interval / pause it to prove the integrators survive real timing.
   property real clockInterval: 16
+  // Above six swimmers the clock halves: every tick writes every joint of
+  // every fish, and the compositor feels it long before the eye does.
+  onAtlantisFishCountRawChanged: interior.updateClock()
+  function updateClock() {
+    interior.clockInterval = Atlantis.atlantisFishCount(interior.atlantisFishCountRaw) > 6 ? 33 : 16;
+  }
   property bool clockPaused: false
   property bool debugDump: false
-  property real dbgTimer: 0
+  property real lastTickMs: 0
   function tickAll() {
     interior.clockPhase++;
     const p = interior.clockPhase;
     const now = Date.now();
-    const rdt = interior.dbgTimer === 0 ? 0.016 : Math.min(0.10, Math.max(0.001, (now - interior.dbgTimer) / 1000));
-    interior.dbgTimer = now;
+    const rdt = interior.lastTickMs === 0 ? 0.016 : Math.min(0.10, Math.max(0.001, (now - interior.lastTickMs) / 1000));
+    interior.lastTickMs = now;
     const swimEvery = aquarium.fishCount > 12 ? 2 : 1;
     if (p % swimEvery === 0 && aquarium.simulating) {
       aquarium.step();
     }
     for (const m of aquarium.fishModels) {
-      if (m && m.playback && m.pairCount > 0 && !aquarium.playbackPaused) {
+      if (m && m.playback && m.pairCount > 0) {
         m.tick(rdt);
       }
     }
@@ -589,14 +626,14 @@ Node {
           parked++;
         }
       }
-      console.log("kube-effect debug: waterOn=" + atlantisWater.waterOn + " waterMesh=" + (atlantisWater.mesh !== null) + " seabedVisible=" + atlantisSeabed.visible + " bubbles=" + atlantisBubbles.bubbleNodes.length + " fishModels=" + aq.fishModels.length);
+      console.log("kube-effect debug: waterOn=" + atlantisWater.waterOn + " waterMesh=" + (atlantisWater.mesh !== null) + " seabedVisible=" + atlantisSeabed.visible + " bubbles=" + atlantisBubbles.nodes.length + " fishModels=" + aq.fishModels.length);
       console.log("kube-effect debug: fish=" + aq.fishState.length + " stdXZ=" + (Math.sqrt((vx + vz) / (2 * n)) / Math.max(1, interior.solid.faceDistance)).toFixed(2) + " parked=" + parked + " dtLast=" + aq.dtLast.toFixed(3) + " dtMax=" + aq.dtMax.toFixed(3));
     }
   }
   Timer {
     id: aquariumClock
     interval: interior.clockInterval
-    running: interior.interiorActive && interior.screenVisible && !interior.clockPaused
+    running: interior.interiorActive && interior.screenVisible && interior.sceneActive && !interior.clockPaused
     repeat: true
     onTriggered: interior.tickAll()
   }

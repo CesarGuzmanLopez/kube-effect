@@ -5,13 +5,17 @@
 */
 
 // Atlantis bubbles: a FIXED pool of camera-facing sprite quads (bubble-1.png,
-// alpha PNG) reused forever (no create/destroy per cycle), one shared
-// material + texture, one 50 ms clock. Each
-// bubble waits a staggered delay, rises from the seabed to the water surface
-// and respawns at a NEW emission point: the footprint corners (N-gon vertices
-// / drum rim) half the time, a seeded uniform-area interior point the rest.
-// Geometry is read FRESH from the solid on every respawn (desktop count and
-// shape change the footprint live). Nodes hang off THIS block so the floor
+// alpha PNG) reused forever. Qt owns the pool: one Repeater3D over the pool
+// size creates one Node per bubble, and one shared Texture + PrincipledMaterial
+// paint them. The physics is plain data in bubbleState (no QML object
+// references), so initBubbles/respawn/tick only compute numbers and the
+// delegates stay untouched.
+//
+// Each bubble waits a staggered delay, rises from the seabed to the water
+// surface and respawns at a NEW emission point: the footprint corners (N-gon
+// vertices / drum rim) half the time, a seeded uniform-area interior point the
+// rest. Geometry is read FRESH from the solid on every respawn (desktop count
+// and shape change the footprint live). Nodes hang off THIS block so the floor
 // mirror reflects them under its flip. Only paints when bubblesOn is true.
 
 import QtQuick
@@ -20,8 +24,8 @@ import QtQuick3D
 import "atlantisGeometry.js" as Geometry
 import "atlantisSwim.js" as GeometrySplash
 
-// qmllint: solid is Cube at runtime but declared as Node; the pool nodes are
-// created via createQmlObject (generic QObject). Silence per-site unknowns.
+// qmllint: solid is Cube at runtime but declared as Node; the pool delegates
+// are generic Nodes. Silence per-site unknowns.
 // qmllint disable missing-property
 
 Node {
@@ -36,15 +40,19 @@ Node {
   property int seed: 0
   // Water level 0..100 % of the interior height: bubbles rise to this surface.
   property real waterLevel: 60
-  // Fish size knob: bubble diameter stays proportional to the fish budget.
+  // Fish size knob: the sprite diameter stays proportional to the budget.
   property int fishSize: 14
 
-  // Fixed pool: scene nodes (one per bubble) and their rise state.
-  property var bubbleNodes: []
+  // Rise state, one entry per bubble: { x, y, z, speed, phase, amp, delay }.
   property var bubbleState: []
-  // Models + the shared material, destroyed together on deactivate.
-  property var poolResources: []
+  // Live bubble nodes by pool index (the Aquarium registration pattern).
+  property var nodes: []
   readonly property int poolSize: 12
+  // Sprite scale of the shared quad: a fishSize change rescales the pool live
+  // through this binding (no re-init).
+  readonly property real spriteScale: Math.max(0.06, Math.min(0.25, atlantisBubbles.fishSize / 100 * 1.15))
+  // Half-diagonal of the sprite quad (px): the containment margin.
+  readonly property real halfDiag: atlantisBubbles.spriteScale * 100 * Math.SQRT2 / 2
   // Block-local LCG: emission draws never touch the swim placement sequence.
   property int lcg: 1
   // Live footprint identity: a desktop-count / shape / displacement change
@@ -62,12 +70,63 @@ Node {
   // Mirror copy: the billboard normal is Y-flipped so the reflected sprite
   // still faces the camera through the (1,-1,1) flip.
   property bool mirrorCopy: false
-  // Half-diagonal of the sprite quad (px): the containment margin.
-  property real halfDiag: 12
-  property var poolMaterial: null
-  onMirrorStrengthChanged: {
-    if (atlantisBubbles.poolMaterial) {
-      atlantisBubbles.poolMaterial.opacity = 0.9 * atlantisBubbles.mirrorStrength;   // qmllint disable missing-property
+
+  // One texture + one material for the whole pool. Both decode only while the
+  // bubbles are on (an inactive block never loads the PNG).
+  Texture {
+    id: bubbleTexture
+    source: atlantisBubbles.bubblesOn ? Qt.resolvedUrl("../examples/bubble-1.png") : ""
+  }
+
+  PrincipledMaterial {
+    id: bubbleMaterial
+    lighting: PrincipledMaterial.NoLighting
+    // MASK, not Blend, for the real bubbles: a Blend sprite is sorted by its
+    // CENTRE, and a bubble near the water surface sits closer to the camera
+    // than a face's centre, so Qt draws it AFTER the face and it appears
+    // painted over the cube. The cutout pass writes depth and is drawn before
+    // the faces, which occlude it. The mirror copy keeps Blend so the floor
+    // strength can fade it.
+    alphaMode: atlantisBubbles.mirrorCopy ? PrincipledMaterial.Blend : PrincipledMaterial.Mask
+    alphaCutoff: 0.5
+    cullMode: Material.NoCulling
+    baseColorMap: bubbleTexture
+    opacity: 0.9 * atlantisBubbles.mirrorStrength
+  }
+
+  Repeater3D {
+    model: atlantisBubbles.bubblesOn ? atlantisBubbles.poolSize : 0
+    delegate: Node {
+      id: bubbleRoot
+      required property int index
+      eulerRotation: atlantisBubbles.billboardEuler()
+      visible: false
+      Model {
+        source: "#Rectangle"
+        pickable: false
+        scale: Qt.vector3d(atlantisBubbles.spriteScale, atlantisBubbles.spriteScale, 1)
+        materials: [bubbleMaterial]
+      }
+      Component.onCompleted: atlantisBubbles.register(index, bubbleRoot)
+      Component.onDestruction: atlantisBubbles.unregister(index, bubbleRoot)
+    }
+  }
+
+  Component.onCompleted: {
+    if (atlantisBubbles.bubblesOn) {
+      atlantisBubbles.initBubbles();
+    }
+  }
+
+  onBubblesOnChanged: {
+    if (atlantisBubbles.bubblesOn) {
+      atlantisBubbles.initBubbles();
+    }
+  }
+
+  onSeedChanged: {
+    if (atlantisBubbles.bubblesOn) {
+      atlantisBubbles.initBubbles();
     }
   }
 
@@ -82,24 +141,24 @@ Node {
     return Qt.vector3d(pitch, yaw, 0);
   }
 
-  Component.onCompleted: {
-    if (atlantisBubbles.bubblesOn) {
-      atlantisBubbles.initBubbles();
-    }
+  // Node registry (Qt creates/destroys the delegates): indexed by pool slot,
+  // guarded by identity and trimmed at the tail so length is the live count.
+  function register(index, node) {
+    const list = atlantisBubbles.nodes.slice();
+    list[index] = node;
+    atlantisBubbles.nodes = list;
   }
 
-  onBubblesOnChanged: {
-    if (atlantisBubbles.bubblesOn) {
-      atlantisBubbles.initBubbles();
-    } else {
-      atlantisBubbles.clearBubbles();
+  function unregister(index, node) {
+    if (atlantisBubbles.nodes[index] !== node) {
+      return;
     }
-  }
-
-  onSeedChanged: {
-    if (atlantisBubbles.bubblesOn) {
-      atlantisBubbles.initBubbles();
+    const list = atlantisBubbles.nodes.slice();
+    list[index] = null;
+    while (list.length > 0 && list[list.length - 1] === null) {
+      list.pop();
     }
+    atlantisBubbles.nodes = list;
   }
 
   function draw() {
@@ -146,37 +205,17 @@ Node {
     return Geometry.samplePoint(walls, d, atlantisBubbles.halfDiag + 4);
   }
 
+  // Rebuild the whole pool state from the seed (data only; the nodes are the
+  // delegates of the Repeater3D).
   function initBubbles() {
-    atlantisBubbles.clearBubbles();
     atlantisBubbles.lcg = (atlantisBubbles.seed & 0x7fffffff) || 1;
     const h = atlantisBubbles.solid.faceSize.height / 2;   // qmllint disable missing-property
-    const bottomY = -h + 4;
-    // Bounded billboard: diameter <= 25 px, and the containment margin below
-    // covers its half-diagonal so no corner of the quad leaves the silhouette.
-    const sc = Math.max(0.06, Math.min(0.25, atlantisBubbles.fishSize / 100 * 1.15));
-    atlantisBubbles.halfDiag = sc * 100 * Math.SQRT2 / 2;
-    const tex = Qt.createQmlObject('import QtQuick3D; Texture {}', atlantisBubbles);
-    tex.source = Qt.resolvedUrl("../examples/bubble-1.png");   // qmllint disable missing-property
-    atlantisBubbles.poolResources.push(tex);
-    const mat = Qt.createQmlObject('import QtQuick3D; PrincipledMaterial { lighting: PrincipledMaterial.NoLighting; alphaMode: PrincipledMaterial.Blend; cullMode: Material.NoCulling }', atlantisBubbles);
-    mat.baseColorMap = tex;   // qmllint disable missing-property
-    mat.opacity = 0.9 * atlantisBubbles.mirrorStrength;   // qmllint disable missing-property
-    atlantisBubbles.poolMaterial = mat;
-    atlantisBubbles.poolResources.push(mat);
+    const states = [];
     for (let i = 0; i < atlantisBubbles.poolSize; i++) {
-      const node = Qt.createQmlObject('import QtQuick3D; Node {}', atlantisBubbles);
-      node.parent = atlantisBubbles;   // qmllint disable missing-property
-      node.eulerRotation = Qt.binding(() => atlantisBubbles.billboardEuler());   // qmllint disable missing-property
-      const bubble = Qt.createQmlObject('import QtQuick3D; Model { source: "#Rectangle"; pickable: false }', node);
-      bubble.scale = Qt.vector3d(sc, sc, 1);   // qmllint disable missing-property
-      bubble.materials = [mat];   // qmllint disable missing-property
-      atlantisBubbles.poolResources.push(bubble);
-      atlantisBubbles.bubbleNodes.push(node);
       const st = {
-        node: node,
         x: 0,
         z: 0,
-        y: bottomY,
+        y: -h + 4,
         speed: 40,
         phase: 0,
         amp: 2,
@@ -184,8 +223,9 @@ Node {
       };
       atlantisBubbles.respawn(st);
       st.delay = i * 180 + atlantisBubbles.draw() * 400;
-      atlantisBubbles.bubbleState.push(st);
+      states.push(st);
     }
+    atlantisBubbles.bubbleState = states;
   }
 
   // Re-arm one bubble at a NEW emission point with a fresh staggered delay.
@@ -204,39 +244,53 @@ Node {
     const c0 = Geometry.clampToWalls(st.x, st.z, atlantisBubbles.footprintWalls(), atlantisBubbles.halfDiag + 2);
     st.x = c0.x;
     st.z = c0.z;
-    st.node.visible = false;   // qmllint disable missing-property
-    st.node.position = Qt.vector3d(st.x, st.y, st.z);   // qmllint disable missing-property
   }
 
-  // One clock for the whole pool: rise, wobble, respawn at the surface.
+  // One clock for the whole pool: rise, wobble, respawn at the surface. The
+  // aquarium's single clock calls this (Interior.tickAll); a missing/garbage
+  // dt is ignored instead of poisoning every position with NaN.
   function tick(dt) {
+    if (!Number.isFinite(dt) || dt <= 0) {
+      return;
+    }
     const h = atlantisBubbles.solid.faceSize.height / 2;   // qmllint disable missing-property
     const surfaceY = -h + (atlantisBubbles.waterLevel / 100) * 2 * h;
     const topY = Math.max(-h + 8, surfaceY - 2);
     // One walls object + margin per tick, not per bubble.
     const walls = atlantisBubbles.footprintWalls();
     const margin = atlantisBubbles.halfDiag + 2;
-    for (const st of atlantisBubbles.bubbleState) {
+    const states = atlantisBubbles.bubbleState;
+    for (let i = 0; i < states.length; i++) {
+      const st = states[i];
+      const node = atlantisBubbles.nodes[i];
       if (st.delay > 0) {
         st.delay -= dt * 1000;
+        if (node) {
+          node.visible = false;
+        }
         continue;
       }
       st.y += st.speed * dt;
       if (st.y >= topY) {
         atlantisBubbles.respawn(st);
+        if (node) {
+          node.visible = false;
+        }
         continue;
       }
       st.phase += dt * 2;
       // Wobble included, then clamp: the whole quad stays inside the walls.
       const c = Geometry.clampToWalls(st.x + Math.sin(st.phase) * st.amp, st.z + Math.cos(st.phase * 0.7) * st.amp * 0.6, walls, margin);
-      st.node.visible = true;   // qmllint disable missing-property
-      st.node.position = Qt.vector3d(c.x, st.y, c.z);   // qmllint disable missing-property
+      if (node) {
+        node.visible = true;
+        node.position = Qt.vector3d(c.x, st.y, c.z);
+      }
     }
   }
 
   // Breach splash: reuse up to n idle (delayed) pool bubbles as a short jet
-  // at the crossing point; they rise briefly and respawn normally. No nodes
-  // are created or destroyed.
+  // at the crossing point; they rise briefly and respawn normally. Data only:
+  // the next tick moves their nodes.
   function splash(x, z, surfaceY, n) {
     const picks = GeometrySplash.splashPick(atlantisBubbles.bubbleState, n);
     for (const i of picks) {
@@ -247,33 +301,6 @@ Node {
       st.speed = 50 + atlantisBubbles.draw() * 30;
       st.amp = 1;
       st.delay = 0;
-      st.node.visible = true;   // qmllint disable missing-property
-      st.node.position = Qt.vector3d(st.x, st.y, st.z);   // qmllint disable missing-property
     }
-  }
-
-  function clearBubbles() {
-    for (const node of atlantisBubbles.bubbleNodes) {
-      if (node) {
-        node.destroy();
-      }
-    }
-    for (const res of atlantisBubbles.poolResources) {
-      if (res) {
-        res.destroy();
-      }
-    }
-    atlantisBubbles.bubbleNodes = [];
-    atlantisBubbles.bubbleState = [];
-    atlantisBubbles.poolResources = [];
-    atlantisBubbles.poolMaterial = null;
-  }
-
-  Timer {
-    id: bubbleTimer
-    interval: 50
-    repeat: true
-    running: atlantisBubbles.bubblesOn
-    onTriggered: atlantisBubbles.tick()
   }
 }

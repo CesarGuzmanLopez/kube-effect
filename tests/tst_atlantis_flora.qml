@@ -1,10 +1,9 @@
 import QtQuick
 import QtTest 1.0
 import "../package/contents/ui/atlantisFlora.js" as Flora
-import "../package/contents/ui/atlantisGeometry.js" as Geo
 
-// Atlantis reef plan: seeded clusters, rock anchors, debris, sway envelopes
-// and footprint containment. Pure JS, deterministic, offscreen.
+// Atlantis seabed decoration plan: deterministic static grass, rocks and
+// corals on the rim. Pure JS, offscreen.
 TestCase {
   name: "AtlantisFlora"
 
@@ -12,165 +11,112 @@ TestCase {
     const a = Flora.floraPlan(42, 350, 250);
     const b = Flora.floraPlan(42, 350, 250);
     compare(a.pieces.length, b.pieces.length);
+    compare(a.corals.length, b.corals.length);
     for (let i = 0; i < a.pieces.length; i++) {
+      compare(a.pieces[i].path, b.pieces[i].path);
       compare(a.pieces[i].x, b.pieces[i].x);
-      compare(a.pieces[i].sway.ph, b.pieces[i].sway.ph);
+      compare(a.pieces[i].z, b.pieces[i].z);
+      compare(a.pieces[i].height, b.pieces[i].height);
     }
-    compare(a.tints.grass, b.tints.grass);
+    for (let i = 0; i < a.corals.length; i++) {
+      compare(a.corals[i].path, b.corals[i].path);
+      compare(a.corals[i].x, b.corals[i].x);
+    }
   }
 
-  function test_clusters_and_rocks_counts() {
+  function test_counts() {
     for (let seed = 0; seed < 12; seed++) {
-      const p = Flora.floraPlan(seed, 350, 250);
-      const clusters = {};
-      const floraPer = {};
-      let rocks = 0;
-      let debris = 0;
-      for (const piece of p.pieces) {
-        if (piece.kind === "rock") {
-          rocks++; // gravel lives outside the clusters (cluster -1)
-        }
-        if (piece.cluster >= 0) {
-          clusters[piece.cluster] = true;
-          if (piece.kind !== "rock") {
-            floraPer[piece.cluster] = (floraPer[piece.cluster] || 0) + 1;
-          }
-        } else if (piece.kind !== "rock") {
-          debris++;
-        }
-      }
-      const nc = Object.keys(clusters).filter(function (k) {
-        return parseInt(k, 10) < 100;
-      }).length;
-      compare(nc >= 3 && nc <= 5, true);
-      const gg = Object.keys(clusters).filter(function (k) {
-        return parseInt(k, 10) >= 100;
-      }).length;
-      compare(gg >= 3 && gg <= 5, true);
-      for (const k of Object.keys(floraPer)) {
-        compare(floraPer[k] >= 2 && floraPer[k] <= 4, true);
-      }
-      // Option A: no rocks at all.
-      compare(rocks, 0);
-      compare(debris, 0);
-    }
-  }
-
-  // Option A: no rock pieces; every footprint stays under ~0.45 apothem
-  // (fitWidth = 0.55 * inradius * scale, half-width <= 0.45) and the centre
-  // of the volume is clear.
-  function test_no_rocks_bbox_and_centre_clear() {
-    for (let seed = 0; seed < 12; seed++) {
-      const p = Flora.floraPlan(seed, 350, 250);
-      for (const piece of p.pieces) {
-        compare(piece.kind !== "rock", true);
-        compare(piece.scale <= 1.6 + 1e-9, true);
-        compare(0.55 * piece.scale / 2 <= 0.45 + 1e-9, true);
-        const rad = Math.sqrt(piece.x * piece.x + piece.z * piece.z);
-        compare(rad >= 0.25 * 350, true);
-      }
-    }
-  }
-
-  function test_sway_envelopes_per_kind() {
-    const p = Flora.floraPlan(7, 350, 250);
-    for (const piece of p.pieces) {
-      const s = piece.sway;
-      if (piece.kind === "grass") {
-        compare(s.amp >= 0.06 && s.amp <= 0.14, true);
-        compare(s.freq >= 0.35 && s.freq <= 0.70, true);
-      } else if (piece.kind === "bush") {
-        compare(s.amp >= 0.03 && s.amp <= 0.08, true);
-      } else if (piece.kind === "flower") {
-        compare(s.amp >= 0.05 && s.amp <= 0.12, true);
-      } else if (piece.kind === "rock") {
-        compare(s.amp, 0);
-      } else if (piece.kind === "coral") {
-        compare(s.amp >= 0 && s.amp <= 0.03, true);
-      }
-    }
-  }
-
-  function test_plan_inside_footprint() {
-    const p = Flora.floraPlan(3, 350, 250);
-    const walls = {
-      sides: 6,
-      apothem: 350,
-      azimuth0: 0
-    };
-    for (const piece of p.pieces) {
-      compare(Geo.insideWalls(piece.x, piece.z, walls, 0), true);
-    }
-  }
-
-  // Grass spread: groups at walls/medium, none central; positions cover the
-  // substrate (std dev vs the apothem).
-  function test_grass_spread() {
-    for (let seed = 0; seed < 10; seed++) {
       const p = Flora.floraPlan(seed, 350, 250);
       const grass = p.pieces.filter(function (x) {
         return x.kind === "grass";
       });
-      compare(grass.length >= 6, true);
-      let sx = 0, sz = 0;
-      for (const g of grass) {
-        sx += g.x;
-        sz += g.z;
+      const rocks = p.pieces.filter(function (x) {
+        return x.kind === "rock";
+      });
+      // 3-4 groups of 2 blades; 4 rocks; 6 corals (3 paths x 2). Every piece
+      // is a RuntimeLoader, so the plan stays small on purpose.
+      compare(grass.length >= 6 && grass.length <= 8, true);
+      compare(rocks.length, 4);
+      compare(p.corals.length, 6);
+    }
+  }
+
+  // Height budget: 8-15 % (grass), 6-10 % (rocks), 10-25 % (corals) of the
+  // FULL interior height (2 * halfY).
+  function test_heights() {
+    const full = 500;
+    const p = Flora.floraPlan(7, 350, full / 2);
+    for (const piece of p.pieces) {
+      if (piece.kind === "grass") {
+        compare(piece.height >= 0.08 * full - 1e-9 && piece.height <= 0.15 * full + 1e-9, true);
+      } else if (piece.kind === "rock") {
+        compare(piece.height >= 0.06 * full - 1e-9 && piece.height <= 0.10 * full + 1e-9, true);
+        compare(piece.width > piece.height, true);
       }
-      const mx = sx / grass.length, mz = sz / grass.length;
-      let vx = 0, vz = 0;
-      for (const g of grass) {
-        vx += (g.x - mx) * (g.x - mx);
-        vz += (g.z - mz) * (g.z - mz);
-      }
-      const std = Math.sqrt((vx + vz) / (2 * grass.length));
-      compare(std >= 0.25 * 350, true);
-      const groups = {};
-      for (const g of grass) {
-        groups[g.cluster] = true;
-      }
-      for (const k of Object.keys(groups)) {
-        const members = grass.filter(function (x) {
-          return x.cluster === parseInt(k, 10);
-        });
-        let cx = 0, cz = 0;
-        for (const m of members) {
-          cx += m.x;
-          cz += m.z;
-        }
-        const rad = Math.sqrt(cx * cx + cz * cz) / members.length;
-        compare(rad >= 0.40 * 350, true);
+    }
+    for (const coral of p.corals) {
+      compare(coral.kind, "coral");
+      compare(coral.height >= 0.10 * full - 1e-9 && coral.height <= 0.25 * full + 1e-9, true);
+    }
+  }
+
+  // Rim placement: around the scene, never in the centre the school uses and
+  // never through the walls (inscribed radius 0.94 r at most).
+  function test_radius_band() {
+    const r = 350;
+    for (let seed = 0; seed < 12; seed++) {
+      const p = Flora.floraPlan(seed, r, 250);
+      const all = p.pieces.concat(p.corals);
+      for (const piece of all) {
+        const rad = Math.sqrt(piece.x * piece.x + piece.z * piece.z);
+        compare(rad >= 0.49 * r - 1e-6, true);
+        compare(rad <= 0.94 * r + 1e-6, true);
+        compare(piece.y, 0);
       }
     }
   }
 
-  // Per-leaf sway: deterministic, distinct phases, bounded amp/freq.
-  function test_leaf_sway_params() {
-    const a = Flora.leafSwayParams(42, 5);
-    const b = Flora.leafSwayParams(42, 5);
-    compare(a.length, 5);
-    for (let i = 0; i < 5; i++) {
-      compare(a[i].phase, b[i].phase);
-      compare(a[i].amp >= 0.06 && a[i].amp <= 0.14, true);
-      compare(a[i].freq >= 0.35 && a[i].freq <= 0.70, true);
-    }
-    compare(a[0].phase !== a[1].phase, true);
-    compare(Flora.leafSwayParams(7, 0).length, 0);
-  }
-
-  function test_tints_submarine() {
-    const p = Flora.floraPlan(5, 350, 250);
-    const g = p.tints.grass;
-    const r = parseInt(g.substr(1, 2), 16);
-    compare(r >= 0x3F && r <= 0x6F, true);
-    compare(["#c2497f", "#d97b3f", "#e06a5a"].indexOf(p.tints.flower) >= 0, true);
-    compare(p.tints.coral, "#ffffff");
-  }
-
-  function test_paths_all_in_pool() {
+  function test_paths_and_assets() {
     const p = Flora.floraPlan(11, 350, 250);
     for (const piece of p.pieces) {
-      compare(Flora.FLORA_PATHS.indexOf(piece.path) >= 0, true);
+      if (piece.kind === "grass") {
+        compare(Flora.GRASS_PATHS.indexOf(piece.path) >= 0, true);
+      } else if (piece.kind === "rock") {
+        compare(Flora.ROCK_PATHS.indexOf(piece.path) >= 0, true);
+      }
+      // bush1 is a terrestrial tree and is never part of a seabed plan.
+      compare(piece.path.indexOf("bush") < 0, true);
+      compare(piece.path.indexOf("flower") < 0, true);
+      compare(piece.path.indexOf("mushroom") < 0, true);
+    }
+    for (const coral of p.corals) {
+      compare(Flora.CORAL_PATHS.indexOf(coral.path) >= 0, true);
+    }
+  }
+
+  // Static by construction: no sway data and no animation fields.
+  function test_static_pieces() {
+    const p = Flora.floraPlan(5, 350, 250);
+    for (const piece of p.pieces.concat(p.corals)) {
+      compare(piece.sway, undefined);
+      compare(piece.kind !== "bush", true);
+      compare(typeof piece.az, "number");
+    }
+  }
+
+  // The three CC0 "tevy" corals travel in contents/examples/.
+  function test_corals_included() {
+    compare(Flora.CORAL_PATHS.length, 3);
+    compare(Flora.CORAL_PATHS.indexOf("examples/brain-coral.glb") >= 0, true);
+    compare(Flora.CORAL_PATHS.indexOf("examples/staghorn-coral.glb") >= 0, true);
+    compare(Flora.CORAL_PATHS.indexOf("examples/table-coral.glb") >= 0, true);
+    const p = Flora.floraPlan(13, 350, 250);
+    const seen = {};
+    for (const coral of p.corals) {
+      seen[coral.path] = true;
+    }
+    for (const path of Flora.CORAL_PATHS) {
+      compare(seen[path], true);
     }
   }
 }

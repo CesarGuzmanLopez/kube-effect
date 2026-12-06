@@ -69,7 +69,20 @@ KWinComponents.SceneEffect {
     onTriggered: effect.visible = false // qmllint disable missing-property
   }
 
+  // A held key auto-repeats and every repeat used to toggle the cube: two
+  // accepted toggles never sit closer than this gap. The SceneEffect exposes
+  // ONLY its own members (visible, activated, delegate...), never QQuickItem
+  // ones: an unqualified write to e.g. `opacity` resolves to the JS global
+  // object and throws "Invalid write to global property".
+  property double lastToggleTime: 0
+  readonly property int minToggleGapMs: 300
+
   function toggle() {
+    const now = Date.now();
+    if (lastToggleTime > 0 && now - lastToggleTime < minToggleGapMs) {
+      return;
+    }
+    lastToggleTime = now;
     if (activated) {
       deactivate();
     } else {

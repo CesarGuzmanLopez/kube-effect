@@ -233,6 +233,7 @@ Node {
   // Screen gate for the interior clocks (ScreenView.drawOnThisScreen).
   property bool drawOnThisScreen: true
   property alias interiorScreenVisible: interiorBlock.screenVisible
+  property alias interiorSceneActive: interiorBlock.sceneActive
   property alias interiorDebugDump: interiorBlock.debugDump
   readonly property string interiorSummary: interiorBlock.summary
   Interior {
