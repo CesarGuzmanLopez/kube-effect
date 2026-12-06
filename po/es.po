@@ -531,7 +531,9 @@ msgstr ""
 msgid ""
 "How much the rim (and the texture) shrinks inward from the window rect: in "
 "pixels per side, or as a percent of the rect. 0 = no inset."
-msgstr "Cuanto se encogen el canto (y la textura) hacia dentro del rect de la ventana: en px por lado, o como porcentaje del rect. 0 = sin ajuste."
+msgstr ""
+"Cuanto se encogen el canto (y la textura) hacia dentro del rect de la "
+"ventana: en px por lado, o como porcentaje del rect. 0 = sin ajuste."
 
 #: package/contents/ui/config.ui
 msgid "Cost (LOD)"
@@ -610,8 +612,8 @@ msgid "Melatonin (.glb)"
 msgstr "Melatonina (.glb)"
 
 #: package/contents/ui/config.ui
-msgid "Axolotl (.glb)"
-msgstr "Ajolote (.glb)"
+msgid "Clownfish (.glb)"
+msgstr "Pez payaso (.glb)"
 
 #: package/contents/ui/config.ui
 msgid "Fox (.glb, animated)"
@@ -642,8 +644,8 @@ msgid "Built-in example: Melatonin (.glb)."
 msgstr "Ejemplo incluido: Melatonina (.glb)."
 
 #: package/contents/ui/config.ui
-msgid "Built-in example: Axolotl (.glb)."
-msgstr "Ejemplo incluido: Ajolote (.glb)."
+msgid "Built-in example: Clownfish (.glb), animated with 2 clips."
+msgstr "Ejemplo incluido: Pez payaso (.glb), animado con 2 clips."
 
 #: package/contents/ui/config.ui
 msgid "Built-in example: Fox (.glb), animated with 3 clips."

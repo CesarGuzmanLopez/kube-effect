@@ -42,11 +42,13 @@ en `po/`. Un cambio por vez, verificado antes de pasar al siguiente.
   2048×1024): fondo de instalación cuando `Background=Image` y `SkyBox`
   vacío (fallback runtime en `ScreenView.qml`).
 - `contents/examples/` — 3 modelos de ejemplo seleccionables en el KCM
-  (`ModelExample`): melatonina, ajolote y zorro, un .glb binario por
-  modelo (3 archivos, ~6,5 MB). La melatonina es salida RDKit
+  (`ModelExample`): melatonina, pez payaso y zorro, un .glb binario por
+  modelo (3 archivos, ~1,4 MB). La melatonina es salida RDKit
   (ETKDGv3+MMFF sobre la estructura PubChem CID 896; el SDF de provenance
-  NO viaja en el paquete); el zorro es el sample Khronos CC-BY 4.0
-  (atribución embebida en fox.glb), animado con 3 clips. Default: `Fox`.
+  NO viaja en el paquete); el pez payaso es el Sea Fish de Vinish.dev
+  (CC BY 4.0, atribución embebida en clownfish.glb), animado con 2 clips;
+  el zorro es el sample Khronos CC-BY 4.0 (atribución embebida en
+  fox.glb), animado con 3 clips. Default: `Fox`.
   Los .gltf/.obj siguen soportados por archivo propio (`ModelFile`).
 
 ### `contents/ui/` — 35 archivos .qml/.js (28 QML + 7 JS puro)
@@ -278,7 +280,7 @@ Flujo: editar strings → `extract` → `msgmerge` sobre `po/*.po` → `build`
 
 ## Tests
 
-10 archivos `tests/tst_*.qml`, 77 funciones `test_*`, 236 ejecuciones
+10 archivos `tests/tst_*.qml`, 100 funciones `test_*`, 241 ejecuciones
 (data-driven). Suite de lógica pura: importa los JS de `package/` sin KWin ni
 escena QtQuick3D. Cubre resolvers defensivos de `constants.js` (incluidos
 los de cap —contenido, gradiente, fit, opacidad y fuente local—, que

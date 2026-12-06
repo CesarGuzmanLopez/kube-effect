@@ -15,7 +15,7 @@ TestCase {
   function test_modelExample_enum_mirror() {
     compare(C.ModelExample.None, 0);
     compare(C.ModelExample.Melatonin, 1);
-    compare(C.ModelExample.Axolotl, 2);
+    compare(C.ModelExample.Clownfish, 2);
     compare(C.ModelExample.Fox, 3);
     compare(C.DEFAULT_MODEL_EXAMPLE, C.ModelExample.Fox);
   }
@@ -24,7 +24,7 @@ TestCase {
     return [
       { tag: "none", raw: C.ModelExample.None },
       { tag: "melatonin", raw: C.ModelExample.Melatonin },
-      { tag: "axolotl", raw: C.ModelExample.Axolotl },
+      { tag: "clownfish", raw: C.ModelExample.Clownfish },
       { tag: "fox", raw: C.ModelExample.Fox }
     ];
   }
@@ -63,7 +63,7 @@ TestCase {
     return [
       { tag: "none", index: C.ModelExample.None, path: "" },
       { tag: "melatonin", index: C.ModelExample.Melatonin, path: "examples/melatonin.glb" },
-      { tag: "axolotl", index: C.ModelExample.Axolotl, path: "examples/axolotl.glb" },
+      { tag: "clownfish", index: C.ModelExample.Clownfish, path: "examples/clownfish.glb" },
       { tag: "fox", index: C.ModelExample.Fox, path: "examples/fox.glb" }
     ];
   }
@@ -99,7 +99,7 @@ TestCase {
       { tag: "noneKeepsManualFile", raw: C.ModelExample.None, file: "file:///home/u/model.glb", expected: "file:///home/u/model.glb" },
       { tag: "noneEmptyFile", raw: C.ModelExample.None, file: "", expected: "" },
       { tag: "noneRemoteFileDropped", raw: C.ModelExample.None, file: "https://example.invalid/m.glb", expected: "" },
-      { tag: "pickedExampleWins", raw: C.ModelExample.Axolotl, file: "file:///home/u/model.glb", expected: "examples/axolotl.glb" },
+      { tag: "pickedExampleWins", raw: C.ModelExample.Clownfish, file: "file:///home/u/model.glb", expected: "examples/clownfish.glb" },
       { tag: "unsetAnswersFox", raw: null, file: "file:///home/u/model.glb", expected: "examples/fox.glb" },
       { tag: "garbageAnswersFox", raw: "garbage", file: "", expected: "examples/fox.glb" }
     ];

@@ -196,14 +196,14 @@ const InteriorSide = {
 const ModelExample = {
   None: 0,
   Melatonin: 1,
-  Axolotl: 2,
+  Clownfish: 2,
   Fox: 3
 };
 const DEFAULT_MODEL_EXAMPLE = ModelExample.Fox;
 // Included example paths relative to contents/, indexes matching
 // ModelExample (None -> ""): the caller in ui/ resolves "../" + path with
 // Qt.resolvedUrl (the DEFAULT_PANORAMA_PATH pattern).
-const EXAMPLE_PATHS = ["", "examples/melatonin.glb", "examples/axolotl.glb", "examples/fox.glb"];
+const EXAMPLE_PATHS = ["", "examples/melatonin.glb", "examples/clownfish.glb", "examples/fox.glb"];
 const DEFAULT_INTERIOR_OBJECT = InteriorObject.Off;
 const DEFAULT_INTERIOR_FRAME = InteriorFrame.Solid;
 const DEFAULT_INTERIOR_ANCHOR_X = InteriorAnchorX.Center;
@@ -680,7 +680,7 @@ function interiorSource(value) {
 // Unknown/null -> the schema default (Fox), the DEFAULT_* pattern: a
 // hand-edited kwinrc always answers a valid example choice.
 function modelExample(value) {
-  return pick(value, [ModelExample.None, ModelExample.Melatonin, ModelExample.Axolotl, ModelExample.Fox], DEFAULT_MODEL_EXAMPLE);
+  return pick(value, [ModelExample.None, ModelExample.Melatonin, ModelExample.Clownfish, ModelExample.Fox], DEFAULT_MODEL_EXAMPLE);
 }
 
 // The included example path for a resolved index; None and out-of-range
