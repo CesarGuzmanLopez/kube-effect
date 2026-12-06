@@ -94,7 +94,9 @@ function startBreach(fish, surfaceY, usableHeight, draw) {
   // climb to a readable ~450 px/s with the same apex (gravity does the rest).
   const T = 3.0 + 1.2 * draw();
   const H = Math.max(20, apex - fish.position.y);
-  fish.breach = { vy: 4 * H / T, g: 8 * H / (T * T), out: false, maxY: fish.position.y, t0: 0 };
+  // cruise: the speed the fish had before the jump. The fall inflates
+  // fish.speed and leaves a large velocity.y; the re-entry restores both.
+  fish.breach = { vy: 4 * H / T, g: 8 * H / (T * T), out: false, maxY: fish.position.y, t0: 0, cruise: fish.speed };
   return fish.breach;
 }
 
@@ -123,6 +125,22 @@ function breachStep(fish, dt, surfaceY, topY, walls, body) {
   }
   if (b.out && fish.position.y < surfaceY - 6 && b.vy < 0) {
     fish.breach = null;
+    // Re-entry: resume the pre-jump cruise ON THE HORIZONTAL PLANE. Keeping
+    // the fall's vertical speed made the fish dive nose-down for the next
+    // frames, which reads as "swimming vertically" the moment it lands.
+    const cruise = finiteOr(b.cruise);
+    const sp = cruise === null || cruise <= 0 ? 1 : cruise;
+    const hx = finiteOr(fish.velocity.x) === null ? 0 : fish.velocity.x;
+    const hz = finiteOr(fish.velocity.z) === null ? 0 : fish.velocity.z;
+    const len = Math.sqrt(hx * hx + hz * hz);
+    if (len > 1e-6) {
+      fish.velocity = Qt.vector3d(hx / len * sp, 0, hz / len * sp);
+    } else {
+      fish.velocity = Qt.vector3d(Math.cos(fish.yaw) * sp, 0, Math.sin(fish.yaw) * sp);
+    }
+    fish.speed = sp;
+    fish.pitch = 0;
+    fish.regain = 2.0;
     return false;
   }
   return true;

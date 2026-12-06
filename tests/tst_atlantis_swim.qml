@@ -362,6 +362,7 @@ TestCase {
       s = (s * 1103515245 + 12345) & 0x7fffffff;
       return s / 0x80000000;
     }
+    const cruiseBefore = f.speed;
     Swim.startBreach(f, 50, 300, draw);
     const walls = {
       sides: 4,
@@ -397,6 +398,43 @@ TestCase {
     compare(apex < 50 + 300 * 0.21, true);
     compare(Math.abs(tUp - tDown) < 0.05, true);
     compare(f.breach, null);
+    // Re-entry: horizontal cruise on the heading it came in with, no leftover
+    // fall speed and a moment of "keep your line".
+    compare(Math.abs(f.velocity.y) < 1e-6, true);
+    compare(Math.abs(f.speed - cruiseBefore) < 1e-6, true);
+    compare(f.velocity.x > 0, true);
+    compare(Math.abs(f.pitch) < 1e-6, true);
+    compare(f.regain > 0, true);
+  }
+
+  // Alignment is LOCAL: a distant neighbour must not pull the heading (the old
+  // whole-pool average made every fish share one rumbo and turn together).
+  function test_alignment_only_near_neighbours() {
+    Swim.setSeed(9);
+    const a = new Swim.Fish(0, 9, 100, 100, 0, 60);
+    a.position = Qt.vector3d(0, 0, 0);
+    a.velocity = Qt.vector3d(0, 0, 0);
+    const far = new Swim.Fish(1, 9, 100, 100, 0, 60);
+    far.position = Qt.vector3d(5000, 0, 0);
+    far.velocity = Qt.vector3d(2, 0, 0);
+    const away = {
+      x: 0,
+      y: 0,
+      z: 0
+    };
+    Swim.alignment(a, [far], away, 140);
+    compare(away.x, 0);
+    compare(away.z, 0);
+    const near = new Swim.Fish(2, 9, 100, 100, 0, 60);
+    near.position = Qt.vector3d(40, 0, 0);
+    near.velocity = Qt.vector3d(2, 0, 0);
+    const close = {
+      x: 0,
+      y: 0,
+      z: 0
+    };
+    Swim.alignment(a, [near], close, 140);
+    compare(close.x > 0, true);
   }
 
   function test_breach_scheduler_seeded_and_sparse() {

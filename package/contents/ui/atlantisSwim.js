@@ -102,6 +102,9 @@ function Fish(index, seed, halfX, halfZ, levelY, waterLevel, species) {
   // while the fish keeps travelling.
   this.wf = [0.30 + 1.10 * frandom(), 0.30 + 1.10 * frandom(), 0.30 + 1.10 * frandom()];
   this.breach = null;
+  // Seconds left of "keep your line" after a breach re-entry: the fish holds
+  // the heading it came in with instead of snapping to the school's.
+  this.regain = 0;
   // Slow cruise variation: period in seconds and a phase offset.
   this.speedPeriod = 6 + 9 * frandom();
   this.speedPhase = 2 * Math.PI * frandom();
@@ -202,8 +205,13 @@ function separation(fish, pool, minDist, out) {
   return c;
 }
 
-// Alignment: steer the heading toward the neighbours' average velocity.
-function alignment(fish, pool, out) {
+// Alignment: steer the heading toward the average velocity of the NEARBY
+// neighbours, weighted by distance. Averaging over the whole pool (the old
+// form) pulled every fish toward one shared heading, so a six-fish tank
+// converged and then turned as a single body.
+function alignment(fish, pool, out, perception) {
+  const p = finiteOr(perception);
+  const reach = p === null || p <= 0 ? 1e9 : p;
   let ax = 0;
   let ay = 0;
   let az = 0;
@@ -212,12 +220,20 @@ function alignment(fish, pool, out) {
     if (o.index === fish.index) {
       continue;
     }
-    ax += o.velocity.x;
-    ay += o.velocity.y;
-    az += o.velocity.z;
-    n++;
+    const dx = o.position.x - fish.position.x;
+    const dy = o.position.y - fish.position.y;
+    const dz = o.position.z - fish.position.z;
+    const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (d > reach) {
+      continue;
+    }
+    const w = 1 - d / reach;
+    ax += o.velocity.x * w;
+    ay += o.velocity.y * w;
+    az += o.velocity.z * w;
+    n += w;
   }
-  if (n === 0) {
+  if (!(n > 0)) {
     return;
   }
   add(out, unit(ax, ay, az), ALI_WEIGHT);
@@ -413,7 +429,7 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
     const blend = 1 - Math.exp(-SCHOOL_SPEED_BLEND * h);
     fish.speed += (stats.speed - fish.speed) * blend;
   }
-  alignment(fish, pool, dir);
+  alignment(fish, pool, dir, perception);
   if (crowd < 0.5) {
     cohesion(fish, pool, body, perception, dir);
     if (schooling) {
@@ -461,6 +477,20 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
     dx = hasV ? v.x : Math.cos(fish.yaw);
     dy = hasV ? v.y : 0;
     dz = hasV ? v.z : Math.sin(fish.yaw);
+  }
+
+  // Post-jump line: a re-entry must not look like a vertical dive plus an
+  // instant turn, so for a couple of seconds the fish keeps the heading it
+  // came in with (the containment clamp still applies below).
+  const regain = finiteOr(fish.regain);
+  if (regain !== null && regain > 0) {
+    fish.regain = Math.max(0, regain - h);
+    const line = unit(fish.velocity.x, fish.velocity.y, fish.velocity.z);
+    if (line.x !== 0 || line.y !== 0 || line.z !== 0) {
+      dx = line.x;
+      dy = line.y;
+      dz = line.z;
+    }
   }
 
   // 4. Steer the velocity toward the desired direction, then pin the speed.
