@@ -256,7 +256,8 @@ msgstr "下顶盖"
 msgid ""
 "Each cap is configured in its own group below. They close the solid at the "
 "top and bottom; on the 2D sheet they disable themselves."
-msgstr "每个顶盖在下方的各自分组中设置。它们在上下封闭实体；2D 薄板上自动禁用。"
+msgstr ""
+"每个顶盖在下方的各自分组中设置。它们在上下封闭实体；2D 薄板上自动禁用。"
 
 #: package/contents/ui/config.ui
 msgid "Top cap content:"
@@ -440,6 +441,10 @@ msgstr ""
 "积感，而非平面阴影；面和带纹理的正面从不接受光照。"
 
 #: package/contents/ui/config.ui
+msgid "Rim inset mode:"
+msgstr "边缘内缩模式："
+
+#: package/contents/ui/config.ui
 msgid ""
 "How the rim rect is inset relative to the row rect: “Pixels per side” insets "
 "the rim N px on each edge (the shadow band the capture brings inside the "
@@ -460,6 +465,10 @@ msgstr "像素"
 #: package/contents/ui/config.ui
 msgid "Percent"
 msgstr "百分比"
+
+#: package/contents/ui/config.ui
+msgid "Rim inset:"
+msgstr "边缘内缩量："
 
 #: package/contents/ui/config.ui
 msgid ""
@@ -484,6 +493,12 @@ msgstr ""
 "边缘矩形大小占行矩形的百分比，从中心向角点测量：100 % = 完整矩形 (不裁剪)，"
 "90 % = 每侧少 10 %，50 % = 边缘角点位于中心与行角点的中点。裁剪和盒子一起缩"
 "小；X 仍标记完整矩形。"
+
+#: package/contents/ui/config.ui
+msgid ""
+"How much the rim (and the texture) shrinks inward from the window rect: in "
+"pixels per side, or as a percent of the rect. 0 = no inset."
+msgstr "边缘(和纹理)从窗口矩形向内收缩的量：按每边像素，或按矩形的百分比。0 = 不内缩。"
 
 #: package/contents/ui/config.ui
 msgid "Cost (LOD)"

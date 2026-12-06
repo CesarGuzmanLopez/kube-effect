@@ -268,9 +268,8 @@ msgid ""
 "Each cap is configured in its own group below. They close the solid at the "
 "top and bottom; on the 2D sheet they disable themselves."
 msgstr ""
-"Jede Kappe wird in ihrer eigenen Gruppe unten eingestellt. Sie "
-"schließen den Volumenkörper oben und unten; beim 2D-Blatt deaktivieren "
-"sie sich selbst."
+"Jede Kappe wird in ihrer eigenen Gruppe unten eingestellt. Sie schließen den "
+"Volumenkörper oben und unten; beim 2D-Blatt deaktivieren sie sich selbst."
 
 #: package/contents/ui/config.ui
 msgid "Top cap content:"
@@ -475,6 +474,10 @@ msgstr ""
 "texturierten Vorderseiten erhalten nie Licht."
 
 #: package/contents/ui/config.ui
+msgid "Rim inset mode:"
+msgstr "Modus der Rand-Anpassung:"
+
+#: package/contents/ui/config.ui
 msgid ""
 "How the rim rect is inset relative to the row rect: “Pixels per side” insets "
 "the rim N px on each edge (the shadow band the capture brings inside the "
@@ -497,6 +500,10 @@ msgstr "Pixel"
 #: package/contents/ui/config.ui
 msgid "Percent"
 msgstr "Prozent"
+
+#: package/contents/ui/config.ui
+msgid "Rim inset:"
+msgstr "Rand-Anpassung:"
 
 #: package/contents/ui/config.ui
 msgid ""
@@ -527,6 +534,12 @@ msgstr ""
 "pro Seite, 50 % = die Rand-Ecken auf halbem Weg zwischen Mitte und Zeilen-"
 "Ecken. Beschnitt und Box schrumpfen zusammen; das X markiert weiter das "
 "volle Rect."
+
+#: package/contents/ui/config.ui
+msgid ""
+"How much the rim (and the texture) shrinks inward from the window rect: in "
+"pixels per side, or as a percent of the rect. 0 = no inset."
+msgstr "Wie weit der Rand (und die Textur) vom Fensterrechteck nach innen schrumpft: in px pro Seite oder als Prozent des Rechtecks. 0 = keine Anpassung."
 
 #: package/contents/ui/config.ui
 msgid "Cost (LOD)"

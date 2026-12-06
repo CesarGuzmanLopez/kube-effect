@@ -580,7 +580,8 @@
                                                         <property name="toolTip"><string>Hue of the slab rim (by default the same dark as the veil). The rim is lit with a light anchored to the camera to read volume, not a flat shadow; the faces and the textured fronts never receive light.</string></property>
                                                     </widget>
                                                 </item>
-                                                <item row="3" column="0">
+                                                <item row="3" column="0"><widget class="QLabel" name="layerRimModeLabel"><property name="text"><string>Rim inset mode:</string></property></widget></item>
+                                                <item row="3" column="1">
                                                     <widget class="QComboBox" name="kcfg_WindowLayerRimMode">
                                                         <property name="enabled"><bool>false</bool></property>
                                                         <property name="toolTip"><string>How the rim rect is inset relative to the row rect: “Pixels per side” insets the rim N px on each edge (the shadow band the capture brings inside the item); “Percent center→corner” scales the rect about its center (100 % = full rect, 50 % = the rim corners halfway between the center and the row corners). The texture inset and the box ALWAYS shrink together; the dotted X still marks the full rect for comparison.</string></property>
@@ -588,7 +589,8 @@
                                                         <item><property name="text"><string>Percent</string></property></item>
                                                     </widget>
                                                 </item>
-                                                <item row="3" column="1">
+                                                <item row="4" column="0"><widget class="QLabel" name="layerRimInsetLabel"><property name="text"><string>Rim inset:</string></property></widget></item>
+                                                <item row="4" column="1">
                                                     <widget class="QStackedWidget" name="rimInsetStack">
                                                         <property name="enabled"><bool>false</bool></property>
                                                         <widget class="QWidget" name="rimInsetPxPage">
@@ -617,6 +619,12 @@
                                                                 </item>
                                                             </layout>
                                                         </widget>
+                                                    </widget>
+                                                </item>
+                                                <item row="5" column="0" colspan="2">
+                                                    <widget class="QLabel" name="rimInsetHint">
+                                                        <property name="text"><string>How much the rim (and the texture) shrinks inward from the window rect: in pixels per side, or as a percent of the rect. 0 = no inset.</string></property>
+                                                        <property name="wordWrap"><bool>true</bool></property>
                                                     </widget>
                                                 </item>
                                             </layout>

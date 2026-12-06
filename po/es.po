@@ -265,8 +265,8 @@ msgid ""
 "Each cap is configured in its own group below. They close the solid at the "
 "top and bottom; on the 2D sheet they disable themselves."
 msgstr ""
-"Cada tapa se configura en su grupo de abajo. Cierran el sólido arriba "
-"y abajo; en la hoja 2D se desactivan solas."
+"Cada tapa se configura en su grupo de abajo. Cierran el sólido arriba y "
+"abajo; en la hoja 2D se desactivan solas."
 
 #: package/contents/ui/config.ui
 msgid "Top cap content:"
@@ -466,6 +466,10 @@ msgstr ""
 "plana; las caras y los frentes texturizados no reciben luz nunca."
 
 #: package/contents/ui/config.ui
+msgid "Rim inset mode:"
+msgstr "Modo de ajuste del canto:"
+
+#: package/contents/ui/config.ui
 msgid ""
 "How the rim rect is inset relative to the row rect: “Pixels per side” insets "
 "the rim N px on each edge (the shadow band the capture brings inside the "
@@ -489,6 +493,10 @@ msgstr "Píxeles (Pixels)"
 #: package/contents/ui/config.ui
 msgid "Percent"
 msgstr "Porcentaje (Percent)"
+
+#: package/contents/ui/config.ui
+msgid "Rim inset:"
+msgstr "Ajuste del canto:"
 
 #: package/contents/ui/config.ui
 msgid ""
@@ -518,6 +526,12 @@ msgstr ""
 "10 % menos por lado, 50 % = las esquinas del canto a mitad de camino entre "
 "el centro y las esquinas de la fila. Recorte y caja se encogen juntos; la X "
 "sigue marcando el rect completo."
+
+#: package/contents/ui/config.ui
+msgid ""
+"How much the rim (and the texture) shrinks inward from the window rect: in "
+"pixels per side, or as a percent of the rect. 0 = no inset."
+msgstr "Cuanto se encogen el canto (y la textura) hacia dentro del rect de la ventana: en px por lado, o como porcentaje del rect. 0 = sin ajuste."
 
 #: package/contents/ui/config.ui
 msgid "Cost (LOD)"

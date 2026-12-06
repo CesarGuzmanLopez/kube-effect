@@ -271,9 +271,8 @@ msgid ""
 "Each cap is configured in its own group below. They close the solid at the "
 "top and bottom; on the 2D sheet they disable themselves."
 msgstr ""
-"Chaque couvercle se configure dans son groupe ci-dessous. Ils ferment "
-"le solide en haut et en bas ; sur la feuille 2D ils se désactivent "
-"d'eux-mêmes."
+"Chaque couvercle se configure dans son groupe ci-dessous. Ils ferment le "
+"solide en haut et en bas ; sur la feuille 2D ils se désactivent d'eux-mêmes."
 
 #: package/contents/ui/config.ui
 msgid "Top cap content:"
@@ -478,6 +477,10 @@ msgstr ""
 "lumière."
 
 #: package/contents/ui/config.ui
+msgid "Rim inset mode:"
+msgstr "Mode d’ajustement du bord :"
+
+#: package/contents/ui/config.ui
 msgid ""
 "How the rim rect is inset relative to the row rect: “Pixels per side” insets "
 "the rim N px on each edge (the shadow band the capture brings inside the "
@@ -501,6 +504,10 @@ msgstr "Pixels"
 #: package/contents/ui/config.ui
 msgid "Percent"
 msgstr "Pourcentage"
+
+#: package/contents/ui/config.ui
+msgid "Rim inset:"
+msgstr "Ajustement du bord :"
 
 #: package/contents/ui/config.ui
 msgid ""
@@ -530,6 +537,12 @@ msgstr ""
 "moins par côté, 50 % = les coins du bord à mi-chemin entre le centre et les "
 "coins de la rangée. Rognage et boîte rétrécissent ensemble ; le X marque "
 "toujours le rect complet."
+
+#: package/contents/ui/config.ui
+msgid ""
+"How much the rim (and the texture) shrinks inward from the window rect: in "
+"pixels per side, or as a percent of the rect. 0 = no inset."
+msgstr "De combien le bord (et la texture) se rétracte vers l’intérieur du rectangle de la fenêtre : en px par côté, ou en pourcentage du rectangle. 0 = aucun ajustement."
 
 #: package/contents/ui/config.ui
 msgid "Cost (LOD)"
