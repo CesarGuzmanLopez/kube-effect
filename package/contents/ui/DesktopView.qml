@@ -1,0 +1,68 @@
+/*
+    SPDX-FileCopyrightText: 2022 Vlad Zahorodnii <vlad.zahorodnii@kde.org>
+    SPDX-FileCopyrightText: 2026 Cesar Guzman
+
+    SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+*/
+
+import QtQuick
+import org.kde.kwin as KWinComponents
+
+// qmllint: the Repeater delegate reads model roles through the view's
+// creation context (unbound by KWin design). org.kde.kwin resolves via
+// tools/kwin-stub.
+// qmllint disable unqualified
+
+// Flat grab of one desktop: one WindowThumbnail per row composited into
+// the face's baseColorMap. layeredIds are released (wId = "")
+// leaving transparent holes; the quads behind them live in WindowLayers,
+// fed from the same window model, never from this grab.
+Item {
+  id: desktopView
+
+  required property QtObject desktop
+  // Screen identity passed down explicitly: dynamic scope would
+  // break silently on hierarchy changes and qmllint cannot see it.
+  required property string screenName
+  required property rect screenGeometry
+  // Shared global window list from Cube (via CubeFace); the filter below reads
+  // it instead of owning a per-face WindowModel.
+  property var windowModel: null
+  // id -> true of layered windows (WindowLayers snapshot); with the map
+  // empty (WindowLayering off) every window keeps its id in the grab.
+  property var layeredIds: ({})
+
+  Repeater {
+    id: thumbRepeater
+
+    model: KWinComponents.WindowFilterModel {
+      activity: KWinComponents.Workspace.currentActivity // qmllint disable missing-property
+      desktop: desktopView.desktop
+      screenName: desktopView.screenName
+      windowModel: desktopView.windowModel
+    }
+
+    KWinComponents.WindowThumbnail {
+      readonly property QtObject srcWindow: model.window
+      // internalId is a QUuid in KWin 6: the release value is "" (null
+      // QUuid), which detaches the thumbnail and frees its capture; 0 is
+      // not a valid null wId. Layered ids are released too (hole):
+      // the quad behind carries the capture. Null rows guard x/y/z/visible.
+      wId: {
+        const win = model.window;
+        if (win === null || win === undefined) {
+          return "";
+        }
+        const id = win.internalId;
+        if (desktopView.layeredIds[id] === true) {
+          return "";
+        }
+        return id;
+      }
+      x: model.window !== null && model.window !== undefined ? model.window.x - desktopView.screenGeometry.x : 0
+      y: model.window !== null && model.window !== undefined ? model.window.y - desktopView.screenGeometry.y : 0
+      z: model.window !== null && model.window !== undefined ? model.window.stackingOrder : 0
+      visible: model.window !== null && model.window !== undefined ? !model.window.minimized : false
+    }
+  }
+}

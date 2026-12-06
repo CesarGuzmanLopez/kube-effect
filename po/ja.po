@@ -1,0 +1,1071 @@
+# Japanese translations for kube-effect.
+# Source language: English. Domain: kwin_effect_kube_effect.
+msgid ""
+msgstr ""
+"Project-Id-Version: kube-effect\n"
+"Report-Msgid-Bugs-To: \n"
+"PO-Revision-Date: 2026-12-01 00:00+0000\n"
+"Last-Translator: kube-effect\n"
+"Language-Team: Japanese\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: package/contents/ui/config.ui
+msgid "Shape"
+msgstr "形状"
+
+#: package/contents/ui/config.ui
+msgid "Shape:"
+msgstr "形状:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Polygon: N flat faces on an N-gon (the virgin cube). Cylinder: the same "
+"faces curved over isometric arcs — no content distortion. With 1-2 desktops: "
+"Polygon uses the flat sheet and Cylinder a 3-position drum with the missing "
+"ones empty — the background shows through there."
+msgstr ""
+"ポリゴン: N 個の平面を N 角形に配置（無垢のキューブ）。シリンダー: 同じ面を等"
+"長弧に沿って湾曲 — 内容の歪みなし。デスクトップ 1-2 個の場合: ポリゴンはフ"
+"ラットシート、シリンダーは 3 ポジションのドラムを使い、欠けたポジションは空 "
+"— そこから背景が見えます。"
+
+#: package/contents/ui/config.ui
+msgid "Polygon"
+msgstr "ポリゴン"
+
+#: package/contents/ui/config.ui
+msgid "Cylinder"
+msgstr "シリンダー"
+
+#: package/contents/ui/config.ui
+msgid "Geometry"
+msgstr "ジオメトリ"
+
+#: package/contents/ui/config.ui
+msgid "Face displacement (px):"
+msgstr "面間の変位 (px):"
+
+#: package/contents/ui/config.ui
+msgid ""
+"In Polygon (3+): separates the faces (negative = they overlap); with 1-2 it "
+"is the sheet and does not apply. In Cylinder it is the gap between arcs "
+"measured along the surface, ALWAYS (drum and 1-2 drum with 3 positions; "
+"negative = 0)."
+msgstr ""
+"ポリゴン (3+): 面を離します（負 = 重なる）。1-2 個ではシートなので適用されま"
+"せん。シリンダーでは弧の間隔を表面に沿って測ったもの、常に（ドラムと 3 ポジ"
+"ションの 1-2 ドラム; 負 = 0）。"
+
+#: package/contents/ui/config.ui
+msgid "Camera distance:"
+msgstr "カメラ距離:"
+
+#: package/contents/ui/config.ui
+msgid "Displacement and camera distance live here: they are shape geometry."
+msgstr "変位とカメラ距離はここにあります: 形状のジオメトリです。"
+
+#: package/contents/ui/config.ui
+msgid "Background"
+msgstr "背景"
+
+#: package/contents/ui/config.ui
+msgid "Background mode:"
+msgstr "背景モード:"
+
+#: package/contents/ui/config.ui
+msgid "Color"
+msgstr "色"
+
+#: package/contents/ui/config.ui
+msgid "Image"
+msgstr "画像"
+
+#: package/contents/ui/config.ui
+msgid "Gradient"
+msgstr "グラデーション"
+
+#: package/contents/ui/config.ui
+msgid "Video"
+msgstr "動画"
+
+#: package/contents/ui/config.ui
+msgid "Background color:"
+msgstr "背景色:"
+
+#: package/contents/ui/config.ui
+msgid "Color mode: the background color above is painted."
+msgstr "色モード: 上の背景色が塗られます。"
+
+#: package/contents/ui/config.ui
+msgid "Background image (2:1 = 360 panorama; normal photo = Flat):"
+msgstr "背景画像 (2:1 = 360 パノラマ; 通常の写真 = フラット):"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Equirect wraps the scene (360); Flat paints a layer with the fit below. "
+"Rotation only applies to Equirect. Empty = the included 360 panorama."
+msgstr ""
+"Equirect はシーンを包みます (360)。フラットは下のフィットでレイヤーを塗りま"
+"す。回転は Equirect にのみ適用されます。空欄 = 同梱の 360 パノラマ。"
+
+#: package/contents/ui/config.ui
+msgid "Gradient type:"
+msgstr "グラデーションの種類:"
+
+#: package/contents/ui/config.ui
+msgid "Linear vertical"
+msgstr "垂直"
+
+#: package/contents/ui/config.ui
+msgid "Linear horizontal"
+msgstr "水平"
+
+#: package/contents/ui/config.ui
+msgid "Radial"
+msgstr "放射状"
+
+#: package/contents/ui/config.ui
+msgid "Second color:"
+msgstr "2 番目の色:"
+
+#: package/contents/ui/config.ui
+msgid "Gradient position:"
+msgstr "グラデーションの位置:"
+
+#: package/contents/ui/config.ui
+msgid "%"
+msgstr "%"
+
+#: package/contents/ui/config.ui
+msgid "Background orientation:"
+msgstr "背景の向き:"
+
+#: package/contents/ui/config.ui
+msgid "Fixed"
+msgstr "固定"
+
+#: package/contents/ui/config.ui
+msgid "Follow cube"
+msgstr "キューブに追従"
+
+#: package/contents/ui/config.ui
+msgid "Follow cube (inverse)"
+msgstr "キューブに追従・反転"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Linear or radial gradient; “Rotate with the camera” moves the focus with the "
+"cube."
+msgstr ""
+"線形または放射状のグラデーション。「カメラに合わせて回転」は焦点をキューブと"
+"一緒に動かします。"
+
+#: package/contents/ui/config.ui
+msgid "Background video:"
+msgstr "背景動画:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"MP4/WebM; 2:1 = 360 panorama. Uses the mapping, fit and rotation of “Image "
+"or video”."
+msgstr ""
+"MP4/WebM; 2:1 = 360 パノラマ。「画像または動画」のマッピング・フィット・回転"
+"を使います。"
+
+#: package/contents/ui/config.ui
+msgid "Image or video: how it is shown"
+msgstr "画像または動画: 表示方法"
+
+#: package/contents/ui/config.ui
+msgid "Mapping (image or video):"
+msgstr "マッピング (画像または動画):"
+
+#: package/contents/ui/config.ui
+msgid "Equirect (360)"
+msgstr "Equirect (360)"
+
+#: package/contents/ui/config.ui
+msgid "Flat"
+msgstr "フラット"
+
+#: package/contents/ui/config.ui
+msgid "Fit for flat content:"
+msgstr "フラット内容のフィット:"
+
+#: package/contents/ui/config.ui
+msgid "Cover"
+msgstr "カバー"
+
+#: package/contents/ui/config.ui
+msgid "Contain"
+msgstr "コンテイン"
+
+#: package/contents/ui/config.ui
+msgid "Stretch"
+msgstr "ストレッチ"
+
+#: package/contents/ui/config.ui
+msgid "Rotate with the center (360 only)"
+msgstr "中心に合わせて回転 (360 のみ)"
+
+#: package/contents/ui/config.ui
+msgid ""
+"With Equirect and rotation, the image or video wraps the scene; without "
+"rotation or in Flat, a flat layer with the fit."
+msgstr ""
+"Equirect と回転では画像や動画がシーンを包みます。回転なしまたはフラットでは、"
+"フィット付きのフラットレイヤーです。"
+
+#: package/contents/ui/config.ui
+msgid "Appearance"
+msgstr "外観"
+
+#: package/contents/ui/config.ui
+msgid "Faces (transparency)"
+msgstr "面 (透明度)"
+
+#: package/contents/ui/config.ui
+msgid "Opacity at rest:"
+msgstr "静止時の不透明度:"
+
+#: package/contents/ui/config.ui
+msgid "Opacity while rotating:"
+msgstr "回転中の不透明度:"
+
+#: package/contents/ui/config.ui
+msgid "Fade (ms):"
+msgstr "フェード (ms):"
+
+#: package/contents/ui/config.ui
+msgid ""
+"While rotating, the faces fade to the rotation opacity and return when it "
+"stops. Does not affect the background dimming (Advanced)."
+msgstr ""
+"回転中、面は回転用不透明度へフェードし、停止すると戻ります。背景の暗転 (詳"
+"細) には影響しません。"
+
+#: package/contents/ui/config.ui
+msgid "Caps"
+msgstr "キャップ"
+
+#: package/contents/ui/config.ui
+msgid "Top cap"
+msgstr "上キャップ"
+
+#: package/contents/ui/config.ui
+msgid "Bottom cap"
+msgstr "下キャップ"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Each cap is configured in its own group below. They close the solid at the "
+"top and bottom; on the 2D sheet they disable themselves."
+msgstr "各キャップは下のそれぞれのグループで設定します。ソリッドを上下で閉じます。2D シートでは自動的に無効になります。"
+
+#: package/contents/ui/config.ui
+msgid "Top cap content:"
+msgstr "上キャップの内容:"
+
+#: package/contents/ui/config.ui
+msgid "Arrow"
+msgstr "矢印"
+
+#: package/contents/ui/config.ui
+msgid "Top cap color:"
+msgstr "上キャップの色:"
+
+#: package/contents/ui/config.ui
+msgid "Flat color of the top cap."
+msgstr "上キャップの単色。"
+
+#: package/contents/ui/config.ui
+msgid "Stop position:"
+msgstr "ストップ位置:"
+
+#: package/contents/ui/config.ui
+msgid "Linear or radial gradient between the two top cap colors."
+msgstr "上キャップの2色の間のリニアまたはラジアルグラデーション。"
+
+#: package/contents/ui/config.ui
+msgid "Top cap image:"
+msgstr "上キャップの画像:"
+
+#: package/contents/ui/config.ui
+msgid "Image fit:"
+msgstr "画像のフィット:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Local image on the top cap; if missing or it fails to open, the color is "
+"painted and a warning is shown once."
+msgstr ""
+"上キャップ上のローカル画像。欠けているか開けない場合は色が塗られ、警告が一度"
+"表示されます。"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Cyan arrow + magenta corner mark: read the actual rotation of the solid at a "
+"glance."
+msgstr ""
+"シアン矢印 + マゼンタの隅の印: ソリッドの実際の回転を一目で読み取れます。"
+
+#: package/contents/ui/config.ui
+msgid "Cap opacity (%):"
+msgstr "キャップの不透明度 (%):"
+
+#: package/contents/ui/config.ui
+msgid "Bottom cap content:"
+msgstr "下キャップの内容:"
+
+#: package/contents/ui/config.ui
+msgid "Bottom cap color:"
+msgstr "下キャップの色:"
+
+#: package/contents/ui/config.ui
+msgid "Flat color of the bottom cap."
+msgstr "下キャップの単色。"
+
+#: package/contents/ui/config.ui
+msgid "Linear or radial gradient between the two bottom cap colors."
+msgstr "下キャップの2色の間のリニアまたはラジアルグラデーション。"
+
+#: package/contents/ui/config.ui
+msgid "Bottom cap image:"
+msgstr "下キャップの画像:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Local image on the bottom cap; if missing or it fails to open, the color is "
+"painted and a warning is shown once."
+msgstr ""
+"下キャップ上のローカル画像。欠けているか開けない場合は色が塗られ、警告が一度"
+"表示されます。"
+
+#: package/contents/ui/config.ui
+msgid "Windows"
+msgstr "ウィンドウ"
+
+#: package/contents/ui/config.ui
+msgid "Window layers"
+msgstr "ウィンドウレイヤー"
+
+#: package/contents/ui/config.ui
+msgid "Give each window its own 3D layer"
+msgstr "各ウィンドウに専用の 3D レイヤーを与える"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Each window floats in front of its face according to its stacking order and "
+"leaves a hole in the grab. Off = virgin cube."
+msgstr ""
+"各ウィンドウはスタック順に応じて自分の面の前に浮かび、グラブに穴を残します。"
+"オフ = 無垢のキューブ。"
+
+#: package/contents/ui/config.ui
+msgid "Layer step (outward):"
+msgstr "レイヤー間隔 (外側へ):"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Depth separation between consecutive layers, outward from the face. If the "
+"whole stack does not fit within the hard cap of 150 px the step is shared "
+"out (the outermost layer lands exactly at the cap); 0 = all layers at +ε, "
+"parity with the flat cube."
+msgstr ""
+"連続するレイヤー間の奥行き方向の間隔。面から外側へ。スタック全体が 150 px の"
+"ハード上限に収まらない場合、間隔は分配されます（最も外側のレイヤーがちょうど"
+"上限に位置）。0 = 全レイヤーが +ε、フラットキューブとのパリティ。"
+
+#: package/contents/ui/config.ui
+msgid "px"
+msgstr "px"
+
+#: package/contents/ui/config.ui
+msgid "Layer opacity while rotating:"
+msgstr "回転中のレイヤー不透明度:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"ABSOLUTE opacity of the window layers while the cube rotates (at rest they "
+"are always 1). Default 0.7, same as the face rotation opacity: the layers "
+"fade like the desktop. With 1.0 the windows stay solid while rotating too "
+"and keep their depth order (the outermost layer wins overlaps). With layers "
+"off this key does nothing: windows are pixels of the grab and share its "
+"transparency. The effective minimum is 0.1: a lower value is raised to 0.1 "
+"while rotating (the same floor as the faces)."
+msgstr ""
+"キューブ回転中のウィンドウレイヤーの絶対不透明度（静止時は常に 1）。既定 0.7 "
+"は面の回転用不透明度と同じ: レイヤーはデスクトップのようにフェードします。"
+"1.0 では回転中もウィンドウは不透明のまま奥行き順を維持（最も外側のレイヤーが"
+"重なりで優先）。レイヤーオフではこのキーは何もしません: ウィンドウはグラブの"
+"ピクセルであり、その透明度を共有します。実効最小値は 0.1: それ未満の値は回転"
+"中に 0.1 へ引き上げられます（面と同じ下限）。"
+
+#: package/contents/ui/config.ui
+msgid "Layers: appearance"
+msgstr "レイヤー: 外観"
+
+#: package/contents/ui/config.ui
+msgid "Gap veil opacity:"
+msgstr "穴ヴェールの不透明度:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Dark veil just behind the face plane (z = -2): it covers the holes so the "
+"inside of the solid is not visible and always stays behind all layers. "
+"Default 0 (no veil): opt-in — with the slab at the computed rect the "
+"interior only peeks out at a steep oblique angle; raise it if it bothers you."
+msgstr ""
+"面の平面のすぐ後ろ (z = -2) の暗いヴェール: 穴を覆ってソリッド内部が見えない"
+"ようにし、常に全レイヤーの後ろに留まります。既定 0 (ヴェールなし): オプトイ"
+"ン — 計算された rect のスラブでは、内部は大きく斜めの角度でのみ覗きます。気に"
+"なる場合は上げてください。"
+
+#: package/contents/ui/config.ui
+msgid "Slab thickness (px):"
+msgstr "スラブの厚さ (px):"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Simulated thickness of each window layer (default 0). The front face shows "
+"the window EXACTLY at the size and position of the flat cube (no shrinking); "
+"the rim hugs the visible edge on all 4 sides and the back is the same window "
+"mirrored (glass). Effective = min(requested, half the layer step): two slabs "
+"never cross each other. 0 = exact plane (pixel parity with the cube without "
+"thickness)."
+msgstr ""
+"各ウィンドウレイヤーの疑似厚さ (既定 0)。前面はフラットキューブと正確に同じサ"
+"イズ・位置でウィンドウを表示（縮小なし）。リムは 4 辺すべての可視端に密着し、"
+"背面は同じウィンドウの鏡像 (ガラス)。実効 = min(要求値, レイヤー間隔の半分): "
+"2 つのスラブが互いに貫通することはありません。0 = 正確な平面 (厚さなしキュー"
+"ブとのピクセルパリティ)。"
+
+#: package/contents/ui/config.ui
+msgid "Rim color:"
+msgstr "リムの色:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Hue of the slab rim (by default the same dark as the veil). The rim is lit "
+"with a light anchored to the camera to read volume, not a flat shadow; the "
+"faces and the textured fronts never receive light."
+msgstr ""
+"スラブ・リムの色調 (既定はヴェールと同じ暗色)。リムはカメラに固定されたライト"
+"で照らされ、平面影ではなく体積感を読み取れます。面とテクスチャ付き前面は決し"
+"てライトを受けません。"
+
+#: package/contents/ui/config.ui
+msgid ""
+"How the rim rect is inset relative to the row rect: “Pixels per side” insets "
+"the rim N px on each edge (the shadow band the capture brings inside the "
+"item); “Percent center→corner” scales the rect about its center (100 % = "
+"full rect, 50 % = the rim corners halfway between the center and the row "
+"corners). The texture inset and the box ALWAYS shrink together; the dotted X "
+"still marks the full rect for comparison."
+msgstr ""
+"リムの rect を行の rect に対してどう切り込むか: 「片側ピクセル」は各辺でリム"
+"を N px 内側へ（キャプチャがアイテム内に持つ影の帯）。「中心→角のパーセント」"
+"は rect を中心基準で拡大縮小 (100 % = 完全な rect、50 % = リムの角が行の中心"
+"と角の中間)。テクスチャの切り込みとボックスは常に一緒に縮小。点線の X は比較"
+"のため完全な rect を示し続けます。"
+
+#: package/contents/ui/config.ui
+msgid "Pixels"
+msgstr "ピクセル"
+
+#: package/contents/ui/config.ui
+msgid "Percent"
+msgstr "パーセント"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Each window's capture arrives with its shadow INSIDE the item: the visible "
+"body is inset on all edges, which is why the rim looks separated from the "
+"window. This key insets the texture by that margin and shrinks the box by "
+"the same amount, so the rim hugs the visible body. 0 = no inset. Range 0-120 "
+"pixels; with the 100 px grid of the test wallpaper and the diagnostic X it "
+"is adjusted by eye."
+msgstr ""
+"各ウィンドウのキャプチャは影をアイテム内に含んで届きます: 可視本体は全辺で内"
+"側へ寄っているため、リムがウィンドウから離れて見えます。このキーはその余白分"
+"だけテクスチャを切り込み、ボックスも同じだけ縮めて、リムが可視本体に密着する"
+"ようにします。0 = 切り込みなし。範囲 0-120 ピクセル。テスト壁紙の 100 px グ"
+"リッドと診断 X で目視調整します。"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Size of the rim rect as a percentage of the row rect, measured from the "
+"center toward the corners: 100 % = full rect (no inset), 90 % = 10 % less "
+"per side, 50 % = the rim corners halfway between the center and the row "
+"corners. Inset and box shrink together; the X still marks the full rect."
+msgstr ""
+"リムの rect のサイズを行の rect に対するパーセントで、中心から角へ向かって測"
+"定: 100 % = 完全な rect (切り込みなし)、90 % = 片側 10 % 減、50 % = リムの角"
+"が中心と行の角の中間。切り込みとボックスは一緒に縮小。X は完全な rect を示し"
+"続けます。"
+
+#: package/contents/ui/config.ui
+msgid "Cost (LOD)"
+msgstr "コスト (LOD)"
+
+#: package/contents/ui/config.ui
+msgid ""
+"A cost budget, not an appearance one: each layer pays one capture per frame."
+msgstr ""
+"見た目ではなくコストの予算: 各レイヤーはフレームごとに 1 回のキャプチャを支払"
+"います。"
+
+#: package/contents/ui/config.ui
+msgid "Faces with layers (0 = all):"
+msgstr "レイヤーを持つ面 (0 = すべて):"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Cost budget: layers are instantiated only on the N faces closest to the "
+"current desktop (distance by index; 0 = all). It does not change the "
+"appearance, only how many captures per frame are paid."
+msgstr ""
+"コスト予算: レイヤーは現在のデスクトップに最も近い N 面にのみインスタンス化さ"
+"れます（インデックスによる距離; 0 = すべて）。見た目は変えず、フレームあたり"
+"のキャプチャ数だけを変えます。"
+
+#: package/contents/ui/config.ui
+msgid "Interior"
+msgstr "内部"
+
+#: package/contents/ui/config.ui
+msgid "Interior object"
+msgstr "内部オブジェクト"
+
+#: package/contents/ui/config.ui
+msgid "Source:"
+msgstr "ソース:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"A single object inside the solid. The other sources keep their value but are "
+"not painted."
+msgstr ""
+"ソリッド内のオブジェクトは 1 つだけ。他のソースは値を保持しますが描画されませ"
+"ん。"
+
+#: package/contents/ui/config.ui
+msgid "Off"
+msgstr "オフ"
+
+#: package/contents/ui/config.ui
+msgid "3D model (Model)"
+msgstr "3D モデル (Model)"
+
+#: package/contents/ui/config.ui
+msgid "2D image (Image)"
+msgstr "2D 画像 (Image)"
+
+#: package/contents/ui/config.ui
+msgid "Built-in shape"
+msgstr "組み込み形状"
+
+#: package/contents/ui/config.ui
+msgid "Off: no object inside the solid."
+msgstr "オフ: ソリッド内にオブジェクトなし。"
+
+#: package/contents/ui/config.ui
+msgid "Model source:"
+msgstr "モデルのソース:"
+
+#: package/contents/ui/config.ui
+msgid "Custom file… (None)"
+msgstr "カスタムファイル… (None)"
+
+#: package/contents/ui/config.ui
+msgid "Melatonin (.glb)"
+msgstr "メラトニン (.glb)"
+
+#: package/contents/ui/config.ui
+msgid "Axolotl (.glb)"
+msgstr "ウーパールーパー (.glb)"
+
+#: package/contents/ui/config.ui
+msgid "Fox (.glb, animated)"
+msgstr "キツネ (.glb、アニメーション付き)"
+
+#: package/contents/ui/config.ui
+msgid "3D model (file://):"
+msgstr "3D モデル (file://):"
+
+#: package/contents/ui/config.ui
+msgid "3D models (*.glb *.gltf *.obj)"
+msgstr "3D モデル (*.glb *.gltf *.obj)"
+
+#: package/contents/ui/config.ui
+msgid "All files (*)"
+msgstr "すべてのファイル (*)"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Custom file (None) formats: .glb (textures inside), .gltf or .obj. No Draco/"
+"meshopt."
+msgstr ""
+"カスタムファイル (None) の形式: .glb (テクスチャ内蔵)、.gltf または .obj。"
+"Draco/meshopt なし。"
+
+#: package/contents/ui/config.ui
+msgid "Built-in example: Melatonin (.glb)."
+msgstr "組み込みサンプル: メラトニン (.glb)。"
+
+#: package/contents/ui/config.ui
+msgid "Built-in example: Axolotl (.glb)."
+msgstr "組み込みサンプル: ウーパールーパー (.glb)。"
+
+#: package/contents/ui/config.ui
+msgid "Built-in example: Fox (.glb), animated with 3 clips."
+msgstr "組み込みサンプル: キツネ (.glb)、3 クリップのアニメーション付き。"
+
+#: package/contents/ui/config.ui
+msgid "Animation clip:"
+msgstr "アニメーションクリップ:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"One-time setup for animation: write QML_XHR_ALLOW_FILE_READ=1 in ~/.config/"
+"environment.d/kube-effect.conf and re-login; without it the model stays "
+"static."
+msgstr ""
+"アニメーションのための一度きりの設定: ~/.config/environment.d/kube-"
+"effect.conf に QML_XHR_ALLOW_FILE_READ=1 を記述して再ログインしてください。な"
+"いとモデルは静止したままです。"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Animated .glb plays its clips: pick the clip index (0 = first). The file-"
+"read setup is in the tooltip of the field."
+msgstr ""
+"アニメーション付きの .glb はそのクリップを再生します: クリップの番号を選んで"
+"ください (0 = 先頭)。ファイル読み取りの設定はフィールドのツールチップにありま"
+"す。"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Object scale (below) multiplies the auto-fit: 1 = auto-fit, 0.8 = 20 % "
+"smaller."
+msgstr ""
+"オブジェクトのスケール (下) は自動フィットの倍率です: 1 = 自動フィット、0.8 "
+"= 20 % 小さく。"
+
+#: package/contents/ui/config.ui
+msgid "2D image (file://):"
+msgstr "2D 画像 (file://):"
+
+#: package/contents/ui/config.ui
+msgid "Images (*.png *.jpg *.jpeg *.webp)"
+msgstr "画像 (*.png *.jpg *.jpeg *.webp)"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Formats: PNG (supports transparency), JPG or WEBP. Keeps its aspect ratio."
+msgstr "形式: PNG (透明度対応)、JPG または WEBP。縦横比を維持します。"
+
+#: package/contents/ui/config.ui
+msgid "Built-in shape:"
+msgstr "組み込み形状:"
+
+#: package/contents/ui/config.ui
+msgid "Primitives built by the effect: no files or licenses."
+msgstr "エフェクトが構築するプリミティブ: ファイルもライセンスも不要。"
+
+#: package/contents/ui/config.ui
+msgid "Disabled (Off)"
+msgstr "無効 (Off)"
+
+#: package/contents/ui/config.ui
+msgid "Cube"
+msgstr "キューブ"
+
+#: package/contents/ui/config.ui
+msgid "Sphere"
+msgstr "球"
+
+#: package/contents/ui/config.ui
+msgid "Cone"
+msgstr "円錐"
+
+#: package/contents/ui/config.ui
+msgid "Torus"
+msgstr "トーラス"
+
+#: package/contents/ui/config.ui
+msgid "Plane"
+msgstr "平面"
+
+#: package/contents/ui/config.ui
+msgid "Shape color:"
+msgstr "形状の色:"
+
+#: package/contents/ui/config.ui
+msgid "Object scale:"
+msgstr "オブジェクトのスケール:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Multiplier of the auto-fit (60 % of the interior height). Applies to the "
+"model, the image and the shape."
+msgstr ""
+"自動フィット (内部高さの 60 %) の倍率。モデル・画像・形状に適用されます。"
+
+#: package/contents/ui/config.ui
+msgid "×"
+msgstr "×"
+
+#: package/contents/ui/config.ui
+msgid "Self rotation (12 s/turn)"
+msgstr "自転 (12 秒/周)"
+
+#: package/contents/ui/config.ui
+msgid "Rotates the active object: model, image or shape."
+msgstr "アクティブなオブジェクトを回転: モデル・画像・形状。"
+
+#: package/contents/ui/config.ui
+msgid "Position"
+msgstr "位置"
+
+#: package/contents/ui/config.ui
+msgid "Frame:"
+msgstr "基準フレーム:"
+
+#: package/contents/ui/config.ui
+msgid "Solid (rotates with the cube)"
+msgstr "ソリッド (キューブと一緒に回転)"
+
+#: package/contents/ui/config.ui
+msgid "View (fixed to the viewer)"
+msgstr "ビュー (観察者に固定)"
+
+#: package/contents/ui/config.ui
+msgid "Fixed (completely still)"
+msgstr "固定 (完全に静止)"
+
+#: package/contents/ui/config.ui
+msgid "Horizontal anchor:"
+msgstr "水平アンカー:"
+
+#: package/contents/ui/config.ui
+msgid "Center"
+msgstr "中央"
+
+#: package/contents/ui/config.ui
+msgid "Left"
+msgstr "左"
+
+#: package/contents/ui/config.ui
+msgid "Right"
+msgstr "右"
+
+#: package/contents/ui/config.ui
+msgid "Vertical anchor:"
+msgstr "垂直アンカー:"
+
+#: package/contents/ui/config.ui
+msgid "Floor (bottom face)"
+msgstr "床 (下面)"
+
+#: package/contents/ui/config.ui
+msgid "Ceiling (top face)"
+msgstr "天井 (上面)"
+
+#: package/contents/ui/config.ui
+msgid "Offset X:"
+msgstr "オフセット X:"
+
+#: package/contents/ui/config.ui
+msgid "Unit of Offset X."
+msgstr "オフセット X の単位。"
+
+#: package/contents/ui/config.ui
+msgid "Offset Y:"
+msgstr "オフセット Y:"
+
+#: package/contents/ui/config.ui
+msgid "Unit of Offset Y."
+msgstr "オフセット Y の単位。"
+
+#: package/contents/ui/config.ui
+msgid "Object side:"
+msgstr "オブジェクトの側:"
+
+#: package/contents/ui/config.ui
+msgid "Auto"
+msgstr "自動"
+
+#: package/contents/ui/config.ui
+msgid "Behind"
+msgstr "後ろ"
+
+#: package/contents/ui/config.ui
+msgid "Front"
+msgstr "前"
+
+#: package/contents/ui/config.ui
+msgid "Orient 2D image:"
+msgstr "2D 画像の向き:"
+
+#: package/contents/ui/config.ui
+msgid "Billboard (always facing front)"
+msgstr "ビルボード (常に正面)"
+
+#: package/contents/ui/config.ui
+msgid "Rigid (fixed plane)"
+msgstr "リジッド (固定平面)"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Anchors: caps ±H/2 and interior wall. Signed offset: in % up to ±100 (wall), "
+"in px up to ±500."
+msgstr ""
+"アンカー: キャップ ±H/2 と内壁。符号付きオフセット: % は ±100 まで (壁)、px "
+"は ±500 まで。"
+
+#: package/contents/ui/config.ui
+msgid "Interior light"
+msgstr "内部ライト"
+
+#: package/contents/ui/config.ui
+msgid "Azimuth:"
+msgstr "方位角:"
+
+#: package/contents/ui/config.ui
+msgid "°"
+msgstr "°"
+
+#: package/contents/ui/config.ui
+msgid "Elevation:"
+msgstr "仰角:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Where the light shines from. Only affects shapes and models (the faces and "
+"the image are not lit)."
+msgstr ""
+"ライトがどこから照らすか。形状とモデルにのみ影響 (面と画像は照らされません)。"
+
+#: package/contents/ui/config.ui
+msgid "Reflection"
+msgstr "反射"
+
+#: package/contents/ui/config.ui
+msgid "Floor and reflection"
+msgstr "床と反射"
+
+#: package/contents/ui/config.ui
+msgid "Floor under the cube with reflection"
+msgstr "反射付きのキューブ下の床"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Semi-transparent fixed mat under the base of the solid. The reflection is a "
+"geometric copy of the cube (a real mirror at any angle) that reuses the "
+"captures already made. Off = zero plane, zero mirror nodes (identical virgin "
+"cube)."
+msgstr ""
+"ソリッド基部の下の半透明固定マット。反射はキューブの幾何コピー (どの角度でも"
+"本物の鏡) で、作成済みのキャプチャを再利用します。オフ = 平面ゼロ・ミラーノー"
+"ドゼロ (無垢のキューブと同一)。"
+
+#: package/contents/ui/config.ui
+msgid "Distance to the floor:"
+msgstr "床までの距離:"
+
+#: package/contents/ui/config.ui
+msgid "Floor size:"
+msgstr "床のサイズ:"
+
+#: package/contents/ui/config.ui
+msgid "Floor opacity:"
+msgstr "床の不透明度:"
+
+#: package/contents/ui/config.ui
+msgid "Floor color:"
+msgstr "床の色:"
+
+#: package/contents/ui/config.ui
+msgid "Reflection strength (IOR):"
+msgstr "反射の強さ (IOR):"
+
+#: package/contents/ui/config.ui
+msgid ""
+"1 = no reflection, 2 = medium, 3 = full mirror (linear Fresnel approximation "
+"of the mirror copy)."
+msgstr ""
+"1 = 反射なし、2 = 中程度、3 = 完全な鏡 (ミラーコピーの線形 Fresnel 近似)。"
+
+#: package/contents/ui/config.ui
+msgid "Reflect the layered windows"
+msgstr "レイヤーウィンドウを反射"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Also reflects the window layers. Cost: zero extra captures (they share the "
+"already captured textures); only extra mirror nodes while the floor is on."
+msgstr ""
+"ウィンドウレイヤーも反射します。コスト: 追加キャプチャゼロ (キャプチャ済みテ"
+"クスチャを共有)。床がオンの間だけ追加のミラーノード。"
+
+#: package/contents/ui/config.ui
+msgid "Reflect the interior object"
+msgstr "内部オブジェクトを反射"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Also reflects the interior object. The 3D model is loaded a second time "
+"while the floor is visible (the image and the shapes do not duplicate "
+"captures)."
+msgstr ""
+"内部オブジェクトも反射します。床が見えている間、3D モデルは 2 回読み込まれま"
+"す (画像と形状はキャプチャを複製しません)。"
+
+#: package/contents/ui/config.ui
+msgid "Camera below the plane: the floor and the mirror hide themselves."
+msgstr "カメラが平面より下: 床と鏡は自動的に隠れます。"
+
+#: package/contents/ui/config.ui
+msgid "Input"
+msgstr "入力"
+
+#: package/contents/ui/config.ui
+msgid "Activation"
+msgstr "起動"
+
+#: package/contents/ui/config.ui
+msgid "Edges (pointer), e.g. 1,7:"
+msgstr "エッジ (ポインター)、例 1,7:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Edge numbers 1-8 separated by COMMAS (e.g. 1,7 = top and top-left). 1=Top "
+"2=TopRight 3=Right 4=BottomRight 5=Bottom 6=BottomLeft 7=Left 8=TopLeft."
+msgstr ""
+"エッジ番号 1-8 をカンマ区切りで (例 1,7 = 上と左上)。1=上 2=右上 3=右 4=右下 "
+"5=下 6=左下 7=左 8=左上。"
+
+#: package/contents/ui/config.ui
+msgid "Edges (touch), e.g. 5:"
+msgstr "エッジ (タッチ)、例 5:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Same as “Edges (pointer)”, but triggered by a touch (e.g. 5 = bottom edge)."
+msgstr ""
+"「エッジ (ポインター)」と同じですが、タッチで起動します (例 5 = 下エッジ)。"
+
+#: package/contents/ui/config.ui
+msgid "Invert mouse X axis"
+msgstr "マウス X 軸を反転"
+
+#: package/contents/ui/config.ui
+msgid "Invert mouse Y axis"
+msgstr "マウス Y 軸を反転"
+
+#: package/contents/ui/config.ui
+msgid "Keyboard shortcut"
+msgstr "キーボードショートカット"
+
+#: package/contents/ui/config.ui
+msgid ""
+"System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+K "
+"by default)."
+msgstr ""
+"システム設定 → キーボードショートカット → KWin → 「Toggle Kube Effect」(既定 "
+"Meta+K)。"
+
+#: package/contents/ui/config.ui
+msgid "Advanced"
+msgstr "詳細"
+
+#: package/contents/ui/config.ui
+msgid "Dim while rotating"
+msgstr "回転中に暗転"
+
+#: package/contents/ui/config.ui
+msgid "Dim the background while rotating"
+msgstr "回転中に背景を暗転"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Darkens the cube background while you rotate it so the windows stand out; on "
+"release it returns to normal."
+msgstr ""
+"回転中、キューブの背景を暗くしてウィンドウを目立たせます。離すと元に戻りま"
+"す。"
+
+#: package/contents/ui/config.ui
+msgid "Dimming intensity:"
+msgstr "暗転の強さ:"
+
+#: package/contents/ui/config.ui
+msgid "Screen"
+msgstr "画面"
+
+#: package/contents/ui/config.ui
+msgid "Show the cube only on the screen where the pointer is"
+msgstr "ポインターがある画面にのみキューブを表示"
+
+#: package/contents/ui/config.ui
+msgid ""
+"If you move the pointer after opening it, the cube stays on the screen where "
+"you opened it until next time."
+msgstr ""
+"開いた後にポインターを動かしても、次回までキューブは開いた画面に留まります。"
+
+#: package/contents/ui/config.ui
+msgid "Diagnostics"
+msgstr "診断"
+
+#: package/contents/ui/config.ui
+msgid "Show the internal state on screen"
+msgstr "内部状態を画面に表示"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Shows the internal state of the effect on screen (angles, background, video) "
+"to diagnose problems"
+msgstr ""
+"エフェクトの内部状態 (角度・背景・動画) を画面に表示して問題を診断します"
+
+#: package/contents/ui/config.ui
+msgid "Geometric marker of the layers (dot + dotted lines to the corners)"
+msgstr "レイヤーの幾何マーカー (点 + 角への点線)"
+
+#: package/contents/ui/config.ui
+msgid ""
+"A measurement tool, not an effect. At the GEOMETRIC CENTER of each window "
+"layer it paints a 24 px red square and, from that center to the FOUR CORNERS "
+"of the row rect, yellow dotted lines (the same rect the slab uses). This "
+"way, by eye and with the 100 px grid of the test wallpaper, you can see "
+"where the geometry of each window really is: if the rim does not end where "
+"the X ends, the rim is on another rect (the capture brings the shadow inside "
+"the item); if the X matches the visible body but the rim looks separated, it "
+"is separated by the perspective of the outward stacking. Only acts with "
+"“Window layers” enabled; without layers it paints nothing."
+msgstr ""
+"エフェクトではなく測定ツール。各ウィンドウレイヤーの幾何中心に 24 px の赤い正"
+"方形を描き、その中心から行の rect の四隅へ黄色い点線を引きます (スラブと同じ "
+"rect)。これでテスト壁紙の 100 px グリッドと目視により、各ウィンドウのジオメト"
+"リが実際どこにあるか分かります: リムが X の終端で終わらないなら、リムは別の "
+"rect にあります (キャプチャが影をアイテム内に含む)。X が可視本体と一致するの"
+"にリムが離れて見えるなら、外側へのスタックのパースペクティブによる分離です。"
+"「ウィンドウレイヤー」有効時のみ動作。レイヤーなしでは何も描きません。"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Off by default: turn it on only while measuring the geometry. With layers "
+"off it shows nothing."
+msgstr ""
+"既定はオフ: ジオメトリ測定中のみオンにしてください。レイヤーオフでは何も表示"
+"しません。"
+
+#: package/contents/ui/main.qml
+msgid "Toggle Kube Effect"
+msgstr "Kube エフェクトの切り替え"

@@ -1,0 +1,405 @@
+/*
+    SPDX-FileCopyrightText: 2022 Vlad Zahorodnii <vlad.zahorodnii@kde.org>
+    SPDX-FileCopyrightText: 2026 Cesar Guzman
+
+    SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+*/
+
+import QtQuick
+import QtQuick3D
+import org.kde.kwin as KWinComponents
+
+import "constants.js" as Constants
+import "layerGeometry.js" as LayerGeometry
+
+// qmllint: effect.* and effect.configuration.* are KWin context properties
+// read across nested loaders (unbound by KWin design). org.kde.kwin
+// resolves via tools/kwin-stub.
+// qmllint disable unqualified
+
+// Scene root: flag resolution, animated opacities, the View3D (environment,
+// camera + headlight, VideoDome, Cube with the RAW kcfg wiring) and the
+// camera controller. Hull: HullBackground.qml; overlay:
+// DebugHud.qml; video spheres: VideoDome.qml; camera states and formulas:
+// CubeCameraController.qml.
+Item {
+  id: root
+  focus: true
+
+  readonly property QtObject targetScreen: KWinComponents.SceneView.screen // qmllint disable missing-property
+  // Per-screen current desktop, refreshed imperatively with try/catch: the
+  // per-screen APIs (Workspace.currentDesktopForScreen and the SceneView
+  // attached currentDesktop) exist only since KWin 6.7, so a binding or the
+  // attached property would throw on 6.0-6.6. The catch degrades to the
+  // global Workspace.currentDesktop.
+  property QtObject currentDesktop: null
+
+  function refreshCurrentDesktop() {
+    try {
+      root.currentDesktop = KWinComponents.Workspace.currentDesktopForScreen(root.targetScreen); // qmllint disable missing-property
+    } catch (error) {
+      root.currentDesktop = KWinComponents.Workspace.currentDesktop; // qmllint disable missing-property
+    }
+  }
+  Component.onCompleted: root.refreshCurrentDesktop()
+
+  function switchTo(desktop) {
+    // desktopAt yields null while the model is mid-sync (guard in
+    // Cube.desktopAt); ignore clicks once the effect is deactivating.
+    if (desktop === null || desktop === undefined || !effect.activated) {
+      return;
+    }
+    try {
+      KWinComponents.Workspace.setCurrentDesktopForScreen(desktop, root.targetScreen); // qmllint disable missing-property
+    } catch (error) {
+      KWinComponents.Workspace.currentDesktop = desktop; // qmllint disable missing-property
+    }
+    effect.deactivate();
+  }
+  function switchToSelected() {
+    const eulerRotation = cameraController.rotation.toEulerAngles();
+    switchTo(cube.desktopAt(eulerRotation.y));
+  }
+
+  // --- background flags (Constants.* keeps them pure and testable) -------
+  // Image mode with an empty SkyBox paints the INCLUDED panorama
+  // (contents/backgrounds/default-360.jpg): the KCM requester stays empty
+  // for it, so a fresh install wraps the scene without picking a file.
+  readonly property string backgroundImageSource: {
+    const source = Constants.backgroundImageSource(effect.configuration.SkyBox);
+    if (source.length > 0 || root.backgroundMode !== Constants.Background.Image) {
+      return source;
+    }
+    return Qt.resolvedUrl(Constants.DEFAULT_PANORAMA_PATH);
+  }
+  readonly property bool backgroundImageSet: root.backgroundImageSource.length > 0
+  readonly property string backgroundVideoSource: Constants.videoSource(effect.configuration.BackgroundVideo)
+  readonly property int backgroundMode: Constants.backgroundMode(effect.configuration.Background)
+  readonly property bool equirectMapping: Constants.usesEquirectMapping(effect.configuration.BackgroundImageLayout, root.backgroundImageSet)
+  // Image + equirect + rotate = the only 3D SkyBox case; BackgroundImageRotate
+  // defaults to true, so an unset value still rotates.
+  readonly property bool skyBoxBackground: root.backgroundMode === Constants.Background.Image && root.equirectMapping && effect.configuration.BackgroundImageRotate !== false && root.backgroundImageSet
+  readonly property bool showFlatImage: root.backgroundMode === Constants.Background.Image && !root.skyBoxBackground
+
+  // --- per-screen gating ----------------------------------------
+  // KWin creates one SceneView per output; main.qml captures the pointer
+  // output at activation. An empty name (capture failed / no screenAt) draws
+  // on every screen instead of nowhere.
+  readonly property string sceneScreenName: {
+    const screen = KWinComponents.SceneView.screen; // qmllint disable missing-property
+    if (screen === null || screen === undefined) {
+      return "";
+    }
+    // String(undefined) would be the literal "undefined", matching no screen.
+    const name = screen.name;
+    return typeof name === "string" && name.length > 0 ? name : "";
+  }
+  readonly property bool cursorScreenOnly: effect.configuration.CursorScreenOnly === true
+  readonly property bool drawOnThisScreen: !root.cursorScreenOnly || effect.cursorScreenName === "" || root.sceneScreenName === effect.cursorScreenName
+  visible: root.drawOnThisScreen
+
+  // --- live camera state shared by hull, pile and HUD ---------------------
+  readonly property bool cubeMoving: cameraController.turning
+  // [min, max] degrees or [null, null] = free wrap; computed ONCE through
+  // Constants.azimuthRangeFor so controller, states and HUD agree.
+  readonly property var azimuthRange: Constants.azimuthRangeFor(cube.shape, cube.faceCount, cube.cylinderMesh !== null)
+  // Quaternion decomposed ONCE per change, only while the overlay is on
+  // AND this screen draws (gating); Cube reads .y, the HUD reads .x.
+  readonly property vector3d debugEuler: effect.configuration.DebugOverlay === true && root.drawOnThisScreen ? cameraController.rotation.toEulerAngles() : Qt.vector3d(0, 0, 0)
+
+  // --- animated opacities -----------------------------
+  // Rest value, or rotation value while the cube moves (wheel zoom is not a
+  // turn); the Behavior fades between both so a paused drag never strobes.
+  property real faceOpacity: Constants.faceOpacity(effect.configuration.FaceOpacity, effect.configuration.FaceRotationOpacity, root.cubeMoving)
+  Behavior on faceOpacity {
+    NumberAnimation {
+      duration: Constants.faceFadeDuration(effect.configuration.FaceFadeMs)
+      easing.type: Easing.OutQuad
+    }
+  }
+  // The window pile fades with its own key, WindowLayerRotationOpacity;
+  // rest is HARD-CODED 1 (solid opaque quads at rest; the Mask threshold in
+  // WindowLayers reads this value).
+  property real layerOpacity: Constants.faceOpacity(1, LayerGeometry.rotationOpacity(effect.configuration.WindowLayerRotationOpacity), root.cubeMoving)
+  Behavior on layerOpacity {
+    NumberAnimation {
+      duration: Constants.faceFadeDuration(effect.configuration.FaceFadeMs)
+      easing.type: Easing.OutQuad
+    }
+  }
+  // Dimming reaches every background through its own path: the 2D hull
+  // through the veil, the SkyBox through probeExposure, the video dome
+  // through 1 - exposure. Same amount, same 120 ms ramp.
+  property real skyBoxExposure: Constants.skyBoxExposure(effect.configuration.DimWhileRotating === true, root.cubeMoving, effect.configuration.DimWhileRotatingAmount)
+  Behavior on skyBoxExposure {
+    NumberAnimation {
+      duration: 120
+      easing.type: Easing.OutQuad
+    }
+  }
+  readonly property real videoDomeVeil: 1 - root.skyBoxExposure
+
+  // --- the 2D hull (colour / gradient / flat image / video + dim veil) ----
+  HullBackground {
+    id: hull
+    anchors.fill: parent
+    active: effect.visible
+    backgroundMode: root.backgroundMode
+    backgroundImageSource: root.backgroundImageSource
+    backgroundVideoSource: root.backgroundVideoSource
+    skyBoxBackground: root.skyBoxBackground
+    showFlatImage: root.showFlatImage
+    equirectMapping: root.equirectMapping
+    cubeMoving: root.cubeMoving
+    drawOnThisScreen: root.drawOnThisScreen
+    gradientYaw: root.backgroundMode === Constants.Background.Gradient && root.drawOnThisScreen ? cameraController.rotation.toEulerAngles().y : 0
+  }
+
+  DebugHud {
+    solid: cube
+    cameraRadius: cameraController.radius
+    debugEuler: root.debugEuler
+    backgroundMode: root.backgroundMode
+    equirectMapping: root.equirectMapping
+    skyBoxImageReady: hull.skyBoxImageReady
+    videoWanted: hull.videoWanted
+    videoReady: hull.videoReady
+    videoPainted: hull.videoPainted
+    videoItem: hull.videoItem
+    cubeMoving: root.cubeMoving
+    skyBoxExposure: root.skyBoxExposure
+    sceneScreenName: root.sceneScreenName
+    cursorScreenName: effect.cursorScreenName
+    drawOnThisScreen: root.drawOnThisScreen
+    faceOpacity: root.faceOpacity
+    azimuthRange: root.azimuthRange
+  }
+
+  View3D {
+    id: view
+    anchors.fill: parent
+    renderMode: View3D.Offscreen
+
+    // ONE SceneEnvironment for the whole lifetime: backgroundMode
+    // toggles Transparent/SkyBox in place. Never bind the window colour here
+    // (it outlives the effect). KWin destroys the SceneView on every
+    // deactivation, so the panorama re-decodes per activation. The floor's
+    // reflection is GEOMETRY (FloorMirror): the
+    // environment stays the plain core one and no QtQuick3D.Helpers is
+    // needed anywhere near it.
+    environment: SceneEnvironment {
+      backgroundMode: hull.skyBoxImageReady ? SceneEnvironment.SkyBox : SceneEnvironment.Transparent
+      lightProbe: Texture {
+        source: hull.skyBoxImageReady && root.drawOnThisScreen ? root.backgroundImageSource : ""
+      }
+      probeExposure: root.skyBoxExposure
+      Behavior on probeExposure {
+        NumberAnimation {
+          duration: 120
+          easing.type: Easing.OutQuad
+        }
+      }
+    }
+
+    PerspectiveCamera {
+      id: camera
+      clipNear: 10.0
+      clipFar: 100000.0
+      // Headlight for the slab rims: a soft directional light
+      // rides on the camera (a child inherits its orientation). model 0
+      // instantiates ZERO nodes, so flag-off keeps the virgin scene tree;
+      // every other material is NoLighting, only the slab edge is
+      // Fragment-lit. brightness stays under 1 so the rim reads volume
+      // without bleaching the dark edge tone.
+      Repeater3D {
+        model: effect.configuration.WindowLayering === true ? 1 : 0
+        DirectionalLight {
+          eulerRotation: Qt.vector3d(25, -35, 0)
+          color: "#ffffff"
+          brightness: 0.8
+          castsShadow: false
+        }
+      }
+    }
+
+    // The 360 video spheres (dome + dim veil), fed by the hull's loader.
+    VideoDome {
+      painted: hull.videoDomePainted
+      veil: root.videoDomeVeil
+      probeItem: hull.videoProbeItem
+      viewCamera: camera
+    }
+
+    Cube {
+      id: cube
+      faceDisplacement: effect.configuration.CubeFaceDisplacement
+      faceOpacity: root.faceOpacity
+      layerOpacity: root.layerOpacity
+      // Constants.shape coerces any hand-edited kwinrc value to Polygon;
+      // below 3 desktops Cube picks flat sheet vs three-slot drum.
+      shape: Constants.shape(effect.configuration.Shape)
+      // Caps and window layers: RAW config values; Cube
+      // resolves every enum/range through the pure helpers, so a hand-edited
+      // kwinrc cannot reach the paint with a broken index or out-of-range
+      // value. Defaults are off.
+      capTop: effect.configuration.CapTop
+      capBottom: effect.configuration.CapBottom
+      debugOverlay: effect.configuration.DebugOverlay === true
+      // Independent caps: raw per-side kwinrc values; CapsPair resolves
+      // them per cap (the same raw pattern above).
+      capTopContent: effect.configuration.CapTopContent
+      capBottomContent: effect.configuration.CapBottomContent
+      capTopColor: effect.configuration.CapTopColor
+      capBottomColor: effect.configuration.CapBottomColor
+      capTopColor2: effect.configuration.CapTopColor2
+      capBottomColor2: effect.configuration.CapBottomColor2
+      capTopGradientType: effect.configuration.CapTopGradientType
+      capBottomGradientType: effect.configuration.CapBottomGradientType
+      capTopGradientStop: effect.configuration.CapTopGradientStop
+      capBottomGradientStop: effect.configuration.CapBottomGradientStop
+      capTopImage: effect.configuration.CapTopImage
+      capBottomImage: effect.configuration.CapBottomImage
+      capTopImageFit: effect.configuration.CapTopImageFit
+      capBottomImageFit: effect.configuration.CapBottomImageFit
+      capTopOpacity: effect.configuration.CapTopOpacity
+      capBottomOpacity: effect.configuration.CapBottomOpacity
+      windowLayering: effect.configuration.WindowLayering === true
+      windowLayerGap: effect.configuration.WindowLayerGap
+      windowLayerLodFaces: effect.configuration.WindowLayerLodFaces
+      windowLayerPlateOpacity: effect.configuration.WindowLayerPlateOpacity
+      windowLayerThickness: effect.configuration.WindowLayerThickness
+      windowLayerEdgeColor: effect.configuration.WindowLayerEdgeColor
+      windowLayerShadow: effect.configuration.WindowLayerShadow
+      windowLayerMarker: effect.configuration.WindowLayerMarker === true
+      windowLayerRimMode: effect.configuration.WindowLayerRimMode
+      windowLayerRimPercent: effect.configuration.WindowLayerRimPercent
+      currentDesktop: root.currentDesktop
+      // Interior: RAW kwinrc values, resolved inside
+      // Interior.qml; the camera quaternion drives the View frame and the
+      // billboard pose (a quaternion binding, no per-frame decomposition).
+      interiorCameraRotation: cameraController.rotation
+      floorCameraY: camera.position.y
+      interiorSource: effect.configuration.InteriorSource
+      interiorModelFile: effect.configuration.ModelFile
+      interiorModelExample: effect.configuration.ModelExample
+      interiorModelScale: effect.configuration.ModelScale
+      interiorModelClip: effect.configuration.ModelClip
+      interiorImage: effect.configuration.InteriorImage
+      interiorObject: effect.configuration.InteriorObject
+      interiorFrame: effect.configuration.InteriorFrame
+      interiorAnchorX: effect.configuration.InteriorAnchorX
+      interiorAnchorY: effect.configuration.InteriorAnchorY
+      interiorOffsetX: effect.configuration.InteriorOffsetX
+      interiorOffsetY: effect.configuration.InteriorOffsetY
+      interiorOffsetXUnits: effect.configuration.InteriorOffsetXUnits
+      interiorOffsetYUnits: effect.configuration.InteriorOffsetYUnits
+      interiorImageFacing: effect.configuration.InteriorImageFacing
+      interiorSide: effect.configuration.InteriorSide
+      interiorSpin: effect.configuration.InteriorSpin
+      interiorColor: effect.configuration.InteriorColor
+      interiorLightYaw: effect.configuration.InteriorLightYaw
+      interiorLightPitch: effect.configuration.InteriorLightPitch
+      floorEnabled: Constants.floorEnabled(effect.configuration.Floor)
+      floorDistance: effect.configuration.FloorDistance
+      floorSize: effect.configuration.FloorSize
+      floorColor: effect.configuration.FloorColor
+      floorIOR: effect.configuration.FloorIOR
+      floorOpacity: effect.configuration.FloorOpacity
+      // Reflection selectors: only an explicit false drops that part of the
+      // mirror (default true); the hull always reflects while the floor shows.
+      floorReflectWindows: Constants.floorReflectWindows(effect.configuration.FloorReflectWindows)
+      floorReflectInterior: Constants.floorReflectInterior(effect.configuration.FloorReflectInterior)
+      // Live yaw for the slabs' side fade (WindowLayers.slabFacing), bound
+      // only while the layers exist AND this screen draws (hidden outputs
+      // keep a static yaw: no per-frame decomposition).
+      cameraYawLive: cube.windowLayering && root.drawOnThisScreen ? cameraController.rotation.toEulerAngles().y : 0
+      faceSize: Qt.size(root.width, root.height)
+      // Only the debug overlay reads cameraYaw (debugEuler, gated on the
+      // DebugOverlay key).
+      cameraYaw: root.debugEuler.y
+      // Explicit screen identity for DesktopView: no dynamic scope
+      // through Cube/Repeater3D into this root.
+      screenName: root.targetScreen !== null && root.targetScreen !== undefined ? root.targetScreen.name : "" // qmllint disable missing-property
+      screenGeometry: root.targetScreen !== null && root.targetScreen !== undefined ? root.targetScreen.geometry : Qt.rect(0, 0, 0, 0) // qmllint disable missing-property
+    }
+
+    // States, turn range, zoom limits, arrows and resync formulas live in
+    // CubeCameraController; only the wiring stays here.
+    CubeCameraController {
+      id: cameraController
+      anchors.fill: parent
+      viewCamera: camera
+      solid: cube
+      // Distant-state zoom factor: resolved here, never raw in the controller.
+      distanceFactor: Constants.distanceFactor(effect.configuration.DistanceFactor)
+      xInvert: effect.configuration.MouseInvertedX
+      yInvert: effect.configuration.MouseInvertedY
+      azimuthMin: root.azimuthRange[0]
+      azimuthMax: root.azimuthRange[1]
+      // Zoom limits relative to the solid: safeViewRadius is
+      // positive by construction (the displacement can be negative, KCM
+      // range -500..500).
+      minRadius: cube.safeViewRadius * 0.6
+      maxRadius: cube.safeViewRadius * 8
+    }
+  }
+
+  MouseArea {
+    anchors.fill: view
+    onClicked: mouse => {
+      const hitResult = view.pick(mouse.x, mouse.y);
+      if (hitResult.objectHit) {
+        root.switchTo(hitResult.objectHit.desktop); // qmllint disable missing-property
+      } else {
+        root.switchToSelected();
+      }
+    }
+  }
+
+  Keys.onEscapePressed: effect.deactivate()
+  Keys.onLeftPressed: cameraController.rotateToLeft()
+  Keys.onRightPressed: cameraController.rotateToRight()
+  Keys.onEnterPressed: root.switchToSelected()
+  Keys.onReturnPressed: root.switchToSelected()
+  Keys.onSpacePressed: root.switchToSelected()
+
+  // Shape re-sync: the state bindings may be dead after any
+  // interaction, so resyncToState rewrites rotation/radius from the live
+  // Cube inputs. The cylinder conditions keep polygon/sheet on their exact paths.
+  Connections {
+    target: cube
+    function onFaceCountChanged() {
+      cameraController.resyncToState();
+    }
+    function onCylinderActiveChanged() {
+      cameraController.resyncToState();
+    }
+    function onCylinderRadiusChanged() {
+      if (cube.cylinderActive) {
+        cameraController.resyncToState();
+      }
+    }
+    function onFaceSizeChanged() {
+      if (cube.cylinderActive) {
+        cameraController.resyncToState();
+      }
+    }
+  }
+
+  Connections {
+    target: KWinComponents.Workspace // qmllint disable missing-property
+    // KWin 6.7+ appends the output argument; older signatures leave it
+    // undefined and the refresh resolves the global current desktop.
+    function onCurrentDesktopChanged(previous, current, screen) {
+      if (screen !== undefined && screen !== root.targetScreen) {
+        return;
+      }
+      root.refreshCurrentDesktop();
+      // The current desktop can change while the effect is open (a removal
+      // lands on a neighbour); re-aim explicitly.
+      if (effect.activated) {
+        cameraController.resyncToState();
+      }
+    }
+  }
+}

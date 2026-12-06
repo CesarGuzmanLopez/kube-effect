@@ -1,0 +1,26 @@
+# Qt/QML caches
+*.qmlc
+*.jsc
+
+# KDE test installs
+*.kwin-effect.tgz
+
+# tools
+.scannerwork/
+.cache/
+.ruff_cache/
+__pycache__/
+*.pyc
+
+# editors
+*.swp
+.idea/
+.vscode/
+
+# local secrets — nada real aquí
+secrets/
+.sonar-token
+.sonar-admin-pass
+
+# caches de herramientas
+.serena/

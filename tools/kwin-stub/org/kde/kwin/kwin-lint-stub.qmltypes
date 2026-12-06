@@ -1,0 +1,155 @@
+import QtQuick.tooling 1.2
+
+// LINT STUB — not shipped, not installed.
+//
+// Upstream kwin declares its QML API with ecm_add_qml_module(kwin URI
+// "org.kde.kwin" QT_NO_PLUGIN): the types are linked into the kwin_wayland
+// binary, so NO qmldir/typeinfo for org.kde.kwin exists on disk and
+// qmllint/qmlls cannot resolve `import org.kde.kwin` outside KWin
+// ("Failed to import org.kde.kwin", "X was not found" [import]).
+//
+// This file models the members this effect actually uses, purely for
+// static analysis. Runtime still resolves the real types from inside
+// kwin_wayland; package/ never references this directory.
+//
+// Member list per api.kde.org "KWin Scripting QML Types" (Qt 6.12).
+
+Module {
+    Component {
+        name: "KWin::QuickSceneEffect"
+        accessSemantics: "reference"
+        prototype: "QQuickItem"
+        defaultProperty: "data"
+        exports: ["org.kde.kwin/SceneEffect 3.0"]
+        exportMetaObjectRevisions: [768]
+        Property { name: "delegate"; type: "QQmlComponent"; isPointer: true; notify: "delegateChanged" }
+        Signal { name: "delegateChanged" }
+        // KConfigPropertyMap: dynamic kwinrc keys -> var so qmllint does
+        // not guess members for effect.configuration.*.
+        Property { name: "configuration"; type: "QVariant" }
+        Signal { name: "delegateChanged" }
+    }
+    Component {
+        name: "KWin::SceneViewAttached"
+        accessSemantics: "reference"
+        prototype: "QObject"
+        Property { name: "screen"; type: "QVariant" }
+    }
+    Component {
+        name: "KWin::QuickSceneView"
+        accessSemantics: "reference"
+        prototype: "QQuickWindow"
+        exports: ["org.kde.kwin/SceneView 3.0"]
+        exportMetaObjectRevisions: [768]
+        attachedType: "KWin::SceneViewAttached"
+    }
+    Component {
+        name: "KWin::WorkspaceScripting"
+        accessSemantics: "reference"
+        prototype: "QObject"
+        isSingleton: true
+        exports: ["org.kde.kwin/Workspace 3.0"]
+        exportMetaObjectRevisions: [768]
+        Property { name: "currentActivity"; type: "QString" }
+        Property { name: "currentDesktop"; type: "QVariant" }
+        Property { name: "cursorPos"; type: "QPointF" }
+        Property { name: "activeScreen"; type: "QVariant" }
+        Method {
+            name: "currentDesktopForScreen"
+            type: "QVariant"
+            Parameter { name: "screen"; type: "QVariant" }
+        }
+        Method {
+            name: "setCurrentDesktopForScreen"
+            Parameter { name: "desktop"; type: "QVariant" }
+            Parameter { name: "screen"; type: "QVariant" }
+        }
+        Method {
+            name: "screenAt"
+            type: "QVariant"
+            Parameter { name: "pos"; type: "QPointF" }
+        }
+    }
+    Component {
+        name: "KWin::VirtualDesktopModel"
+        accessSemantics: "reference"
+        prototype: "QObject"
+        exports: ["org.kde.kwin/VirtualDesktopModel 3.0"]
+        exportMetaObjectRevisions: [768]
+    }
+    Component {
+        name: "KWin::WindowModel"
+        accessSemantics: "reference"
+        prototype: "QObject"
+        exports: ["org.kde.kwin/WindowModel 3.0"]
+        exportMetaObjectRevisions: [768]
+    }
+    Component {
+        name: "KWin::WindowFilterModel"
+        accessSemantics: "reference"
+        prototype: "QObject"
+        exports: ["org.kde.kwin/WindowFilterModel 3.0"]
+        exportMetaObjectRevisions: [768]
+        Property { name: "activity"; type: "QString" }
+        Property { name: "desktop"; type: "QVariant" }
+        Property { name: "screenName"; type: "QString" }
+        Property { name: "windowModel"; type: "QVariant" }
+    }
+    Component {
+        name: "KWin::QuickWindowThumbnail"
+        accessSemantics: "reference"
+        prototype: "QQuickItem"
+        exports: ["org.kde.kwin/WindowThumbnail 3.0"]
+        exportMetaObjectRevisions: [768]
+        // wId carries a QUuid stringified (KWin 6).
+        Property { name: "wId"; type: "QString" }
+    }
+    Component {
+        name: "KWin::ScreenEdgeHandlerQuick"
+        accessSemantics: "reference"
+        prototype: "QObject"
+        exports: ["org.kde.kwin/ScreenEdgeHandler 3.0"]
+        exportMetaObjectRevisions: [768]
+        Property { name: "edge"; type: "QVariant" }
+        Property { name: "mode"; type: "QVariant" }
+        Property { name: "enabled"; type: "bool" }
+        // Enum members used unscoped (ScreenEdgeHandler.Pointer).
+        Property { name: "Pointer"; type: "int"; isReadonly: true; isConstant: true }
+        Property { name: "Touch"; type: "int"; isReadonly: true; isConstant: true }
+        Property { name: "TopEdge"; type: "int"; isReadonly: true; isConstant: true }
+        Signal { name: "activated" }
+    }
+    Component {
+        name: "KWin::ShortcutHandlerQuick"
+        accessSemantics: "reference"
+        prototype: "QObject"
+        exports: ["org.kde.kwin/ShortcutHandler 3.0"]
+        exportMetaObjectRevisions: [768]
+        Property { name: "name"; type: "QString" }
+        Property { name: "text"; type: "QString" }
+        Property { name: "sequence"; type: "QString" }
+        Signal { name: "activated" }
+    }
+    Component {
+        name: "KWin::PinchGestureHandlerQuick"
+        accessSemantics: "reference"
+        prototype: "QObject"
+        exports: ["org.kde.kwin/PinchGestureHandler 3.0"]
+        exportMetaObjectRevisions: [768]
+        Property { name: "direction"; type: "QVariant" }
+        Property { name: "fingerCount"; type: "int" }
+        Property { name: "enabled"; type: "bool" }
+        Signal { name: "activated" }
+    }
+    Component {
+        name: "KWin::SwipeGestureHandlerQuick"
+        accessSemantics: "reference"
+        prototype: "QObject"
+        exports: ["org.kde.kwin/SwipeGestureHandler 3.0"]
+        exportMetaObjectRevisions: [768]
+        Property { name: "direction"; type: "QVariant" }
+        Property { name: "fingerCount"; type: "int" }
+        Property { name: "enabled"; type: "bool" }
+        Signal { name: "activated" }
+    }
+}
