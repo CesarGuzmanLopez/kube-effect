@@ -26,7 +26,6 @@ import QtQuick
 import QtQuick3D
 
 import "atlantisSwim.js" as Swim
-import "atlantisGeometry.js" as Geometry
 import "atlantisBehavior.js" as Behavior
 import "atlantisConstants.js" as Atlantis
 
@@ -42,6 +41,9 @@ Node {
   property int fishCount: 10
   property int fishSize: 14
   property real fishSpeed: 1.0
+  // Fast-spin disturbance 0..1 (ScreenView -> Cube -> Interior): boosts the
+  // cruise, starts panic jumps and, at the water layer, grows the swell.
+  property real disturbance: 0
   property int seed: 0
   property real waterLevel: 80
   property bool active: false
@@ -155,6 +157,117 @@ Node {
     return aquarium.solid.faceSize.height * (aquarium.fishSize / 100);
   }
 
+  // The species' own rest clip, when the pack ships one.
+  function restClip(entry) {
+    const clips = entry !== null && entry !== undefined && entry.clips !== undefined ? entry.clips : [];
+    for (const name of clips) {
+      if (name === "Idle" || name === "idle" || name === "Rest") {
+        return name;
+      }
+    }
+    return "";
+  }
+
+  // Drop a fish to the sand: a seeded spot near the rim at the seabed height,
+  // the species rest clip and a reduced animation gain (the holder slerps its
+  // joints toward the rest pose, so a resting fish barely moves). A spot
+  // inside 1.2 body lengths of another resting fish is redrawn (4 tries), and
+  // a skipped event still re-arms the schedule. Answers whether the clip
+  // changed, so the caller refreshes the bindings.
+  function startRest(index, fish, walls, halfHeight, now) {
+    const rng = fish.behavior.rng;
+    const half = Number.isFinite(halfHeight) ? halfHeight : aquarium.budget() * 0.5;
+    const minSep = 2.4 * half * Atlantis.FISH_BODY_ASPECT;
+    const radius = aquarium.inradius();
+    let spot = null;
+    for (let attempt = 0; attempt < 4 && spot === null; attempt++) {
+      const az = 2 * Math.PI * rng.next();
+      const rad = radius * (0.78 + 0.10 * rng.next());
+      const x = Math.cos(az) * rad;
+      const z = Math.sin(az) * rad;
+      if (Swim.restSpotFree(x, z, fishState, minSep, index)) {
+        spot = {
+          x: x,
+          z: z
+        };
+      }
+    }
+    const hold = Number.isFinite(fish.behavior.rest.hold) ? fish.behavior.rest.hold : 4;
+    Behavior.restArmed(fish.behavior, now, rng);
+    if (spot === null) {
+      return false;
+    }
+    fish.rest = {
+      x: spot.x,
+      z: spot.z,
+      y: walls.yMin + half + 1,
+      phase: "descend",
+      start: now,
+      hold: hold,
+      holdLeft: hold,
+      until: 0
+    };
+    fish.motionGain = 0.35;
+    // Refresh the delegate bindings (motionGain) without touching the
+    // Repeater3D model: the array length stays the same, so nothing is
+    // recreated.
+    aquarium.fishState = fishState.slice();
+    const clip = restClip(fishPool[index % fishPool.length]);
+    if (clip === "" || fish.clipName === clip) {
+      return false;
+    }
+    fish.clipName = clip;
+    return true;
+  }
+
+  // Leave the sand: back to the scheduled clip, full animation gain and the
+  // keep-your-line window, so the fish rejoins the school on its own heading.
+  // A wake keeps a tighter line (1.0) than a finished hold (1.5).
+  function endRest(fish, regain) {
+    fish.rest = null;
+    fish.motionGain = 1;
+    fish.regain = regain === undefined ? 1.5 : regain;
+    fish.clipName = fish.behavior.current;
+    aquarium.fishState = fishState.slice();
+  }
+
+  // Species that may leap (jump !== false), outside the surface band and not
+  // already jumping or resting.
+  function breachEligible(index, walls) {
+    const f = fishState[index];
+    if (!f) {
+      return false;
+    }
+    const entry = fishPool[index % fishPool.length];
+    return (entry === undefined || entry.jump !== false) && !f.breach && !f.rest && f.position.y < walls.surfaceY - 10;
+  }
+
+  // Start one jump and record its diagnostic entry: shared by the scheduled
+  // event and the fast-spin panic.
+  function startJump(index, walls, nowMs) {
+    const f = fishState[index];
+    if (!f) {
+      return false;
+    }
+    const b = Swim.startBreach(f, walls.surfaceY, walls.surfaceY - walls.yMin, Swim.frandom);
+    b.t0 = nowMs / 1000;
+    // Keep the ENTRY, not an index: trimming the log would shift it.
+    b.logEntry = {
+      fish: index,
+      t: b.t0,
+      apex: 0,
+      dur: 0
+    };
+    breachLog.push(b.logEntry);
+    // Diagnostics only: keep the most recent 64 jumps.
+    if (breachLog.length > 64) {
+      breachLog.splice(0, breachLog.length - 64);
+    }
+    breachEvents++;
+    f.bankReset = true;
+    return true;
+  }
+
   // Data-only rebuild: spawn points and per-fish state, no QML objects.
   function initFish() {
     // A rebuild starts a fresh clock: a stale dtLast from the previous
@@ -198,6 +311,14 @@ Node {
       fish.clipName = fish.behavior.current;
       fish.clipChanges = 0;
       fish.attackCount = 0;
+      fish.rest = null;
+      fish.motionGain = 1;
+      // Surge and banking state: the sprint multiplier (1 = cruise) and the
+      // previous yaw the roll rate reads (null resets the history).
+      fish.surge = 1;
+      fish.surgeLeft = 0;
+      fish.bankYaw = null;
+      fish.bankReset = true;
       fish.position = Qt.vector3d(pts[i].x, walls.yMin + draw() * (walls.yMax - walls.yMin), pts[i].z);
       // Personal territory: the spawn point plus a fresh height, so each fish
       // owns a patch of the tank instead of the school sweeping it as one
@@ -296,6 +417,7 @@ Node {
         // clip, so the holder rebuilds at the event and its own clock keeps
         // running between changes. Fallback = the species resting clip.
         clipName: aquarium.clipNames[index] !== undefined ? aquarium.clipNames[index] : (fishRoot.entry !== null && fishRoot.entry.clips !== undefined && fishRoot.entry.clips.length > 0 ? fishRoot.entry.clips[0] : "")
+        motionGain: fishRoot.fish !== null ? fishRoot.fish.motionGain : 1
         playback: fishRoot.entry !== null ? fishRoot.entry.static !== true : false
         fitHeight: aquarium.budget() * fishRoot.variant.height
         fitWidth: aquarium.budget() * Atlantis.FISH_BODY_ASPECT * fishRoot.variant.height
@@ -324,6 +446,11 @@ Node {
     dtMax = Math.max(dtMax, dt);
     aquarium.simClock += dt;
     const simNow = aquarium.simClock;
+    // Per-step constants: budget()/inradius() re-read the walls, so they are
+    // hoisted out of the per-fish loops (the walls object is already built).
+    const budget = aquarium.budget();
+    const inradius = aquarium.inradius();
+    const boost = 1 + 1.6 * aquarium.disturbance;
     const bodies = [];
     const lengths = [];
     const radii = [];
@@ -340,11 +467,11 @@ Node {
       const ey = md !== null && md !== undefined && md.yExtent > 0 ? md.yExtent : 0;
       // Horizontal bounding circle of the body as it is REALLY drawn: the
       // containment must clear the head and the tail, not just the centre of mass.
-      const radius = ex > 0 && ez > 0 ? 0.5 * Math.sqrt(ex * ex + ez * ez) : aquarium.budget() * Atlantis.FISH_BODY_ASPECT * 0.6;
-      const halfHeight = ey > 0 ? 0.5 * ey : aquarium.budget() * 0.5;
+      const radius = ex > 0 && ez > 0 ? 0.5 * Math.sqrt(ex * ex + ez * ez) : budget * Atlantis.FISH_BODY_ASPECT * 0.6;
+      const halfHeight = ey > 0 ? 0.5 * ey : budget * 0.5;
       // Separation distance: the longest visible side (the body length), or
       // the assumed box while the holder has no bounds.
-      const body = ex > 0 || ez > 0 || ey > 0 ? Math.max(ex, ey, ez) : aquarium.budget() * Atlantis.FISH_BODY_ASPECT;
+      const body = ex > 0 || ez > 0 || ey > 0 ? Math.max(ex, ey, ez) : budget * Atlantis.FISH_BODY_ASPECT;
       bodies.push(body);
       lengths.push(body);
       radii.push(radius);
@@ -354,7 +481,7 @@ Node {
     // Crowd cap: a separation nobody can satisfy is worse than a smaller
     // one (the relaxation would give up and leave overlaps). The tank area
     // bounds the pair distance each fish can claim.
-    const area = Math.PI * inradius() * inradius();
+    const area = Math.PI * inradius * inradius;
     const sepCap = fishState.length > 0 ? 0.42 * Math.sqrt(area / fishState.length) : Infinity;
     for (let i = 0; i < bodies.length; i++) {
       bodies[i] = Math.min(bodies[i], sepCap / 1.4);
@@ -370,38 +497,79 @@ Node {
         if (candidate < 0) {
           break;
         }
-        const entry = fishPool[candidate % fishPool.length];
-        const f = fishState[candidate];
-        const eligible = (entry === undefined || entry.jump !== false) && f && !f.breach && f.position.y < walls.surfaceY - 10;
-        if (eligible) {
+        if (breachEligible(candidate, walls)) {
           pick = candidate;
         }
       }
       if (pick >= 0) {
-        const f = fishState[pick];
-        if (f) {
-          const b = Swim.startBreach(f, walls.surfaceY, walls.surfaceY - walls.yMin, Swim.frandom);
-          b.t0 = now / 1000;
-          // Keep the ENTRY, not an index: trimming the log would shift it.
-          b.logEntry = {
-            fish: pick,
-            t: b.t0,
-            apex: 0,
-            dur: 0
-          };
-          breachLog.push(b.logEntry);
-          // Diagnostics only: keep the most recent 64 jumps.
-          if (breachLog.length > 64) {
-            breachLog.splice(0, breachLog.length - 64);
-          }
-          breachEvents++;
+        startJump(pick, walls, now);
+      }
+    }
+    // Fast spin: the school panics. The chance is per second
+    // (disturbance * 0.35) scaled by dt, so the event rate does not depend on
+    // the clock; only a seeded ELIGIBLE fish is picked.
+    if (aquarium.disturbance > 0.05 && Swim.frandom() < aquarium.disturbance * 0.35 * dt) {
+      const n = fishState.length;
+      const start = n > 0 ? Math.floor(Swim.frandom() * n) % n : 0;
+      for (let k = 0; k < n; k++) {
+        const idx = (start + k) % n;
+        if (breachEligible(idx, walls)) {
+          startJump(idx, walls, now);
+          break;
         }
       }
     }
     const poses = [];
+    let clipChanged = false;
     for (let i = 0; i < fishState.length; i++) {
       const fish = fishState[i];
-      const entry = fishPool[i % fishPool.length];
+      // Surge schedule (independent of the cube): armed on every due tick so
+      // attempts never queue; the multiplier holds for its seeded window and
+      // decays back to the cruise afterwards.
+      if (Behavior.surgeDue(fish.behavior, simNow)) {
+        Behavior.surgeArmed(fish.behavior, simNow, fish.behavior.rng);
+        fish.surgeLeft = fish.behavior.surge.hold;
+        fish.surge = fish.behavior.surge.mult;
+      }
+      if (fish.surgeLeft > 0) {
+        fish.surgeLeft = Math.max(0, fish.surgeLeft - dt);
+        fish.surge = fish.behavior.surge.mult;
+      } else if (fish.surge > 1.0001) {
+        fish.surge = 1 + (fish.surge - 1) * Math.exp(-dt / 0.3);
+      } else {
+        fish.surge = 1;
+      }
+      // A hard shake wakes the fish; a busy tank never starts a rest. The
+      // sand spot also keeps its distance from the other resting fish
+      // (startRest enforces it).
+      if (fish.rest !== null && fish.rest !== undefined && (Swim.restDisturbed(aquarium.disturbance) || Swim.restPushed(fish.position, fish.rest, Swim.REST_PUSH_LIMIT))) {
+        endRest(fish, 1.0);
+        clipChanged = true;
+      }
+      // Rest owns the fish before anything else: the school, the breach and
+      // the clip schedule stay out of its way while it is on the sand. The
+      // schedule is re-armed on every attempt, so a busy frame cannot pile
+      // attempts up; a resting or breaching fish is never eligible.
+      if ((fish.rest === null || fish.rest === undefined) && !fish.breach && Swim.restAllowed(aquarium.disturbance) && Behavior.restDue(fish.behavior, simNow)) {
+        if (startRest(i, fish, walls, halfHeights[i], simNow)) {
+          clipChanged = true;
+        }
+      }
+      if (fish.rest !== null && fish.rest !== undefined) {
+        if (Swim.restStep(fish, fish.rest, walls, halfHeights[i], dt)) {
+          const rv = fish.velocity;
+          poses.push({
+            position: fish.position,
+            velocity: rv,
+            yaw: fish.yaw,
+            pitch: fish.pitch,
+            speed: fish.rest.phase === "hold" ? 0 : Math.sqrt(rv.x * rv.x + rv.y * rv.y + rv.z * rv.z)
+          });
+          continue;
+        }
+        endRest(fish);
+        clipChanged = true;
+      }
       const wasBreaching = fish.breach !== null && fish.breach !== undefined;
       const breachMaxY = wasBreaching ? fish.breach.maxY : 0;
       const breachT0 = wasBreaching ? fish.breach.t0 : 0;
@@ -411,7 +579,9 @@ Node {
       // Cruise breathing: a slow per-fish sine (period 8-15 s) so a fish
       // accelerates and coasts instead of gliding at one frozen speed.
       const phaseMod = 1 + 0.22 * Math.sin(2 * Math.PI * (simNow / Math.max(4, fish.speedPeriod)) + fish.speedPhase);
-      const s = Swim.step(fish, fishState, walls, levelY, waterLevel, fishSpeed * phaseMod, bodies[i], grid, dt, radii[i], halfHeights[i]);
+      // Cruise x breathing x spin panic x surge: the multipliers only scale
+      // the speed, never the heading or the containment.
+      const s = Swim.step(fish, fishState, walls, levelY, waterLevel, fishSpeed * phaseMod * boost * fish.surge, bodies[i], grid, dt, radii[i], halfHeights[i]);
       if (wasBreaching && !fish.breach) {
         splash(fish.position.x, fish.position.z, walls.surfaceY);
         if (breachEntry !== undefined && breachEntry !== null && breachEntry.dur === 0) {
@@ -420,6 +590,11 @@ Node {
         }
       }
       poses.push(s);
+      // A jump invalidates the yaw history: the landing must not bank the
+      // body with the spike of the arc.
+      if (wasBreaching || (fish.breach !== null && fish.breach !== undefined)) {
+        fish.bankReset = true;
+      }
       if (fish.breach && !fish.breach.out && fish.position.y > walls.surfaceY) {
         fish.breach.out = true;
         splash(fish.position.x, fish.position.z, walls.surfaceY);
@@ -432,14 +607,16 @@ Node {
     // already integrated and de-overlapped, so a clip event never touches the
     // trajectories. Bodies fall back to the size budget before model bounds
     // are valid (so the 1.2-body range still means something).
-    let clipChanged = false;
     const liveLengths = [];
     for (let i = 0; i < fishState.length; i++) {
-      liveLengths.push(lengths[i] > 0 ? lengths[i] : aquarium.budget() * 2);
+      liveLengths.push(lengths[i] > 0 ? lengths[i] : budget * 2);
     }
     for (let i = 0; i < fishState.length; i++) {
       const fish = fishState[i];
       const entry = fishPool[i % fishPool.length];
+      if (fish.rest !== null && fish.rest !== undefined) {
+        continue;
+      }
       if (Behavior.tickAttackEnd(fish.behavior, simNow)) {
         fish.clipName = fish.behavior.current;
         fish.clipChanges++;
@@ -457,12 +634,12 @@ Node {
     if (aquarium.poolAttacks) {
       for (let i = 0; i < fishState.length; i++) {
         const a = fishState[i];
-        if (a.breach) {
+        if (a.breach || a.rest) {
           continue;
         }
         for (let j = i + 1; j < fishState.length; j++) {
           const b = fishState[j];
-          if (b.breach) {
+          if (b.breach || b.rest) {
             continue;
           }
           const dx = a.position.x - b.position.x;
@@ -512,9 +689,26 @@ Node {
       // the SAME sign: negating it made every breach leave the water tail
       // first and dive back nose-down.
       const pitchDeg = s.pitch * 180 / Math.PI + (entry.pitchOff || 0);
+      // Banking: a sharp turn rolls the body into the turn, so the fish reads
+      // as swimming instead of sliding. The rate comes from the previous yaw;
+      // a jump resets the history (bankReset) so the arc never banks the body.
+      let yawRate = 0;
+      if (!fish.bankReset && typeof fish.bankYaw === "number") {
+        let delta = yawDeg - fish.bankYaw;
+        while (delta > 180) {
+          delta -= 360;
+        }
+        while (delta < -180) {
+          delta += 360;
+        }
+        yawRate = delta / Math.max(1e-3, dt);
+      }
+      fish.bankYaw = yawDeg;
+      fish.bankReset = false;
+      const bank = Math.abs(yawRate) > 10 ? Math.max(-18, Math.min(18, yawRate * 0.25)) : 0;
       const yawQ = axisAngle(0, 1, 0, yawDeg);
       const pitchQ = axisAngle(1, 0, 0, pitchDeg);
-      const rollQ = axisAngle(0, 0, 1, entry.roll || 0);
+      const rollQ = axisAngle(0, 0, 1, (entry.roll || 0) + bank);
       node.rotation = yawQ.times(pitchQ).times(rollQ);
     }
   }

@@ -30,7 +30,27 @@ const ATTACK_DURATION_MIN = 0.6;
 const ATTACK_DURATION_MAX = 1.0;
 const ATTACK_RANGE_BODIES = 1.2;
 const ATTACK_CHANCE = 0.5;
+// Rest schedule: every 18-40 s a fish may drop to the sand for 4-8 s. The
+// gap is re-armed on every attempt (accepted or not), so a busy frame cannot
+// make rest attempts pile up.
+const REST_GAP_MIN = 18.0;
+const REST_GAP_MAX = 40.0;
+const REST_HOLD_MIN = 4.0;
+const REST_HOLD_MAX = 8.0;
+// Random surge schedule (independent of the cube): every 8-20 s a fish
+// sprints for 0.6-1.2 s at 1.6-2.2x its cruise, then settles back. Only the
+// speed changes; heading, separation and containment are untouched.
+const SURGE_GAP_MIN = 8.0;
+const SURGE_GAP_MAX = 20.0;
+const SURGE_HOLD_MIN = 0.6;
+const SURGE_HOLD_MAX = 1.2;
+const SURGE_SPEED_MIN = 1.6;
+const SURGE_SPEED_MAX = 2.2;
 
+// Surge: independent of the cube, a fish sprints for a short seeded window
+// every 8-20 s at 1.6-2.2x its cruise, then settles back. The multiplier
+// scales the speed only: heading, separation and containment never read it.
+//
 // Seeded LCG per fish. 'seed' is the aquarium seed, 'index' keeps species of
 // the same run out of phase.
 function makeRng(seed) {
@@ -49,6 +69,25 @@ function seedFor(seed, index) {
   return (s * 7919 + i * 131 + 17) & 0x7fffffff;
 }
 
+// Fresh rest schedule: seconds until the next attempt and how long the fish
+// stays down once it arrives.
+function initRest(rng) {
+  return {
+    next: REST_GAP_MIN + (REST_GAP_MAX - REST_GAP_MIN) * rng.next(),
+    hold: REST_HOLD_MIN + (REST_HOLD_MAX - REST_HOLD_MIN) * rng.next()
+  };
+}
+
+// Fresh surge schedule: seconds until the next sprint and the window the
+// multiplier holds once it arrives.
+function initSurge(rng) {
+  return {
+    next: SURGE_GAP_MIN + (SURGE_GAP_MAX - SURGE_GAP_MIN) * rng.next(),
+    hold: SURGE_HOLD_MIN + (SURGE_HOLD_MAX - SURGE_HOLD_MIN) * rng.next(),
+    mult: SURGE_SPEED_MIN + (SURGE_SPEED_MAX - SURGE_SPEED_MIN) * rng.next()
+  };
+}
+
 // Fresh schedule: resting clip = clips[0], timer and attack cooldown seeded.
 // 'now' is the simulation clock (seconds) shared with the caller.
 function init(seed, index, clips, now) {
@@ -60,8 +99,64 @@ function init(seed, index, clips, now) {
     current: list.length > 0 ? list[0] : "",
     clipIn: CLIP_MIN + (CLIP_MAX - CLIP_MIN) * rng.next(),
     nextAttack: t + ATTACK_GAP_MIN + (ATTACK_GAP_MAX - ATTACK_GAP_MIN) * rng.next(),
-    attackUntil: 0
+    attackUntil: 0,
+    rest: initRest(rng),
+    surge: initSurge(rng)
   };
+}
+
+// Is the next rest attempt due? A missing schedule is never due.
+function restDue(state, now) {
+  if (state === null || state === undefined || state.rest === null || state.rest === undefined) {
+    return false;
+  }
+  const t = Number.isFinite(now) ? now : 0;
+  return t >= state.rest.next;
+}
+
+// Consume the attempt: arm the next gap and draw the next hold. Runs even when
+// the caller could not start the rest, so attempts never queue up.
+// Is the next surge due? A missing schedule is never due.
+function surgeDue(state, now) {
+  if (state === null || state === undefined || state.surge === null || state.surge === undefined) {
+    return false;
+  }
+  const t = Number.isFinite(now) ? now : 0;
+  return t >= state.surge.next;
+}
+
+// Consume the surge: arm the next gap and draw the window and multiplier.
+// Runs whether or not the caller applies it this tick, so attempts never queue.
+function surgeArmed(state, now, rng) {
+  if (state === null || state === undefined) {
+    return;
+  }
+  const t = Number.isFinite(now) ? now : 0;
+  const draw = rng !== null && rng !== undefined && typeof rng.next === "function" ? rng.next : null;
+  if (state.surge === null || state.surge === undefined) {
+    state.surge = { next: t, hold: SURGE_HOLD_MIN, mult: SURGE_SPEED_MIN };
+  }
+  const gap = draw === null ? 0.5 : draw();
+  const hold = draw === null ? 0.5 : draw();
+  const mult = draw === null ? 0.5 : draw();
+  state.surge.next = t + SURGE_GAP_MIN + (SURGE_GAP_MAX - SURGE_GAP_MIN) * gap;
+  state.surge.hold = SURGE_HOLD_MIN + (SURGE_HOLD_MAX - SURGE_HOLD_MIN) * hold;
+  state.surge.mult = SURGE_SPEED_MIN + (SURGE_SPEED_MAX - SURGE_SPEED_MIN) * mult;
+}
+
+function restArmed(state, now, rng) {
+  if (state === null || state === undefined) {
+    return;
+  }
+  const t = Number.isFinite(now) ? now : 0;
+  const draw = rng !== null && rng !== undefined && typeof rng.next === "function" ? rng.next : null;
+  if (state.rest === null || state.rest === undefined) {
+    state.rest = { next: t, hold: REST_HOLD_MIN };
+  }
+  const next = draw === null ? 0.5 : draw();
+  const hold = draw === null ? 0.5 : draw();
+  state.rest.next = t + REST_GAP_MIN + (REST_GAP_MAX - REST_GAP_MIN) * next;
+  state.rest.hold = REST_HOLD_MIN + (REST_HOLD_MAX - REST_HOLD_MIN) * hold;
 }
 
 function isAttacking(state, now) {

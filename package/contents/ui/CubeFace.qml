@@ -39,9 +39,6 @@ Node {
   // would hard-cut shadows/AA edges and snap semi-transparent windows
   // solid. alphaCutoff pinned: Qt's default could move the hard edge.
   property real faceOpacity: 1
-  // cos(face normal vs live yaw), from Cube: rim sides fade with it
-  // (slabFacing) so no dark side floats alone on edge-on faces.
-  property real faceFacing: 1
   // Shared arc mesh or null = flat rectangle; Qt requires an
   // empty source with custom geometry, hence the switch.
   property Geometry cylinderMesh: null
@@ -54,19 +51,8 @@ Node {
   property bool layersActive: false
   property real layerGap: 120
   property real layerPlateOpacity: 0.25
-  // Slab forwarding: resolved request + colour + shared box
-  // (null = flat quad). WindowLayers derives the effective thickness.
-  property real layerThickness: 24
-  property color layerEdgeColor: "#141719"
-  // Shadow band (0-120 px), clamped by Cube.
+  // Shadow band (0-120 px), clamped by Cube: the capture crop reads it.
   property real layerShadow: 0
-  // Diagnostic marker; false = zero nodes.
-  property bool layerMarker: false
-  property var layerRimMode: 0
-  property var layerRimPercent: 100
-  // Dotted-diagonals mesh (same holder as the box; null = dots only).
-  property Geometry layerDashMesh: null
-  property Geometry slabBox: null
   // Calibration seam: null at runtime; a test stub injects a contentRect.
   property var layerBboxProbe: null
   // Pile opacity (rotation key while turning, 1 at rest), animated in
@@ -123,16 +109,8 @@ Node {
     layerGap: faceRoot.layerGap
     plateOpacity: faceRoot.layerPlateOpacity
     layerOpacity: faceRoot.layerOpacity
-    layerThickness: faceRoot.layerThickness
-    edgeColor: faceRoot.layerEdgeColor
     layerShadow: faceRoot.layerShadow
-    marker: faceRoot.layerMarker
-    rimMode: faceRoot.layerRimMode
-    rimPercent: faceRoot.layerRimPercent
-    dashMesh: faceRoot.layerDashMesh
-    slabBox: faceRoot.slabBox
     bboxProbe: faceRoot.layerBboxProbe
-    faceFacing: faceRoot.faceFacing
   }
 
   // --- mirror feed --------------------------------------------------

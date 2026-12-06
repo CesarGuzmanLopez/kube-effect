@@ -138,8 +138,8 @@ Node {
       // objects (one capture, two consumers, zero extra grabs) as Blend with
       // alpha = layerOpacity x strength: the reflection fades as one image
       // and keeps the window's own transparency. NoCulling: the negative
-      // parent scale inverts winding, so the slab's BackFaceCulling would
-      // delete the mirrored front skin.
+      // parent scale inverts winding, so a culled skin would drop the
+      // mirrored front face.
       // Paint order under the flip: copies sort back-to-front by node
       // centroid, and a high quad's centroid can read farther than its own
       // face copy (the (1,-1,1) scale mirrors the Y term) — harmless: the
@@ -156,19 +156,15 @@ Node {
           // row (the faceNode pattern).
           readonly property var quadNode: faceMirror.haveFace && faceMirror.faceNode.windowLayers.revision >= 0 && faceMirror.faceNode.windowLayers.quadCount >= 0 ? faceMirror.faceNode.windowLayers.quadAt(index) : null
           readonly property bool haveQuad: quadNode !== null && quadNode !== undefined
-          // The real [front, front, edge] list READ for parts (Texture,
-          // colour, live opacity), never reused wholesale.
+          // The real quad's ONE material READ for its Texture and live
+          // opacity, never reused wholesale.
           readonly property var srcFront: haveQuad && quadNode.materials.length > 0 ? quadNode.materials[0] : null
-          readonly property var srcEdge: haveQuad && quadNode.materials.length > 2 ? quadNode.materials[2] : null
           visible: haveQuad && quadNode.visible
-          source: haveQuad ? quadNode.source : "#Rectangle"
-          geometry: haveQuad ? quadNode.geometry : null
+          source: "#Rectangle"
           position: haveQuad ? quadNode.position : Qt.vector3d(0, 0, 0)
           eulerRotation: haveQuad ? quadNode.eulerRotation : Qt.vector3d(0, 0, 0)
           scale: haveQuad ? quadNode.scale : Qt.vector3d(1, 1, 1)
-          // Constant list shape (the LayerQuad pattern): the flat quad has
-          // one subset and simply ignores the extra entries.
-          materials: [mirrorFrontMaterial, mirrorFrontMaterial, mirrorEdgeMaterial]
+          materials: [mirrorFrontMaterial]
           pickable: false
           castsShadows: false
           receivesShadows: false
@@ -182,16 +178,6 @@ Node {
             baseColor: Qt.rgba(1, 1, 1, mirror.strength * (mirrorQuad.srcFront !== null ? mirrorQuad.srcFront.opacity : 0))
             // The SAME Texture object: shared capture, shared crop transform.
             baseColorMap: mirrorQuad.srcFront !== null ? mirrorQuad.srcFront.baseColorMap : null
-          }
-          PrincipledMaterial {
-            id: mirrorEdgeMaterial
-            lighting: PrincipledMaterial.FragmentLighting
-            roughness: mirrorQuad.srcEdge !== null ? mirrorQuad.srcEdge.roughness : 0.7
-            metalness: mirrorQuad.srcEdge !== null ? mirrorQuad.srcEdge.metalness : 0.0
-            cullMode: Material.NoCulling
-            alphaMode: PrincipledMaterial.Blend
-            baseColor: mirrorQuad.srcEdge !== null ? mirrorQuad.srcEdge.baseColor : "#141719"
-            opacity: mirror.strength * (mirrorQuad.srcEdge !== null ? mirrorQuad.srcEdge.opacity : 0)
           }
         }
       }
@@ -281,6 +267,8 @@ Node {
     // duplication and at that distance it reads as a frozen sheet either way.
     sceneActive: mirror.interiorOn && mirror.interiorSource.sceneActive && mirror.interiorSource.detailLevel < 2
     viewRatio: mirror.interiorSource.viewRatio
+    // The copy mirrors the leader's shake value: it never computes its own.
+    disturbance: mirror.interiorSource.disturbance
     // The interior copy fades with the SAME strength as the hull/window
     // reflection (mirror.strength, from FloorIOR): one fade, never a second
     // invented value.

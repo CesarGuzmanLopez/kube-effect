@@ -78,6 +78,10 @@ Node {
   // reduced, only the per-frame interior work and its reflection.
   property real viewRatio: 1
   readonly property int detailLevel: interior.viewRatio <= 2.5 ? 0 : interior.viewRatio <= 6 ? 1 : 2
+  // Fast-spin disturbance 0..1 (ScreenView -> Cube -> here): the aquarium
+  // boosts its cruise, panics into jumps and shakes the water/bubbles. A
+  // slow drag never reaches the gate (atlantisConstants.spinDisturbance).
+  property real disturbance: 0
   // The live aquarium block (FloorMirror reads it as the swim leader).
   readonly property var aquariumBlock: aquarium
   // Mirror fade input: FloorMirror binds its live strength here so the copy's
@@ -410,7 +414,7 @@ Node {
       source: "InteriorTorus.qml"
       // radius/tubeRadius keep the authored 40/10 defaults (100-unit span).
       onStatusChanged: {
-        // Distinguish a broken holder from missing Helpers (the slab pattern).
+        // Distinguish a broken holder from missing Helpers (one warn guard).
         if (status === Loader.Error && !shapePivot.torusWarned) {
           shapePivot.torusWarned = true;
           console.warn("kube-effect: torus mesh unavailable (QtQuick3D.Helpers missing or InteriorTorus.qml broken?); the torus preset falls back to a cube (status=" + status + ")");
@@ -519,6 +523,7 @@ Node {
     breachOn: interior.atlantisBreachOn
     breachRate: interior.atlantisBreachRate
     splashTarget: atlantisBubbles
+    disturbance: interior.disturbance
   }
 
   // Atlantis water layer: flat sheet at the water level inside the solid.
@@ -533,6 +538,7 @@ Node {
     waveAmplitudePct: interior.atlantisWaveAmplitude
     waveSpeed: interior.atlantisWaveSpeed
     waterQuality: interior.atlantisWaterQuality
+    disturbance: interior.disturbance
   }
 
   // Atlantis seabed: sand-textured disc just above the bottom cap plane.
@@ -569,6 +575,17 @@ Node {
     mirrorStrength: interior.mirrorOpacity
   }
 
+  // Rising edge over the shake gate: a short bubble burst from the sand. The
+  // water grows its own swell on the same crossing (AtlantisWater.shaken), so
+  // no second edge detector here. The mirror copy receives the leader's
+  // disturbance value and shows the same burst.
+  readonly property bool disturbed: disturbance > 0.4
+  onDisturbedChanged: {
+    if (interior.disturbed) {
+      atlantisBubbles.burst(Math.round(4 + 8 * interior.disturbance));
+    }
+  }
+
   // ONE aquarium clock (16 ms): swim (62.5 Hz, 31 Hz above 12 fish), glTF
   // clips, bubbles (20 Hz) and water (30 Hz) share phases; hidden screens
   // freeze everything. The flora is static and owns no clock.
@@ -600,9 +617,18 @@ Node {
     if (p % swimEvery === 0 && aquarium.simulating) {
       aquarium.step();
     }
-    for (const m of aquarium.fishModels) {
-      if (m && m.playback && m.pairCount > 0) {
-        m.tick(rdt * stride);
+    // Far states halve the interior cadence: on a stride-skip tick the whole
+    // per-fish clip loop is skipped BEFORE it starts, so no fish pays a joint
+    // write on the tick the swim pass already skipped. Indexed: this loop runs
+    // at the clock rate for every fish.
+    const skipClips = stride > 1 && p % stride !== 0;
+    if (!skipClips) {
+      const models = aquarium.fishModels;
+      for (let i = 0; i < models.length; i++) {
+        const m = models[i];
+        if (m && m.playback && m.pairCount > 0) {
+          m.tick(rdt * stride);
+        }
       }
     }
     if (interior.modelLoaderItem !== null && interior.modelLoaderItem.playback) {

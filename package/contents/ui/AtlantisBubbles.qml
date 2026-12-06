@@ -291,6 +291,31 @@ Node {
     }
   }
 
+  // Panic burst (fast cube spin): relaunch up to n idle bubbles from the
+  // SAND with a short delay and a faster rise. It reuses the FIXED pool (the
+  // splash picker), so a burst never creates nodes and never exceeds the pool
+  // size: n above the idle count simply launches every idle bubble. Data
+  // only: the next tick moves their nodes.
+  function burst(n) {
+    const want = Math.max(0, Math.min(atlantisBubbles.poolSize, Math.floor(Number(n) || 0)));
+    const picks = GeometrySplash.splashPick(atlantisBubbles.bubbleState, want);
+    const h = atlantisBubbles.solid.faceSize.height / 2;   // qmllint disable missing-property
+    const surfaceY = -h + (atlantisBubbles.waterLevel / 100) * 2 * h;
+    const column = Math.max(20, surfaceY - 2 - (-h + 4));
+    for (let p = 0; p < picks.length; p++) {
+      const st = atlantisBubbles.bubbleState[picks[p]];
+      const e = atlantisBubbles.emissionPoint();
+      st.x = e.x;
+      st.z = e.z;
+      st.y = -h + 4;
+      // Faster rise and a short stagger: the jet leaves together.
+      st.speed = column / (1.1 + 0.4 * atlantisBubbles.draw());
+      st.phase = atlantisBubbles.draw() * 2 * Math.PI;
+      st.amp = 1 + atlantisBubbles.draw() * 2;
+      st.delay = atlantisBubbles.draw() * 120;
+    }
+  }
+
   // Breach splash: reuse up to n idle (delayed) pool bubbles as a short jet
   // at the crossing point; they rise briefly and respawn normally. Data only:
   // the next tick moves their nodes.

@@ -557,13 +557,164 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
   return { position: fish.position, velocity: fish.velocity, yaw: fish.yaw, pitch: fish.pitch, speed: cruise };
 }
 
+// ----------------------------------------------------------------- rest ---
+
+// A resting fish drops to the sand, holds there for a few seconds and then
+// rejoins the school. The descent is deliberate: a third of the cruise along a
+// straight line toward the spot, with the nose following the drop. The hold
+// keeps the position (only the walls contain it) until the hold time runs out.
+// Answers true while the rest owns the fish: the caller skips the Boids pass.
+const REST_ARRIVE = 6;
+const REST_SPEED_SHARE = 0.35;
+
+function restStep(fish, rest, walls, halfHeight, dt) {
+  if (fish === null || fish === undefined || rest === null || rest === undefined || walls === null || walls === undefined) {
+    return false;
+  }
+  const pos = fish.position;
+  if (pos === null || pos === undefined) {
+    return false;
+  }
+  // A garbage spot or position is not a rest: the caller drops it and the
+  // fish resumes its normal swim.
+  const px = finiteOr(pos.x);
+  const py = finiteOr(pos.y);
+  const pz = finiteOr(pos.z);
+  const gx = finiteOr(rest.x);
+  const gy = finiteOr(rest.y);
+  const gz = finiteOr(rest.z);
+  if (px === null || py === null || pz === null || gx === null || gy === null || gz === null) {
+    return false;
+  }
+  const h = clamp(finiteOr(dt) === null ? 1 / 62.5 : dt, 0.001, 0.05);
+  const ticks = h * 62.5;
+  // Aim at the reachable spot: a target outside the solid settles on the face
+  // instead of pulling the body through it.
+  const goal = clampPosition(Qt.vector3d(gx, gy, gz), walls, 0, 0, undefined, halfHeight);
+  const tx = goal.x;
+  const ty = goal.y;
+  const tz = goal.z;
+
+  if (rest.phase === "hold") {
+    // Consume the hold in real time, still contained by the walls.
+    const left = finiteOr(rest.holdLeft);
+    rest.holdLeft = (left === null ? 0 : left) - h;
+    fish.velocity = Qt.vector3d(0, 0, 0);
+    fish.pitch = 0;
+    const held = clampPosition(Qt.vector3d(px, py, pz), walls, 0, 0, undefined, halfHeight);
+    fish.position = Qt.vector3d(held.x, py, held.z);
+    return rest.holdLeft > 0;
+  }
+
+  const dx = tx - px;
+  const dy = ty - py;
+  const dz = tz - pz;
+  const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+  // Arrived (within REST_ARRIVE on every axis), or as close as the walls and
+  // the school allow: no progress between ticks means the spot is blocked and
+  // the descent would never end, so the fish settles where it got to.
+  const last = finiteOr(rest.lastDist);
+  const stalled = last !== null && dist >= last - 1e-3;
+  const stall = finiteOr(rest.stall);
+  rest.stall = stalled ? (stall === null ? 1 : stall + 1) : 0;
+  rest.lastDist = dist;
+  const blocked = rest.stall >= 3;
+  if (blocked || (Math.abs(dx) <= REST_ARRIVE && Math.abs(dy) <= REST_ARRIVE && Math.abs(dz) <= REST_ARRIVE)) {
+    // Settle: the fish keeps the position it reached and the clock starts.
+    const start = finiteOr(rest.start);
+    const hold = finiteOr(rest.hold);
+    rest.phase = "hold";
+    rest.until = (start === null ? 0 : start) + (hold === null ? 0 : hold);
+    if (finiteOr(rest.holdLeft) === null) {
+      rest.holdLeft = hold === null ? 0 : hold;
+    }
+    fish.velocity = Qt.vector3d(0, 0, 0);
+    fish.pitch = 0;
+    return true;
+  }
+
+  const speed = finiteOr(fish.speed);
+  const cruise = Math.max(MIN_SPEED, speed === null ? MIN_SPEED : speed);
+  const move = Math.min(dist, cruise * REST_SPEED_SHARE * ticks);
+  const ux = dx / dist;
+  const uy = dy / dist;
+  const uz = dz / dist;
+  const contained = clampPosition(Qt.vector3d(px + ux * move, py + uy * move, pz + uz * move), walls, 0, 0, undefined, halfHeight);
+  fish.position = contained;
+  // Velocity stays in px/tick, the unit the swim integrator and the pose use.
+  fish.velocity = Qt.vector3d(ux * move / ticks, uy * move / ticks, uz * move / ticks);
+  // Negative climb -> positive (nose-down) pitch, the same sign as the pose.
+  fish.pitch = -Math.asin(clamp(uy, -1, 1));
+  return true;
+}
+
+// Rest gates (pure, unit-tested): a calm tank starts a rest, a hard shake
+// wakes the fish, and a fish pushed off its settled spot wakes too (the hard
+// non-overlap pass never touches a resting pair, so this is a safety net).
+const REST_START_MAX_DISTURBANCE = 0.2;
+const REST_WAKE_DISTURBANCE = 0.6;
+const REST_PUSH_LIMIT = 12;
+
+function restAllowed(disturbance) {
+  const d = finiteOr(disturbance);
+  return d === null || d <= REST_START_MAX_DISTURBANCE;
+}
+
+function restDisturbed(disturbance) {
+  const d = finiteOr(disturbance);
+  return d !== null && d > REST_WAKE_DISTURBANCE;
+}
+
+// Was the fish pushed off its settled spot? Only the hold phase sits ON the
+// target (the descent is a deliberate travel), so only it can be pushed.
+function restPushed(position, rest, limit) {
+  if (position === null || position === undefined || rest === null || rest === undefined) {
+    return false;
+  }
+  if (rest.phase !== "hold") {
+    return false;
+  }
+  const dx = (finiteOr(position.x) === null ? 0 : position.x) - (finiteOr(rest.x) === null ? 0 : rest.x);
+  const dy = (finiteOr(position.y) === null ? 0 : position.y) - (finiteOr(rest.y) === null ? 0 : rest.y);
+  const dz = (finiteOr(position.z) === null ? 0 : position.z) - (finiteOr(rest.z) === null ? 0 : rest.z);
+  const lim = finiteOr(limit) === null ? REST_PUSH_LIMIT : limit;
+  return dx * dx + dy * dy + dz * dz > lim * lim;
+}
+
+// A sand spot keeps minSep (horizontal) from every OTHER resting fish, so two
+// bodies never share a spot. skipIndex is the fish asking (it is not resting).
+function restSpotFree(x, z, pool, minSep, skipIndex) {
+  const px = finiteOr(x) === null ? 0 : x;
+  const pz = finiteOr(z) === null ? 0 : z;
+  const sep = finiteOr(minSep) === null ? 0 : minSep;
+  if (pool === null || pool === undefined) {
+    return true;
+  }
+  for (let i = 0; i < pool.length; i++) {
+    if (i === skipIndex) {
+      continue;
+    }
+    const o = pool[i];
+    if (o === null || o === undefined || o.rest === null || o.rest === undefined) {
+      continue;
+    }
+    const dx = px - (finiteOr(o.rest.x) === null ? 0 : o.rest.x);
+    const dz = pz - (finiteOr(o.rest.z) === null ? 0 : o.rest.z);
+    if (dx * dx + dz * dz < sep * sep) {
+      return false;
+    }
+  }
+  return true;
+}
+
 // ------------------------------------------------------- hard non-overlap ---
 
 // After every fish integrated: each pair closer than the body-scaled minimum
 // is pushed apart by half the deficit, then re-contained. A breaching fish is
 // exempt: its arc owns the space and no push may drag it back under water, so
-// pairs touching one are skipped and its own clamp keeps x/z only. O(n^2) on
-// <= MAX_FISH, deterministic (no RNG consumption).
+// pairs touching one are skipped and its own clamp keeps x/z only. A resting
+// fish is exempt too: the sand spot owns it and a push would shove it off.
+// O(n^2) on <= MAX_FISH, deterministic (no RNG consumption).
 const MAX_OVERLAP_PASSES = 6;
 
 function resolveOverlaps(pool, walls, bodies, radii, halfHeights) {
@@ -580,9 +731,9 @@ function resolveOverlaps(pool, walls, bodies, radii, halfHeights) {
       const a = pool[i];
       for (let j = i + 1; j < n; j++) {
         const b = pool[j];
-        // A jump owns its arc: pushing either side would teleport the
-        // breaching fish back under the surface.
-        if (a.breach || b.breach) {
+        // A jump owns its arc (a push would teleport it back under the
+        // surface) and a rest owns its sand spot (a push would shove it off).
+        if (a.breach || b.breach || a.rest || b.rest) {
           continue;
         }
         const dx = b.position.x - a.position.x;

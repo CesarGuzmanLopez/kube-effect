@@ -402,105 +402,28 @@ msgstr "洞遮罩不透明度："
 msgid ""
 "Dark veil just behind the face plane (z = -2): it covers the holes so the "
 "inside of the solid is not visible and always stays behind all layers. "
-"Default 0 (no veil): opt-in — with the slab at the computed rect the "
-"interior only peeks out at a steep oblique angle; raise it if it bothers you."
+"Default 0 (no veil): opt-in — at a steep oblique angle the inside of the "
+"solid shows through the holes; raise it if it bothers you."
 msgstr ""
-"紧贴面平面后方 (z = -2) 的暗色遮罩：盖住洞，使实体内部不可见，并始终位于所有"
-"图层之后。默认 0 (无遮罩)：可选启用——厚板按计算矩形放置时，内部只在明显斜视时"
-"露出；如果介意就调高。"
+"紧贴面平面后方 (z = -2) 的暗色遮罩：盖住洞，使实体内部不可见，并始终位于所有图层之后。默认 0 "
+"(无遮罩)：可选启用——明显斜视时实体内部会从洞中透出；如果介意就调高。"
 
 #: package/contents/ui/config.ui
-msgid "Slab thickness (px):"
-msgstr "厚板厚度 (px)："
+msgid "Shadow band (px):"
+msgstr "阴影带 (px)："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Simulated thickness of each window layer (default 0). The front face shows "
-"the window EXACTLY at the size and position of the flat cube (no shrinking); "
-"the rim hugs the visible edge on all 4 sides and the back is the same window "
-"mirrored (glass). Effective = min(requested, half the layer step): two slabs "
-"never cross each other. 0 = exact plane (pixel parity with the cube without "
-"thickness)."
-msgstr ""
-"每个窗口图层的模拟厚度 (默认 0)。正面以与平面立方体完全相同的尺寸和位置显示窗"
-"口（不缩小）；边缘包裹四边的可见边，背面是同一窗口的镜像 (玻璃)。有效 = "
-"min(请求值, 图层间距的一半)：两块厚板永不互相穿透。0 = 精确平面 (与无厚度立方"
-"体像素一致)。"
-
-#: package/contents/ui/config.ui
-msgid "Rim color:"
-msgstr "边缘颜色："
+"Each window's capture arrives with its shadow INSIDE the thumbnail item: the "
+"visible body is inset on all edges. This key crops that many px per side, so "
+"the layer starts at the visible body. 0 = no crop."
+msgstr "每个窗口的捕获会把阴影包含在缩略图元素内侧：可见主体在四边都有内缩。此值按每边裁掉这些像素，使图层从可见主体开始。0 = 不裁剪。"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Hue of the slab rim (by default the same dark as the veil). The rim is lit "
-"with a light anchored to the camera to read volume, not a flat shadow; the "
-"faces and the textured fronts never receive light."
-msgstr ""
-"厚板边缘的色调 (默认与遮罩相同的暗色)。边缘由锚定在相机上的灯光照亮，以读出体"
-"积感，而非平面阴影；面和带纹理的正面从不接受光照。"
-
-#: package/contents/ui/config.ui
-msgid "Rim inset mode:"
-msgstr "边缘内缩模式："
-
-#: package/contents/ui/config.ui
-msgid ""
-"How the rim rect is inset relative to the row rect: “Pixels per side” insets "
-"the rim N px on each edge (the shadow band the capture brings inside the "
-"item); “Percent center→corner” scales the rect about its center (100 % = "
-"full rect, 50 % = the rim corners halfway between the center and the row "
-"corners). The texture inset and the box ALWAYS shrink together; the dotted X "
-"still marks the full rect for comparison."
-msgstr ""
-"边缘矩形相对行矩形的裁剪方式：“每侧像素”让边缘每边内缩 N px (捕获带进项目内的"
-"阴影带)；“中心→角百分比”相对中心缩放矩形 (100 % = 完整矩形，50 % = 边缘角点位"
-"于行中心与角点的中点)。纹理裁剪和盒子始终一起缩小；虚线 X 仍标记完整矩形以便"
-"比较。"
-
-#: package/contents/ui/config.ui
-msgid "Pixels"
-msgstr "像素"
-
-#: package/contents/ui/config.ui
-msgid "Percent"
-msgstr "百分比"
-
-#: package/contents/ui/config.ui
-msgid "Rim inset:"
-msgstr "边缘内缩量："
-
-#: package/contents/ui/config.ui
-msgid ""
-"Each window's capture arrives with its shadow INSIDE the item: the visible "
-"body is inset on all edges, which is why the rim looks separated from the "
-"window. This key insets the texture by that margin and shrinks the box by "
-"the same amount, so the rim hugs the visible body. 0 = no inset. Range 0-120 "
-"pixels; with the 100 px grid of the test wallpaper and the diagnostic X it "
-"is adjusted by eye."
-msgstr ""
-"每个窗口的捕获连同阴影一起到达项目内：可见主体在所有边上都向内缩，因此边缘看"
-"起来与窗口分离。此键按该边距裁剪纹理，并把盒子缩小同样的量，使边缘包裹可见主"
-"体。0 = 不裁剪。范围 0-120 像素；用测试壁纸的 100 px 网格和诊断 X 目测调整。"
-
-#: package/contents/ui/config.ui
-msgid ""
-"Size of the rim rect as a percentage of the row rect, measured from the "
-"center toward the corners: 100 % = full rect (no inset), 90 % = 10 % less "
-"per side, 50 % = the rim corners halfway between the center and the row "
-"corners. Inset and box shrink together; the X still marks the full rect."
-msgstr ""
-"边缘矩形大小占行矩形的百分比，从中心向角点测量：100 % = 完整矩形 (不裁剪)，"
-"90 % = 每侧少 10 %，50 % = 边缘角点位于中心与行角点的中点。裁剪和盒子一起缩"
-"小；X 仍标记完整矩形。"
-
-#: package/contents/ui/config.ui
-msgid ""
-"How much the rim (and the texture) shrinks inward from the window rect: in "
-"pixels per side, or as a percent of the rect. 0 = no inset."
-msgstr ""
-"边缘(和纹理)从窗口矩形向内收缩的量：按每边像素，或按矩形的百分比。0 = 不内"
-"缩。"
+"The capture carries the window shadow inside the item: the crop cuts that "
+"band so the visible body fills the layer. 0 = no crop."
+msgstr "捕获会把窗口阴影包含在元素内侧：裁剪切掉这条阴影带，使可见主体填满图层。0 = 不裁剪。"
 
 #: package/contents/ui/config.ui
 msgid "Cost (LOD)"
@@ -863,6 +786,14 @@ msgid "Unit of Offset X."
 msgstr "X 偏移的单位。"
 
 #: package/contents/ui/config.ui
+msgid "Percent"
+msgstr "百分比"
+
+#: package/contents/ui/config.ui
+msgid "Pixels"
+msgstr "像素"
+
+#: package/contents/ui/config.ui
 msgid "Offset Y:"
 msgstr "Y 偏移："
 
@@ -1099,38 +1030,112 @@ msgid ""
 "to diagnose problems"
 msgstr "在屏幕上显示效果的内部状态 (角度、背景、视频)，用于诊断问题"
 
-#: package/contents/ui/config.ui
-msgid "Geometric marker of the layers (dot + dotted lines to the corners)"
-msgstr "图层几何标记 (点 + 到角点的虚线)"
-
-#: package/contents/ui/config.ui
-msgid ""
-"A measurement tool, not an effect. At the GEOMETRIC CENTER of each window "
-"layer it paints a 24 px red square and, from that center to the FOUR CORNERS "
-"of the row rect, yellow dotted lines (the same rect the slab uses). This "
-"way, by eye and with the 100 px grid of the test wallpaper, you can see "
-"where the geometry of each window really is: if the rim does not end where "
-"the X ends, the rim is on another rect (the capture brings the shadow inside "
-"the item); if the X matches the visible body but the rim looks separated, it "
-"is separated by the perspective of the outward stacking. Only acts with "
-"“Window layers” enabled; without layers it paints nothing."
-msgstr ""
-"这是测量工具，不是效果。在每个窗口图层的几何中心画一个 24 px 的红色方块，并从"
-"该中心向行矩形的四个角画黄色虚线 (与厚板使用的矩形相同)。这样，借助测试壁纸"
-"的 100 px 网格和目测，就能看出每个窗口的几何实际在哪里：如果边缘没有止于 X 的"
-"末端，说明边缘在另一个矩形上 (捕获把阴影带进了项目内)；如果 X 与可见主体重合"
-"但边缘看起来分离，那是向外堆叠的透视造成的。仅在启用“窗口图层”时生效；没有图"
-"层时不绘制任何内容。"
-
-#: package/contents/ui/config.ui
-msgid ""
-"Off by default: turn it on only while measuring the geometry. With layers "
-"off it shows nothing."
-msgstr "默认关闭：只在测量几何时打开。图层关闭时不显示任何内容。"
-
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"
 msgstr "切换 Kube 效果"
+
+#~ msgid "Slab thickness (px):"
+#~ msgstr "厚板厚度 (px)："
+
+#~ msgid ""
+#~ "Simulated thickness of each window layer (default 0). The front face "
+#~ "shows the window EXACTLY at the size and position of the flat cube (no "
+#~ "shrinking); the rim hugs the visible edge on all 4 sides and the back is "
+#~ "the same window mirrored (glass). Effective = min(requested, half the "
+#~ "layer step): two slabs never cross each other. 0 = exact plane (pixel "
+#~ "parity with the cube without thickness)."
+#~ msgstr ""
+#~ "每个窗口图层的模拟厚度 (默认 0)。正面以与平面立方体完全相同的尺寸和位置显"
+#~ "示窗口（不缩小）；边缘包裹四边的可见边，背面是同一窗口的镜像 (玻璃)。有效 "
+#~ "= min(请求值, 图层间距的一半)：两块厚板永不互相穿透。0 = 精确平面 (与无厚"
+#~ "度立方体像素一致)。"
+
+#~ msgid "Rim color:"
+#~ msgstr "边缘颜色："
+
+#~ msgid ""
+#~ "Hue of the slab rim (by default the same dark as the veil). The rim is "
+#~ "lit with a light anchored to the camera to read volume, not a flat "
+#~ "shadow; the faces and the textured fronts never receive light."
+#~ msgstr ""
+#~ "厚板边缘的色调 (默认与遮罩相同的暗色)。边缘由锚定在相机上的灯光照亮，以读"
+#~ "出体积感，而非平面阴影；面和带纹理的正面从不接受光照。"
+
+#~ msgid "Rim inset mode:"
+#~ msgstr "边缘内缩模式："
+
+#~ msgid ""
+#~ "How the rim rect is inset relative to the row rect: “Pixels per side” "
+#~ "insets the rim N px on each edge (the shadow band the capture brings "
+#~ "inside the item); “Percent center→corner” scales the rect about its "
+#~ "center (100 % = full rect, 50 % = the rim corners halfway between the "
+#~ "center and the row corners). The texture inset and the box ALWAYS shrink "
+#~ "together; the dotted X still marks the full rect for comparison."
+#~ msgstr ""
+#~ "边缘矩形相对行矩形的裁剪方式：“每侧像素”让边缘每边内缩 N px (捕获带进项目"
+#~ "内的阴影带)；“中心→角百分比”相对中心缩放矩形 (100 % = 完整矩形，50 % = 边"
+#~ "缘角点位于行中心与角点的中点)。纹理裁剪和盒子始终一起缩小；虚线 X 仍标记完"
+#~ "整矩形以便比较。"
+
+#~ msgid "Rim inset:"
+#~ msgstr "边缘内缩量："
+
+#~ msgid ""
+#~ "Each window's capture arrives with its shadow INSIDE the item: the "
+#~ "visible body is inset on all edges, which is why the rim looks separated "
+#~ "from the window. This key insets the texture by that margin and shrinks "
+#~ "the box by the same amount, so the rim hugs the visible body. 0 = no "
+#~ "inset. Range 0-120 pixels; with the 100 px grid of the test wallpaper and "
+#~ "the diagnostic X it is adjusted by eye."
+#~ msgstr ""
+#~ "每个窗口的捕获连同阴影一起到达项目内：可见主体在所有边上都向内缩，因此边缘"
+#~ "看起来与窗口分离。此键按该边距裁剪纹理，并把盒子缩小同样的量，使边缘包裹可"
+#~ "见主体。0 = 不裁剪。范围 0-120 像素；用测试壁纸的 100 px 网格和诊断 X 目测"
+#~ "调整。"
+
+#~ msgid ""
+#~ "Size of the rim rect as a percentage of the row rect, measured from the "
+#~ "center toward the corners: 100 % = full rect (no inset), 90 % = 10 % less "
+#~ "per side, 50 % = the rim corners halfway between the center and the row "
+#~ "corners. Inset and box shrink together; the X still marks the full rect."
+#~ msgstr ""
+#~ "边缘矩形大小占行矩形的百分比，从中心向角点测量：100 % = 完整矩形 (不裁"
+#~ "剪)，90 % = 每侧少 10 %，50 % = 边缘角点位于中心与行角点的中点。裁剪和盒子"
+#~ "一起缩小；X 仍标记完整矩形。"
+
+#~ msgid ""
+#~ "How much the rim (and the texture) shrinks inward from the window rect: "
+#~ "in pixels per side, or as a percent of the rect. 0 = no inset."
+#~ msgstr ""
+#~ "边缘(和纹理)从窗口矩形向内收缩的量：按每边像素，或按矩形的百分比。0 = 不内"
+#~ "缩。"
+
+#~ msgid "Geometric marker of the layers (dot + dotted lines to the corners)"
+#~ msgstr "图层几何标记 (点 + 到角点的虚线)"
+
+#~ msgid ""
+#~ "A measurement tool, not an effect. At the GEOMETRIC CENTER of each window "
+#~ "layer it paints a 24 px red square and, from that center to the FOUR "
+#~ "CORNERS of the row rect, yellow dotted lines (the same rect the slab "
+#~ "uses). This way, by eye and with the 100 px grid of the test wallpaper, "
+#~ "you can see where the geometry of each window really is: if the rim does "
+#~ "not end where the X ends, the rim is on another rect (the capture brings "
+#~ "the shadow inside the item); if the X matches the visible body but the "
+#~ "rim looks separated, it is separated by the perspective of the outward "
+#~ "stacking. Only acts with “Window layers” enabled; without layers it "
+#~ "paints nothing."
+#~ msgstr ""
+#~ "这是测量工具，不是效果。在每个窗口图层的几何中心画一个 24 px 的红色方块，"
+#~ "并从该中心向行矩形的四个角画黄色虚线 (与厚板使用的矩形相同)。这样，借助测"
+#~ "试壁纸的 100 px 网格和目测，就能看出每个窗口的几何实际在哪里：如果边缘没有"
+#~ "止于 X 的末端，说明边缘在另一个矩形上 (捕获把阴影带进了项目内)；如果 X 与"
+#~ "可见主体重合但边缘看起来分离，那是向外堆叠的透视造成的。仅在启用“窗口图层”"
+#~ "时生效；没有图层时不绘制任何内容。"
+
+#~ msgid ""
+#~ "Off by default: turn it on only while measuring the geometry. With layers "
+#~ "off it shows nothing."
+#~ msgstr "默认关闭：只在测量几何时打开。图层关闭时不显示任何内容。"
 
 #~ msgid "Flora:"
 #~ msgstr "植物："

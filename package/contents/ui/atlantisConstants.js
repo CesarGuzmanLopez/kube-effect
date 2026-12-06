@@ -25,6 +25,21 @@ const FISH_SPEED_MAX_MULTIPLIER = 2.5;
 // body derived from it is meaningful.
 const FISH_BODY_ASPECT = 2.4;
 
+// Fast-spin disturbance: the camera's angular speed (deg/s) agitates the tank
+// only above SPIN_THRESHOLD_DEG, so a slow drag leaves the aquarium untouched.
+// SPIN_FULL_DEG maps to a full disturbance (1); above it the value saturates.
+const SPIN_THRESHOLD_DEG = 70;
+const SPIN_FULL_DEG = 260;
+
+function spinDisturbance(speedDeg) {
+  const v = Number(speedDeg);
+  if (!Number.isFinite(v) || v <= SPIN_THRESHOLD_DEG) {
+    return 0;
+  }
+  const t = (v - SPIN_THRESHOLD_DEG) / (SPIN_FULL_DEG - SPIN_THRESHOLD_DEG);
+  return Math.min(1, Math.max(0, t));
+}
+
 function clampInt(value, min, max, def) {
   if (value === undefined || value === null) {
     return def;

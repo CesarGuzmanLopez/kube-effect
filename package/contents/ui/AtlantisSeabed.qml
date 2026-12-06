@@ -34,7 +34,7 @@ Node {
   // Seeded dunes/ripples of the static relief.
   property int reliefSeed: 0
 
-  // One warn per holder when the mesh module is missing (the slab pattern).
+  // One warn per holder when the mesh module is missing (the mesh-holder guard).
   property bool meshWarned: false
 
   Loader {

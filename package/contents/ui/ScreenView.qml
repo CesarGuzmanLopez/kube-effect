@@ -11,6 +11,7 @@ import org.kde.kwin as KWinComponents
 
 import "constants.js" as Constants
 import "layerGeometry.js" as LayerGeometry
+import "atlantisConstants.js" as Atlantis
 
 // qmllint: effect.* and effect.configuration.* are KWin context properties
 // read across nested loaders (unbound by KWin design). org.kde.kwin
@@ -100,6 +101,41 @@ Item {
 
   // --- live camera state shared by hull, pile and HUD ---------------------
   readonly property bool cubeMoving: cameraController.turning
+
+  // Only a FAST spin shakes the tank. Below the threshold the aquarium is
+  // untouched (a slow drag must not agitate it); above it the disturbance
+  // ramps to 1 (atlantisConstants.spinDisturbance) and decays in about a
+  // second once the spin stops.
+  readonly property real spinThreshold: Atlantis.SPIN_THRESHOLD_DEG // deg/s
+  readonly property real spinFull: Atlantis.SPIN_FULL_DEG // deg/s -> disturbance 1
+  property real disturbance: 0
+  // Previous sample of the camera quaternion + its wall time (ms): the pair
+  // turns the rotation delta into an angular speed.
+  property quaternion spinLastRotation: Qt.quaternion(1, 0, 0, 0)
+  property real spinLastMs: 0
+  function sampleSpin() {
+    const now = Date.now();
+    const q = cameraController.rotation;
+    const prev = root.spinLastRotation;
+    const elapsed = root.spinLastMs > 0 ? Math.max(1, now - root.spinLastMs) / 1000 : 0;
+    root.spinLastMs = now;
+    root.spinLastRotation = q;
+    if (elapsed <= 0) {
+      return;
+    }
+    // Quaternion delta: 2*acos(min(1, |dot|)) radians over the elapsed time.
+    const dot = Math.min(1, Math.abs(q.scalar * prev.scalar + q.x * prev.x + q.y * prev.y + q.z * prev.z));
+    const speed = 2 * Math.acos(dot) * 180 / Math.PI / elapsed;
+    const target = Atlantis.spinDisturbance(speed);
+    root.disturbance = Math.max(root.disturbance * Math.exp(-elapsed / 0.9), target);
+  }
+  // 16 ms sampler: no allocation per tick beyond the quaternion maths.
+  Timer {
+    interval: 16
+    repeat: true
+    running: root.visible
+    onTriggered: root.sampleSpin()
+  }
 
   // [min, max] degrees or [null, null] = free wrap; computed ONCE through
   // Constants.azimuthRangeFor so controller, states and HUD agree.
@@ -206,21 +242,6 @@ Item {
       id: camera
       clipNear: 10.0
       clipFar: 100000.0
-      // Headlight for the slab rims: a soft directional light
-      // rides on the camera (a child inherits its orientation). model 0
-      // instantiates ZERO nodes, so flag-off keeps the virgin scene tree;
-      // every other material is NoLighting, only the slab edge is
-      // Fragment-lit. brightness stays under 1 so the rim reads volume
-      // without bleaching the dark edge tone.
-      Repeater3D {
-        model: effect.configuration.WindowLayering === true ? 1 : 0
-        DirectionalLight {
-          eulerRotation: Qt.vector3d(25, -35, 0)
-          color: "#ffffff"
-          brightness: 0.8
-          castsShadow: false
-        }
-      }
     }
 
     // The 360 video spheres (dome + dim veil), fed by the hull's loader.
@@ -268,12 +289,7 @@ Item {
       windowLayerGap: effect.configuration.WindowLayerGap
       windowLayerLodFaces: effect.configuration.WindowLayerLodFaces
       windowLayerPlateOpacity: effect.configuration.WindowLayerPlateOpacity
-      windowLayerThickness: effect.configuration.WindowLayerThickness
-      windowLayerEdgeColor: effect.configuration.WindowLayerEdgeColor
       windowLayerShadow: effect.configuration.WindowLayerShadow
-      windowLayerMarker: effect.configuration.WindowLayerMarker === true
-      windowLayerRimMode: effect.configuration.WindowLayerRimMode
-      windowLayerRimPercent: effect.configuration.WindowLayerRimPercent
       currentDesktop: root.currentDesktop
       // Interior: RAW kwinrc values, resolved inside
       // Interior.qml; the camera quaternion drives the View frame and the
@@ -318,6 +334,8 @@ Item {
       drawOnThisScreen: root.drawOnThisScreen
       interiorScreenVisible: root.drawOnThisScreen
       interiorSceneActive: effect.visible
+      // Fast-spin disturbance 0..1 for the aquarium (slow drags stay at 0).
+      interiorDisturbance: root.disturbance
       // Aquarium LOD: camera distance in solid radii. The cube's own geometry
       // never reads it.
       interiorViewRatio: cameraController.radius / cube.safeViewRadius
@@ -332,10 +350,6 @@ Item {
       // mirror (default true); the hull always reflects while the floor shows.
       floorReflectWindows: Constants.floorReflectWindows(effect.configuration.FloorReflectWindows)
       floorReflectInterior: Constants.floorReflectInterior(effect.configuration.FloorReflectInterior)
-      // Live yaw for the slabs' side fade (WindowLayers.slabFacing), bound
-      // only while the layers exist AND this screen draws (hidden outputs
-      // keep a static yaw: no per-frame decomposition).
-      cameraYawLive: cube.windowLayering && root.drawOnThisScreen ? cameraController.rotation.toEulerAngles().y : 0
       mirrorYaw: cube.mirrorReflecting ? cameraController.rotation.toEulerAngles().y : 0
       faceSize: Qt.size(root.width, root.height)
       // Only the debug overlay reads cameraYaw (debugEuler, gated on the

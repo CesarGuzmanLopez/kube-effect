@@ -43,6 +43,27 @@ Node {
   property bool meshWarned: false
   property real waveClock: 0
 
+  // Fast-spin swell: the mesh precomputes its component table and the wall
+  // attenuation per rebuild (AtlantisWaterMesh), so the swell grows only when
+  // the amplitude is recomputed and the buffers rebuilt. The rising edge over
+  // the shake gate calls rebuildMesh(); the falling edge settles back to the
+  // knob's amplitude.
+  property real disturbance: 0
+  readonly property bool shaken: disturbance > 0.4
+  // Amplitude actually fed to the mesh. Assigned (not bound) so a disturbance
+  // tick never rebuilds the buffers; onAmpTotalChanged keeps the knob live.
+  property real swellAmp: ampTotal
+  onAmpTotalChanged: if (!atlantisWater.shaken)
+    atlantisWater.swellAmp = atlantisWater.ampTotal
+  onShakenChanged: atlantisWater.rebuildMesh()
+  // The shake ADDS up to 1 % of the water column on top of the knob, so the
+  // swell grows even with the factory amplitude at 0; the falling edge goes
+  // back to the knob exactly.
+  function rebuildMesh() {
+    const shake = atlantisWater.shaken ? atlantisWater.usableHeight * 0.01 * atlantisWater.disturbance : 0;
+    atlantisWater.swellAmp = atlantisWater.ampTotal + shake;
+  }
+
   readonly property real halfY: solid.faceSize.height / 2
   readonly property real sheetY: -halfY + (waterLevel / 100) * 2 * halfY
   readonly property real usableHeight: Math.max(0, sheetY + halfY)
@@ -100,7 +121,7 @@ Node {
       item.bindSolid(atlantisWater.solid);
       item.rings = Qt.binding(() => atlantisWater.lodMesh.rings);
       item.segments = Qt.binding(() => atlantisWater.lodMesh.segments);
-      item.waveAmp = Qt.binding(() => atlantisWater.ampTotal);
+      item.waveAmp = Qt.binding(() => atlantisWater.swellAmp);
       item.waveSpeed = Qt.binding(() => atlantisWater.waveSpeed);
       item.marginWall = Qt.binding(() => atlantisWater.inradius * 0.08);
       item.walls = Qt.binding(() => atlantisWater.walls);

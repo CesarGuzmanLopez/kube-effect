@@ -130,4 +130,47 @@ TestCase {
     compare(Behavior.tryAttack(state, "", 100), "");
     compare(Behavior.isAttacking(state, 100), false);
   }
+
+  // Rest schedule: seeded, bounded and deterministic per fish.
+  function test_rest_schedule_bounds() {
+    for (let seed = 0; seed < 8; seed++) {
+      const state = Behavior.init(seed, seed * 3 + 1, ["Swim"], 0);
+      compare(state.rest.next >= Behavior.REST_GAP_MIN && state.rest.next <= Behavior.REST_GAP_MAX, true, "seed=" + seed + " next=" + state.rest.next);
+      compare(state.rest.hold >= Behavior.REST_HOLD_MIN && state.rest.hold <= Behavior.REST_HOLD_MAX, true, "seed=" + seed + " hold=" + state.rest.hold);
+    }
+    const a = Behavior.init(42, 3, ["Swim"], 0);
+    const b = Behavior.init(42, 3, ["Swim"], 0);
+    compare(a.rest.next, b.rest.next);
+    compare(a.rest.hold, b.rest.hold);
+  }
+
+  // Due only at/after the armed instant.
+  function test_rest_due() {
+    const state = Behavior.init(42, 2, ["Swim"], 0);
+    const next = state.rest.next;
+    compare(next > 0, true);
+    compare(Behavior.restDue(state, next - 0.001), false);
+    compare(Behavior.restDue(state, next), true);
+    compare(Behavior.restDue(state, next + 5), true);
+    // Defensive: no schedule, never due.
+    compare(Behavior.restDue({}, 1e9), false);
+    compare(Behavior.restDue(null, 1e9), false);
+  }
+
+  // Re-arming consumes the attempt and draws a fresh gap and hold.
+  function test_rest_armed() {
+    const state = Behavior.init(9, 1, ["Swim"], 0);
+    Behavior.restArmed(state, 100, state.rng);
+    compare(state.rest.next >= 100 + Behavior.REST_GAP_MIN - 1e-9, true);
+    compare(state.rest.next <= 100 + Behavior.REST_GAP_MAX + 1e-9, true);
+    compare(state.rest.hold >= Behavior.REST_HOLD_MIN && state.rest.hold <= Behavior.REST_HOLD_MAX, true);
+    compare(Behavior.restDue(state, 117), false);
+    compare(Behavior.restDue(state, 141), true);
+    const first = state.rest.next;
+    Behavior.restArmed(state, 100, state.rng);
+    // Two consecutive draws differ (the LCG never repeats back to back).
+    compare(state.rest.next !== first, true);
+    compare(state.rest.next >= 100 + Behavior.REST_GAP_MIN - 1e-9, true);
+    compare(state.rest.next <= 100 + Behavior.REST_GAP_MAX + 1e-9, true);
+  }
 }

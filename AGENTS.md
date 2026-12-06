@@ -86,7 +86,7 @@ en `po/`. Un cambio por vez, verificado antes de pasar al siguiente.
   (cáusticas procedurales propias, CC0, generadas por
   `scripts/gen-water-texture.py`).
 
-### `contents/ui/` — 50 archivos (34 .qml + 15 .js + config.ui)
+### `contents/ui/` — 47 archivos (31 .qml + 15 .js + config.ui)
 
 Escena y sólido:
 
@@ -142,7 +142,15 @@ Acuario Atlantis (fuente `InteriorSource.Atlantis`):
 - `Aquarium.qml` — cardumen de N `InteriorModel` (.glb animados, clip
   pedido POR NOMBRE y rotado por `atlantisBehavior.js`) movidos por
   `atlantisSwim.js`; nodos hijos del bloque (el espejo los voltea); seguidor
-  espejo sin segundo Boids. La caja contain-fit de cada pez ES el body: alto
+  espejo sin segundo Boids. `disturbance` (0..1) llega por
+  `ScreenView → Cube.interiorDisturbance → Interior.disturbance → Aquarium`:
+  escala el cruise (`1 + 1.6d`), dispara saltos de pánico (`d * 0.35/s`) y,
+  al cruzar 0.4, crecen el oleaje y la ráfaga de burbujas. Cada pez surfea
+  además un `surge` seeded (cada 8–20 s, 1.6–2.2x durante 0.6–1.2 s) y banca
+  el cuerpo con la tasa de giro (roll ±18°, historial reseteado en cada
+  salto). Un pez en descanso queda exento del no-solape, despierta con
+  `d > 0.6` o un empujón > 12 px, y su punto en la arena guarda 1,2 cuerpos
+  de otro descanso. La caja contain-fit de cada pez ES el body: alto
   `budget * variant.height`, largo/fondo `budget * FISH_BODY_ASPECT *
   variant.height` (`FISH_BODY_ASPECT = 2.4`), así cada especie cae en la
   misma banda de tamaño y `AtlantisFishSize` se lee como la altura visible.
@@ -157,20 +165,27 @@ Acuario Atlantis (fuente `InteriorSource.Atlantis`):
   `Qt.createQmlObject`/`destroy()`). Emisión periódica SOLO desde el fondo
   (esquinas del polígono/disco e interiores seeded), avanzada por el reloj
   único de `Interior.tickAll` (no tiene Timer propio; un dt ausente se ignora).
+  `burst(n)` relanza hasta n burbujas ociosas del MISMO pool (nunca crea nodos
+  ni supera `poolSize`) desde la arena, con retardo corto y subida rápida.
 - `AtlantisFlora.qml` — decoración estática declarativa (Repeater3D):
   hierba/rocas/corales apoyados en el suelo, `playback:false` (sin leer
   bytes, sin reloj, sin sway), reparto seeded por `atlantisFlora.js`.
 - `AtlantisWater.qml` / `AtlantisSeabed.qml` — láminas de agua/suelo sobre
   la silueta de tapa (mesh tras Loader, `geometryCount`); degradan sin
-  Helpers.
+  Helpers. El agua recompone su amplitud con `rebuildMesh()` al cruzar el
+  gate de disturbio (0.4), así el oleaje crece con el giro rápido.
 - `AtlantisWaterMesh.qml` — holder del mesh compartido (silueta de tapa vía
   `capGeometry.js`), reutilizado por agua y suelo.
 
 Capas de ventana (`Layer*`):
 
 - `WindowLayers.qml` — capas 3D opt-in (cada ventana delante de su cara).
-- `LayerQuad.qml`, `LayerDash.qml`, `LayerMarker.qml` — piezas de capa.
-- `SlabMesh.qml` — losa (caja unitaria) compartida.
+- `LayerQuad.qml` — la ventana plana: un quad `#Rectangle` con el crop de
+  la captura.
+
+Las capas son SIEMPRE planas (sin grosor ni canto): la opacidad de la pila
+es el único fundido y `WindowLayerShadow` recorta la captura (banda de
+sombra).
 
 Mallas y otros:
 
@@ -186,8 +201,8 @@ JS puro (sin imports de KWin ni escena):
   esquema. Contrato con `main.xml` (ver Contratos).
 - `edges.js` — parser de bordes de pantalla: convención KCM 1..8 → enum
   0-based de KWin (`TopEdge=0`).
-- `layerGeometry.js` — fórmulas de profundidad de capas, LOD del cubo, losa
-  unitaria, clamps kwinrc de `WindowLayer*`.
+- `layerGeometry.js` — fórmulas de profundidad de capas, LOD del cubo y
+  clamps kwinrc de `WindowLayer*`.
 - `arcGeometry.js` — generador de arcos cilíndricos (detrás de
   `CylinderArcMesh.qml`).
 - `capGeometry.js` — generador de tapas (detrás de `CapMesh.qml`).
@@ -197,15 +212,20 @@ JS puro (sin imports de KWin ni escena):
   del player de `InteriorModel.qml`.
 - `interiorGeometry.js` — contain-fit del modelo de archivo en los 3 ejes
   (alto/ancho/profundo del volumen interior); detrás de `InteriorModel.qml`.
-- `atlantisConstants.js` — resolvers Atlantis (fishCount/fishSize/seed/… y el
-  gate `atlantisVolumeOk`); namespace aparte para no crecer `constants.js`.
+- `atlantisConstants.js` — resolvers Atlantis (fishCount/fishSize/seed/…), el
+  gate `atlantisVolumeOk` y el gate de disturbio `spinDisturbance`
+  (70 °/s de umbral, 260 °/s saturación); namespace aparte para no crecer
+  `constants.js`.
 - `atlantisGeometry.js` — huella del sólido: normales de cara, esquinas del
   polígono/disco, muestreo uniforme en área y predicados de contención.
 - `atlantisSwim.js` — Boids (separación/alineación/cohesión + evitación de
   paredes por semiplanos/radio) con rejilla espacial de vecinos; pasada dura
-  de no-solape (hasta 6 relajaciones, clamp por pase).
-- `atlantisBehavior.js` — horario seeded de clips por pez (4-11 s) y evento
-  de ataque de proximidad (desactivado por `attack: ""`), puro y testeable.
+  de no-solape (hasta 6 relajaciones, clamp por pase; pares con un pez en
+  salto o en descanso se saltan) y gates puros del descanso
+  (`restAllowed`/`restDisturbed`/`restPushed`/`restSpotFree`).
+- `atlantisBehavior.js` — horario seeded de clips por pez (4-11 s), descanso
+  y `surge` (8–20 s, 1.6–2.2x, 0.6–1.2 s) más el evento de ataque de
+  proximidad (desactivado por `attack: ""`), puro y testeable.
 - `atlantisFlora.js` — plan seeded de hierba/rocas/corales estáticos en el
   borde del suelo; documenta por qué el sway de la planta entera era el bug.
 - `atlantisSubstrate.js` — relieve estático de la arena (altura bajo cada
@@ -297,7 +317,9 @@ volumen cerrado — `Atlantis.atlantisVolumeOk(faceCount, isSheet)` exige
 (default 1.0, escala real: `atlantisFishSpeed` la mapea por tramos, 0 →
 0.25x, 1 → 1x, 5 → 2.5x, monótona; `atlantisSwim.js` computa
 `cruise = clamp(fish.speed, MIN_SPEED, MAX_SPEED) * spd`, así la variedad
-seeded por pez sobrevive y el knob escala todo el cardumen); `AtlantisSeed`
+seeded por pez sobrevive y el knob escala todo el cardumen; el giro rápido
+de la cámara añade encima `1 + 1.6 * disturbance` y el `surge` seeded de
+cada pez, sin tocar rumbo, separación ni contención); `AtlantisSeed`
 Int 0..999999 append-last (re-roll de cardumen/wander/burbujas). El clip de
 nado se pide POR NOMBRE desde `FISH_POOL[].clips` y rota cada 4-11 s con
 semilla por pez (`atlantisBehavior.js`); `InteriorModel.clipName` no cae
@@ -410,14 +432,14 @@ Flujo: editar strings → `extract` → `msgmerge` sobre `po/*.po` → `build`
 
 ## Tests
 
-17 archivos `tests/tst_*.qml`, 186 funciones `test_*` (163 casos + 23
-proveedores `test_*_data`), 353 ejecuciones (data-driven). Suite de lógica
+18 archivos `tests/tst_*.qml`, 199 funciones `test_*` (176 casos + 23
+proveedores `test_*_data`), 332 ejecuciones (data-driven). Suite de lógica
 pura: importa los JS de `package/` sin KWin ni escena QtQuick3D. Cubre
 resolvers defensivos de `constants.js` (incluidos los de cap —contenido,
 gradiente, fit, opacidad y fuente local—, que alimentan ambos lados),
 defaults de instalación y filtro local de la fuente de fondo
 (`tst_defaults.qml`), parser de bordes y mapeo 0-based (`edges.js`), LOD y
-rectas de capas/losas (`layerGeometry.js`), arcos cilíndricos y tapas
+rectas de capas (`layerGeometry.js`), arcos cilíndricos y tapas
 (`arcGeometry.js`, `capGeometry.js`), parseo .glb, muestreo de clips con
 buffers sintéticos y resolución por nombre (`gltfAnimation.js`), contain-fit
 del modelo (`interiorGeometry.js`), cámara y ejemplos incluidos (resolver
@@ -429,8 +451,10 @@ escala de velocidad por distancia y el caso de 40 peces sin solapes
 (`tst_atlantis_swim.qml`), horario de clips y ataque ocasional
 (`tst_atlantis_behavior.qml`), plan estático de flora/rocas/corales
 (`tst_atlantis_flora.qml`), mapeo de dos huesos con un .glb sintético
-(`tst_gltf_mapping.qml`) y huella del sólido —esquinas, muestreo uniforme
-en área y predicados de contención (`tst_atlantis_geometry.qml`). No cubre
+(`tst_gltf_mapping.qml`), huella del sólido —esquinas, muestreo uniforme
+en área y predicados de contención (`tst_atlantis_geometry.qml`) y el
+disturbio por giro, el `surge` seeded y el descanso endurecido
+(`tst_atlantis_disturbance.qml`). No cubre
 funciones que requieren `effect`, escena o capturas de KWin.
 
 ```sh
@@ -542,9 +566,11 @@ token.
 - **Tick del nado**: reloj único de `Interior` a 62,5 Hz (16 ms) con ≤6 peces
   y 30 Hz (33 ms) con más de 6; por encima de 12 la pasada Boids se integra
   un tick sí y otro no (`swimEvery = fishCount > 12 ? 2 : 1`, ~15 Hz de
-  movimiento) mientras los joints glTF siguen a 30 Hz. El dt se mide por
-  tick, así la velocidad px/s es constante. Solo el líder con peces vivos,
-  efecto visible (`sceneActive`) y pantalla dibujada corre el reloj.
+  movimiento) mientras los joints glTF siguen a 30 Hz. En LOD 2
+  (`detailLevel >= 2`) el tick impar también se salta el bucle de clips
+  ENTERO (antes del bucle), así no paga joints. El dt se mide por tick, así
+  la velocidad px/s es constante. Solo el líder con peces vivos, efecto
+  visible (`sceneActive`) y pantalla dibujada corre el reloj.
 - **`.mo`**: se regeneran con `i18n.py build`; no editarlas a mano.
 - **Requisitos**: KWin/Plasma 6.0+ (6.6+ recomendado por bug 485927),
   módulo `qt6-quick3d`. Sin restricción por GPU: el vídeo 360 en el casco y

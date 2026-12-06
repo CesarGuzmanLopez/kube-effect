@@ -555,6 +555,128 @@ TestCase {
     compare(down.y, -360);
   }
 
+  // Rest: a fish 200 px above the spot drops there in ~2 s at the descent
+  // speed (a third of the cruise), holds still and then hands control back.
+  function test_rest_descent_hold_and_release() {
+    const walls = { sides: 4, apothem: 500, azimuth0: 0, yMin: -400, yMax: 400, surfaceY: 400, topY: 500 };
+    const f = new Swim.Fish(0, 5, 500, 500, 0, 60, 1);
+    // A fast cruise keeps the 200 px drop near two seconds: the descent covers
+    // 0.35 * cruise * 62.5 px per second.
+    f.speed = 200 / (Swim.REST_SPEED_SHARE * 62.5 * 2);
+    f.position = Qt.vector3d(0, -60 + 200, 0);
+    f.yaw = 1.234;
+    const rest = { x: 0, y: -60, z: 0, phase: "descend", start: 0, hold: 4, holdLeft: 4, until: 0 };
+    const dt = 1 / 62.5;
+    const cap = f.speed * Swim.REST_SPEED_SHARE + 1e-3;
+    let t = 0;
+    let guard = 0;
+    while (rest.phase !== "hold" && guard < 5000) {
+      const px = f.position.x;
+      const py = f.position.y;
+      const pz = f.position.z;
+      compare(Swim.restStep(f, rest, walls, 10, dt), true);
+      const mx = f.position.x - px;
+      const my = f.position.y - py;
+      const mz = f.position.z - pz;
+      const moved = Math.sqrt(mx * mx + my * my + mz * mz);
+      compare(moved <= cap, true, "moved=" + moved + " t=" + t);
+      t += dt;
+      guard++;
+    }
+    compare(rest.phase, "hold");
+    compare(Math.abs(f.position.y - rest.y) <= Swim.REST_ARRIVE + 1e-3, true);
+    compare(t >= 1.8 && t <= 2.1, true, "descent t=" + t);
+    // Holding zeroes the motion and levels the nose; the heading is kept.
+    compare(f.velocity.x, 0);
+    compare(f.velocity.y, 0);
+    compare(f.velocity.z, 0);
+    compare(f.pitch, 0);
+    compare(f.yaw, 1.234);
+    // The hold owns the fish for its full duration, then releases it.
+    const held = f.position;
+    let holdT = 0;
+    let alive = true;
+    while (alive && holdT < 20) {
+      alive = Swim.restStep(f, rest, walls, 10, dt);
+      if (alive) {
+        holdT += dt;
+      }
+    }
+    compare(alive, false);
+    compare(holdT >= 4 - 2 * dt && holdT <= 4 + 2 * dt, true, "hold=" + holdT);
+    compare(Math.abs(f.position.x - held.x) < 1e-3, true);
+    compare(Math.abs(f.position.y - held.y) < 1e-3, true);
+    compare(Math.abs(f.position.z - held.z) < 1e-3, true);
+  }
+
+  // The descent noses down: a drop below the fish gives a positive (nose-down)
+  // pitch, the same sign the pose writer consumes.
+  function test_rest_descent_noses_down() {
+    const walls = { sides: 4, apothem: 500, azimuth0: 0, yMin: -400, yMax: 400, surfaceY: 400, topY: 500 };
+    const f = new Swim.Fish(0, 5, 500, 500, 0, 60, 1);
+    f.position = Qt.vector3d(0, 100, 0);
+    const rest = { x: 0, y: -100, z: 0, phase: "descend", start: 0, hold: 4, holdLeft: 4, until: 0 };
+    compare(Swim.restStep(f, rest, walls, 10, 1 / 62.5), true);
+    compare(f.pitch > 0, true);
+    compare(f.position.y < 100, true);
+  }
+
+  // A spot outside the drum is unreachable: the fish settles on the face and
+  // never crosses the wall on the way down.
+  function test_rest_stays_inside_walls() {
+    const walls = { cylinder: true, radius: 300, azimuth0: 0, yMin: -100, yMax: 100, surfaceY: 100, topY: 150 };
+    const f = new Swim.Fish(0, 6, 300, 300, 0, 60, 1);
+    f.speed = 10;
+    f.position = Qt.vector3d(0, 0, 0);
+    const rest = { x: 10000, y: 0, z: 10000, phase: "descend", start: 0, hold: 4, holdLeft: 4, until: 0 };
+    let held = false;
+    for (let i = 0; i < 600; i++) {
+      Swim.restStep(f, rest, walls, 10, 1 / 62.5);
+      const rho = Math.sqrt(f.position.x * f.position.x + f.position.z * f.position.z);
+      compare(rho <= 300 - 6 + 1e-2, true, "rho=" + rho);
+      if (rest.phase === "hold") {
+        held = true;
+        break;
+      }
+    }
+    compare(held, true);
+  }
+
+  // A spot the overlap pass will not let a big body hold settles after three
+  // stalled ticks instead of descending forever.
+  function test_rest_settles_when_blocked() {
+    const walls = { sides: 4, apothem: 300, azimuth0: 0, yMin: -100, yMax: 100, surfaceY: 100, topY: 150 };
+    const f = new Swim.Fish(0, 8, 300, 300, 0, 60, 1);
+    f.position = Qt.vector3d(0, 0, 0);
+    const rest = { x: 280, y: 0, z: 0, phase: "descend", start: 0, hold: 4, holdLeft: 4, until: 0 };
+    let settled = false;
+    for (let i = 0; i < 50; i++) {
+      // The hard pass clamps a big body inside the face after every tick.
+      f.position = Qt.vector3d(200, f.position.y, 0);
+      const alive = Swim.restStep(f, rest, walls, 10, 1 / 62.5);
+      if (rest.phase === "hold") {
+        settled = true;
+        break;
+      }
+      compare(alive, true);
+    }
+    compare(settled, true);
+    compare(rest.stall >= 3, true);
+  }
+
+  // A garbage spot is refused and never poisons the position.
+  function test_rest_rejects_garbage() {
+    const walls = { sides: 4, apothem: 300, azimuth0: 0, yMin: -100, yMax: 100, surfaceY: 100, topY: 150 };
+    const f = new Swim.Fish(0, 2, 300, 300, 0, 60, 1);
+    f.position = Qt.vector3d(10, 20, 30);
+    compare(Swim.restStep(f, { x: NaN, y: 0, z: 0, phase: "descend" }, walls, 10, 1 / 62.5), false);
+    compare(f.position.x, 10);
+    compare(f.position.y, 20);
+    compare(f.position.z, 30);
+    compare(Swim.restStep(f, null, walls, 10, 1 / 62.5), false);
+    compare(f.position.x, 10);
+  }
+
   // Tangential steering keeps speed while turning parallel near a wall.
   function test_tangential_steering_keeps_speed() {
     const f = new Swim.Fish(0, 5, 350, 350, 0, 60, 1);

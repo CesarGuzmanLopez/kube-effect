@@ -236,6 +236,8 @@ Node {
   property alias interiorSceneActive: interiorBlock.sceneActive
   property alias interiorViewRatio: interiorBlock.viewRatio
   property alias interiorDebugDump: interiorBlock.debugDump
+  // Fast-spin disturbance from ScreenView: forwarded to the one Interior.
+  property alias interiorDisturbance: interiorBlock.disturbance
   readonly property string interiorSummary: interiorBlock.summary
   Interior {
     id: interiorBlock
@@ -285,7 +287,7 @@ Node {
   // turning sorts back-to-front). Culling stays out of it.
   readonly property int faceCullMode: Material.NoCulling
 
-  // Window layers: each window becomes a quad pushed
+  // Window layers: each window becomes a FLAT quad pushed
   // OUTWARDS by stacking rank; the face grab releases exactly those ids
   // (holes stay, plate at z=-2 veils them). Off by default: zero extra
   // nodes. Raw kwinrc values resolved here via layerGeometry.js; none
@@ -294,28 +296,13 @@ Node {
   // every shape. WindowLayerRotationOpacity arrives ANIMATED as
   // layerOpacity (ScreenView: rotationOpacity + faceOpacity machinery).
   property bool windowLayering: false
-  // The diagnostic marker (WindowLayerMarker): forwarded to every face;
-  // with false the marker's Repeater3D has model 0 (zero nodes).
-  property bool windowLayerMarker: false
-  // The rim inset forwarded to every face: mode (0 px / 1 percent) and the
-  // percent value; raw here, resolved in WindowLayers through layerGeometry.
-  property var windowLayerRimMode: LayerGeometry.RIM_MODE_PIXELS
-  property var windowLayerRimPercent: LayerGeometry.RIM_PERCENT_DEFAULT
   property int windowLayerGap: LayerGeometry.GAP_DEFAULT
   property int windowLayerLodFaces: LayerGeometry.LOD_FACES_DEFAULT
   property real windowLayerPlateOpacity: LayerGeometry.PLATE_OPACITY_DEFAULT
-  // Slab raw values: var, not real — a real property coerces an
-  // unsaved null to 0. thicknessUnits clamps 0-300 (default 0); edgeColor
-  // only 3/6-digit hex else #141719. Effective thickness is per face
-  // (WindowLayers).
-  property var windowLayerThickness: LayerGeometry.THICKNESS_DEFAULT
-  property var windowLayerEdgeColor: LayerGeometry.EDGE_COLOR_DEFAULT
   // WindowLayerShadow (Int 0-120 px, default 0): the band the capture
   // carries around the window inside the thumbnail item. Raw here, resolved
   // below, forwarded resolved (the resolver-is-the-first-contact rule).
   property var windowLayerShadow: LayerGeometry.SHADOW_DEFAULT
-  readonly property real windowLayerThicknessResolved: LayerGeometry.thicknessUnits(cube.windowLayerThickness)
-  readonly property string windowLayerEdgeResolved: LayerGeometry.edgeColor(cube.windowLayerEdgeColor)
   readonly property real windowLayerShadowResolved: LayerGeometry.shadowUnits(cube.windowLayerShadow)
   // Test seam for the CALIBRATION source: null at
   // runtime (delegates grab the real capture); a stub contentRect
@@ -363,34 +350,8 @@ Node {
   function faceNodeAt(index) {
     return faceRepeater.objectAt(index);
   }
-  // ONE shared unit box for every slab: per-window size and
-  // thickness ride on the Model scale. Loader source URL isolates the
-  // Helpers import: without it only this Loader errors (one
-  // warn), slabMesh null, layers stay flat #Rectangle.
-  // Live camera yaw (ScreenView binds it only while layers exist): the
-  // slab sides fade with cos(faceAzimuth - yaw) so no bare dark side
-  // floats over a neighbouring face.
-  property real cameraYawLive: 0
-  Loader {
-    id: slabMeshLoader
-    // Holder serves slab AND diagnostic dashes; without Helpers both
-    // degrade (one warn).
-    active: cube.windowLayering && (cube.windowLayerThicknessResolved > 0 || cube.windowLayerMarker)
-    source: "SlabMesh.qml"
-  }
-  readonly property Geometry slabMesh: slabMeshLoader.status === Loader.Ready && slabMeshLoader.item !== null && slabMeshLoader.item !== undefined ? slabMeshLoader.item.mesh : null
-  readonly property Geometry slabDashMesh: slabMeshLoader.status === Loader.Ready && slabMeshLoader.item !== null && slabMeshLoader.item !== undefined ? slabMeshLoader.item.dashMesh : null
-  readonly property int slabLoaderStatus: slabMeshLoader.status
-  property bool slabWarned: false
-  onSlabLoaderStatusChanged: {
-    // Distinguish broken SlabMesh.qml from missing Helpers in the warn.
-    if (slabMeshLoader.status === Loader.Error && !cube.slabWarned) {
-      cube.slabWarned = true;
-      console.warn("kube-effect: slab mesh unavailable (QtQuick3D.Helpers missing or SlabMesh.qml broken?); window layers stay FLAT (status=" + slabMeshLoader.status + ")");
-    }
-  }
-  // DebugOverlay slab field: live numbers of the current face's first
-  // shown layer (box/grab sizes, frame provenance, eff thickness, mesh).
+  // DebugOverlay layers field: live numbers of the current face's first
+  // shown layer (window/capture sizes, frame provenance, crop state).
   function layerBoxSummary() {
     if (!cube.windowLayering) {
       return "off";
@@ -401,7 +362,7 @@ Node {
     if (wl === null || wl === undefined) {
       return "pending";
     }
-    const summary = wl.slabDebugSummary();
+    const summary = wl.layerDebugSummary();
     return summary === "" ? "idle" : summary;
   }
 
@@ -411,8 +372,6 @@ Node {
     delegate: CubeFace {
       faceSize: cube.faceSize
       faceOpacity: cube.faceOpacity
-      // Rim sides fade with this (slabFacing): +1 looked at, <= 0 away.
-      faceFacing: Math.cos((cube.faceAzimuth(index) - cube.cameraYawLive) * Math.PI / 180)
       screenName: cube.screenName
       screenGeometry: cube.screenGeometry
       windowModel: cube.windowModel
@@ -433,15 +392,7 @@ Node {
       layerGap: cube.layerGapResolved
       layerPlateOpacity: cube.layerPlateResolved
       layerOpacity: cube.layerOpacity
-      // Slab: resolved request + colour + shared box (null = flat quad).
-      layerThickness: cube.windowLayerThicknessResolved
-      layerEdgeColor: cube.windowLayerEdgeResolved
       layerShadow: cube.windowLayerShadowResolved
-      layerMarker: cube.windowLayerMarker
-      layerRimMode: cube.windowLayerRimMode
-      layerRimPercent: cube.windowLayerRimPercent
-      slabBox: cube.slabMesh
-      layerDashMesh: cube.slabDashMesh
       layerBboxProbe: cube.layerBboxProbe
       // Sheet: quads at the centre facing 0/180, separated by
       // +/-sheetGap (>= 2 units total, no Z-fight). One desktop keeps the

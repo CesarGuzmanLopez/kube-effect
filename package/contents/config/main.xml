@@ -377,75 +377,17 @@
       <min>0</min>
       <max>1</max>
     </entry>
-    <!-- WindowLayerThickness: the slab's REQUEST depth in px (Int
-             0-300, KConfigXT plain Int - never an enum). Default 0: no rim
-             out of the box; opt in with a positive value. The EFFECTIVE
-             thickness is min(raw, fittedGap / 2), resolved in
-             layerGeometry.js so a stack can never be crossed by its own
-             slabs; 0 = exactly the flat quad (pixel parity).
-             WindowLayerEdgeColor (Color): the rim tone of the box sides,
-             default the plate's dark #141719; re-resolved by
-             layerGeometry.edgeColor so a hand-edited garbage value can never
-             reach the paint.-->
-    <entry name="WindowLayerThickness" type="Int">
-      <!-- Default 0: no rim out of the box. The pile still floats
-           a little thanks to WindowLayerGap=30.-->
-      <default>0</default>
-      <min>0</min>
-      <max>300</max>
-    </entry>
     <!-- WindowLayerShadow: the band the window capture carries
              AROUND the visible body inside the thumbnail item (the
-             decoration's shadow, painted inside the item's texture). With
-             the diagnostic X the row rect and the rim coincide and both sit
-             OUTSIDE the visible window on the four axes - the row rect is
-             right and the texture's body is inset. The margins are not
-             readable from QML (window.h has no visibleGeometry and no
-             shadow properties), so the user dials this: the crop and the box
-             shrink by it. Default 0 = no crop.-->
+             decoration's shadow, painted inside the item's texture). The
+             margins are not readable from QML (window.h has no
+             visibleGeometry and no shadow properties), so the user dials
+             this: the capture crop starts that many px inside the item on
+             every side. Default 0 = no crop.-->
     <entry name="WindowLayerShadow" type="Int">
       <default>0</default>
       <min>0</min>
       <max>120</max>
-    </entry>
-    <!-- WindowLayerMarker (diagnostic tool, NOT a feature): an
-             unlit red 24 px square at the GEOMETRIC CENTRE of every layer
-             (the very formula the slab uses) plus dotted yellow diagonals
-             from that centre to the FOUR CORNERS of the row rect
-             (ProceduralMesh.Lines over the same unit square as the box). It
-             answers one question by eye, with the test wallpaper's 100 px
-             grid: is the rim offset because the window capture carries the
-             shadow INSIDE the thumbnail item, or because of the outward
-             stack's perspective? It paints NOTHING unless WindowLayering is
-             on, so the virgin cube stays pixel-identical either way; the KCM
-             switch lives in Advanced.-->
-    <entry name="WindowLayerMarker" type="Bool">
-      <!-- The diagnostic X ships OFF: on from Advanced only while
-           measuring; no marks in the normal look, and zero nodes while
-           WindowLayering is off.-->
-      <default>false</default>
-    </entry>
-    <!-- WindowLayerRimMode / WindowLayerRimPercent: how the rim rect is
-             inset from the row rect, user-selectable. Pixels (0) uses
-             WindowLayerShadow (N px per side, the shadow band); Percent (1)
-             scales the rect about its own centre by P/100 (100 = full rect,
-             50 = rim corners halfway between centre and row corners). Crop
-             and box move together; the X keeps marking the full row rect.
-             Enum stored as INTEGER (the KConfigXT rule).-->
-    <entry name="WindowLayerRimMode" type="Enum">
-      <default>Pixels</default>
-      <choices>
-        <choice name="Pixels"/>
-        <choice name="Percent"/>
-      </choices>
-    </entry>
-    <entry name="WindowLayerRimPercent" type="Double">
-      <default>100</default>
-      <min>0</min>
-      <max>100</max>
-    </entry>
-    <entry name="WindowLayerEdgeColor" type="Color">
-      <default>#141719</default>
     </entry>
     <!-- Interior: ONE object inside the solid, chosen by the
          exclusive selector InteriorSource - inactive sources keep their

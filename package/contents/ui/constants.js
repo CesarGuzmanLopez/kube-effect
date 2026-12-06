@@ -63,12 +63,6 @@ const Shape = {
 // CubeFaceDisplacement schema default: 0 = faces glued together
 // (virgin-cube parity); positive separates, negative overlaps.
 const DEFAULT_CUBE_FACE_DISPLACEMENT = 0;
-// Matches WindowLayerRimMode: rim inset in px per side or percent of the
-// centre->corner distance (integer in kwinrc, the KConfigXT enum rule).
-const WindowLayerRimMode = {
-  Pixels: 0,
-  Percent: 1
-};
 // Cap sides: each cap is configured by its own keys. The content tables
 // (0..3), gradient tables (0..2) and fit tables (0..2) share members and
 // indexes across sides; check-schema mirrors every enum name in main.xml.
