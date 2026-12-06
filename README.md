@@ -13,8 +13,8 @@ QtQuick3D: nothing to compile, everything in runtime. Wayland only.
   with an empty SkyBox); pick your own in the KCM.
 - Top and bottom caps with an orientation marker (arrow + quadrant).
 - Optional 3D window layers: each window floats in front of its face by its
-  stacking order, with an exact hole in the grab, thickness (slab with a lit
-  edge) and a per-face cost budget (LOD).
+  stacking order, with an exact hole in the grab and a per-face cost budget
+  (LOD).
 - Decorative interior object: a single object — your 3D model (local
   .glb/.gltf/.obj), a 2D image (PNG with alpha) or factory procedural
   shapes — with anchors, signed offsets (percentage or pixels),

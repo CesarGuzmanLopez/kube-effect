@@ -19,8 +19,8 @@ import "atlantisConstants.js" as Atlantis
 // qmllint disable unqualified
 
 // Scene root: flag resolution, animated opacities, the View3D (environment,
-// camera + headlight, VideoDome, Cube with the RAW kcfg wiring) and the
-// camera controller. Hull: HullBackground.qml; overlay:
+// camera, VideoDome, Cube with the RAW kcfg wiring) and the camera
+// controller. Hull: HullBackground.qml; overlay:
 // DebugHud.qml; video spheres: VideoDome.qml; camera states and formulas:
 // CubeCameraController.qml.
 Item {

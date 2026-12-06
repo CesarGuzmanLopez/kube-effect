@@ -544,6 +544,11 @@ fi
 # entierran el error que se busca. El console.warn del efecto no necesita
 # reglas (siempre sale), así que solo se encienden las categorías de KWin.
 LOG_RULES="${KUBE_NESTED_LOG_RULES:-kwin*=true;qt.qpa.services=false;qt.core.settings=false;qt.sql*=false}"
+# QML_IMPORT_TRACE=1 vuelca miles de líneas de resolución de tipos en CADA
+# carga/activación y falsea el tiempo de arranque: opt-in con
+# KUBE_NESTED_IMPORT_TRACE=1, nunca de fábrica. Se expande con ${var:+...}
+# (un array vacío entrecomillado rompe la lista de asignaciones de entorno:
+# el resto de VAR=... pasa a ser argumentos y el shell intenta ejecutarlos).
 LOG_PATTERN='[%{time process} %{type} %{category}@%{file}:%{line}] %{message}'
 # WAYLAND_DEBUG=1 vuelca cada pedido/evento del protocolo (millares de lineas
 # por segundo): solo a demanda, no de fabrica.
@@ -551,10 +556,17 @@ LOG_PATTERN='[%{time process} %{type} %{category}@%{file}:%{line}] %{message}'
 # Qt gates local-file XMLHttpRequest reads behind QML_XHR_ALLOW_FILE_READ; the
 # in-effect glTF animation player needs it to parse the user's .glb. Scoped to
 # the nested compositor only (the host session keeps its own environment).
+# Opt-in, EXPORTADO una vez: un ${var:+...} suelto en la lista de asignaciones
+# de entorno deja una palabra vacía y bash interpreta el siguiente VAR=... como
+# el comando ("QML_XHR_ALLOW_FILE_READ=1: orden no encontrada").
+if [ -n "${KUBE_NESTED_IMPORT_TRACE:-}" ]; then
+  SAY "QML_IMPORT_TRACE activado: traza de imports en el log (mucho ruido)"
+  export QML_IMPORT_TRACE=1
+fi
 SAY "arrancando KWin anidado (ventana ${NESTED_WIDTH}x${NESTED_HEIGHT}, solo Wayland, logs completos)..."
 XDG_DATA_HOME="$DATA" XDG_CONFIG_HOME="$CFG" XDG_CACHE_HOME="$CACHE" XDG_STATE_HOME="$STATE" \
   WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-1}" QML_DISABLE_DISK_CACHE=1 \
-  QT_LOGGING_RULES="$LOG_RULES" QT_MESSAGE_PATTERN="$LOG_PATTERN" QML_IMPORT_TRACE=1 \
+  QT_LOGGING_RULES="$LOG_RULES" QT_MESSAGE_PATTERN="$LOG_PATTERN" \
   QML_XHR_ALLOW_FILE_READ="${QML_XHR_ALLOW_FILE_READ:-1}" \
   KDE_DISABLE_KDEBUGSETUP=1 setsid \
   dbus-run-session -- \
@@ -625,7 +637,7 @@ start_plasmashell() {
   local rules="qt.qml.propertyCache.append=false${QT_LOGGING_RULES:+;$QT_LOGGING_RULES}"
   DBUS_SESSION_BUS_ADDRESS="$NBA" XDG_DATA_HOME="$DATA" XDG_CONFIG_HOME="$CFG" \
     XDG_CACHE_HOME="$CACHE" XDG_STATE_HOME="$STATE" WAYLAND_DISPLAY="$SOCK" QML_DISABLE_DISK_CACHE=1 \
-    QT_LOGGING_RULES="$rules" QT_MESSAGE_PATTERN="$LOG_PATTERN" QML_IMPORT_TRACE=1 KDE_DISABLE_KDEBUGSETUP=1 \
+    QT_LOGGING_RULES="$rules" QT_MESSAGE_PATTERN="$LOG_PATTERN" KDE_DISABLE_KDEBUGSETUP=1 \
     plasmashell >>"$PLASMA_LOG" 2>&1 </dev/null &
   PLASMA_PID=$!
   CHILD_PIDS+=("$PLASMA_PID")

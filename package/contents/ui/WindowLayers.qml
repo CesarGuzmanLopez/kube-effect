@@ -220,6 +220,6 @@ Node {
         return "win=" + (quad.win !== null ? quad.win.width + "x" + quad.win.height : "?") + " item=" + Math.round(quad.itemSize.width) + "x" + Math.round(quad.itemSize.height) + " impl=" + Math.round(quad.implicitSize.width) + "x" + Math.round(quad.implicitSize.height) + " frame=" + quad.frameSource + " bb=" + bb;
       }
     }
-    return "layers idle";
+    return "idle";
   }
 }

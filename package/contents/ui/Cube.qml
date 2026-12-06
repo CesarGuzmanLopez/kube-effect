@@ -343,6 +343,12 @@ Node {
     if (!cube.windowLayering) {
       return false;
     }
+    // Cube LOD: every layer is a per-frame capture of its window, and past
+    // ~5 solid radii the quads are a handful of pixels. Faces, caps and hull
+    // are the content itself and are never reduced; only this extra pass is.
+    if (cube.interiorViewRatio > 5) {
+      return false;
+    }
     return LayerGeometry.layerWithinLod(index, cube.currentFaceIndex, cube.faceCount, cube.layerLodResolved);
   }
   // CubeFace node of one index (null mid-sync); the layering logic reads

@@ -49,8 +49,8 @@ Node {
   // plate alpha; budget = fixed cap in layerGeometry.js. layersActive
   // false = zero nodes, empty layeredIds (renders nothing).
   property bool layersActive: false
-  property real layerGap: 120
-  property real layerPlateOpacity: 0.25
+  property real layerGap: 30
+  property real layerPlateOpacity: 0
   // Shadow band (0-120 px), clamped by Cube: the capture crop reads it.
   property real layerShadow: 0
   // Calibration seam: null at runtime; a test stub injects a contentRect.

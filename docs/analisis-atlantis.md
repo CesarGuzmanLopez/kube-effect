@@ -132,7 +132,7 @@ Detalles de implementación a respetar:
   - Orden de ramas de `viewRadius`/`faceDistance`/`sheetGap`: `cylinderActive` PRIMERO o binding loop congelado (`Cube.qml:63-74`). El interior solo LEE geometría, nunca la alimenta (`Interior.qml:24-25`, `Cube.qml:186-189`).
   - `NoCulling` siempre y paint-order por centroides + alphaMode (`Cube.qml:270-274`); caras siempre visibles (`:411-413`).
   - Capturas compartidas: una captura, dos consumidores, cero grabs extra en el espejo (`FloorMirror.qml:7-13`); `capMesh` única compartida (`CapsPair.qml:105`, `FloorMirror.qml:211`).
-  - LOD de capas de ventana, `layerDepthOut`, plate/rim/slab: nada de esto se toca desde el acuario.
+  - LOD de capas de ventana, `layerDepthOut`, plate: nada de esto se toca desde el acuario.
 - Frontera del acuario (lo único optimizable): nodos propios de `Aquarium`/`AtlantisFlora`/`AtlantisBubbles`/`AtlantisWater`/`AtlantisSeabed`, holders `InteriorModel` instanciados por ellos, `atlantisSwim.js`, `atlantisConstants.js`, `atlantisTimer`, y el gate de `Interior.qml:119`. Cualquier ahorro de coste debe quedar DENTRO de la pecera: ni presupuesto de capas, ni geometría del sólido, ni capturas, ni LOD de caras.
 
 ## 6. Reflejos: qué copia FloorMirror y opciones baratas
