@@ -72,6 +72,12 @@ Node {
   // pipeline compile) but never simulated: no joint writes, no bubbles, no
   // water, no compositor work behind an invisible scene.
   property bool sceneActive: false
+  // Camera distance in solid radii (ScreenView binds camera.radius /
+  // safeViewRadius, 1 = touching the solid, 8 = the wheel's far limit). The
+  // AQUARIUM's LOD keys on it: the cube itself (faces, caps, hull) is never
+  // reduced, only the per-frame interior work and its reflection.
+  property real viewRatio: 1
+  readonly property int detailLevel: interior.viewRatio <= 2.5 ? 0 : interior.viewRatio <= 6 ? 1 : 2
   // The live aquarium block (FloorMirror reads it as the swim leader).
   readonly property var aquariumBlock: aquarium
   // Mirror fade input: FloorMirror binds its live strength here so the copy's
@@ -585,23 +591,30 @@ Node {
     const now = Date.now();
     const rdt = interior.lastTickMs === 0 ? 0.016 : Math.min(0.10, Math.max(0.001, (now - interior.lastTickMs) / 1000));
     interior.lastTickMs = now;
-    const swimEvery = aquarium.fishCount > 12 ? 2 : 1;
+    // LOD: the far states halve the whole interior cadence (the Boids pass and
+    // every joint write). dt doubles with the stride, so the motion keeps its
+    // px/s and the clips keep their timing.
+    const level = interior.detailLevel;
+    const stride = level >= 2 ? 2 : 1;
+    const swimEvery = (aquarium.fishCount > 12 ? 2 : 1) * stride;
     if (p % swimEvery === 0 && aquarium.simulating) {
       aquarium.step();
     }
     for (const m of aquarium.fishModels) {
       if (m && m.playback && m.pairCount > 0) {
-        m.tick(rdt);
+        m.tick(rdt * stride);
       }
     }
     if (interior.modelLoaderItem !== null && interior.modelLoaderItem.playback) {
       interior.modelLoaderItem.tick(rdt);
     }
-    if (atlantisBubbles.bubblesOn && p % 3 === 0) {
-      atlantisBubbles.tick(rdt * 3);
+    const bubbleEvery = level >= 1 ? 4 : 3;
+    const waterEvery = level >= 1 ? 4 : 2;
+    if (atlantisBubbles.bubblesOn && p % (bubbleEvery * stride) === 0) {
+      atlantisBubbles.tick(rdt * bubbleEvery * stride);
     }
-    if (atlantisWater.waterOn && p % 2 === 0) {
-      atlantisWater.tickWater(rdt * 2);
+    if (atlantisWater.waterOn && p % (waterEvery * stride) === 0) {
+      atlantisWater.tickWater(rdt * waterEvery * stride);
     }
   }
   // Periodic diagnostic dump (DebugOverlay): what the real session is doing.

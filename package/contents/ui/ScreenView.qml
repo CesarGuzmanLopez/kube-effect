@@ -318,6 +318,9 @@ Item {
       drawOnThisScreen: root.drawOnThisScreen
       interiorScreenVisible: root.drawOnThisScreen
       interiorSceneActive: effect.visible
+      // Aquarium LOD: camera distance in solid radii. The cube's own geometry
+      // never reads it.
+      interiorViewRatio: cameraController.radius / cube.safeViewRadius
       interiorDebugDump: effect.configuration.DebugOverlay === true
       floorEnabled: Constants.floorEnabled(effect.configuration.Floor)
       floorDistance: effect.configuration.FloorDistance

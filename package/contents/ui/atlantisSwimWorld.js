@@ -133,13 +133,16 @@ function breachStep(fish, dt, surfaceY, topY, walls, body) {
     const hx = finiteOr(fish.velocity.x) === null ? 0 : fish.velocity.x;
     const hz = finiteOr(fish.velocity.z) === null ? 0 : fish.velocity.z;
     const len = Math.sqrt(hx * hx + hz * hz);
+    // A third of the cruise DOWNWARD: a fish that re-enters dead level reads
+    // as a bug, while the fall's own speed (several cruises) read as a dive.
+    const drop = sp * 0.35;
     if (len > 1e-6) {
-      fish.velocity = Qt.vector3d(hx / len * sp, 0, hz / len * sp);
+      fish.velocity = Qt.vector3d(hx / len * sp, -drop, hz / len * sp);
     } else {
-      fish.velocity = Qt.vector3d(Math.cos(fish.yaw) * sp, 0, Math.sin(fish.yaw) * sp);
+      fish.velocity = Qt.vector3d(Math.cos(fish.yaw) * sp, -drop, Math.sin(fish.yaw) * sp);
     }
-    fish.speed = sp;
-    fish.pitch = 0;
+    fish.speed = Math.sqrt(sp * sp + drop * drop);
+    fish.pitch = Math.asin(drop / fish.speed);
     fish.regain = 2.0;
     return false;
   }

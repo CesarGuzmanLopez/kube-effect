@@ -80,8 +80,12 @@ Node {
       }
       roughness: 0.9
       // Mirror fade: Blend only while fading (the original stays Opaque).
+      // Mirror fade: the sand is the flat ground of the reflection. At the
+      // mirror's own strength (0.25-0.5) a big flat surface stops reading
+      // against the background and the reflection looks like floating plants,
+      // so the ground keeps a floor and still breathes with the strength.
       alphaMode: atlantisSeabed.mirrorStrength < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
-      opacity: atlantisSeabed.mirrorStrength
+      opacity: atlantisSeabed.mirrorStrength < 1 ? Math.min(1, 0.45 + 0.55 * atlantisSeabed.mirrorStrength) : 1.0
     }
   }
 }

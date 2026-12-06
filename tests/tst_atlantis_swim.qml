@@ -398,12 +398,14 @@ TestCase {
     compare(apex < 50 + 300 * 0.21, true);
     compare(Math.abs(tUp - tDown) < 0.05, true);
     compare(f.breach, null);
-    // Re-entry: horizontal cruise on the heading it came in with, no leftover
-    // fall speed and a moment of "keep your line".
-    compare(Math.abs(f.velocity.y) < 1e-6, true);
-    compare(Math.abs(f.speed - cruiseBefore) < 1e-6, true);
+    // Re-entry: a shallow diagonal on the heading it came in with (a third of
+    // the cruise down), never the fall's own speed, plus the keep-your-line
+    // window.
+    const drop = cruiseBefore * 0.35;
+    compare(Math.abs(f.velocity.y + drop) < 1e-6, true);
+    compare(Math.abs(f.speed - Math.sqrt(cruiseBefore * cruiseBefore + drop * drop)) < 1e-6, true);
     compare(f.velocity.x > 0, true);
-    compare(Math.abs(f.pitch) < 1e-6, true);
+    compare(f.pitch > 0, true); // nose down on the way in
     compare(f.regain > 0, true);
   }
 

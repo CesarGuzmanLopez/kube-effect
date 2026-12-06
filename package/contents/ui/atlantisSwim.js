@@ -535,11 +535,15 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
   // Nose near horizontal: the tail animation is horizontal and must read as
   // such. Dead zone kills the per-tick vertical jitter, and the pitch is
   // hard-limited so the body never rocks up/down while cruising.
+  // A breach re-entry keeps its diagonal: while the regain window lasts the
+  // limit opens so the glide into the water is visible instead of snapping
+  // level the moment the fish lands.
+  const pitchLimit = regain !== null && regain > 0 ? PITCH_LIMIT * 4 : PITCH_LIMIT;
   const climb = -Math.asin(clamp(fish.velocity.y / cruise, -1, 1));
-  const desiredPitch = Math.abs(climb) < 0.035 ? 0 : clamp(climb, -PITCH_LIMIT, PITCH_LIMIT);
+  const desiredPitch = Math.abs(climb) < 0.035 ? 0 : clamp(climb, -pitchLimit, pitchLimit);
   const pitchBlend = 1 - Math.exp(-2.0 * h);
   fish.pitch += clamp((desiredPitch - fish.pitch) * pitchBlend, -turn, turn);
-  fish.pitch = clamp(fish.pitch, -PITCH_LIMIT, PITCH_LIMIT);
+  fish.pitch = clamp(fish.pitch, -pitchLimit, pitchLimit);
 
   // 6. Integrate and contain.
   fish.position.x += fish.velocity.x * ticks;

@@ -277,7 +277,10 @@ Node {
     screenVisible: mirror.interiorOn && mirror.facesSource.drawOnThisScreen   // qmllint disable missing-property
     // The copy runs its own bubbles/water clock: without the leader's gate its
     // pool and sheets stay frozen (and it still paid their loaders).
-    sceneActive: mirror.interiorOn && mirror.interiorSource.sceneActive
+    // Far states stop the COPY's clock: its water/bubbles simulation is pure
+    // duplication and at that distance it reads as a frozen sheet either way.
+    sceneActive: mirror.interiorOn && mirror.interiorSource.sceneActive && mirror.interiorSource.detailLevel < 2
+    viewRatio: mirror.interiorSource.viewRatio
     // The interior copy fades with the SAME strength as the hull/window
     // reflection (mirror.strength, from FloorIOR): one fade, never a second
     // invented value.

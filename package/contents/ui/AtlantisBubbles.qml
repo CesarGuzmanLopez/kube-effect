@@ -88,7 +88,10 @@ Node {
     // the faces, which occlude it. The mirror copy keeps Blend so the floor
     // strength can fade it.
     alphaMode: atlantisBubbles.mirrorCopy ? PrincipledMaterial.Blend : PrincipledMaterial.Mask
-    alphaCutoff: 0.5
+    // The sprite is a soft blob (12 % of the texture is above 0.5 alpha): a
+    // 0.5 cutoff left a dot so small the bubbles read as gone. 0.18 keeps the
+    // body of the sprite and stays a cutout (depth write, faces occlude it).
+    alphaCutoff: 0.18
     cullMode: Material.NoCulling
     baseColorMap: bubbleTexture
     opacity: 0.9 * atlantisBubbles.mirrorStrength
