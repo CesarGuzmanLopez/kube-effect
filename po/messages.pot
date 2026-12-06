@@ -376,6 +376,10 @@ msgid ""
 msgstr ""
 
 #: package/contents/ui/config.ui
+msgid "Rim inset mode:"
+msgstr ""
+
+#: package/contents/ui/config.ui
 msgid ""
 "How the rim rect is inset relative to the row rect: “Pixels per side” insets the rim N px on each edge (the shadow band the capture brings inside the item); “Percent center→corner” scales the rect about its center (100 % = full rect, 50 % = the rim corners halfway between the center and the row corners). The texture inset and the box ALWAYS shrink together; the dotted X still marks the full rect for comparison."
 msgstr ""
@@ -389,6 +393,10 @@ msgid "Percent"
 msgstr ""
 
 #: package/contents/ui/config.ui
+msgid "Rim inset:"
+msgstr ""
+
+#: package/contents/ui/config.ui
 msgid ""
 "Each window's capture arrives with its shadow INSIDE the item: the visible body is inset on all edges, which is why the rim looks separated from the window. This key insets the texture by that margin and shrinks the box by the same amount, so the rim hugs the visible body. 0 = no inset. Range 0-120 pixels; with the 100 px grid of the test wallpaper and the diagnostic X it is adjusted by eye."
 msgstr ""
@@ -396,6 +404,11 @@ msgstr ""
 #: package/contents/ui/config.ui
 msgid ""
 "Size of the rim rect as a percentage of the row rect, measured from the center toward the corners: 100 % = full rect (no inset), 90 % = 10 % less per side, 50 % = the rim corners halfway between the center and the row corners. Inset and box shrink together; the X still marks the full rect."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"How much the rim (and the texture) shrinks inward from the window rect: in pixels per side, or as a percent of the rect. 0 = no inset."
 msgstr ""
 
 #: package/contents/ui/config.ui

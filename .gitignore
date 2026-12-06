@@ -24,3 +24,5 @@ secrets/
 
 # caches de herramientas
 .serena/
+
+.playwright-mcp/

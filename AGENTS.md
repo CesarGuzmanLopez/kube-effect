@@ -83,7 +83,11 @@ Interior y suelo:
   Timer 16 ms, joints por objectName; ver Pitfalls).
 - `InteriorTorus.qml` — preset toro (único import de QtQuick3D.Helpers).
 - `Floor.qml` / `FloorMirror.qml` — tapete semitransparente y reflejo
-  geométrico (copia volteada, sin pases post).
+  geométrico (copia volteada, sin pases post). El espejo replica casco, tapas
+  (`capsSource`: mesh y valores resueltos compartidos), quads e interior; cada
+  copia pinta con material Blend propio sobre las capturas compartidas (fade
+  por instancia con `strength`: el material real, compartido por identidad,
+  no puede desvanecer solo el reflejo).
 
 Capas de ventana (`Layer*`):
 

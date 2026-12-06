@@ -242,11 +242,14 @@ Node {
   // Texture, one capture two consumers). Its Repeater3D model is faceCount
   // while the floor shows and 0 otherwise, so resize/KCM updates the
   // reflection in place — no array rebuild, no Model/material recreation.
-  // The hull always reflects; floorReflectWindows/floorReflectInterior gate
-  // the window-quad and interior copies (shared textures, zero extra grabs).
+  // The hull and the caps always reflect (capsSource: the pair's shared
+  // mesh + resolved values); floorReflectWindows/floorReflectInterior gate
+  // the window-quad and interior copies (shared captures, mirror-only Blend
+  // materials, zero extra grabs).
   FloorMirror {
     id: floorMirror
     facesSource: cube
+    capsSource: capsPair
     interiorSource: interiorBlock
     mirrorOn: floorBlock.visible
     planeY: floorBlock.planeY

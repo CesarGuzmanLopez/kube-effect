@@ -264,7 +264,9 @@ msgstr "下キャップ"
 msgid ""
 "Each cap is configured in its own group below. They close the solid at the "
 "top and bottom; on the 2D sheet they disable themselves."
-msgstr "各キャップは下のそれぞれのグループで設定します。ソリッドを上下で閉じます。2D シートでは自動的に無効になります。"
+msgstr ""
+"各キャップは下のそれぞれのグループで設定します。ソリッドを上下で閉じます。2D "
+"シートでは自動的に無効になります。"
 
 #: package/contents/ui/config.ui
 msgid "Top cap content:"
@@ -459,6 +461,10 @@ msgstr ""
 "てライトを受けません。"
 
 #: package/contents/ui/config.ui
+msgid "Rim inset mode:"
+msgstr "リムの縮小モード:"
+
+#: package/contents/ui/config.ui
 msgid ""
 "How the rim rect is inset relative to the row rect: “Pixels per side” insets "
 "the rim N px on each edge (the shadow band the capture brings inside the "
@@ -480,6 +486,10 @@ msgstr "ピクセル"
 #: package/contents/ui/config.ui
 msgid "Percent"
 msgstr "パーセント"
+
+#: package/contents/ui/config.ui
+msgid "Rim inset:"
+msgstr "リムの縮小量:"
 
 #: package/contents/ui/config.ui
 msgid ""
@@ -507,6 +517,12 @@ msgstr ""
 "定: 100 % = 完全な rect (切り込みなし)、90 % = 片側 10 % 減、50 % = リムの角"
 "が中心と行の角の中間。切り込みとボックスは一緒に縮小。X は完全な rect を示し"
 "続けます。"
+
+#: package/contents/ui/config.ui
+msgid ""
+"How much the rim (and the texture) shrinks inward from the window rect: in "
+"pixels per side, or as a percent of the rect. 0 = no inset."
+msgstr "枠(とテクスチュ)をウィンドウ矩形から内側へ縮小する量: 片側あたり px、または矩形に対する比率。0 = 縮小なし。"
 
 #: package/contents/ui/config.ui
 msgid "Cost (LOD)"

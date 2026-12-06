@@ -264,8 +264,8 @@ msgid ""
 "Each cap is configured in its own group below. They close the solid at the "
 "top and bottom; on the 2D sheet they disable themselves."
 msgstr ""
-"Cada tampa é configurada no seu próprio grupo abaixo. Fecham o sólido "
-"em cima e embaixo; na folha 2D se desativam sozinhas."
+"Cada tampa é configurada no seu próprio grupo abaixo. Fecham o sólido em "
+"cima e embaixo; na folha 2D se desativam sozinhas."
 
 #: package/contents/ui/config.ui
 msgid "Top cap content:"
@@ -465,6 +465,10 @@ msgstr ""
 "as frentes texturizadas nunca recebem luz."
 
 #: package/contents/ui/config.ui
+msgid "Rim inset mode:"
+msgstr "Modo de ajuste da borda:"
+
+#: package/contents/ui/config.ui
 msgid ""
 "How the rim rect is inset relative to the row rect: “Pixels per side” insets "
 "the rim N px on each edge (the shadow band the capture brings inside the "
@@ -488,6 +492,10 @@ msgstr "Pixels"
 #: package/contents/ui/config.ui
 msgid "Percent"
 msgstr "Percentual"
+
+#: package/contents/ui/config.ui
+msgid "Rim inset:"
+msgstr "Ajuste da borda:"
 
 #: package/contents/ui/config.ui
 msgid ""
@@ -517,6 +525,12 @@ msgstr ""
 "lado, 50 % = os cantos da borda na metade do caminho entre o centro e os "
 "cantos da linha. Recorte e caixa encolhem juntos; o X continua marcando o "
 "rect completo."
+
+#: package/contents/ui/config.ui
+msgid ""
+"How much the rim (and the texture) shrinks inward from the window rect: in "
+"pixels per side, or as a percent of the rect. 0 = no inset."
+msgstr "Quanto a borda (e a textura) encolhe para dentro do retângulo da janela: em px por lado, ou como porcentagem do retângulo. 0 = sem ajuste."
 
 #: package/contents/ui/config.ui
 msgid "Cost (LOD)"
