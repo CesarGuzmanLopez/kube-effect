@@ -705,7 +705,7 @@
                                                                     <widget class="QComboBox" name="kcfg_ModelExample">
                                                                         <item><property name="text"><string>Custom file… (None)</string></property></item>
                                                                         <item><property name="text"><string>Melatonin (.glb)</string></property></item>
-                                                                        <item><property name="text"><string>Axolotl (.glb)</string></property></item>
+                                                                        <item><property name="text"><string>Clownfish (.glb)</string></property></item>
                                                                         <item><property name="text"><string>Fox (.glb, animated)</string></property></item>
                                                                     </widget>
                                                                 </item>
@@ -743,11 +743,11 @@
                                                                                 </item>
                                                                             </layout>
                                                                         </widget>
-                                                                        <widget class="QWidget" name="axolotlGlbPage">
-                                                                            <layout class="QVBoxLayout" name="axolotlGlbPageLayout">
+                                                                        <widget class="QWidget" name="clownfishGlbPage">
+                                                                            <layout class="QVBoxLayout" name="clownfishGlbPageLayout">
                                                                                 <item>
-                                                                                    <widget class="QLabel" name="axolotlGlbHint">
-                                                                                        <property name="text"><string>Built-in example: Axolotl (.glb).</string></property>
+                                                                                    <widget class="QLabel" name="clownfishGlbHint">
+                                                                                        <property name="text"><string>Built-in example: Clownfish (.glb), animated with 2 clips.</string></property>
                                                                                         <property name="wordWrap"><bool>true</bool></property>
                                                                                     </widget>
                                                                                 </item>

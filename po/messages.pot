@@ -479,7 +479,7 @@ msgid "Melatonin (.glb)"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Axolotl (.glb)"
+msgid "Clownfish (.glb)"
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -508,7 +508,7 @@ msgid "Built-in example: Melatonin (.glb)."
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Built-in example: Axolotl (.glb)."
+msgid "Built-in example: Clownfish (.glb), animated with 2 clips."
 msgstr ""
 
 #: package/contents/ui/config.ui

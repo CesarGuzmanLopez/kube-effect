@@ -39,13 +39,16 @@ path = "package/contents/examples/fox.*"
 SPDX-FileCopyrightText = "Khronos Group Inc."
 SPDX-License-Identifier = "CC-BY-4.0"
 
-# Axolotl Character (Sketchfab model 3b0x59dn) and the included 360 panorama:
-# CC-BY 4.0 as declared by the project owner; generic attribution (the
-# Sketchfab listing and the panorama source name no retrievable author).
+# Sea Fish clownfish, CC-BY 4.0 (attribution embedded in clownfish.glb's
+# asset.copyright): model by Vinish.dev (https://vinish.dev/free-3d-models/).
 [[annotations]]
-path = [
-  "package/contents/examples/axolotl.*",
-  "package/contents/backgrounds/default-360.jpg",
-]
-SPDX-FileCopyrightText = "Sketchfab contributor (model 3b0x59dn); panorama provided by the project owner"
+path = "package/contents/examples/clownfish.*"
+SPDX-FileCopyrightText = "Vinish.dev"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# Included 360 panorama: CC-BY 4.0 as declared by the project owner; generic
+# attribution (the panorama source name has no retrievable author).
+[[annotations]]
+path = "package/contents/backgrounds/default-360.jpg"
+SPDX-FileCopyrightText = "panorama provided by the project owner"
 SPDX-License-Identifier = "CC-BY-4.0"

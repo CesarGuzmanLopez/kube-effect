@@ -644,6 +644,8 @@
          overriding the interior model source. One example per model, all
          binary .glb (the only format that animates, through the glTF
          player); .gltf/.obj stay supported through the manual ModelFile.
+         Clownfish is the Sea Fish model by Vinish.dev (CC BY 4.0,
+         attribution embedded in clownfish.glb), animated with 2 clips.
          Fox is the installation default: textured and animated (3 clips),
          normalized by the auto-fit. None = the manual ModelFile field is
          used. Stored as the integer index in kwinrc; these indexes remap
@@ -654,7 +656,7 @@
       <choices>
         <choice name="None"/>
         <choice name="Melatonin"/>
-        <choice name="Axolotl"/>
+        <choice name="Clownfish"/>
         <choice name="Fox"/>
       </choices>
     </entry>

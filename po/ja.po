@@ -522,7 +522,9 @@ msgstr ""
 msgid ""
 "How much the rim (and the texture) shrinks inward from the window rect: in "
 "pixels per side, or as a percent of the rect. 0 = no inset."
-msgstr "枠(とテクスチュ)をウィンドウ矩形から内側へ縮小する量: 片側あたり px、または矩形に対する比率。0 = 縮小なし。"
+msgstr ""
+"枠(とテクスチュ)をウィンドウ矩形から内側へ縮小する量: 片側あたり px、または矩"
+"形に対する比率。0 = 縮小なし。"
 
 #: package/contents/ui/config.ui
 msgid "Cost (LOD)"
@@ -602,8 +604,8 @@ msgid "Melatonin (.glb)"
 msgstr "メラトニン (.glb)"
 
 #: package/contents/ui/config.ui
-msgid "Axolotl (.glb)"
-msgstr "ウーパールーパー (.glb)"
+msgid "Clownfish (.glb)"
+msgstr "クマノミ (.glb)"
 
 #: package/contents/ui/config.ui
 msgid "Fox (.glb, animated)"
@@ -634,8 +636,8 @@ msgid "Built-in example: Melatonin (.glb)."
 msgstr "組み込みサンプル: メラトニン (.glb)。"
 
 #: package/contents/ui/config.ui
-msgid "Built-in example: Axolotl (.glb)."
-msgstr "組み込みサンプル: ウーパールーパー (.glb)。"
+msgid "Built-in example: Clownfish (.glb), animated with 2 clips."
+msgstr "組み込みサンプル: クマノミ (.glb)、2 クリップのアニメーション付き。"
 
 #: package/contents/ui/config.ui
 msgid "Built-in example: Fox (.glb), animated with 3 clips."

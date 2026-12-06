@@ -23,7 +23,7 @@ QtQuick3D: nothing to compile, everything in runtime. Wayland only.
   sampled at runtime in pure QML/JS — no external conversion. Pick the clip
   index in the Interior tab (one-time setup below).
 - Included 3D examples, selectable in the KCM (Interior tab): melatonin,
-  axolotl and fox, one binary .glb each (~6.5 MB total) — see what loads
+  clownfish and fox, one binary .glb each (~1.4 MB total) — see what loads
   without hunting for a file. The fox is the installation default:
   textured and animated (3 clips), normalized by the auto-fit. The
   "Model source" combo is the single picker: an example hides the custom
@@ -104,6 +104,7 @@ GPL-2.0-or-later. The included fox example model is CC-BY 4.0 (model by
 PixelMannen, animation by @tomkranis and @AsoboStudio with @scurest; the
 full attribution travels embedded in fox.glb). The melatonin
 example is generated with RDKit (ETKDGv3 + MMFF) from the PubChem CID 896
-structure. The axolotl example (Sketchfab model 3b0x59dn) and the included
-360 panorama are CC-BY 4.0 as declared by the project owner, with generic
+structure. The clownfish example is the Sea Fish model by Vinish.dev
+(CC BY 4.0, attribution embedded in clownfish.glb). The included 360
+panorama is CC-BY 4.0 as declared by the project owner, with generic
 attribution (no retrievable author listing).

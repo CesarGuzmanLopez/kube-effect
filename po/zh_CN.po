@@ -498,7 +498,9 @@ msgstr ""
 msgid ""
 "How much the rim (and the texture) shrinks inward from the window rect: in "
 "pixels per side, or as a percent of the rect. 0 = no inset."
-msgstr "边缘(和纹理)从窗口矩形向内收缩的量：按每边像素，或按矩形的百分比。0 = 不内缩。"
+msgstr ""
+"边缘(和纹理)从窗口矩形向内收缩的量：按每边像素，或按矩形的百分比。0 = 不内"
+"缩。"
 
 #: package/contents/ui/config.ui
 msgid "Cost (LOD)"
@@ -573,8 +575,8 @@ msgid "Melatonin (.glb)"
 msgstr "褪黑素 (.glb)"
 
 #: package/contents/ui/config.ui
-msgid "Axolotl (.glb)"
-msgstr "美西螈 (.glb)"
+msgid "Clownfish (.glb)"
+msgstr "小丑鱼 (.glb)"
 
 #: package/contents/ui/config.ui
 msgid "Fox (.glb, animated)"
@@ -605,8 +607,8 @@ msgid "Built-in example: Melatonin (.glb)."
 msgstr "内置示例：褪黑素 (.glb)。"
 
 #: package/contents/ui/config.ui
-msgid "Built-in example: Axolotl (.glb)."
-msgstr "内置示例：美西螈 (.glb)。"
+msgid "Built-in example: Clownfish (.glb), animated with 2 clips."
+msgstr "内置示例：小丑鱼 (.glb)，带 2 个片段的动画。"
 
 #: package/contents/ui/config.ui
 msgid "Built-in example: Fox (.glb), animated with 3 clips."
