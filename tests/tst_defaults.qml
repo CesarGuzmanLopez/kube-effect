@@ -169,4 +169,23 @@ TestCase {
   function test_cubeFaceDisplacement_default_is_zero() {
     compare(C.DEFAULT_CUBE_FACE_DISPLACEMENT, 0);
   }
+
+  // The floor-mirror cap copy fades with ONE composition (FloorMirror.qml):
+  // the cap's resolved opacity times the mirror's strength from FloorIOR.
+  // Both factors stay 0..1, so the product never outshines either; the
+  // installation defaults (CapTopOpacity 80, FloorIOR 1.5) answer 0.8*0.25.
+  function test_mirror_cap_fade_data() {
+    return [
+      { tag: "defaults", cap: 80, ior: 1.5, expected: 0.2 },
+      { tag: "airNoReflection", cap: 80, ior: 1.0, expected: 0 },
+      { tag: "diamondSolidCap", cap: 100, ior: 3.0, expected: 1 },
+      { tag: "invisibleCap", cap: 0, ior: 2.0, expected: 0 },
+      { tag: "garbageInputs", cap: "abc", ior: "abc", expected: 0.2 }
+    ];
+  }
+  function test_mirror_cap_fade(data) {
+    const fade = C.capOpacity(data.cap) * C.floorStrength(C.floorIor(data.ior));
+    fuzzyCompare(fade, data.expected, 1e-9, data.tag);
+    verify(fade >= 0 && fade <= 1, data.tag);
+  }
 }
