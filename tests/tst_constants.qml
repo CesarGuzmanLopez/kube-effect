@@ -95,11 +95,9 @@ TestCase {
     compare(C.interiorSource(null), 1);
     compare(C.interiorObject(0), 0);
     compare(C.interiorObject(1), 1);
-    compare(C.interiorObject(2), 2);
-    compare(C.interiorObject(3), 3);
-    compare(C.interiorObject(4), 4);
-    compare(C.interiorObject(5), 5);
-    compare(C.interiorObject(6), 6);
+    compare(C.interiorObject(2), 0);
+    compare(C.interiorObject(5), 0);
+    compare(C.interiorObject(6), 0);
     compare(C.interiorObject(99), 0);
     compare(C.interiorObject(null), 0);
     compare(C.interiorFrame(0), 0);
@@ -164,8 +162,6 @@ TestCase {
     compare(C.interiorAnchorXOffset(1, 100, 20), -80);
     compare(C.interiorAnchorXOffset(null, 100, 20), 0);
     compare(C.interiorAnchorYOffset(2, 100, 20), 80);
-    compare(C.interiorPresetCenterY(4), 50);
-    compare(C.interiorPresetCenterY(1), 0);
     compare(C.interiorZ(0, true, 10, null, 2), -4);
     compare(C.interiorZ(2, false, 10, 3, 4), 17);
   }

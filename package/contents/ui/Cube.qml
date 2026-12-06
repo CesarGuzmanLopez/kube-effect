@@ -214,6 +214,26 @@ Node {
   property alias interiorColor: interiorBlock.colorRaw
   property alias interiorLightYaw: interiorBlock.lightYawRaw
   property alias interiorLightPitch: interiorBlock.lightPitchRaw
+  // Atlantis aquarium raw values (resolved inside Interior.qml).
+  property alias interiorAtlantisFishOn: interiorBlock.atlantisFishOnRaw
+  property alias interiorAtlantisFishCount: interiorBlock.atlantisFishCountRaw
+  property alias interiorAtlantisFishSize: interiorBlock.atlantisFishSizeRaw
+  property alias interiorAtlantisFishSpeed: interiorBlock.atlantisFishSpeedRaw
+  property alias interiorAtlantisWaterOn: interiorBlock.atlantisWaterOnRaw
+  property alias interiorAtlantisWaterLevel: interiorBlock.atlantisWaterLevelRaw
+  property alias interiorAtlantisWaterOpacity: interiorBlock.atlantisWaterOpacityRaw
+  property alias interiorAtlantisSeabedOn: interiorBlock.atlantisSeabedOnRaw
+  property alias interiorAtlantisBubblesOn: interiorBlock.atlantisBubblesOnRaw
+  property alias interiorAtlantisSeed: interiorBlock.atlantisSeedRaw
+  property alias interiorAtlantisWaveAmplitude: interiorBlock.atlantisWaveAmplitudeRaw
+  property alias interiorAtlantisWaveSpeed: interiorBlock.atlantisWaveSpeedRaw
+  property alias interiorAtlantisWaterQuality: interiorBlock.atlantisWaterQualityRaw
+  property alias interiorAtlantisBreachOn: interiorBlock.atlantisBreachOnRaw
+  property alias interiorAtlantisBreachRate: interiorBlock.atlantisBreachRateRaw
+  // Screen gate for the interior clocks (ScreenView.drawOnThisScreen).
+  property bool drawOnThisScreen: true
+  property alias interiorScreenVisible: interiorBlock.screenVisible
+  property alias interiorDebugDump: interiorBlock.debugDump
   readonly property string interiorSummary: interiorBlock.summary
   Interior {
     id: interiorBlock
@@ -231,6 +251,8 @@ Node {
   property alias floorOpacity: floorBlock.opacityRaw
   // Reflection selectors (resolved in ScreenView): what the mirror copies
   // besides the hull. Aliases to FloorMirror, the floorEnabled pattern.
+  property alias mirrorReflecting: floorMirror.reflecting
+  property alias mirrorYaw: floorMirror.mirrorYaw
   property alias floorReflectWindows: floorMirror.reflectWindows
   property alias floorReflectInterior: floorMirror.reflectInterior
   Floor {

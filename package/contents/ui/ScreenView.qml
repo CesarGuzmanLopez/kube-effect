@@ -299,6 +299,24 @@ Item {
       interiorColor: effect.configuration.InteriorColor
       interiorLightYaw: effect.configuration.InteriorLightYaw
       interiorLightPitch: effect.configuration.InteriorLightPitch
+      interiorAtlantisFishOn: effect.configuration.AtlantisFishOn
+      interiorAtlantisFishCount: effect.configuration.AtlantisFishCount
+      interiorAtlantisFishSize: effect.configuration.AtlantisFishSize
+      interiorAtlantisFishSpeed: effect.configuration.AtlantisFishSpeed
+      interiorAtlantisWaterOn: effect.configuration.AtlantisWaterOn
+      interiorAtlantisWaterLevel: effect.configuration.AtlantisWaterLevel
+      interiorAtlantisWaterOpacity: effect.configuration.AtlantisWaterOpacity
+      interiorAtlantisSeabedOn: effect.configuration.AtlantisSeabedOn
+      interiorAtlantisBubblesOn: effect.configuration.AtlantisBubblesOn
+      interiorAtlantisSeed: effect.configuration.AtlantisSeed
+      interiorAtlantisWaveAmplitude: effect.configuration.AtlantisWaveAmplitude
+      interiorAtlantisWaveSpeed: effect.configuration.AtlantisWaveSpeed
+      interiorAtlantisWaterQuality: effect.configuration.AtlantisWaterQuality
+      interiorAtlantisBreachOn: effect.configuration.AtlantisBreachOn
+      interiorAtlantisBreachRate: effect.configuration.AtlantisBreachRate
+      drawOnThisScreen: root.drawOnThisScreen
+      interiorScreenVisible: root.drawOnThisScreen
+      interiorDebugDump: effect.configuration.DebugOverlay === true
       floorEnabled: Constants.floorEnabled(effect.configuration.Floor)
       floorDistance: effect.configuration.FloorDistance
       floorSize: effect.configuration.FloorSize
@@ -313,6 +331,7 @@ Item {
       // only while the layers exist AND this screen draws (hidden outputs
       // keep a static yaw: no per-frame decomposition).
       cameraYawLive: cube.windowLayering && root.drawOnThisScreen ? cameraController.rotation.toEulerAngles().y : 0
+      mirrorYaw: cube.mirrorReflecting ? cameraController.rotation.toEulerAngles().y : 0
       faceSize: Qt.size(root.width, root.height)
       // Only the debug overlay reads cameraYaw (debugEuler, gated on the
       // DebugOverlay key).

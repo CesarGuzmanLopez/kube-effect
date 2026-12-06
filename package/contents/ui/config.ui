@@ -683,6 +683,7 @@
                                                         <item><property name="text"><string>3D model (Model)</string></property></item>
                                                         <item><property name="text"><string>2D image (Image)</string></property></item>
                                                         <item><property name="text"><string>Built-in shape</string></property></item>
+                                                        <item><property name="text"><string>Aquarium (Atlantis)</string></property></item>
                                                     </widget>
                                                 </item>
                                                 <item row="1" column="0" colspan="2">
@@ -813,18 +814,79 @@
                                                                 <item row="0" column="0"><widget class="QLabel" name="objectLabel"><property name="text"><string>Built-in shape:</string></property></widget></item>
                                                                 <item row="0" column="1">
                                                                     <widget class="QComboBox" name="kcfg_InteriorObject">
-                                                                        <property name="toolTip"><string>Primitives built by the effect: no files or licenses.</string></property>
+                                                                        <property name="toolTip"><string>The torus is built by the effect at runtime: no files or licenses.</string></property>
                                                                         <item><property name="text"><string>Disabled (Off)</string></property></item>
-                                                                        <item><property name="text"><string>Cube</string></property></item>
-                                                                        <item><property name="text"><string>Sphere</string></property></item>
-                                                                        <item><property name="text"><string>Cylinder</string></property></item>
-                                                                        <item><property name="text"><string>Cone</string></property></item>
                                                                         <item><property name="text"><string>Torus</string></property></item>
-                                                                        <item><property name="text"><string>Plane</string></property></item>
                                                                     </widget>
                                                                 </item>
                                                                 <item row="1" column="0"><widget class="QLabel" name="colorLabel"><property name="text"><string>Shape color:</string></property></widget></item>
                                                                 <item row="1" column="1"><widget class="KColorButton" name="kcfg_InteriorColor" /></item>
+                                                            </layout>
+                                                        </widget>
+                                                        <widget class="QWidget" name="atlantisPage">
+                                                            <layout class="QVBoxLayout" name="atlantisPageLayout">
+                                                                <item>
+                                                                    <widget class="QLabel" name="atlantisHint">
+                                                                        <property name="text"><string>Atlantis aquarium: fish school, water, seabed, flora and bubbles inside the cube.</string></property>
+                                                                        <property name="wordWrap"><bool>true</bool></property>
+                                                                    </widget>
+                                                                </item>
+                                                                <item>
+                                                                    <widget class="QLabel" name="atlantisVolumeHint">
+                                                                        <property name="text"><string>Only with 3 or more desktops (polygon or cylinder); with 1-2 the aquarium stays hidden.</string></property>
+                                                                        <property name="wordWrap"><bool>true</bool></property>
+                                                                    </widget>
+                                                                </item>
+                                                                <item>
+                                                                    <widget class="QGroupBox" name="atlantisFishGroup">
+                                                                        <property name="title"><string>Fish (school)</string></property>
+                                                                        <layout class="QFormLayout" name="atlantisFishForm">
+                                                                            <item row="0" column="0"><widget class="QLabel" name="atlantisFishOnLabel"><property name="text"><string>Enable fish:</string></property></widget></item>
+                                                                            <item row="0" column="1"><widget class="QCheckBox" name="kcfg_AtlantisFishOn" /></item>
+                                                                            <item row="1" column="0"><widget class="QLabel" name="atlantisFishCountLabel"><property name="text"><string>Number of fish:</string></property></widget></item>
+                                                                            <item row="1" column="1"><widget class="QSpinBox" name="kcfg_AtlantisFishCount"><property name="minimum"><number>1</number></property><property name="maximum"><number>40</number></property></widget></item>
+                                                                            <item row="2" column="0"><widget class="QLabel" name="atlantisFishSpeedLabel"><property name="text"><string>Swim speed:</string></property></widget></item>
+                                                                            <item row="2" column="1"><widget class="QDoubleSpinBox" name="kcfg_AtlantisFishSpeed"><property name="minimum"><double>0.0</double></property><property name="maximum"><double>5.0</double></property><property name="singleStep"><double>0.1</double></property></widget></item>
+                                                                            <item row="3" column="0"><widget class="QLabel" name="atlantisFishSizeLabel"><property name="text"><string>Fish size (%):</string></property></widget></item>
+                                                                            <item row="3" column="1"><widget class="QSpinBox" name="kcfg_AtlantisFishSize"><property name="minimum"><number>4</number></property><property name="maximum"><number>60</number></property></widget></item>
+                                                                            <item row="4" column="0"><widget class="QLabel" name="atlantisSeedLabel"><property name="text"><string>Placement seed:</string></property></widget></item>
+                                                                            <item row="4" column="1"><widget class="QSpinBox" name="kcfg_AtlantisSeed"><property name="minimum"><number>0</number></property><property name="maximum"><number>999999</number></property></widget></item>
+                                                                            <item row="5" column="0" colspan="2"><widget class="QCheckBox" name="kcfg_AtlantisBreachOn"><property name="text"><string>Random breaching jumps</string></property></widget></item>
+                                                                            <item row="6" column="0"><widget class="QLabel" name="atlantisBreachRateLabel"><property name="text"><string>Breach rate:</string></property></widget></item>
+                                                                            <item row="6" column="1"><widget class="QSpinBox" name="kcfg_AtlantisBreachRate"><property name="toolTip"><string>0 = never; 100 = about one jump every 20 s. One fish at a time, seeded.</string></property><property name="minimum"><number>0</number></property><property name="maximum"><number>100</number></property></widget></item>
+                                                                        </layout>
+                                                                    </widget>
+                                                                </item>
+                                                                <item>
+                                                                    <widget class="QGroupBox" name="atlantisWaterGroup">
+                                                                        <property name="title"><string>Water</string></property>
+                                                                        <layout class="QFormLayout" name="atlantisWaterForm">
+                                                                            <item row="0" column="0"><widget class="QLabel" name="atlantisWaterOnLabel"><property name="text"><string>Enable water:</string></property></widget></item>
+                                                                            <item row="0" column="1"><widget class="QCheckBox" name="kcfg_AtlantisWaterOn" /></item>
+                                                                            <item row="1" column="0"><widget class="QLabel" name="atlantisWaterLevelLabel"><property name="text"><string>Water level (%%):</string></property></widget></item>
+                                                                            <item row="1" column="1"><widget class="QSpinBox" name="kcfg_AtlantisWaterLevel"><property name="minimum"><number>0</number></property><property name="maximum"><number>100</number></property></widget></item>
+                                                                            <item row="2" column="0"><widget class="QLabel" name="atlantisWaterOpacityLabel"><property name="text"><string>Water opacity (%%):</string></property></widget></item>
+                                                                            <item row="2" column="1"><widget class="QSpinBox" name="kcfg_AtlantisWaterOpacity"><property name="minimum"><number>0</number></property><property name="maximum"><number>100</number></property></widget></item>
+                                                                            <item row="3" column="0"><widget class="QLabel" name="atlantisWaveAmplitudeLabel"><property name="text"><string>Wave height (%%):</string></property></widget></item>
+                                                                            <item row="3" column="1"><widget class="QSpinBox" name="kcfg_AtlantisWaveAmplitude"><property name="toolTip"><string>Swell height as %% of the water column; capped at 40 %% so crests never clash with the surface.</string></property><property name="minimum"><number>0</number></property><property name="maximum"><number>30</number></property></widget></item>
+                                                                            <item row="4" column="0"><widget class="QLabel" name="atlantisWaveSpeedLabel"><property name="text"><string>Wave speed:</string></property></widget></item>
+                                                                            <item row="4" column="1"><widget class="QDoubleSpinBox" name="kcfg_AtlantisWaveSpeed"><property name="toolTip"><string>Multiplier of the wave phase speed; 0 freezes the swell (the caustics keep drifting).</string></property><property name="decimals"><number>2</number></property><property name="minimum"><double>0.0</double></property><property name="maximum"><double>2.0</double></property><property name="singleStep"><double>0.05</double></property></widget></item>
+                                                                            <item row="6" column="0"><widget class="QLabel" name="atlantisWaterQualityLabel"><property name="text"><string>Water mesh quality:</string></property></widget></item>
+                                                                            <item row="6" column="1"><widget class="QSpinBox" name="kcfg_AtlantisWaterQuality"><property name="toolTip"><string>0 = coarse (6x20), 1 = auto LOD with hysteresis by on-screen size, 2 = fine (12x40).</string></property><property name="minimum"><number>0</number></property><property name="maximum"><number>2</number></property></widget></item>
+                                                                        </layout>
+                                                                    </widget>
+                                                                </item>
+                                                                <item>
+                                                                    <widget class="QGroupBox" name="atlantisDecorGroup">
+                                                                        <property name="title"><string>Seabed &amp; decor</string></property>
+                                                                        <layout class="QFormLayout" name="atlantisDecorForm">
+                                                                            <item row="0" column="0"><widget class="QLabel" name="atlantisSeabedOnLabel"><property name="text"><string>Seabed:</string></property></widget></item>
+                                                                            <item row="0" column="1"><widget class="QCheckBox" name="kcfg_AtlantisSeabedOn" /></item>
+                                                                            <item row="2" column="0"><widget class="QLabel" name="atlantisBubblesOnLabel"><property name="text"><string>Bubbles:</string></property></widget></item>
+                                                                            <item row="2" column="1"><widget class="QCheckBox" name="kcfg_AtlantisBubblesOn" /></item>
+                                                                        </layout>
+                                                                    </widget>
+                                                                </item>
                                                             </layout>
                                                         </widget>
                                                     </widget>

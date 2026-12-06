@@ -117,6 +117,39 @@ while IFS= read -r rel; do
   [ -f "package/contents/$rel" ] || bad "examples: falta package/contents/$rel (EXAMPLE_PATHS)"
 done <<<"$example_list"
 
+# 7c. los assets del acuario también viajan: el pool de peces (Interior.qml),
+# la flora (AtlantisFlora.qml) y la textura del suelo marino.
+atlantis_list=$(python3 -c '
+import re
+from pathlib import Path
+ui = Path("package/contents/ui")
+paths = []
+for file, key in ():
+    src = (ui / file).read_text(encoding="utf-8")
+    m = re.search(key + r"\s*=\s*\[(.*?)\]", src, re.S)
+    assert m, f"{key} missing from {file}"
+    for item in m.group(1).split(","):
+        p = item.strip().strip(chr(34))
+        if p:
+            paths.append(p)
+for m in re.finditer(r"Qt\.resolvedUrl\(\"\.\./(examples/[^\"]+)\"\)", (ui / "AtlantisBubbles.qml").read_text(encoding="utf-8")):
+    paths.append(m.group(1))
+pool_src = (ui / "atlantisConstants.js").read_text(encoding="utf-8")
+m = re.search(r"const FISH_POOL\s*=\s*\[(.*?)\];", pool_src, re.S)
+assert m, "FISH_POOL missing from atlantisConstants.js"
+for item in re.finditer(r"path:\s*\"([^\"]+)\"", m.group(1)):
+    paths.append(item.group(1))
+for m in re.finditer(r"Qt\.resolvedUrl\(\"\.\./(backgrounds/[^\"]+)\"\)", (ui / "AtlantisWater.qml").read_text(encoding="utf-8")):
+    paths.append(m.group(1))
+for m in re.finditer(r"Qt\.resolvedUrl\(\"\.\./(backgrounds/[^\"]+)\"\)", (ui / "AtlantisSeabed.qml").read_text(encoding="utf-8")):
+    paths.append(m.group(1))
+print("\n".join(paths))
+') || bad "examples: no se pudieron leer las rutas Atlantis"
+while IFS= read -r rel; do
+  [ -n "$rel" ] || continue
+  [ -f "package/contents/$rel" ] || bad "examples: falta package/contents/$rel (Atlantis)"
+done <<<"$atlantis_list"
+
 # 8. lógica pura: suite qmltestrunner (tests/, fuera del paquete)
 tlog=$(mktemp "${TMPDIR:-/tmp}/kube-tests.XXXXXX")
 if "$QT6_BIN/qmltestrunner" -input tests/ -import "$QML_IMPORT" >"$tlog" 2>&1; then

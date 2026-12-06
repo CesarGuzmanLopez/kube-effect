@@ -34,13 +34,15 @@ en `po/`. Un cambio por vez, verificado antes de pasar al siguiente.
   `X-KDE-ConfigModule=kcm_kwin4_genericscripted`, `X-KWin-Border-Activate`,
   `X-KWin-Config-TranslationDomain=kwin_effect_kube_effect`, `KPlugin.Version`
   (el `versionLabel` del KCM se contrasta contra él).
-- `contents/config/main.xml` — esquema KConfigXT: 82 entries, 23 enums.
-- `contents/ui/config.ui` — KCM genérico: 82 widgets `kcfg_*`, 186 celdas de
+- `contents/config/main.xml` — esquema KConfigXT: 94 entries, 23 enums.
+- `contents/ui/config.ui` — KCM genérico: 94 widgets `kcfg_*`, 214 celdas de
   formulario, `<connections>` señal→slot, sin lógica propia.
 - `contents/locale/<lang>/LC_MESSAGES/*.mo` — catálogos compilados (6 idiomas).
 - `contents/backgrounds/default-360.jpg` — panorama 360 incluido (2:1,
   2048×1024): fondo de instalación cuando `Background=Image` y `SkyBox`
   vacío (fallback runtime en `ScreenView.qml`).
+- `contents/backgrounds/sand-seabed.jpg` — textura del suelo marino del
+  acuario (`AtlantisSeabed.qml`); viaja por la regla store-only.
 - `contents/examples/` — 3 modelos de ejemplo seleccionables en el KCM
   (`ModelExample`): melatonina, pez payaso y zorro, un .glb binario por
   modelo (3 archivos, ~1,4 MB). La melatonina es salida RDKit
@@ -50,8 +52,26 @@ en `po/`. Un cambio por vez, verificado antes de pasar al siguiente.
   el zorro es el sample Khronos CC-BY 4.0 (atribución embebida en
   fox.glb), animado con 3 clips. Default: `Fox`.
   Los .gltf/.obj siguen soportados por archivo propio (`ModelFile`).
+- `contents/examples/` además guarda los assets del acuario Atlantis:
+  el pool de **10 modelos** de pez (`FISH_POOL` en `atlantisConstants.js`):
+  clownfish, reef-fish, seahorse (Vinish.dev CC BY 4.0, clip `Swim`) +
+  blue-tang, yellow-tang, koi, betta, lionfish, puffer, swordfish
+  (Quaternius **CC0**, pack Lowpoly Animated Fish,
+  <https://quaternius.itch.io/lowpoly-animated-fish>; dataset
+  <https://huggingface.co/datasets/codepawl/quaternius-glb>; clip
+  `Swimming_Normal`). `AtlantisFishCount` default 10, tope 40: con ≤10
+  especies distintas, por encima se reparten cíclicamente;
+  FLORA RETIRADA del acuario por decisión del usuario (knob y assets fuera
+  del paquete; `AtlantisFlora.qml`/`atlantisFlora.js` quedan en el repo sin
+  instanciar, con el bug de sway documentado: pivot en la base de cada hoja,
+  nunca girar la planta entera; bush1 parece árbol terrestre). El sustrato
+  es arena compuesta CC0 con relieve estático sembrado,
+  `bubble-1.png`
+  (billboard de burbujas) y la lámina de agua usa
+  `backgrounds/water-surface.png` (cáusticas procedurales propias, CC0,
+  generadas por `scripts/gen-water-texture.py`).
 
-### `contents/ui/` — 35 archivos .qml/.js (28 QML + 7 JS puro)
+### `contents/ui/` — 46 archivos (35 .qml + 10 .js + config.ui)
 
 Escena y sólido:
 
@@ -78,18 +98,41 @@ Interior y suelo:
 
 - `Interior.qml` — objeto interior decorativo (una sola fuente activa:
   `InteriorSource`), anclas, offsets, marco, rotación; override con el
-  ejemplo incluido (`ModelExample`).
-- `InteriorModel.qml` — modelo .glb/.gltf/.obj del usuario (único import de
+  ejemplo incluido (`ModelExample`); fuente `Atlantis` (acuario) con gate
+  de volumen `Atlantis.atlantisVolumeOk(faceCount, isSheet)` (`faceCount >= 3
+  && !isSheet`): con 1–2 escritorios (hoja) no pinta nada (paridad virgen).
+- `InteriorModel.qml` — modelo .glb/.gltf/.obj (único import de
   QtQuick3D.AssetUtils); aislado en Loader para degradar sin el módulo.
-  Reproduce los clips del .glb animado (player propio: lectura XHR gateada,
-  Timer 16 ms, joints por objectName; ver Pitfalls).
-- `InteriorTorus.qml` — preset toro (único import de QtQuick3D.Helpers).
+  Reproduce clips del .glb animado (player propio: lectura XHR gateada,
+  Timer 16 ms, joints por objectName; ver Pitfalls) y expone `clipName`
+  (clip por nombre, fallback al 0), `playback` (pose estática sin leer
+  bytes) y `mirrorCopy`/`mirrorStrength` (fade del reflejo).
+- `InteriorTorus.qml` — preset toro (único import de QtQuick3D.Helpers);
+  los presets del objeto interior son SOLO Off+Torus (`InteriorObject`
+  reindexado Off=0/Torus=1).
 - `Floor.qml` / `FloorMirror.qml` — tapete semitransparente y reflejo
   geométrico (copia volteada, sin pases post). El espejo replica casco, tapas
   (`capsSource`: mesh y valores resueltos compartidos), quads e interior; cada
   copia pinta con material Blend propio sobre las capturas compartidas (fade
   por instancia con `strength`: el material real, compartido por identidad,
-  no puede desvanecer solo el reflejo).
+  no puede desvanecer solo el reflejo). El acuario reflejado NO simula un
+  segundo cardumen: su `Aquarium` sigue los transforms del original (una
+  sola simulación Boids, pose estática en la copia).
+
+Acuario Atlantis (fuente `InteriorSource.Atlantis`):
+
+- `Aquarium.qml` — cardumen de N `InteriorModel` (.glb animados, clip por
+  nombre `"Swim"`) movidos por `atlantisSwim.js`; nodos hijos del bloque
+  (el espejo los voltea); seguidor espejo sin segundo Boids.
+- `AtlantisBubbles.qml` — pool fijo de 12 burbujas + 1 material compartido +
+  Timer 50 ms; spawn periódico en esquinas del polígono/disco e interiores
+  seeded.
+- `AtlantisFlora.qml` — corales estáticos (pose de reposo, sin leer bytes).
+- `AtlantisWater.qml` / `AtlantisSeabed.qml` — láminas de agua/suelo sobre
+  la silueta de tapa (mesh tras Loader, `geometryCount`); degradan sin
+  Helpers.
+- `AtlantisWaterMesh.qml` — holder del mesh compartido (silueta de tapa vía
+  `capGeometry.js`), reutilizado por agua y suelo.
 
 Capas de ventana (`Layer*`):
 
@@ -118,9 +161,16 @@ JS puro (sin imports de KWin ni escena):
 - `capGeometry.js` — generador de tapas (detrás de `CapMesh.qml`).
 - `gltfAnimation.js` — lector de animaciones glTF: parseo del contenedor
   .glb (JSON+BIN), clips como canales muestreados y sampling LINEAR/STEP
-  (slerp en rotación); detrás del player de `InteriorModel.qml`.
+  (slerp en rotación) y `clipNames` para resolver clips por nombre; detrás
+  del player de `InteriorModel.qml`.
 - `interiorGeometry.js` — contain-fit del modelo de archivo en los 3 ejes
   (alto/ancho/profundo del volumen interior); detrás de `InteriorModel.qml`.
+- `atlantisConstants.js` — resolvers Atlantis (fishCount/fishSize/seed/… y el
+  gate `atlantisVolumeOk`); namespace aparte para no crecer `constants.js`.
+- `atlantisGeometry.js` — huella del sólido: normales de cara, esquinas del
+  polígono/disco, muestreo uniforme en área y predicados de contención.
+- `atlantisSwim.js` — Boids (separación/alineación/cohesión + evitación de
+  paredes por semiplanos/radio) con rejilla espacial de vecinos.
 
 ### Herramientas
 
@@ -195,6 +245,22 @@ de las páginas, en la misma pestaña Interior). Los índices del enum se
 remapean libremente: la regla append-last protege kwinrc PUBLICADOS y el
 proyecto aún no se publica.
 
+`InteriorObject`: el preset del objeto interior (`InteriorSource=Shape`)
+pinta UN solo built-in, el toro; el enum quedó reindexado a Off=0/Torus=1
+(índices guardados en kwinrc; proyecto sin publicar → remapeo libre).
+`constants.js` lo refleja en el mismo orden.
+
+Acuario Atlantis (`InteriorSource.Atlantis=4`, append-last): solo pinta con
+volumen cerrado — `Atlantis.atlantisVolumeOk(faceCount, isSheet)` exige
+`faceCount >= 3 && !isSheet` (solo la hoja 2D no pinta, paridad virgen).
+`AtlantisFishCount` Int 1..24 (default 3); `AtlantisFishSize` Int 4..60
+(default 14, % de la altura interior); `AtlantisSeed` Int 0..999999
+append-last (re-roll de cardumen/wander/burbujas); el clip de nado se pide
+POR NOMBRE `"Swim"` (`InteriorModel.clipName`, fallback al clip 0). Los
+peces son .glb animados curados (clownfish, reef-fish, seahorse) y la flora
+(coral-reef, lettuce-coral) va en pose estática, todo en
+`contents/examples/`.
+
 Cada tapa se configura DIRECTA y exclusivamente con sus claves:
 `CapTop`/`CapBottom` (Bool) solo encienden cada superficie; cada lado tiene
 su contenido (`CapTopContent`/`CapBottomContent`, default Arrow), colores
@@ -226,6 +292,9 @@ texturizado y animado pinta de fábrica; `InteriorSource=Off` vacía el
 interior y `ModelExample=None` vuelve al `ModelFile` manual);
 `ModelScale=0.8` (el tamaño de fábrica queda 20 % por debajo del auto-ajuste
 puro: el contain-fit sigue gobernando y el multiplicador se aplica encima).
+`InteriorSource=Atlantis` pinta el acuario completo de fábrica:
+`AtlantisFishOn/WaterOn/SeabedOn/FloraOn/BubblesOn=true`; el gate de
+volumen sigue apagándolo con 1–2 escritorios.
 
 ## Verificación
 
@@ -248,6 +317,9 @@ puro: el contain-fit sigue gobernando y el multiplicador se aplica encima).
    `contents/locale/**/*.mo`, los assets binarios (jpg/png) bajo
    `contents/backgrounds/` y los modelos de ejemplo
    (glb/gltf/obj/bin/mtl/png) bajo `contents/examples/`; nada más.
+   `7b` exige que viajen el panorama por defecto y cada `EXAMPLE_PATHS` de
+   `constants.js`; `7c` que viajen los assets del acuario (los peces de
+   `Interior.qml`, la flora de `AtlantisFlora.qml` y `sand-seabed.jpg`).
 8. **tests** — `qmltestrunner -input tests/ -import /usr/lib/qt6/qml`.
 9. **i18n** — los 6 `.mo` presentes, `msgfmt --check` sobre cada
    `po/<lang>.po` y catálogo COMPLETO (0 fuzzy, 0 untranslated vía
@@ -280,20 +352,24 @@ Flujo: editar strings → `extract` → `msgmerge` sobre `po/*.po` → `build`
 
 ## Tests
 
-10 archivos `tests/tst_*.qml`, 100 funciones `test_*`, 241 ejecuciones
-(data-driven). Suite de lógica pura: importa los JS de `package/` sin KWin ni
-escena QtQuick3D. Cubre resolvers defensivos de `constants.js` (incluidos
-los de cap —contenido, gradiente, fit, opacidad y fuente local—, que
-alimentan ambos lados), defaults de instalación y filtro local de la fuente
-de fondo (`tst_defaults.qml`), parser
-de bordes y mapeo 0-based (`edges.js`), LOD y rectas de capas/losas
-(`layerGeometry.js`), arcos cilíndricos y tapas (`arcGeometry.js`,
-`capGeometry.js`), parseo .glb y muestreo de clips con buffers sintéticos
-(`gltfAnimation.js`), contain-fit del modelo (`interiorGeometry.js`),
-cámara y ejemplos incluidos (resolver
+13 archivos `tests/tst_*.qml`, 137 funciones `test_*` (114 casos + 23
+proveedores `test_*_data`), 294 ejecuciones (data-driven). Suite de lógica
+pura: importa los JS de `package/` sin KWin ni escena QtQuick3D. Cubre
+resolvers defensivos de `constants.js` (incluidos los de cap —contenido,
+gradiente, fit, opacidad y fuente local—, que alimentan ambos lados),
+defaults de instalación y filtro local de la fuente de fondo
+(`tst_defaults.qml`), parser de bordes y mapeo 0-based (`edges.js`), LOD y
+rectas de capas/losas (`layerGeometry.js`), arcos cilíndricos y tapas
+(`arcGeometry.js`, `capGeometry.js`), parseo .glb, muestreo de clips con
+buffers sintéticos y resolución por nombre (`gltfAnimation.js`), contain-fit
+del modelo (`interiorGeometry.js`), cámara y ejemplos incluidos (resolver
 `ModelExample`, tabla `examplePath` y composición override/fallback,
-`tst_examples.qml`). No cubre funciones que requieren `effect`, escena
-o capturas de KWin.
+`tst_examples.qml`), y el acuario Atlantis: resolvers y gate de volumen
+(`tst_atlantis_resolvers.qml`), Boids con rejilla de vecinos y contención por
+semiplanos/radio (`tst_atlantis_swim.qml`) y huella del sólido —esquinas,
+muestreo uniforme en área y predicados de contención
+(`tst_atlantis_geometry.qml`). No cubre funciones que requieren `effect`,
+escena o capturas de KWin.
 
 ```sh
 /usr/lib/qt6/bin/qmltestrunner -input tests/ -import /usr/lib/qt6/qml
@@ -302,7 +378,8 @@ o capturas de KWin.
 ## Arnés anidado
 
 `scripts/kwin-nested-test.sh` abre un KWin anidado (ventana 1600x900) como
-instalación limpia: kwinrc de fábrica, 3 escritorios virtuales, una app por
+instalación limpia: kwinrc de fábrica, 4 escritorios virtuales (`KUBE_NESTED_DESKTOPS`
+lo cambia; el acuario Atlantis exige >=3), una app por
 cara (`konsole dolphin kate`), plasmashell con panel y wallpaper direccional
 generado en línea. Aislamiento total (bus D-Bus propio, XDG_CONFIG_HOME y
 XDG_DATA_HOME temporales, socket Wayland propio, árbol `kube-effect-nested-$UID`
@@ -359,12 +436,22 @@ token.
 - **Categorías qmllint**: solo las de `ALLOWED`; el resto falla. Silenciar
   ruido de runtime con `qmllint disable` en el sitio, nunca añadiendo la
   categoría a `ALLOWED`.
-- **Gate de lectura XHR**: la animación glTF lee el .glb con XMLHttpRequest
-  a file://, bloqueado salvo `QML_XHR_ALLOW_FILE_READ=1` en el entorno del
-  proceso (KWin no lo pone y QML no puede). Setup único del usuario:
+- **Gate de lectura XHR**: la animación glTF (y el nado del acuario) lee
+  el .glb con XMLHttpRequest a file://, bloqueado salvo
+  `QML_XHR_ALLOW_FILE_READ=1` en el entorno del proceso (KWin no lo pone y
+  QML no puede). Setup único del usuario:
   `~/.config/environment.d/kube-effect.conf` con esa variable + re-login;
   sin él, modelo estático y warn una vez en el journal. Es una relajación
   opt-in de lectura local para TODO el QML de la sesión.
+- **Acuario Atlantis**: solo pinta con 3 o más escritorios
+  (`atlantisVolumeOk`): la hoja 2D (1–2) no pinta nada aunque la fuente
+  quede guardada como Atlantis (paridad virgen).
+- **Espejo del acuario**: la copia reflejada NO simula un segundo cardumen —
+  su `Aquarium` sigue los transforms del líder (pose estática en los holders,
+  una sola simulación Boids, fase exacta).
+- **Tick del nado**: 62,5 Hz (16 ms) con ≤12 peces, 30 Hz (33 ms) con >12;
+  `tickScale` mantiene px/s constante. Solo el líder con peces vivos y en
+  pantalla dibujada corre el reloj.
 - **`.mo`**: se regeneran con `i18n.py build`; no editarlas a mano.
 - **Requisitos**: KWin/Plasma 6.0+ (6.6+ recomendado por bug 485927; 6.8+ en
   NVIDIA por bug 522424), módulo `qt6-quick3d`.

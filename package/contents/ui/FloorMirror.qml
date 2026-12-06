@@ -18,6 +18,7 @@ import QtQuick
 import QtQuick3D
 
 import "constants.js" as Constants
+import "atlantisGeometry.js" as Geometry
 
 Node {
   id: mirror
@@ -39,6 +40,9 @@ Node {
   property bool reflectInterior: true
 
   property bool mirrorOn: false
+  // Live camera yaw for the reflection front-facing gate (ScreenView binds
+  // it only while the mirror reflects: no decomposition otherwise).
+  property real mirrorYaw: 0
   // The floor plane's Y (Cube.Floor.planeY): the mirror is the reflection
   // about THIS plane, so the copy sits at 2*planeY with Y flipped.
   property real planeY: 0
@@ -68,6 +72,10 @@ Node {
       // per-property bindings below then track resize/KCM without recreation.
       readonly property var faceNode: mirror.facesSource.faceCount >= 0 ? mirror.facesSource.faceNodeAt(index) : null
       readonly property bool haveFace: faceNode !== null && faceNode !== undefined
+      // Reflection LOD: rear faces contribute no window quads to the mirror
+      // (their layers would read as back caps at grazing angles). The real
+      // cube keeps its NoCulling / always-paint contract untouched.
+      readonly property bool frontFacing: haveFace && Geometry.frontFacing(faceNode.eulerRotation.y, mirror.mirrorYaw)
       visible: haveFace
       // The face ROOT carries only placement; reproducing it here gives the
       // face mesh and the window quads below ONE shared frame (each quad's
@@ -139,7 +147,7 @@ Node {
       // model 0 unless reflecting windows AND this face layers (LOD already
       // zeroes inactive faces); the mirror's negative scale flips the pile.
       Repeater3D {
-        model: mirror.reflecting && mirror.reflectWindows && faceMirror.haveFace && faceMirror.faceNode.windowLayers.active ? faceMirror.faceNode.windowLayers.quadCount : 0
+        model: mirror.reflecting && mirror.reflectWindows && faceMirror.haveFace && faceMirror.frontFacing && faceMirror.faceNode.windowLayers.active ? faceMirror.faceNode.windowLayers.quadCount : 0
         delegate: Model {
           id: mirrorQuad
           required property int index
@@ -238,7 +246,9 @@ Node {
   // an animated .glb pays a second file read and runs its OWN playback Timer
   // (the copy's clip clock starts at its own load, so the reflection can
   // trail the original by the load delta; only the spin is phase-locked
-  // through spinCopyAngle).
+  // through spinCopyAngle). The Atlantis school is cheaper: the copy's
+  // Aquarium FOLLOWS the original's live transforms (one Boids simulation)
+  // and its fish holders keep the static pose (no second read, no Timer).
   Interior {
     id: interiorMirror
     solid: mirror.facesSource
@@ -261,6 +271,10 @@ Node {
     sideRaw: mirror.interiorSource.sideRaw
     spin: false
     spinCopyAngle: mirror.interiorOn ? mirror.interiorSource.spinAngle : -1
+    // Swim leader: the copy's aquarium binds the original's fish transforms.
+    atlantisSwimSource: mirror.interiorOn ? mirror.interiorSource.aquariumBlock : null
+    // Hidden outputs run no swim clock in the copy either.
+    screenVisible: mirror.interiorOn && mirror.facesSource.drawOnThisScreen   // qmllint disable missing-property
     // The interior copy fades with the SAME strength as the hull/window
     // reflection (mirror.strength, from FloorIOR): one fade, never a second
     // invented value.
@@ -268,5 +282,15 @@ Node {
     colorRaw: mirror.interiorSource.colorRaw
     lightYawRaw: mirror.interiorSource.lightYawRaw
     lightPitchRaw: mirror.interiorSource.lightPitchRaw
+    atlantisFishOnRaw: mirror.interiorSource.atlantisFishOnRaw
+    atlantisFishCountRaw: mirror.interiorSource.atlantisFishCountRaw
+    atlantisFishSizeRaw: mirror.interiorSource.atlantisFishSizeRaw
+    atlantisFishSpeedRaw: mirror.interiorSource.atlantisFishSpeedRaw
+    atlantisWaterOnRaw: mirror.interiorSource.atlantisWaterOnRaw
+    atlantisWaterLevelRaw: mirror.interiorSource.atlantisWaterLevelRaw
+    atlantisWaterOpacityRaw: mirror.interiorSource.atlantisWaterOpacityRaw
+    atlantisSeabedOnRaw: mirror.interiorSource.atlantisSeabedOnRaw
+    atlantisBubblesOnRaw: mirror.interiorSource.atlantisBubblesOnRaw
+    atlantisSeedRaw: mirror.interiorSource.atlantisSeedRaw
   }
 }

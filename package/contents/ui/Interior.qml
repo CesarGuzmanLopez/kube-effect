@@ -28,6 +28,8 @@ import QtQuick
 import QtQuick3D
 
 import "constants.js" as Constants
+import "atlantisConstants.js" as Atlantis
+import "atlantisWater.js" as WaterDynamics
 
 // qmllint: solid is Cube and the loader items concrete holders at runtime;
 // the declared base types hide those members.
@@ -60,6 +62,13 @@ Node {
   property bool spin: false
   // Mirror copy input: the original's live spin angle (-1 = animate own spin).
   property real spinCopyAngle: -1
+  // Mirror swim feed: FloorMirror binds the ORIGINAL Aquarium here so the
+  // copy shares its transforms instead of simulating a second school.
+  property var atlantisSwimSource: null
+  // Screen gate (ScreenView.drawOnThisScreen): hidden outputs run no clocks.
+  property bool screenVisible: true
+  // The live aquarium block (FloorMirror reads it as the swim leader).
+  readonly property var aquariumBlock: aquarium
   // Mirror fade input: FloorMirror binds its live strength here so the copy's
   // preset/image/model materials fade with the reflection. The original keeps
   // the default 1 (fully opaque).
@@ -67,6 +76,22 @@ Node {
   property var colorRaw: null
   property var lightYawRaw: null
   property var lightPitchRaw: null
+  // Atlantis aquarium raw kwinrc values (resolved defensively below).
+  property var atlantisFishOnRaw: null
+  property var atlantisFishCountRaw: null
+  property var atlantisFishSizeRaw: null
+  property var atlantisWaterOpacityRaw: null
+  property var atlantisFishSpeedRaw: null
+  property var atlantisWaterLevelRaw: null
+  property var atlantisSeedRaw: null
+  property var atlantisWaterOnRaw: null
+  property var atlantisSeabedOnRaw: null
+  property var atlantisBubblesOnRaw: null
+  property var atlantisWaveAmplitudeRaw: null
+  property var atlantisWaveSpeedRaw: null
+  property var atlantisWaterQualityRaw: null
+  property var atlantisBreachOnRaw: null
+  property var atlantisBreachRateRaw: null
 
   // Exactly one source is active, chosen by InteriorSource: the KCM combo
   // and its stacked pages share these indexes; inactive sources keep their
@@ -96,13 +121,62 @@ Node {
     }
   }
   onModelSourceChanged: interior.checkEmptyModelSource()
-  onSourceResolvedChanged: interior.checkEmptyModelSource()
-  Component.onCompleted: interior.checkEmptyModelSource()
+  onSourceResolvedChanged: {
+    interior.checkEmptyModelSource();
+    interior.checkAtlantisVolume();
+  }
+  onAtlantisActiveChanged: interior.checkAtlantisVolume()
+  Component.onCompleted: {
+    interior.checkEmptyModelSource();
+    interior.checkAtlantisVolume();
+  }
+  // Atlantis volume warn: once per holder while the source is Atlantis but
+  // the solid encloses no aquarium volume; the flag resets when a valid
+  // volume comes back. The mirror copy stays silent (the original owns the
+  // warn, the cap-image budget pattern).
+  property bool atlantisVolumeWarned: false
+  function checkAtlantisVolume() {
+    if (Atlantis.atlantisVolumeOk(interior.solid.faceCount, interior.solid.isSheet)) {
+      interior.atlantisVolumeWarned = false;
+      return;
+    }
+    if (interior.sourceResolved === Constants.InteriorSource.Atlantis && !interior.isMirrorCopy && !interior.atlantisVolumeWarned) {
+      interior.atlantisVolumeWarned = true;
+      console.warn("kube-effect: Atlantis needs at least 3 desktops (polygon); nothing paints");
+    }
+  }
   readonly property string imageSource: Constants.interiorImageSource(image)
   readonly property bool imageActive: sourceResolved === Constants.InteriorSource.Image && !modelActive && imageSource.length > 0
   readonly property int preset: sourceResolved === Constants.InteriorSource.Shape ? Constants.interiorObject(objectRaw) : Constants.InteriorObject.Off
   readonly property bool presetActive: preset !== Constants.InteriorObject.Off
-  readonly property bool interiorActive: modelActive || imageActive || presetActive
+  // Atlantis paints inside any closed solid with 3 OR MORE desktops (the
+  // volume gate, triangle included): only the flat sheet (1-2 desktops)
+  // keeps the virgin-cube parity even with the source stored as Atlantis.
+  // Every child and the swim Timer gate on this flag, and the mirror copy
+  // inherits it from its own solid (the same Cube).
+  readonly property bool atlantisActive: sourceResolved === Constants.InteriorSource.Atlantis && Atlantis.atlantisVolumeOk(solid.faceCount, solid.isSheet)
+  readonly property bool interiorActive: modelActive || imageActive || presetActive || atlantisActive
+  // Atlantis resolved knobs (defensive resolvers, garbage -> schema default).
+  readonly property bool atlantisFishOn: Atlantis.atlantisFishOn(atlantisFishOnRaw)
+  readonly property int atlantisFishCount: Atlantis.atlantisFishCount(atlantisFishCountRaw)
+  readonly property int atlantisFishSize: Atlantis.atlantisFishSize(atlantisFishSizeRaw)
+  readonly property int atlantisWaterOpacity: Atlantis.atlantisWaterOpacity(atlantisWaterOpacityRaw)
+  readonly property real atlantisFishSpeed: Atlantis.atlantisFishSpeed(atlantisFishSpeedRaw)
+  readonly property int atlantisWaterLevel: Atlantis.atlantisWaterLevel(atlantisWaterLevelRaw)
+  readonly property int atlantisSeed: Atlantis.atlantisSeed(atlantisSeedRaw)
+  readonly property bool atlantisWaterOn: Atlantis.atlantisWaterOn(atlantisWaterOnRaw)
+  readonly property bool atlantisSeabedOn: Atlantis.atlantisSeabedOn(atlantisSeabedOnRaw)
+  readonly property bool atlantisBubblesOn: Atlantis.atlantisBubblesOn(atlantisBubblesOnRaw)
+  readonly property int atlantisWaveAmplitude: Atlantis.atlantisWaveAmplitude(atlantisWaveAmplitudeRaw)
+  readonly property real atlantisWaveSpeed: Atlantis.atlantisWaveSpeed(atlantisWaveSpeedRaw)
+  readonly property int atlantisWaterQuality: Atlantis.atlantisWaterQuality(atlantisWaterQualityRaw)
+  readonly property bool atlantisBreachOn: Atlantis.atlantisBreachOn(atlantisBreachOnRaw)
+  readonly property int atlantisBreachRate: Atlantis.atlantisBreachRate(atlantisBreachRateRaw)
+  // Swell bound the fish ceiling reserves (same budget the sheet clamps to).
+  readonly property real waveAmpBound: WaterDynamics.waveAmplitudeBound(WaterDynamics.waveAmplitudeTotal(solid.faceSize.height * atlantisWaterLevel / 100, atlantisWaveAmplitude))
+  // Species pool (path + swim clip name per species, relative to contents/;
+  // resolved in Aquarium as "../" + path). 30 distinct species > 24 cap.
+  readonly property var atlantisFishPool: Atlantis.FISH_POOL
   // A mirror copy reads the original's live angle and emits no light of its
   // own: the scene's existing lights light the reflection (a second light
   // would over-light the real objects too).
@@ -112,7 +186,7 @@ Node {
   readonly property real mirrorOpacity: isMirrorCopy ? mirrorStrength : 1
   // Live spin angle of the ACTIVE source: the floor mirror binds its copy to
   // this so both turn in phase (one clock, never two drifting animations).
-  readonly property real spinAngle: modelActive ? (modelLoaderItem !== null ? modelLoaderItem.spinAngle : 0) : imageActive ? imageSpin.eulerRotation.y : shapeSpin.eulerRotation.y
+  readonly property real spinAngle: modelActive ? (modelLoaderItem !== null ? modelLoaderItem.spinAngle : 0) : imageActive ? imageSpin.eulerRotation.y : atlantisActive ? 0 : shapeSpin.eulerRotation.y
 
   // Resolved knobs (constants.js).
   readonly property int anchorXResolved: Constants.interiorAnchorX(anchorXRaw)
@@ -174,11 +248,11 @@ Node {
     return Qt.size(fitW, fitH);
   }
 
-  // Half-extents the anchor inset subtracts from the walls: the built-ins
-  // span exactly the fit, the file model reports its post-fit bounds and the
+  // Half-extents the anchor inset subtracts from the walls: the torus spans
+  // exactly the fit, the file model reports its post-fit bounds and the
   // image its Contain size (0 while pending keeps the anchor centered).
-  readonly property real objHalfX: interior.presetActive ? interior.fit * presetGirth.x / 2 : interior.imageActive ? interior.imageFitSize.width / 2 : interior.modelLoaderItem !== null ? interior.modelLoaderItem.xExtent / 2 : 0
-  readonly property real objHalfY: interior.presetActive ? interior.fit * presetGirth.y / 2 : interior.imageActive ? interior.imageFitSize.height / 2 : interior.modelLoaderItem !== null ? interior.modelLoaderItem.yExtent / 2 : 0
+  readonly property real objHalfX: interior.presetActive ? interior.fit / 2 : interior.imageActive ? interior.imageFitSize.width / 2 : interior.modelLoaderItem !== null ? interior.modelLoaderItem.xExtent / 2 : 0
+  readonly property real objHalfY: interior.presetActive ? interior.fit / 2 : interior.imageActive ? interior.imageFitSize.height / 2 : interior.modelLoaderItem !== null ? interior.modelLoaderItem.yExtent / 2 : 0
   // Half-depth along the front axis: the file model reports its post-fit Z
   // extent, so a deep model parked in Front clears the face plane by its REAL
   // depth (the fit budget would swallow it). Presets and the image keep fit/2
@@ -186,10 +260,6 @@ Node {
   // Rest-pose measure: a spin (or a clip that exceeds the bounds) sweeps a
   // wider XZ silhouette, the limitation the presets already carry with fit/2.
   readonly property real objHalfZ: interior.modelLoaderItem !== null ? interior.modelLoaderItem.zExtent / 2 : fit / 2
-  // Per-shape silhouette inside the 100-unit span: the cylinder/cone get a
-  // slimmer body than their height, the torus spans the full circle upright.
-  readonly property vector3d presetGirth: Qt.vector3d(preset === Constants.InteriorObject.Cylinder || preset === Constants.InteriorObject.Cone ? 0.6 : 1, 1, preset === Constants.InteriorObject.Cylinder || preset === Constants.InteriorObject.Cone ? 0.6 : 1)
-
   // One object: anchor base + offset, signed, in the FRAME's axes; the
   // depth along the front axis comes from interiorZ (sheet: one gap off
   // the plane, never coplanar; solid: centered under Auto/Behind, or
@@ -207,6 +277,12 @@ Node {
   // screen); Solid leaves it in the solid's axes (it turns with the cube).
   // The root keeps identity rotation; each source applies its own pose.
   position: {
+    // Atlantis owns the whole inner volume: anchors/offsets/frame/side never
+    // move it, so the sheets and the school share ONE identity frame (and
+    // the mirror copy flips about the floor plane exactly).
+    if (interior.atlantisActive) {
+      return Qt.vector3d(0, 0, 0);
+    }
     if (viewFrame) {
       return solid.interiorCameraRotation.times(placement);
     }
@@ -227,7 +303,7 @@ Node {
     if (!interior.interiorActive) {
       return "off";
     }
-    let kind = interior.modelActive ? "model" : interior.imageActive ? "img" : "preset:" + ["", "cube", "sphere", "cyl", "cone", "torus", "plane"][interior.preset];
+    let kind = interior.atlantisActive ? "atlantis" : interior.modelActive ? "model" : interior.imageActive ? "img" : interior.presetActive ? "preset:torus" : "off";
     if (interior.viewFrame) {
       kind += " view";
     }
@@ -282,7 +358,8 @@ Node {
   }
   readonly property var modelLoaderItem: modelLoader.status === Loader.Ready ? modelLoader.item : null
 
-  // Presets: ONE unified Model for the six factory shapes.
+  // Preset: the ONE built-in shape, the torus (Helpers geometry behind a
+  // Loader, #Cube fallback with a single warn).
   Node {
     id: shapePivot
     // View frame pose: the shape keeps the camera's orientation, so it
@@ -293,7 +370,6 @@ Node {
     // without a rotation binding (a binding on the same node wins and the
     // spin never shows). The torus bookkeeping sits on THIS pivot because
     // the SpinNode only hosts content.
-    property bool torus: interior.preset === Constants.InteriorObject.Torus
     // Loader.Ready survives a transient null item (guard).
     readonly property var torusGeometry: torusLoader.status === Loader.Ready && torusLoader.item !== null ? torusLoader.item.mesh : null
     property bool torusWarned: false
@@ -305,7 +381,7 @@ Node {
     // wrong node.
     Loader {
       id: torusLoader
-      active: interior.preset === Constants.InteriorObject.Torus
+      active: interior.presetActive
       source: "InteriorTorus.qml"
       // radius/tubeRadius keep the authored 40/10 defaults (100-unit span).
       onStatusChanged: {
@@ -320,21 +396,16 @@ Node {
       id: shapeSpin
       spinning: interior.presetActive && interior.spin
       copyAngle: interior.spinCopyAngle
-      // ONE preset model (unified): the five built-in meshes cover
-      // cube/sphere/cylinder/cone/plane; the torus swaps the same model onto
-      // the holder's TorusGeometry. The authored ring lies on XZ, so it
-      // stands up with a 90 deg X rotation. pickable false: clicks stay with
-      // the faces (ScreenView routes desktopAt/switchTo, never the
-      // decoration).
+      // The torus mesh from the holder; without Helpers the same Model
+      // paints the #Cube fallback (one honest shape, never an empty node).
+      // The authored ring lies on XZ, so it stands up with a 90 deg X
+      // rotation. pickable false: clicks stay with the faces (ScreenView
+      // routes desktopAt/switchTo, never the decoration).
       Model {
-        source: shapePivot.torusGeometry === null ? (shapePivot.torus ? "#Cube" : ["", "#Cube", "#Sphere", "#Cylinder", "#Cone", "", "#Rectangle"][interior.preset]) : ""
+        source: shapePivot.torusGeometry === null ? "#Cube" : ""
         geometry: shapePivot.torusGeometry
-        eulerRotation: shapePivot.torus ? Qt.vector3d(90, 0, 0) : Qt.vector3d(0, 0, 0)
-        scale: shapePivot.torus ? Qt.vector3d(interior.unitScale, interior.unitScale, interior.unitScale) : Qt.vector3d(interior.unitScale * interior.presetGirth.x, interior.unitScale * interior.presetGirth.y, interior.unitScale * interior.presetGirth.z)
-        // The #Cone built-in sits with its BASE at the origin (the others are
-        // centered): shift it back so the anchors and the fit measure the
-        // real volume, never a cone poking out through the ceiling.
-        position: Qt.vector3d(0, -Constants.interiorPresetCenterY(interior.preset) * interior.unitScale, 0)
+        eulerRotation: Qt.vector3d(90, 0, 0)
+        scale: Qt.vector3d(interior.unitScale, interior.unitScale, interior.unitScale)
         pickable: false
         materials: interiorPresetMaterial
       }
@@ -403,5 +474,130 @@ Node {
     baseColorMap: imageTexture
     // Mirror fade: already Blend; the copy's alpha rides the floor strength.
     opacity: interior.mirrorOpacity
+  }
+
+  // Atlantis aquarium: N peces reales nadando dentro del sólido. Se crea /
+  // destruye con active (paridad virgen: Off no pinta nada).
+  Aquarium {
+    id: aquarium
+    solid: interior.solid
+    fishCount: interior.atlantisFishCount
+    fishSize: interior.atlantisFishSize
+    fishSpeed: interior.atlantisFishSpeed
+    seed: interior.atlantisSeed
+    waterLevel: interior.atlantisWaterLevel
+    active: interior.atlantisActive && interior.atlantisFishOn
+    fishPool: interior.atlantisFishPool
+    followAquarium: interior.atlantisSwimSource
+    mirrorStrength: interior.mirrorOpacity
+    waveAmpBound: interior.waveAmpBound
+    breachOn: interior.atlantisBreachOn
+    breachRate: interior.atlantisBreachRate
+    splashTarget: atlantisBubbles
+  }
+
+  // Atlantis water layer: flat sheet at the water level inside the solid.
+  AtlantisWater {
+    id: atlantisWater
+    solid: interior.solid
+    waterOn: interior.atlantisActive && interior.atlantisWaterOn
+    waterLevel: interior.atlantisWaterLevel
+    waterOpacity: interior.atlantisWaterOpacity
+    mirrorStrength: interior.mirrorOpacity
+    screenVisible: interior.screenVisible
+    waveAmplitudePct: interior.atlantisWaveAmplitude
+    waveSpeed: interior.atlantisWaveSpeed
+    waterQuality: interior.atlantisWaterQuality
+  }
+
+  // Atlantis seabed: sand-textured disc just above the bottom cap plane.
+  AtlantisSeabed {
+    id: atlantisSeabed
+    solid: interior.solid
+    seabedOn: interior.atlantisActive && interior.atlantisSeabedOn
+    mirrorStrength: interior.mirrorOpacity
+    screenVisible: interior.screenVisible
+    reliefSeed: interior.atlantisSeed
+  }
+
+  // Atlantis bubbles: small spheres rising from the seabed.
+  AtlantisBubbles {
+    id: atlantisBubbles
+    solid: interior.solid
+    bubblesOn: interior.atlantisActive && interior.atlantisBubblesOn
+    waterLevel: interior.atlantisWaterLevel
+    fishSize: interior.atlantisFishSize
+    seed: interior.atlantisSeed
+    mirrorCopy: interior.isMirrorCopy
+    mirrorStrength: interior.mirrorOpacity
+  }
+
+  // ONE aquarium clock (16 ms): swim (62.5 Hz, 31 Hz above 12 fish), glTF
+  // clips, flora sway (15 Hz targets / 30 Hz smooth), bubbles (20 Hz) and
+  // water (30 Hz) share phases; hidden screens freeze everything.
+  property int clockPhase: 0
+  // Harness-only jitter hook: KWin pacing is irregular; the sim can vary the
+  // clock interval / pause it to prove the integrators survive real timing.
+  property real clockInterval: 16
+  property bool clockPaused: false
+  property bool debugDump: false
+  property real dbgTimer: 0
+  function tickAll() {
+    interior.clockPhase++;
+    const p = interior.clockPhase;
+    const now = Date.now();
+    const rdt = interior.dbgTimer === 0 ? 0.016 : Math.min(0.10, Math.max(0.001, (now - interior.dbgTimer) / 1000));
+    interior.dbgTimer = now;
+    const swimEvery = aquarium.fishCount > 12 ? 2 : 1;
+    if (p % swimEvery === 0 && aquarium.simulating) {
+      aquarium.step();
+    }
+    for (const m of aquarium.fishModels) {
+      if (m && m.playback && m.pairCount > 0 && !aquarium.playbackPaused) {
+        m.tick(rdt);
+      }
+    }
+    if (interior.modelLoaderItem !== null && interior.modelLoaderItem.playback) {
+      interior.modelLoaderItem.tick(rdt);
+    }
+    if (atlantisBubbles.bubblesOn && p % 3 === 0) {
+      atlantisBubbles.tick(rdt * 3);
+    }
+    if (atlantisWater.waterOn && p % 2 === 0) {
+      atlantisWater.tickWater(rdt * 2);
+    }
+  }
+  // Periodic diagnostic dump (DebugOverlay): what the real session is doing.
+  Timer {
+    interval: 5000
+    repeat: true
+    running: interior.debugDump && interior.atlantisActive
+    onTriggered: {
+      const aq = interior.aquariumBlock;
+      let sx = 0, sz = 0, parked = 0;
+      const n = Math.max(1, aq.fishState.length);
+      for (const f of aq.fishState) {
+        sx += f.position.x;
+        sz += f.position.z;
+      }
+      let vx = 0, vz = 0;
+      for (const f of aq.fishState) {
+        vx += (f.position.x - sx / n) * (f.position.x - sx / n);
+        vz += (f.position.z - sz / n) * (f.position.z - sz / n);
+        const v = Math.sqrt(f.velocity.x * f.velocity.x + f.velocity.y * f.velocity.y + f.velocity.z * f.velocity.z);
+        if (v < 0.4) {
+          parked++;
+        }
+      }
+      console.log("kube-effect debug: waterOn=" + atlantisWater.waterOn + " waterMesh=" + (atlantisWater.mesh !== null) + " seabedVisible=" + atlantisSeabed.visible + " bubbles=" + atlantisBubbles.bubbleNodes.length + " fishModels=" + aq.fishModels.length);
+      console.log("kube-effect debug: fish=" + aq.fishState.length + " stdXZ=" + (Math.sqrt((vx + vz) / (2 * n)) / Math.max(1, interior.solid.faceDistance)).toFixed(2) + " parked=" + parked + " dtLast=" + aq.dtLast.toFixed(3) + " dtMax=" + aq.dtMax.toFixed(3));
+    }
+  }
+  Timer {
+    id: aquariumClock
+    interval: interior.clockInterval
+    running: interior.interiorActive && interior.screenVisible && !interior.clockPaused
+    repeat: true
+    onTriggered: interior.tickAll()
   }
 }

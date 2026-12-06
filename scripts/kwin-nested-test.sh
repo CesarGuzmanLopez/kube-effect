@@ -6,7 +6,7 @@
 #   ./scripts/kwin-nested-test.sh --help
 #
 # Abre un escritorio KWin VIRTUAL (ventana 1600x900 sobre tu sesión) como si
-# fuera una INSTALACIÓN LIMPIA: kwinrc de fábrica, 3 escritorios virtuales, una
+# fuera una INSTALACIÓN LIMPIA: kwinrc de fábrica, 4 escritorios virtuales (KUBE_NESTED_DESKTOPS), una
 # ventana por cara y plasmashell con el panel y un WALLPAPER DE PRUEBA
 # direccional generado por el propio arnés (izquierda/derecha/arriba/abajo,
 # flecha, esquina magenta y rejilla; --no-test-wallpaper vuelve al wallpaper
@@ -108,7 +108,7 @@ EOF
 FOLLOW=1
 PLASMA=1
 APPS=1
-DESKTOPS=3
+DESKTOPS="${KUBE_NESTED_DESKTOPS:-4}"
 NESTED_WIDTH=1600
 NESTED_HEIGHT=900
 # Empty until decided: --no-test-wallpaper forces 0; otherwise the
@@ -368,7 +368,8 @@ host)
   ;;
 esac
 
-# 3 escritorios virtuales = 3 caras.
+# 4 escritorios por defecto = 4 caras: el acuario Atlantis exige >3.
+# KUBE_NESTED_DESKTOPS lo cambia (p.ej. 3 prueba el gate apagado).
 kwriteconfig6 --file "$CFG/kwinrc" --group Desktops --key Number "$DESKTOPS"
 kwriteconfig6 --file "$CFG/kwinrc" --group Desktops --key Rows 1
 
@@ -686,7 +687,7 @@ fi
 cat <<EOF
 
 ======================================================================
- KWin anidado LISTO. 3 escritorios virtuales = 3 caras del cubo.
+ KWin anidado LISTO. 4 escritorios virtuales = 4 caras del cubo (el acuario exige >3).
 
  >>> LAS PRUEBAS LAS HACES TÚ, DIRECTAMENTE EN LA VENTANA ANIDADA. <<<
      (Este script NO toma capturas de pantalla.)

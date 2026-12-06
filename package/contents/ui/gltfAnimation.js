@@ -162,6 +162,152 @@ function clipNames(parsed) {
   });
 }
 
+// One parse per ASSET shared by every holder of that URL (original + mirror
+// + same-species fish): zero repeat reads/parses per activation.
+const parseCache = Object.create(null);
+let readCount = 0;
+
+function cachedParse(url) {
+  const v = parseCache[String(url)];
+  return v === undefined ? null : v;
+}
+
+function storeParse(url, parsed) {
+  parseCache[String(url)] = parsed;
+}
+
+// Read counter lives inside the library (QML cannot write library globals).
+function noteRead() {
+  readCount++;
+}
+
+// Root motion: a translation channel on a TOP-LEVEL glTF node advances the
+// fish inside the clip and snaps back on loop (the "steps" pattern). The
+// aquarium ignores those translations (Boids owns the advance) and keeps
+// every child joint channel.
+function isRootTranslation(path, nodeName, rootNames) {
+  return path === "translation" && rootNames !== null && rootNames !== undefined && rootNames.indexOf(nodeName) >= 0;
+}
+
+// Report of the ignored root translations: channel count and travel range
+// (px in glTF units) sampled over the clip, for diagnostics.
+function rootTranslationReport(parsed, clipIndex, rootNames) {
+  const clip = buildClip(parsed, clipIndex);
+  if (clip === null) {
+    return { channels: 0, range: 0 };
+  }
+  let channels = 0;
+  let range = 0;
+  const out = [];
+  for (const ch of clip.channels) {
+    if (!isRootTranslation(ch.path, ch.name, rootNames)) {
+      continue;
+    }
+    channels++;
+    let lo = 1e9;
+    let hi = -1e9;
+    for (let i = 0; i <= 24; i++) {
+      const t = clip.duration * i / 24;
+      const v = sampleChannel(ch, t, out);
+      if (v === null) {
+        continue;
+      }
+      const m = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+      lo = Math.min(lo, m);
+      hi = Math.max(hi, m);
+    }
+    range = Math.max(range, hi - lo);
+  }
+  return { channels: channels, range: range };
+}
+
+// Resolve a swimming clip by NAME with a safe fallback chain: preferred
+// ("Swimming_Normal"), then the listed alternates, then the first clip whose
+// name starts with "Swimming". NEVER falls back to index 0 (it may be Attack
+// or Death): -1 means "no swimming clip", the holder keeps a static pose.
+function resolveSwimClip(parsed, preferred, fallbacks) {
+  const names = clipNames(parsed);
+  if (names.length === 0) {
+    return -1;
+  }
+  const want = [preferred].concat(Array.isArray(fallbacks) ? fallbacks : []);
+  for (const w of want) {
+    if (typeof w !== "string" || w.length === 0) {
+      continue;
+    }
+    const i = names.indexOf(w);
+    if (i >= 0) {
+      return i;
+    }
+  }
+  for (let i = 0; i < names.length; i++) {
+    if (names[i].indexOf("Swimming") === 0) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+// glTF material factors (baseColorFactor linear RGBA, roughness/metallic).
+// RuntimeLoader keeps the material NAME as objectName but leaves baseColor
+// white and hands a blank texture when the file carries no image: the color
+// lives only in the factor, so the holder re-applies it (texture-less only).
+function materialBaseColors(parsed) {
+  const json = parsed?.json;
+  const out = Object.create(null);
+  if (json === null || json === undefined || !Array.isArray(json.materials)) {
+    return out;
+  }
+  for (const m of json.materials) {
+    if (m === null || m === undefined || typeof m.name !== "string") {
+      continue;
+    }
+    const pbr = m.pbrMetallicRoughness === null || m.pbrMetallicRoughness === undefined ? {} : m.pbrMetallicRoughness;
+    const f = Array.isArray(pbr.baseColorFactor) && pbr.baseColorFactor.length >= 3 ? pbr.baseColorFactor : [1, 1, 1, 1];
+    out[m.name] = {
+      color: [f[0], f[1], f[2], f.length >= 4 ? f[3] : 1],
+      roughness: typeof pbr.roughnessFactor === "number" ? pbr.roughnessFactor : 1,
+      metalness: typeof pbr.metallicFactor === "number" ? pbr.metallicFactor : 0
+    };
+  }
+  return out;
+}
+
+function materialFactorFor(parsed, name) {
+  if (typeof name !== "string" || name.length === 0) {
+    return null;
+  }
+  const table = materialBaseColors(parsed);
+  return table[name] === undefined ? null : table[name];
+}
+
+// linear -> sRGB (glTF factors are linear; QML colors are sRGB).
+function linearToSrgb(c) {
+  const v = typeof c === "number" && Number.isFinite(c) ? Math.min(1, Math.max(0, c)) : 0;
+  return v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+}
+
+// Multiplicative tint (sRGB components): the group tint only hues the
+// authored colour, never replaces it.
+function multiplyTint(tint, base) {
+  const out = [];
+  for (let i = 0; i < 3; i++) {
+    const t = typeof tint[i] === "number" ? tint[i] : 1;
+    const b = typeof base[i] === "number" ? base[i] : 1;
+    out.push(Math.min(1, Math.max(0, t * b)));
+  }
+  return out;
+}
+
+// Index of the clip carrying this exact name, or -1 when absent. Lets a
+// caller ask for "Swim" without knowing the file's clip order.
+function clipIndexByName(parsed, name) {
+  if (typeof name !== "string" || name.length === 0) {
+    return -1;
+  }
+  return clipNames(parsed).indexOf(name);
+}
+
 // Float32 samples of one accessor as arrays of components. Strict glTF
 // subset: componentType 5126, the expected type, no sparse, buffer 0 (the
 // glb BIN chunk) and the whole accessor range inside its bufferView inside

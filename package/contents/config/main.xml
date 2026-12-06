@@ -472,16 +472,14 @@
          Billboard (facing the camera) or Rigid. ModelFile/ModelScale load
          the user's own file; ModelExample overrides it with an included
          example; ModelClip picks the animated .glb clip.-->
+    <!-- InteriorObject: the Shape source paints ONE built-in preset, the
+         torus (Helpers geometry, #Cube fallback). Unpublished indexes remap
+         freely: Off=0, Torus=1. -->
     <entry name="InteriorObject" type="Enum">
       <default>Off</default>
       <choices>
         <choice name="Off"/>
-        <choice name="Cube"/>
-        <choice name="Sphere"/>
-        <choice name="Cylinder"/>
-        <choice name="Cone"/>
         <choice name="Torus"/>
-        <choice name="Plane"/>
       </choices>
     </entry>
     <entry name="InteriorColor" type="Color">
@@ -624,6 +622,7 @@
         <choice name="Model"/>
         <choice name="Image"/>
         <choice name="Shape"/>
+        <choice name="Atlantis"/>
       </choices>
     </entry>
     <!-- FloorReflectWindows / FloorReflectInterior: what the floor mirror
@@ -659,6 +658,84 @@
         <choice name="Clownfish"/>
         <choice name="Fox"/>
       </choices>
+    </entry>
+    <!-- Atlantis aquarium (Fuente = Atlantis, ref Compiz Cube Atlantis):
+         cardumen + agua + suelo marino + flora + burbujas.
+         Peces reales: .glb animados curados (Vinish.dev CC BY 4.0), sin modelar a mano.
+         Append-last rule: stored integer indexes in kwinrc never move.-->
+    <entry name="AtlantisFishOn" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="AtlantisFishCount" type="Int">
+      <default>10</default>
+      <min>1</min>
+      <max>40</max>
+    </entry>
+    <entry name="AtlantisFishSpeed" type="Double">
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>5.0</max>
+    </entry>
+    <entry name="AtlantisWaterOn" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="AtlantisWaterLevel" type="Int">
+      <default>80</default>
+      <min>0</min>
+      <max>100</max>
+    </entry>
+    <entry name="AtlantisWaterOpacity" type="Int">
+      <default>45</default>
+      <min>0</min>
+      <max>100</max>
+    </entry>
+    <entry name="AtlantisSeabedOn" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="AtlantisBubblesOn" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="AtlantisFishSize" type="Int">
+      <default>14</default>
+      <min>4</min>
+      <max>60</max>
+    </entry>
+    <!-- AtlantisSeed: re-rolls spawn, wander and bubble emission; a new
+         value restarts the school and the bubble pool. Append-last. -->
+    <entry name="AtlantisSeed" type="Int">
+      <default>0</default>
+      <min>0</min>
+      <max>999999</max>
+    </entry>
+    <!-- Wave knobs (append-last): swell height % of the usable water column
+         (hard-capped at 40 % in code), phase speed multiplier, Gerstner
+         sharpness Q (0 = pure sines) and mesh quality (0 low / 1 auto LOD
+         with hysteresis / 2 fine). The rest of the wave model is internal. -->
+    <entry name="AtlantisWaveAmplitude" type="Int">
+      <default>0</default>
+      <min>0</min>
+      <max>30</max>
+    </entry>
+    <entry name="AtlantisWaveSpeed" type="Double">
+      <default>0.65</default>
+      <min>0.0</min>
+      <max>2.0</max>
+    </entry>
+    <entry name="AtlantisWaterQuality" type="Int">
+      <default>1</default>
+      <min>0</min>
+      <max>2</max>
+    </entry>
+    <!-- Breaching: seeded parabolic jumps out of the water (dolphin-style),
+         one fish at a time with a long cooldown. Rate 0 = never, 30 ~ one
+         event / 48 s, 100 ~ one / 20 s. Append-last. -->
+    <entry name="AtlantisBreachOn" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="AtlantisBreachRate" type="Int">
+      <default>30</default>
+      <min>0</min>
+      <max>100</max>
     </entry>
   </group>
 </kcfg>

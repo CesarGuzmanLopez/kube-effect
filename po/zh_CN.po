@@ -559,6 +559,10 @@ msgid "Built-in shape"
 msgstr "内置形状"
 
 #: package/contents/ui/config.ui
+msgid "Aquarium (Atlantis)"
+msgstr "水族馆（Atlantis）"
+
+#: package/contents/ui/config.ui
 msgid "Off: no object inside the solid."
 msgstr "关闭：实体内没有对象。"
 
@@ -659,36 +663,126 @@ msgid "Built-in shape:"
 msgstr "内置形状："
 
 #: package/contents/ui/config.ui
-msgid "Primitives built by the effect: no files or licenses."
-msgstr "由效果构建的图元：无需文件或许可证。"
+msgid "The torus is built by the effect at runtime: no files or licenses."
+msgstr "圆环由特效在运行时构建：无需文件或许可证。"
 
 #: package/contents/ui/config.ui
 msgid "Disabled (Off)"
 msgstr "禁用 (Off)"
 
 #: package/contents/ui/config.ui
-msgid "Cube"
-msgstr "立方体"
-
-#: package/contents/ui/config.ui
-msgid "Sphere"
-msgstr "球体"
-
-#: package/contents/ui/config.ui
-msgid "Cone"
-msgstr "圆锥"
-
-#: package/contents/ui/config.ui
 msgid "Torus"
 msgstr "圆环"
 
 #: package/contents/ui/config.ui
-msgid "Plane"
-msgstr "平面 (Plane)"
-
-#: package/contents/ui/config.ui
 msgid "Shape color:"
 msgstr "形状颜色："
+
+#: package/contents/ui/config.ui
+msgid ""
+"Atlantis aquarium: fish school, water, seabed, flora and bubbles inside the "
+"cube."
+msgstr "亚特兰蒂斯水族箱：立方体内的鱼群、水、海床、植物和气泡。"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Only with 3 or more desktops (polygon or cylinder); with 1-2 the aquarium "
+"stays hidden."
+msgstr "仅适用于 3 个或更多桌面（多边形或圆柱）；1-2 个桌面时水族箱保持隐藏。"
+
+#: package/contents/ui/config.ui
+msgid "Fish (school)"
+msgstr "鱼（鱼群）"
+
+#: package/contents/ui/config.ui
+msgid "Enable fish:"
+msgstr "启用鱼："
+
+#: package/contents/ui/config.ui
+msgid "Number of fish:"
+msgstr "鱼数量："
+
+#: package/contents/ui/config.ui
+msgid "Swim speed:"
+msgstr "游泳速度："
+
+#: package/contents/ui/config.ui
+msgid "Fish size (%):"
+msgstr "鱼大小（%）："
+
+#: package/contents/ui/config.ui
+msgid "Placement seed:"
+msgstr "放置种子："
+
+#: package/contents/ui/config.ui
+msgid "Random breaching jumps"
+msgstr "随机跃出水面"
+
+#: package/contents/ui/config.ui
+msgid "Breach rate:"
+msgstr "跳跃频率:"
+
+#: package/contents/ui/config.ui
+msgid "0 = never; 100 = about one jump every 20 s. One fish at a time, seeded."
+msgstr "0 = 从不;100 = 约每 20 秒一次。每次一条鱼,带种子。"
+
+#: package/contents/ui/config.ui
+msgid "Water"
+msgstr "水"
+
+#: package/contents/ui/config.ui
+msgid "Enable water:"
+msgstr "启用水："
+
+#: package/contents/ui/config.ui
+msgid "Water level (%%):"
+msgstr "水位（%%）："
+
+#: package/contents/ui/config.ui
+msgid "Water opacity (%%):"
+msgstr "水不透明度（%%）："
+
+#: package/contents/ui/config.ui
+msgid "Wave height (%%):"
+msgstr "波高（%%）:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Swell height as %% of the water column; capped at 40 %% so crests never "
+"clash with the surface."
+msgstr "涌浪高度占水柱的 %%；上限 40 %%，波峰绝不会与水面冲突。"
+
+#: package/contents/ui/config.ui
+msgid "Wave speed:"
+msgstr "波速:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Multiplier of the wave phase speed; 0 freezes the swell (the caustics keep "
+"drifting)."
+msgstr "波相位速度的倍率；0 冻结涌浪（焦散纹理仍漂移）。"
+
+#: package/contents/ui/config.ui
+msgid "Water mesh quality:"
+msgstr "水面网格质量:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"0 = coarse (6x20), 1 = auto LOD with hysteresis by on-screen size, 2 = fine "
+"(12x40)."
+msgstr "0 = 粗（6x20），1 = 按屏幕尺寸带滞回的自动 LOD，2 = 细（12x40）。"
+
+#: package/contents/ui/config.ui
+msgid "Seabed & decor"
+msgstr "海床与装饰"
+
+#: package/contents/ui/config.ui
+msgid "Seabed:"
+msgstr "海床："
+
+#: package/contents/ui/config.ui
+msgid "Bubbles:"
+msgstr "气泡："
 
 #: package/contents/ui/config.ui
 msgid "Object scale:"
@@ -1037,3 +1131,51 @@ msgstr "默认关闭：只在测量几何时打开。图层关闭时不显示任
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"
 msgstr "切换 Kube 效果"
+
+#~ msgid "Flora:"
+#~ msgstr "植物："
+
+#~ msgid "Wave crests:"
+#~ msgstr "波峰:"
+
+#~ msgid ""
+#~ "Gerstner sharpness Q: 0 = smooth sines, 0.35 = marked crests, 0.7 = "
+#~ "maximum (no loops)."
+#~ msgstr ""
+#~ "Gerstner 锐度 Q：0 = 平滑正弦，0.35 = 明显波峰，0.7 = 最大（无自交）。"
+
+#~ msgid ""
+#~ "Atlantis aquarium: fish school, water, seabed, flora, bubbles and "
+#~ "optional glass inside the cube."
+#~ msgstr "亚特兰蒂斯水族箱：立方体内的鱼群、水、海床、植物、气泡和可选玻璃。"
+
+#~ msgid "Glass walls (optional):"
+#~ msgstr "玻璃墙（可选）："
+
+#~ msgid ""
+#~ "Only with more than 3 desktops (polygon or cylinder); with 1-3 the "
+#~ "aquarium stays hidden."
+#~ msgstr "仅适用于超过 3 个桌面（多边形或圆柱）；1-3 个桌面时水族箱保持隐藏。"
+
+#~ msgid "Primitives built by the effect: no files or licenses."
+#~ msgstr "由效果构建的图元：无需文件或许可证。"
+
+#~ msgid "Cube"
+#~ msgstr "立方体"
+
+#~ msgid "Sphere"
+#~ msgstr "球体"
+
+#~ msgid "Cone"
+#~ msgstr "圆锥"
+
+#~ msgid "Plane"
+#~ msgstr "平面 (Plane)"
+
+#~ msgid ""
+#~ "Atlantis aquarium: cardumen, agua, suelo marino, flora, burbujas y vidrio "
+#~ "opcional dentro del cubo."
+#~ msgstr "Atlantis 水族馆：立方体内的鱼群、水、海床、植物、气泡和可选玻璃。"
+
+#~ msgid "Fish (cardumen)"
+#~ msgstr "鱼（鱼群）"

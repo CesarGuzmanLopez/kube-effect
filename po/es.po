@@ -596,6 +596,10 @@ msgid "Built-in shape"
 msgstr "Forma (Shape)"
 
 #: package/contents/ui/config.ui
+msgid "Aquarium (Atlantis)"
+msgstr "Acuario (Atlantis)"
+
+#: package/contents/ui/config.ui
 msgid "Off: no object inside the solid."
 msgstr "Apagado: sin objeto dentro del sólido."
 
@@ -701,36 +705,139 @@ msgid "Built-in shape:"
 msgstr "Forma de fábrica:"
 
 #: package/contents/ui/config.ui
-msgid "Primitives built by the effect: no files or licenses."
-msgstr "Primitivas construidas por el efecto: sin archivos ni licencias."
+msgid "The torus is built by the effect at runtime: no files or licenses."
+msgstr ""
+"El toro lo construye el efecto en tiempo de ejecución: sin ficheros ni "
+"licencias."
 
 #: package/contents/ui/config.ui
 msgid "Disabled (Off)"
 msgstr "Desactivado (Off)"
 
 #: package/contents/ui/config.ui
-msgid "Cube"
-msgstr "Cubo (Cube)"
-
-#: package/contents/ui/config.ui
-msgid "Sphere"
-msgstr "Esfera (Sphere)"
-
-#: package/contents/ui/config.ui
-msgid "Cone"
-msgstr "Cono (Cone)"
-
-#: package/contents/ui/config.ui
 msgid "Torus"
 msgstr "Toro (Torus)"
 
 #: package/contents/ui/config.ui
-msgid "Plane"
-msgstr "Plano (Plane)"
-
-#: package/contents/ui/config.ui
 msgid "Shape color:"
 msgstr "Color de la forma:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Atlantis aquarium: fish school, water, seabed, flora and bubbles inside the "
+"cube."
+msgstr ""
+"Acuario Atlantis: cardumen, agua, suelo marino, flora y burbujas dentro del "
+"cubo."
+
+#: package/contents/ui/config.ui
+msgid ""
+"Only with 3 or more desktops (polygon or cylinder); with 1-2 the aquarium "
+"stays hidden."
+msgstr ""
+"Solo con 3 o más escritorios (polígono o cilindro); con 1-2 el acuario "
+"permanece oculto."
+
+#: package/contents/ui/config.ui
+msgid "Fish (school)"
+msgstr "Peces (cardumen)"
+
+#: package/contents/ui/config.ui
+msgid "Enable fish:"
+msgstr "Activar peces:"
+
+#: package/contents/ui/config.ui
+msgid "Number of fish:"
+msgstr "Número de peces:"
+
+#: package/contents/ui/config.ui
+msgid "Swim speed:"
+msgstr "Velocidad de nado:"
+
+#: package/contents/ui/config.ui
+msgid "Fish size (%):"
+msgstr "Tamaño de peces (%):"
+
+#: package/contents/ui/config.ui
+msgid "Placement seed:"
+msgstr "Semilla de colocación:"
+
+#: package/contents/ui/config.ui
+msgid "Random breaching jumps"
+msgstr "Saltos aleatorios fuera del agua"
+
+#: package/contents/ui/config.ui
+msgid "Breach rate:"
+msgstr "Frecuencia de saltos:"
+
+#: package/contents/ui/config.ui
+msgid "0 = never; 100 = about one jump every 20 s. One fish at a time, seeded."
+msgstr ""
+"0 = nunca; 100 = un salto cada 20 s aprox. Un pez cada vez, con semilla."
+
+#: package/contents/ui/config.ui
+msgid "Water"
+msgstr "Agua"
+
+#: package/contents/ui/config.ui
+msgid "Enable water:"
+msgstr "Activar agua:"
+
+#: package/contents/ui/config.ui
+msgid "Water level (%%):"
+msgstr "Nivel del agua (%%):"
+
+#: package/contents/ui/config.ui
+msgid "Water opacity (%%):"
+msgstr "Opacidad del agua (%%):"
+
+#: package/contents/ui/config.ui
+msgid "Wave height (%%):"
+msgstr "Altura de ola (%%):"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Swell height as %% of the water column; capped at 40 %% so crests never "
+"clash with the surface."
+msgstr ""
+"Altura del oleaje como %% de la columna de agua; limitada al 40 %% para que "
+"las crestas nunca choquen con la superficie."
+
+#: package/contents/ui/config.ui
+msgid "Wave speed:"
+msgstr "Velocidad de ola:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Multiplier of the wave phase speed; 0 freezes the swell (the caustics keep "
+"drifting)."
+msgstr ""
+"Multiplicador de la velocidad de fase de la ola; 0 congela el oleaje (las "
+"cáusticas siguen derivando)."
+
+#: package/contents/ui/config.ui
+msgid "Water mesh quality:"
+msgstr "Calidad de malla del agua:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"0 = coarse (6x20), 1 = auto LOD with hysteresis by on-screen size, 2 = fine "
+"(12x40)."
+msgstr ""
+"0 = gruesa (6x20), 1 = LOD automático con histéresis según tamaño en "
+"pantalla, 2 = fina (12x40)."
+
+#: package/contents/ui/config.ui
+msgid "Seabed & decor"
+msgstr "Suelo marino y decorado"
+
+#: package/contents/ui/config.ui
+msgid "Seabed:"
+msgstr "Suelo marino:"
+
+#: package/contents/ui/config.ui
+msgid "Bubbles:"
+msgstr "Burbujas:"
 
 #: package/contents/ui/config.ui
 msgid "Object scale:"
@@ -1108,3 +1215,58 @@ msgstr ""
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"
 msgstr "Alternar el efecto Kube"
+
+#~ msgid "Flora:"
+#~ msgstr "Flora:"
+
+#~ msgid "Wave crests:"
+#~ msgstr "Crestas de ola:"
+
+#~ msgid ""
+#~ "Gerstner sharpness Q: 0 = smooth sines, 0.35 = marked crests, 0.7 = "
+#~ "maximum (no loops)."
+#~ msgstr ""
+#~ "Nitidez Gerstner Q: 0 = senos suaves, 0.35 = crestas marcadas, 0.7 = "
+#~ "máximo (sin bucles)."
+
+#~ msgid ""
+#~ "Atlantis aquarium: fish school, water, seabed, flora, bubbles and "
+#~ "optional glass inside the cube."
+#~ msgstr ""
+#~ "Acuario Atlantis: cardumen, agua, suelo marino, flora, burbujas y vidrio "
+#~ "opcional dentro del cubo."
+
+#~ msgid "Glass walls (optional):"
+#~ msgstr "Paredes de vidrio (opcional):"
+
+#~ msgid ""
+#~ "Only with more than 3 desktops (polygon or cylinder); with 1-3 the "
+#~ "aquarium stays hidden."
+#~ msgstr ""
+#~ "Solo con más de 3 escritorios (polígono o cilindro); con 1-3 el acuario "
+#~ "permanece oculto."
+
+#~ msgid "Primitives built by the effect: no files or licenses."
+#~ msgstr "Primitivas construidas por el efecto: sin archivos ni licencias."
+
+#~ msgid "Cube"
+#~ msgstr "Cubo (Cube)"
+
+#~ msgid "Sphere"
+#~ msgstr "Esfera (Sphere)"
+
+#~ msgid "Cone"
+#~ msgstr "Cono (Cone)"
+
+#~ msgid "Plane"
+#~ msgstr "Plano (Plane)"
+
+#~ msgid ""
+#~ "Atlantis aquarium: cardumen, agua, suelo marino, flora, burbujas y vidrio "
+#~ "opcional dentro del cubo."
+#~ msgstr ""
+#~ "Acuario Atlantis: cardumen, agua, suelo marino, flora, burbujas y vidrio "
+#~ "opcional dentro del cubo."
+
+#~ msgid "Fish (cardumen)"
+#~ msgstr "Peces (cardumen)"

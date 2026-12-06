@@ -463,6 +463,10 @@ msgid "Built-in shape"
 msgstr ""
 
 #: package/contents/ui/config.ui
+msgid "Aquarium (Atlantis)"
+msgstr ""
+
+#: package/contents/ui/config.ui
 msgid "Off: no object inside the solid."
 msgstr ""
 
@@ -552,7 +556,7 @@ msgid "Built-in shape:"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Primitives built by the effect: no files or licenses."
+msgid "The torus is built by the effect at runtime: no files or licenses."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -560,27 +564,112 @@ msgid "Disabled (Off)"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Cube"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Sphere"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Cone"
-msgstr ""
-
-#: package/contents/ui/config.ui
 msgid "Torus"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Plane"
+msgid "Shape color:"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Shape color:"
+msgid ""
+"Atlantis aquarium: fish school, water, seabed, flora and bubbles inside the cube."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Only with 3 or more desktops (polygon or cylinder); with 1-2 the aquarium stays hidden."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Fish (school)"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Enable fish:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Number of fish:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Swim speed:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Fish size (%):"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Placement seed:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Random breaching jumps"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Breach rate:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "0 = never; 100 = about one jump every 20 s. One fish at a time, seeded."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Water"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Enable water:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Water level (%%):"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Water opacity (%%):"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Wave height (%%):"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Swell height as %% of the water column; capped at 40 %% so crests never clash with the surface."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Wave speed:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Multiplier of the wave phase speed; 0 freezes the swell (the caustics keep drifting)."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Water mesh quality:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"0 = coarse (6x20), 1 = auto LOD with hysteresis by on-screen size, 2 = fine (12x40)."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Seabed & decor"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Seabed:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Bubbles:"
 msgstr ""
 
 #: package/contents/ui/config.ui
