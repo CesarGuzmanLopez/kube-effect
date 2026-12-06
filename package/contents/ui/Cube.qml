@@ -21,7 +21,8 @@ import "layerGeometry.js" as LayerGeometry
 Node {
   id: cube
 
-  property real faceDisplacement: 100
+  // Schema default 0: faces glued together (virgin-cube parity).
+  property real faceDisplacement: Constants.DEFAULT_CUBE_FACE_DISPLACEMENT
   // Face material opacity; ScreenView animates it with the turn.
   property real faceOpacity: 1
   // Solid shape, resolved upstream by Constants.shape: >= 3 desktops
@@ -155,20 +156,29 @@ Node {
   // Drum in effect = asked AND mesh exists (three-slot at 1-2 desktops).
   // Without mesh the flat sheet/polygon values and rectangles return.
   readonly property bool cylinderActive: isCylinder && cylinderMesh !== null
-  // Caps live in CapsPair.qml (mesh Loader + two Cap + one image
-  // warning). Aliases keep the raw ScreenView wiring; the pair only READS
+  // Caps live in CapsPair.qml (mesh Loader + two Cap + per-cap image
+  // warnings). Aliases keep the raw ScreenView wiring; the pair only READS
   // this node's geometry, never writes it.
   property alias capTop: capsPair.capTop
   property alias capBottom: capsPair.capBottom
-  property alias capContent: capsPair.capContent
   property alias debugOverlay: capsPair.debugOverlay
-  property alias capColor: capsPair.capColor
-  property alias capColor2: capsPair.capColor2
-  property alias capGradientType: capsPair.capGradientType
-  property alias capGradientStop: capsPair.capGradientStop
-  property alias capImage: capsPair.capImage
-  property alias capImageFit: capsPair.capImageFit
-  property alias capOpacity: capsPair.capOpacity
+  // Independent caps: raw per-side values; CapsPair resolves them per cap.
+  property alias capTopContent: capsPair.capTopContent
+  property alias capBottomContent: capsPair.capBottomContent
+  property alias capTopColor: capsPair.capTopColor
+  property alias capBottomColor: capsPair.capBottomColor
+  property alias capTopColor2: capsPair.capTopColor2
+  property alias capBottomColor2: capsPair.capBottomColor2
+  property alias capTopGradientType: capsPair.capTopGradientType
+  property alias capBottomGradientType: capsPair.capBottomGradientType
+  property alias capTopGradientStop: capsPair.capTopGradientStop
+  property alias capBottomGradientStop: capsPair.capBottomGradientStop
+  property alias capTopImage: capsPair.capTopImage
+  property alias capBottomImage: capsPair.capBottomImage
+  property alias capTopImageFit: capsPair.capTopImageFit
+  property alias capBottomImageFit: capsPair.capBottomImageFit
+  property alias capTopOpacity: capsPair.capTopOpacity
+  property alias capBottomOpacity: capsPair.capBottomOpacity
   CapsPair {
     id: capsPair
     solid: cube
@@ -186,7 +196,9 @@ Node {
   property real floorCameraY: 0
   property alias interiorSource: interiorBlock.sourceRaw
   property alias interiorModelFile: interiorBlock.modelFile
+  property alias interiorModelExample: interiorBlock.modelExampleRaw
   property alias interiorModelScale: interiorBlock.modelScaleRaw
+  property alias interiorModelClip: interiorBlock.modelClipRaw
   property alias interiorImage: interiorBlock.image
   property alias interiorObject: interiorBlock.objectRaw
   property alias interiorFrame: interiorBlock.frameRaw

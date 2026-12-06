@@ -1,0 +1,385 @@
+/*
+    SPDX-FileCopyrightText: 2026 Cesar Guzman
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+// Pure glTF animation reader behind InteriorModel.qml: parses the binary
+// .glb container (JSON + BIN chunks), builds ONE clip as sampled channels
+// and samples a channel at a time t. No KWin or scene imports (the
+// arcGeometry.js pattern); the caller maps channel names onto RuntimeLoader
+// nodes (objectName keeps the glTF node names) and owns the playback clock.
+// Scope: float32 accessors, SCALAR/VEC3/VEC4, LINEAR and STEP samplers.
+// Sparse accessors, CUBICSPLINE (values carry tangents) and morph weights
+// stay out: unsupported channels are discarded, never interpolated blind.
+// Every entry point answers null/0/[] on garbage and never throws.
+
+// glb container constants (little-endian throughout).
+const GLB_MAGIC = 0x46546c67; // "glTF"
+const GLB_VERSION = 2;
+const CHUNK_JSON = 0x4e4f534a; // "JSON"
+const CHUNK_BIN = 0x004e4942; // "BIN\0"
+const HEADER_BYTES = 12;
+const CHUNK_HEADER_BYTES = 8;
+// accessor.componentType float32: the only component type the player reads.
+const COMPONENT_FLOAT = 5126;
+const TYPE_COMPONENTS = { SCALAR: 1, VEC3: 3, VEC4: 4 };
+// Animation-read size cap: a .glb above 64 MiB is never parsed (the caller
+// warns once and keeps the static model). The cap bounds the synchronous
+// JSON + accessor walk triggered by the file-read callback.
+const MAX_GLB_BYTES = 64 * 1024 * 1024;
+
+// UTF-8 lead-byte classes: [exclusive upper bound, continuation count,
+// lead mask]. ASCII is the first class (zero continuation bytes).
+const UTF8_LEAD = [[0x80, 0, 0x7f], [0xe0, 1, 0x1f], [0xf0, 2, 0x0f], [0xf8, 3, 0x07]];
+// Minimum code point per sequence length (overlong forms are invalid).
+const UTF8_MIN = [0, 0x80, 0x800, 0x10000];
+
+// Code-point validity: Unicode range, no overlong form, no surrogates.
+function utf8CodeOk(code, need) {
+  return code <= 0x10ffff && code >= UTF8_MIN[need] && (code < 0xd800 || code > 0xdfff);
+}
+
+// One UTF-8 sequence at i: { code, size }. Invalid or truncated sequences
+// answer U+FFFD with size 1 (never a throw, never a stall).
+function utf8PointAt(bytes, i) {
+  const b = bytes[i];
+  let cls = UTF8_LEAD[3];
+  for (const c of UTF8_LEAD) {
+    if (b < c[0]) {
+      cls = c;
+      break;
+    }
+  }
+  const need = cls[1];
+  // Stray continuation bytes, overlong leads (0xc0/0xc1) and 5+-byte leads
+  // (0xf5+) are invalid.
+  if (need > 0 && (b < 0xc2 || b > 0xf4)) {
+    return { code: 0xfffd, size: 1 };
+  }
+  if (i + need >= bytes.length) {
+    return { code: 0xfffd, size: 1 };
+  }
+  let code = b & cls[2];
+  for (let k = 1; k <= need; ++k) {
+    const c = bytes[i + k];
+    if ((c & 0xc0) !== 0x80) {
+      return { code: 0xfffd, size: 1 };
+    }
+    code = (code << 6) | (c & 0x3f);
+  }
+  if (!utf8CodeOk(code, need)) {
+    return { code: 0xfffd, size: 1 };
+  }
+  return { code: code, size: need + 1 };
+}
+
+// UTF-8 decode: glTF JSON is UTF-8 and node names may be non-ASCII (they
+// must match RuntimeLoader's objectName exactly).
+function utf8Decode(bytes) {
+  let out = "";
+  let i = 0;
+  while (i < bytes.length) {
+    const point = utf8PointAt(bytes, i);
+    out += String.fromCodePoint(point.code);
+    i += point.size;
+  }
+  return out;
+}
+
+// glb header + JSON chunk -> { json, binBase, view }, or null on garbage /
+// truncation. binBase is the BIN payload start (right after the JSON chunk
+// and the BIN chunk header); the BIN span itself is validated by binRange.
+function parseGlb(buffer) {
+  try {
+    if (!buffer || typeof buffer.byteLength !== "number" || buffer.byteLength < HEADER_BYTES + CHUNK_HEADER_BYTES) {
+      return null;
+    }
+    const view = new DataView(buffer);
+    if (view.getUint32(0, true) !== GLB_MAGIC || view.getUint32(4, true) !== GLB_VERSION) {
+      return null;
+    }
+    const total = view.getUint32(8, true);
+    if (total < HEADER_BYTES + CHUNK_HEADER_BYTES || total > buffer.byteLength) {
+      return null;
+    }
+    const jsonLen = view.getUint32(12, true);
+    if (view.getUint32(16, true) !== CHUNK_JSON || jsonLen === 0 || HEADER_BYTES + CHUNK_HEADER_BYTES + jsonLen > total) {
+      return null;
+    }
+    const json = JSON.parse(utf8Decode(new Uint8Array(buffer, HEADER_BYTES + CHUNK_HEADER_BYTES, jsonLen)));
+    if (json === null || typeof json !== "object") {
+      return null;
+    }
+    return { json: json, binBase: HEADER_BYTES + CHUNK_HEADER_BYTES + jsonLen + CHUNK_HEADER_BYTES, view: view };
+  } catch (error) {
+    // Garbage answers null by contract; the debug line keeps corrupted
+    // containers diagnosable without spamming the normal path.
+    console.debug("kube-effect: glb container rejected: " + error);
+    return null;
+  }
+}
+
+// BIN chunk span inside the buffer: its header sits right after the JSON
+// chunk. Absent, truncated or foreign chunk -> null (every accessor is then
+// out of bin and buildClip discards the channel).
+function binRange(parsed) {
+  const view = parsed.view;
+  const headerAt = parsed.binBase - CHUNK_HEADER_BYTES;
+  if (headerAt + CHUNK_HEADER_BYTES > view.byteLength || view.getUint32(headerAt + 4, true) !== CHUNK_BIN) {
+    return null;
+  }
+  // The declared total bounds the chunk too (parseGlb validates it against
+  // the buffer): a BIN claiming bytes past the container end is truncated.
+  const end = Math.min(parsed.binBase + view.getUint32(headerAt, true), view.getUint32(8, true));
+  return end > parsed.binBase ? { base: parsed.binBase, end: end } : null;
+}
+
+// The animations array of a parsed glb, or null when absent/garbage.
+function clipAnimations(parsed) {
+  const json = parsed?.json;
+  if (json === null || json === undefined) {
+    return null;
+  }
+  const animations = json.animations;
+  return Array.isArray(animations) ? animations : null;
+}
+
+function clipCount(parsed) {
+  const animations = clipAnimations(parsed);
+  return animations === null ? 0 : animations.length;
+}
+
+function clipNames(parsed) {
+  const animations = clipAnimations(parsed);
+  if (animations === null) {
+    return [];
+  }
+  return animations.map(anim => {
+    if (anim === null || anim === undefined || typeof anim.name !== "string") {
+      return "";
+    }
+    return anim.name;
+  });
+}
+
+// Float32 samples of one accessor as arrays of components. Strict glTF
+// subset: componentType 5126, the expected type, no sparse, buffer 0 (the
+// glb BIN chunk) and the whole accessor range inside its bufferView inside
+// the BIN chunk. Anything else -> null (the channel is discarded).
+function readAccessor(parsed, bin, index, type) {
+  const json = parsed.json;
+  if (!Array.isArray(json.accessors) || !Array.isArray(json.bufferViews)) {
+    return null;
+  }
+  const acc = json.accessors[index];
+  if (acc?.componentType !== COMPONENT_FLOAT || acc?.type !== type || acc?.sparse !== undefined) {
+    return null;
+  }
+  const components = TYPE_COMPONENTS[type];
+  const count = acc.count;
+  if (!Number.isInteger(count) || count < 1) {
+    return null;
+  }
+  const bv = json.bufferViews[acc.bufferView];
+  if (bv?.buffer !== 0 || !Number.isInteger(bv?.byteLength)) {
+    return null;
+  }
+  const bvOffset = bv.byteOffset === undefined ? 0 : bv.byteOffset;
+  const accOffset = acc.byteOffset === undefined ? 0 : acc.byteOffset;
+  if (!Number.isInteger(bvOffset) || bvOffset < 0 || !Number.isInteger(accOffset) || accOffset < 0) {
+    return null;
+  }
+  const bvStart = bin.base + bvOffset;
+  const accStart = bvStart + accOffset;
+  if (bvStart + bv.byteLength > bin.end || accStart + count * components * 4 > bvStart + bv.byteLength) {
+    return null;
+  }
+  const out = [];
+  for (let i = 0; i < count; ++i) {
+    const row = [];
+    for (let k = 0; k < components; ++k) {
+      row.push(parsed.view.getFloat32(accStart + (i * components + k) * 4, true));
+    }
+    // A corrupt NaN/Inf sample would poison every frame: discard the channel.
+    if (!row.every(Number.isFinite)) {
+      return null;
+    }
+    out.push(row);
+  }
+  return out;
+}
+
+// ONE animation channel -> { name, path, interp, times, values }, or null
+// when any part is unsupported: the node must exist and carry a name (the
+// caller maps by objectName), the path must be translation/rotation/scale
+// (weights are morph targets, out of scope), the sampler LINEAR or STEP.
+function buildChannel(parsed, bin, anim, ch, nodes) {
+  if (!Number.isInteger(ch?.target?.node)) {
+    return null;
+  }
+  const node = nodes[ch.target.node];
+  if (node === null || node === undefined || typeof node.name !== "string" || node.name.length === 0) {
+    return null;
+  }
+  const path = ch.target.path;
+  if (path !== "translation" && path !== "rotation" && path !== "scale") {
+    return null;
+  }
+  const sampler = anim.samplers[ch.sampler];
+  if (sampler === null || sampler === undefined) {
+    return null;
+  }
+  const interp = sampler.interpolation === undefined ? "LINEAR" : sampler.interpolation;
+  if (interp !== "LINEAR" && interp !== "STEP") {
+    return null;
+  }
+  const times = readAccessor(parsed, bin, sampler.input, "SCALAR");
+  const values = readAccessor(parsed, bin, sampler.output, path === "rotation" ? "VEC4" : "VEC3");
+  if (times === null || values === null) {
+    return null;
+  }
+  if (times.length !== values.length) {
+    return null;
+  }
+  return { name: node.name, path: path, interp: interp, times: times.map(row => row[0]), values: values };
+}
+
+// Clip at index -> { name, duration, channels }, or null (out of range,
+// unreadable bin, or EVERY channel discarded). duration is the last key
+// time across the kept channels: the caller's clock wraps by it.
+function buildClip(parsed, index) {
+  try {
+    const json = parsed?.json;
+    if (json === null || json === undefined || !Number.isInteger(index) || index < 0) {
+      return null;
+    }
+    const animations = clipAnimations(parsed);
+    if (animations === null || index >= animations.length) {
+      return null;
+    }
+    const anim = animations[index];
+    if (anim === null || anim === undefined || !Array.isArray(anim.channels) || !Array.isArray(anim.samplers) || !Array.isArray(json.nodes)) {
+      return null;
+    }
+    const bin = binRange(parsed);
+    if (bin === null) {
+      return null;
+    }
+    const channels = [];
+    let duration = 0;
+    for (const ch of anim.channels) {
+      const built = buildChannel(parsed, bin, anim, ch, json.nodes);
+      if (built === null) {
+        continue;
+      }
+      channels.push(built);
+      const lastKey = built.times.length - 1;
+      duration = Math.max(duration, built.times[lastKey]);
+    }
+    if (channels.length === 0) {
+      return null;
+    }
+    return { name: typeof anim.name === "string" ? anim.name : "", duration: duration, channels: channels };
+  } catch (error) {
+    // Garbage answers null by contract (the debug line keeps it diagnosable).
+    console.debug("kube-effect: glTF clip rejected: " + error);
+    return null;
+  }
+}
+
+// Rotation interpolation: unit-quaternion slerp in glTF [x, y, z, w] order,
+// shortest arc (flip on negative dot) and normalized lerp for nearly
+// identical keys (sin(theta) ~ 0 there).
+function slerp(a, b, u, out) {
+  let dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+  // Shortest arc: a negative dot negates b through sign, no copy needed.
+  const sign = dot < 0 ? -1 : 1;
+  dot = Math.abs(dot);
+  const target = Array.isArray(out) ? out : [];
+  target.length = 4;
+  if (dot > 0.9995) {
+    for (let k = 0; k < 4; ++k) {
+      target[k] = a[k] + (sign * b[k] - a[k]) * u;
+    }
+    const n = Math.hypot(target[0], target[1], target[2], target[3]);
+    for (let k = 0; k < 4; ++k) {
+      target[k] = n > 0 ? target[k] / n : a[k];
+    }
+    return target;
+  }
+  const th = Math.acos(Math.min(1, dot));
+  const s = Math.sin(th);
+  const wa = Math.sin((1 - u) * th) / s;
+  const wb = Math.sin(u * th) / s;
+  for (let k = 0; k < 4; ++k) {
+    target[k] = a[k] * wa + sign * b[k] * wb;
+  }
+  return target;
+}
+
+// One value row into the caller's reusable buffer (out), or a fresh copy
+// without it; a malformed row answers null (no throw).
+function emitRow(row, out) {
+  if (!Array.isArray(row)) {
+    return null;
+  }
+  if (!Array.isArray(out)) {
+    return row.slice();
+  }
+  out.length = row.length;
+  for (let k = 0; k < row.length; ++k) {
+    out[k] = row[k];
+  }
+  return out;
+}
+
+// Channel value at time t: clamp at both ends, STEP holds the previous key,
+// LINEAR lerps (slerp for rotation). Empty/garbage channel or non-finite t
+// -> null. The optional out array is filled and returned (the player caches
+// one per channel: no per-frame allocation); without it the result is a
+// fresh array. Either way callers never mutate the clip.
+function sampleChannel(channel, t, out) {
+  if (!channel || !Array.isArray(channel.times) || !Array.isArray(channel.values)) {
+    return null;
+  }
+  const times = channel.times;
+  const values = channel.values;
+  if (times.length === 0 || values.length === 0 || times.length !== values.length || !Number.isFinite(t)) {
+    return null;
+  }
+  if (t <= times[0]) {
+    return emitRow(values[0], out);
+  }
+  const last = times.length - 1;
+  if (t >= times[last]) {
+    return emitRow(values[last], out);
+  }
+  let i = 0;
+  // <= : at an exact key time the NEXT interval starts (glTF STEP holds
+  // values[i] on [times[i], times[i+1]); LINEAR lands on u = 0 there).
+  while (i < last - 1 && times[i + 1] <= t) {
+    ++i;
+  }
+  if (channel.interp === "STEP") {
+    return emitRow(values[i], out);
+  }
+  const span = times[i + 1] - times[i];
+  if (span <= 0 || !Number.isFinite(span)) {
+    return emitRow(values[i], out);
+  }
+  const u = (t - times[i]) / span;
+  const a = values[i];
+  const b = values[i + 1];
+  if (!Array.isArray(a) || !Array.isArray(b)) {
+    return null;
+  }
+  if (channel.path === "rotation") {
+    return slerp(a, b, u, out);
+  }
+  const target = Array.isArray(out) ? out : [];
+  target.length = a.length;
+  for (let k = 0; k < a.length; ++k) {
+    target[k] = a[k] + (b[k] - a[k]) * u;
+  }
+  return target;
+}

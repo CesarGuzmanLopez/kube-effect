@@ -6,7 +6,7 @@
         <layout class="QVBoxLayout" name="rootLayout">
             <item>
                 <widget class="QLabel" name="versionLabel">
-                    <property name="text"><string notr="true">kube-effect 0.0.0.7</string></property>
+                    <property name="text"><string notr="true">kube-effect 0.0.1</string></property>
                     <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
                     <property name="styleSheet"><string notr="true">color: #888888; font-weight: bold;</string></property>
                 </widget>
@@ -104,7 +104,7 @@
                                             <item row="0" column="1"><widget class="KUrlRequester" name="kcfg_SkyBox" /></item>
                                             <item row="1" column="0" colspan="2">
                                                 <widget class="QLabel" name="bgImageHint">
-                                                    <property name="text"><string>Equirect wraps the scene (360); Flat paints a layer with the fit below. Rotation only applies to Equirect.</string></property>
+                                                    <property name="text"><string>Equirect wraps the scene (360); Flat paints a layer with the fit below. Rotation only applies to Equirect. Empty = the included 360 panorama.</string></property>
                                                     <property name="wordWrap"><bool>true</bool></property>
                                                 </widget>
                                             </item>
@@ -244,121 +244,254 @@
                                         <item><widget class="QCheckBox" name="kcfg_CapTop"><property name="text"><string>Top cap</string></property></widget></item>
                                         <item><widget class="QCheckBox" name="kcfg_CapBottom"><property name="text"><string>Bottom cap</string></property></widget></item>
                                         <item>
-                                            <layout class="QFormLayout" name="capContentForm">
-                                                <item row="0" column="0"><widget class="QLabel" name="capContentLabel"><property name="text"><string>Cap content:</string></property></widget></item>
-                                                <item row="0" column="1">
-                                                    <widget class="QComboBox" name="kcfg_CapContent">
-                                                        <property name="currentIndex"><number>3</number></property>
-                                                        <item><property name="text"><string>Color</string></property></item>
-                                                        <item><property name="text"><string>Gradient</string></property></item>
-                                                        <item><property name="text"><string>Image</string></property></item>
-                                                        <item><property name="text"><string>Arrow</string></property></item>
-                                                    </widget>
-                                                </item>
-                                            </layout>
-                                        </item>
-                                        <item>
-                                            <layout class="QFormLayout" name="capBaseForm">
-                                                <item row="0" column="0"><widget class="QLabel" name="capColorLabel"><property name="text"><string>Cap color:</string></property></widget></item>
-                                                <item row="0" column="1"><widget class="KColorButton" name="kcfg_CapColor" /></item>
-                                            </layout>
-                                        </item>
-                                        <item>
-                                            <widget class="QStackedWidget" name="capContentStack">
-                                                <property name="currentIndex"><number>3</number></property>
-                                                <widget class="QWidget" name="capColorPage">
-                                                    <layout class="QFormLayout" name="capColorForm">
-                                                        <item row="0" column="0" colspan="2">
-                                                            <widget class="QLabel" name="capColorHint">
-                                                                <property name="text"><string>Flat color of the caps.</string></property>
-                                                                <property name="wordWrap"><bool>true</bool></property>
-                                                            </widget>
-                                                        </item>
-                                                    </layout>
-                                                </widget>
-                                                <widget class="QWidget" name="capGradientPage">
-                                                    <layout class="QFormLayout" name="capGradientForm">
-                                                        <item row="0" column="0"><widget class="QLabel" name="capGradientTypeLabel"><property name="text"><string>Gradient type:</string></property></widget></item>
-                                                        <item row="0" column="1">
-                                                            <widget class="QComboBox" name="kcfg_CapGradientType">
-                                                                <item><property name="text"><string>Linear vertical</string></property></item>
-                                                                <item><property name="text"><string>Linear horizontal</string></property></item>
-                                                                <item><property name="text"><string>Radial</string></property></item>
-                                                            </widget>
-                                                        </item>
-                                                        <item row="1" column="0"><widget class="QLabel" name="capColor2Label"><property name="text"><string>Second color:</string></property></widget></item>
-                                                        <item row="1" column="1"><widget class="KColorButton" name="kcfg_CapColor2" /></item>
-                                                        <item row="2" column="0"><widget class="QLabel" name="capStopLabel"><property name="text"><string>Stop position:</string></property></widget></item>
-                                                        <item row="2" column="1">
-                                                            <widget class="QSlider" name="kcfg_CapGradientStop">
-                                                                <property name="orientation"><enum>Qt::Horizontal</enum></property>
-                                                                <property name="minimum"><number>0</number></property>
-                                                                <property name="maximum"><number>100</number></property>
-                                                                <property name="tickPosition"><enum>QSlider::TicksBelow</enum></property>
-                                                                <property name="tickInterval"><number>25</number></property>
-                                                            </widget>
-                                                        </item>
-                                                        <item row="3" column="0" colspan="2">
-                                                            <widget class="QLabel" name="capGradientHint">
-                                                                <property name="text"><string>Linear or radial gradient between the two cap colors.</string></property>
-                                                                <property name="wordWrap"><bool>true</bool></property>
-                                                            </widget>
-                                                        </item>
-                                                    </layout>
-                                                </widget>
-                                                <widget class="QWidget" name="capImagePage">
-                                                    <layout class="QFormLayout" name="capImageForm">
-                                                        <item row="0" column="0"><widget class="QLabel" name="capImageLabel"><property name="text"><string>Cap image:</string></property></widget></item>
-                                                        <item row="0" column="1"><widget class="KUrlRequester" name="kcfg_CapImage" /></item>
-                                                        <item row="1" column="0"><widget class="QLabel" name="capImageFitLabel"><property name="text"><string>Image fit:</string></property></widget></item>
-                                                        <item row="1" column="1">
-                                                            <widget class="QComboBox" name="kcfg_CapImageFit">
-                                                                <item><property name="text"><string>Cover</string></property></item>
-                                                                <item><property name="text"><string>Contain</string></property></item>
-                                                                <item><property name="text"><string>Stretch</string></property></item>
-                                                            </widget>
-                                                        </item>
-                                                        <item row="2" column="0" colspan="2">
-                                                            <widget class="QLabel" name="capImageHint">
-                                                                <property name="text"><string>Local image on the cap; if missing or it fails to open, the color is painted and a warning is shown once.</string></property>
-                                                                <property name="wordWrap"><bool>true</bool></property>
-                                                            </widget>
-                                                        </item>
-                                                    </layout>
-                                                </widget>
-                                                <widget class="QWidget" name="capArrowPage">
-                                                    <layout class="QFormLayout" name="capArrowForm">
-                                                        <item row="0" column="0" colspan="2">
-                                                            <widget class="QLabel" name="capArrowHint">
-                                                                <property name="text"><string>Cyan arrow + magenta quadrant: read the actual rotation of the solid at a glance.</string></property>
-                                                                <property name="wordWrap"><bool>true</bool></property>
-                                                            </widget>
-                                                        </item>
-                                                    </layout>
-                                                </widget>
+                                            <widget class="QLabel" name="capHint">
+                                                <property name="text"><string>Each cap is configured in its own group below. They close the solid at the top and bottom; on the 2D sheet they disable themselves.</string></property>
+                                                <property name="wordWrap"><bool>true</bool></property>
                                             </widget>
                                         </item>
                                         <item>
-                                            <layout class="QFormLayout" name="capOpacityForm">
-                                                <item row="0" column="0"><widget class="QLabel" name="capOpacityLabel"><property name="text"><string>Cap opacity (%):</string></property></widget></item>
-                                                <item row="0" column="1">
-                                                    <widget class="QSlider" name="kcfg_CapOpacity">
-                                                        <property name="toolTip"><string>The caps close the solid at the top and bottom (y = ±face height/2); between the side faces the background is still visible. The polygonal cap is inscribed in the prism; with cylinder it is a disk that also covers the empty positions of the 1-2 desktop drum. With the 2D sheet (Polygon with 1-2 desktops) there is no volume: the caps disable themselves. 0 % = transparent, 100 % = opaque.</string></property>
-                                                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
-                                                        <property name="minimum"><number>0</number></property>
-                                                        <property name="maximum"><number>100</number></property>
-                                                        <property name="value"><number>80</number></property>
-                                                        <property name="tickPosition"><enum>QSlider::TicksBelow</enum></property>
-                                                        <property name="tickInterval"><number>25</number></property>
-                                                    </widget>
-                                                </item>
-                                                <item row="1" column="0" colspan="2">
-                                                    <widget class="QLabel" name="capHint">
-                                                        <property name="text"><string>They close the solid at the top and bottom; on the 2D sheet they disable themselves. 0 % = transparent, 100 % = opaque.</string></property>
-                                                        <property name="wordWrap"><bool>true</bool></property>
-                                                    </widget>
-                                                </item>
-                                            </layout>
+                                            <widget class="QGroupBox" name="capTopGroup">
+                                                <property name="title"><string>Top cap</string></property>
+                                                <layout class="QVBoxLayout" name="capTopLayout">
+                                                    <item>
+                                                        <widget class="QWidget" name="capTopFields">
+                                                            <layout class="QVBoxLayout" name="capTopFieldsLayout">
+                                                                <item>
+                                                                    <layout class="QFormLayout" name="capTopContentForm">
+                                                                        <item row="0" column="0"><widget class="QLabel" name="capTopContentLabel"><property name="text"><string>Top cap content:</string></property></widget></item>
+                                                                        <item row="0" column="1">
+                                                                            <widget class="QComboBox" name="kcfg_CapTopContent">
+                                                                                <property name="currentIndex"><number>3</number></property>
+                                                                                <item><property name="text"><string>Color</string></property></item>
+                                                                                <item><property name="text"><string>Gradient</string></property></item>
+                                                                                <item><property name="text"><string>Image</string></property></item>
+                                                                                <item><property name="text"><string>Arrow</string></property></item>
+                                                                            </widget>
+                                                                        </item>
+                                                                    </layout>
+                                                                </item>
+                                                                <item>
+                                                                    <layout class="QFormLayout" name="capTopBaseForm">
+                                                                        <item row="0" column="0"><widget class="QLabel" name="capTopColorLabel"><property name="text"><string>Top cap color:</string></property></widget></item>
+                                                                        <item row="0" column="1"><widget class="KColorButton" name="kcfg_CapTopColor" /></item>
+                                                                    </layout>
+                                                                </item>
+                                                                <item>
+                                                                    <widget class="QStackedWidget" name="capTopStack">
+                                                                        <property name="currentIndex"><number>3</number></property>
+                                                                        <widget class="QWidget" name="capTopColorPage">
+                                                                            <layout class="QFormLayout" name="capTopColorForm">
+                                                                                <item row="0" column="0" colspan="2">
+                                                                                    <widget class="QLabel" name="capTopColorHint">
+                                                                                        <property name="text"><string>Flat color of the top cap.</string></property>
+                                                                                        <property name="wordWrap"><bool>true</bool></property>
+                                                                                    </widget>
+                                                                                </item>
+                                                                            </layout>
+                                                                        </widget>
+                                                                        <widget class="QWidget" name="capTopGradientPage">
+                                                                            <layout class="QFormLayout" name="capTopGradientForm">
+                                                                                <item row="0" column="0"><widget class="QLabel" name="capTopGradientTypeLabel"><property name="text"><string>Gradient type:</string></property></widget></item>
+                                                                                <item row="0" column="1">
+                                                                                    <widget class="QComboBox" name="kcfg_CapTopGradientType">
+                                                                                        <item><property name="text"><string>Linear vertical</string></property></item>
+                                                                                        <item><property name="text"><string>Linear horizontal</string></property></item>
+                                                                                        <item><property name="text"><string>Radial</string></property></item>
+                                                                                    </widget>
+                                                                                </item>
+                                                                                <item row="1" column="0"><widget class="QLabel" name="capTopColor2Label"><property name="text"><string>Second color:</string></property></widget></item>
+                                                                                <item row="1" column="1"><widget class="KColorButton" name="kcfg_CapTopColor2" /></item>
+                                                                                <item row="2" column="0"><widget class="QLabel" name="capTopStopLabel"><property name="text"><string>Stop position:</string></property></widget></item>
+                                                                                <item row="2" column="1">
+                                                                                    <widget class="QSlider" name="kcfg_CapTopGradientStop">
+                                                                                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                                                                                        <property name="minimum"><number>0</number></property>
+                                                                                        <property name="maximum"><number>100</number></property>
+                                                                                        <property name="tickPosition"><enum>QSlider::TicksBelow</enum></property>
+                                                                                        <property name="tickInterval"><number>25</number></property>
+                                                                                    </widget>
+                                                                                </item>
+                                                                                <item row="3" column="0" colspan="2">
+                                                                                    <widget class="QLabel" name="capTopGradientHint">
+                                                                                        <property name="text"><string>Linear or radial gradient between the two top cap colors.</string></property>
+                                                                                        <property name="wordWrap"><bool>true</bool></property>
+                                                                                    </widget>
+                                                                                </item>
+                                                                            </layout>
+                                                                        </widget>
+                                                                        <widget class="QWidget" name="capTopImagePage">
+                                                                            <layout class="QFormLayout" name="capTopImageForm">
+                                                                                <item row="0" column="0"><widget class="QLabel" name="capTopImageLabel"><property name="text"><string>Top cap image:</string></property></widget></item>
+                                                                                <item row="0" column="1"><widget class="KUrlRequester" name="kcfg_CapTopImage" /></item>
+                                                                                <item row="1" column="0"><widget class="QLabel" name="capTopImageFitLabel"><property name="text"><string>Image fit:</string></property></widget></item>
+                                                                                <item row="1" column="1">
+                                                                                    <widget class="QComboBox" name="kcfg_CapTopImageFit">
+                                                                                        <item><property name="text"><string>Cover</string></property></item>
+                                                                                        <item><property name="text"><string>Contain</string></property></item>
+                                                                                        <item><property name="text"><string>Stretch</string></property></item>
+                                                                                    </widget>
+                                                                                </item>
+                                                                                <item row="2" column="0" colspan="2">
+                                                                                    <widget class="QLabel" name="capTopImageHint">
+                                                                                        <property name="text"><string>Local image on the top cap; if missing or it fails to open, the color is painted and a warning is shown once.</string></property>
+                                                                                        <property name="wordWrap"><bool>true</bool></property>
+                                                                                    </widget>
+                                                                                </item>
+                                                                            </layout>
+                                                                        </widget>
+                                                                        <widget class="QWidget" name="capTopArrowPage">
+                                                                            <layout class="QFormLayout" name="capTopArrowForm">
+                                                                                <item row="0" column="0" colspan="2">
+                                                                                    <widget class="QLabel" name="capTopArrowHint">
+                                                                                        <property name="text"><string>Cyan arrow + magenta corner mark: read the actual rotation of the solid at a glance.</string></property>
+                                                                                        <property name="wordWrap"><bool>true</bool></property>
+                                                                                    </widget>
+                                                                                </item>
+                                                                            </layout>
+                                                                        </widget>
+                                                                    </widget>
+                                                                </item>
+                                                                <item>
+                                                                    <layout class="QFormLayout" name="capTopOpacityForm">
+                                                                        <item row="0" column="0"><widget class="QLabel" name="capTopOpacityLabel"><property name="text"><string>Cap opacity (%):</string></property></widget></item>
+                                                                        <item row="0" column="1">
+                                                                            <widget class="QSlider" name="kcfg_CapTopOpacity">
+                                                                                <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                                                                                <property name="minimum"><number>0</number></property>
+                                                                                <property name="maximum"><number>100</number></property>
+                                                                                <property name="tickPosition"><enum>QSlider::TicksBelow</enum></property>
+                                                                                <property name="tickInterval"><number>25</number></property>
+                                                                            </widget>
+                                                                        </item>
+                                                                    </layout>
+                                                                </item>
+                                                            </layout>
+                                                        </widget>
+                                                    </item>
+                                                </layout>
+                                            </widget>
+                                        </item>
+                                        <item>
+                                            <widget class="QGroupBox" name="capBottomGroup">
+                                                <property name="title"><string>Bottom cap</string></property>
+                                                <layout class="QVBoxLayout" name="capBottomLayout">
+                                                    <item>
+                                                        <widget class="QWidget" name="capBottomFields">
+                                                            <layout class="QVBoxLayout" name="capBottomFieldsLayout">
+                                                                <item>
+                                                                    <layout class="QFormLayout" name="capBottomContentForm">
+                                                                        <item row="0" column="0"><widget class="QLabel" name="capBottomContentLabel"><property name="text"><string>Bottom cap content:</string></property></widget></item>
+                                                                        <item row="0" column="1">
+                                                                            <widget class="QComboBox" name="kcfg_CapBottomContent">
+                                                                                <property name="currentIndex"><number>3</number></property>
+                                                                                <item><property name="text"><string>Color</string></property></item>
+                                                                                <item><property name="text"><string>Gradient</string></property></item>
+                                                                                <item><property name="text"><string>Image</string></property></item>
+                                                                                <item><property name="text"><string>Arrow</string></property></item>
+                                                                            </widget>
+                                                                        </item>
+                                                                    </layout>
+                                                                </item>
+                                                                <item>
+                                                                    <layout class="QFormLayout" name="capBottomBaseForm">
+                                                                        <item row="0" column="0"><widget class="QLabel" name="capBottomColorLabel"><property name="text"><string>Bottom cap color:</string></property></widget></item>
+                                                                        <item row="0" column="1"><widget class="KColorButton" name="kcfg_CapBottomColor" /></item>
+                                                                    </layout>
+                                                                </item>
+                                                                <item>
+                                                                    <widget class="QStackedWidget" name="capBottomStack">
+                                                                        <property name="currentIndex"><number>3</number></property>
+                                                                        <widget class="QWidget" name="capBottomColorPage">
+                                                                            <layout class="QFormLayout" name="capBottomColorForm">
+                                                                                <item row="0" column="0" colspan="2">
+                                                                                    <widget class="QLabel" name="capBottomColorHint">
+                                                                                        <property name="text"><string>Flat color of the bottom cap.</string></property>
+                                                                                        <property name="wordWrap"><bool>true</bool></property>
+                                                                                    </widget>
+                                                                                </item>
+                                                                            </layout>
+                                                                        </widget>
+                                                                        <widget class="QWidget" name="capBottomGradientPage">
+                                                                            <layout class="QFormLayout" name="capBottomGradientForm">
+                                                                                <item row="0" column="0"><widget class="QLabel" name="capBottomGradientTypeLabel"><property name="text"><string>Gradient type:</string></property></widget></item>
+                                                                                <item row="0" column="1">
+                                                                                    <widget class="QComboBox" name="kcfg_CapBottomGradientType">
+                                                                                        <item><property name="text"><string>Linear vertical</string></property></item>
+                                                                                        <item><property name="text"><string>Linear horizontal</string></property></item>
+                                                                                        <item><property name="text"><string>Radial</string></property></item>
+                                                                                    </widget>
+                                                                                </item>
+                                                                                <item row="1" column="0"><widget class="QLabel" name="capBottomColor2Label"><property name="text"><string>Second color:</string></property></widget></item>
+                                                                                <item row="1" column="1"><widget class="KColorButton" name="kcfg_CapBottomColor2" /></item>
+                                                                                <item row="2" column="0"><widget class="QLabel" name="capBottomStopLabel"><property name="text"><string>Stop position:</string></property></widget></item>
+                                                                                <item row="2" column="1">
+                                                                                    <widget class="QSlider" name="kcfg_CapBottomGradientStop">
+                                                                                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                                                                                        <property name="minimum"><number>0</number></property>
+                                                                                        <property name="maximum"><number>100</number></property>
+                                                                                        <property name="tickPosition"><enum>QSlider::TicksBelow</enum></property>
+                                                                                        <property name="tickInterval"><number>25</number></property>
+                                                                                    </widget>
+                                                                                </item>
+                                                                                <item row="3" column="0" colspan="2">
+                                                                                    <widget class="QLabel" name="capBottomGradientHint">
+                                                                                        <property name="text"><string>Linear or radial gradient between the two bottom cap colors.</string></property>
+                                                                                        <property name="wordWrap"><bool>true</bool></property>
+                                                                                    </widget>
+                                                                                </item>
+                                                                            </layout>
+                                                                        </widget>
+                                                                        <widget class="QWidget" name="capBottomImagePage">
+                                                                            <layout class="QFormLayout" name="capBottomImageForm">
+                                                                                <item row="0" column="0"><widget class="QLabel" name="capBottomImageLabel"><property name="text"><string>Bottom cap image:</string></property></widget></item>
+                                                                                <item row="0" column="1"><widget class="KUrlRequester" name="kcfg_CapBottomImage" /></item>
+                                                                                <item row="1" column="0"><widget class="QLabel" name="capBottomImageFitLabel"><property name="text"><string>Image fit:</string></property></widget></item>
+                                                                                <item row="1" column="1">
+                                                                                    <widget class="QComboBox" name="kcfg_CapBottomImageFit">
+                                                                                        <item><property name="text"><string>Cover</string></property></item>
+                                                                                        <item><property name="text"><string>Contain</string></property></item>
+                                                                                        <item><property name="text"><string>Stretch</string></property></item>
+                                                                                    </widget>
+                                                                                </item>
+                                                                                <item row="2" column="0" colspan="2">
+                                                                                    <widget class="QLabel" name="capBottomImageHint">
+                                                                                        <property name="text"><string>Local image on the bottom cap; if missing or it fails to open, the color is painted and a warning is shown once.</string></property>
+                                                                                        <property name="wordWrap"><bool>true</bool></property>
+                                                                                    </widget>
+                                                                                </item>
+                                                                            </layout>
+                                                                        </widget>
+                                                                        <widget class="QWidget" name="capBottomArrowPage">
+                                                                            <layout class="QFormLayout" name="capBottomArrowForm">
+                                                                                <item row="0" column="0" colspan="2">
+                                                                                    <widget class="QLabel" name="capBottomArrowHint">
+                                                                                        <property name="text"><string>Cyan arrow + magenta corner mark: read the actual rotation of the solid at a glance.</string></property>
+                                                                                        <property name="wordWrap"><bool>true</bool></property>
+                                                                                    </widget>
+                                                                                </item>
+                                                                            </layout>
+                                                                        </widget>
+                                                                    </widget>
+                                                                </item>
+                                                                <item>
+                                                                    <layout class="QFormLayout" name="capBottomOpacityForm">
+                                                                        <item row="0" column="0"><widget class="QLabel" name="capBottomOpacityLabel"><property name="text"><string>Cap opacity (%):</string></property></widget></item>
+                                                                        <item row="0" column="1">
+                                                                            <widget class="QSlider" name="kcfg_CapBottomOpacity">
+                                                                                <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                                                                                <property name="minimum"><number>0</number></property>
+                                                                                <property name="maximum"><number>100</number></property>
+                                                                                <property name="tickPosition"><enum>QSlider::TicksBelow</enum></property>
+                                                                                <property name="tickInterval"><number>25</number></property>
+                                                                            </widget>
+                                                                        </item>
+                                                                    </layout>
+                                                                </item>
+                                                            </layout>
+                                                        </widget>
+                                                    </item>
+                                                </layout>
+                                            </widget>
                                         </item>
                                     </layout>
                                 </widget>
@@ -462,7 +595,7 @@
                                                             <layout class="QVBoxLayout" name="rimInsetPxLayout">
                                                                 <item>
                                                                     <widget class="QSpinBox" name="kcfg_WindowLayerShadow">
-                                                                        <property name="toolTip"><string>Each window's capture arrives with its shadow INSIDE the item: the visible body is inset on all edges, which is why the rim looks separated from the window. This key insets the texture by that margin and shrinks the box by the same amount, so the rim hugs the visible body. 0 = no inset. Range 0-120 px; with the 100 px grid of the test wallpaper and the diagnostic X it is adjusted by eye.</string></property>
+                                                                        <property name="toolTip"><string>Each window's capture arrives with its shadow INSIDE the item: the visible body is inset on all edges, which is why the rim looks separated from the window. This key insets the texture by that margin and shrinks the box by the same amount, so the rim hugs the visible body. 0 = no inset. Range 0-120 pixels; with the 100 px grid of the test wallpaper and the diagnostic X it is adjusted by eye.</string></property>
                                                                         <property name="minimum"><number>0</number></property>
                                                                         <property name="maximum"><number>120</number></property>
                                                                         <property name="suffix"><string>px</string></property>
@@ -551,7 +684,7 @@
                                                             <layout class="QVBoxLayout" name="offPageLayout">
                                                                 <item>
                                                                     <widget class="QLabel" name="offHint">
-                                                                        <property name="text"><string>No object inside the solid.</string></property>
+                                                                        <property name="text"><string>Off: no object inside the solid.</string></property>
                                                                         <property name="wordWrap"><bool>true</bool></property>
                                                                     </widget>
                                                                 </item>
@@ -559,20 +692,88 @@
                                                         </widget>
                                                         <widget class="QWidget" name="modelPage">
                                                             <layout class="QFormLayout" name="modelPageForm">
-                                                                <item row="0" column="0"><widget class="QLabel" name="modelFileLabel"><property name="text"><string>3D model (file://):</string></property></widget></item>
+                                                                <item row="0" column="0"><widget class="QLabel" name="modelSourceLabel"><property name="text"><string>Model source:</string></property></widget></item>
                                                                 <item row="0" column="1">
-                                                                    <widget class="KUrlRequester" name="kcfg_ModelFile">
-                                                                        <property name="nameFilters">
-                                                                            <stringlist>
-                                                                                <string>3D models (*.glb *.gltf *.obj)</string>
-                                                                                <string>All files (*)</string>
-                                                                            </stringlist>
-                                                                        </property>
+                                                                    <widget class="QComboBox" name="kcfg_ModelExample">
+                                                                        <item><property name="text"><string>Custom file… (None)</string></property></item>
+                                                                        <item><property name="text"><string>Melatonin (.glb)</string></property></item>
+                                                                        <item><property name="text"><string>Axolotl (.glb)</string></property></item>
+                                                                        <item><property name="text"><string>Fox (.glb, animated)</string></property></item>
                                                                     </widget>
                                                                 </item>
                                                                 <item row="1" column="0" colspan="2">
-                                                                    <widget class="QLabel" name="modelFormatsHint">
-                                                                        <property name="text"><string>Formats: .glb (recommended: textures inside, uncompressed), .gltf or .obj. No Draco/meshopt.</string></property>
+                                                                    <widget class="QStackedWidget" name="modelSourceStack">
+                                                                        <property name="currentIndex"><number>0</number></property>
+                                                                        <widget class="QWidget" name="customFilePage">
+                                                                            <layout class="QFormLayout" name="customFilePageForm">
+                                                                                <item row="0" column="0"><widget class="QLabel" name="modelFileLabel"><property name="text"><string>3D model (file://):</string></property></widget></item>
+                                                                                <item row="0" column="1">
+                                                                                    <widget class="KUrlRequester" name="kcfg_ModelFile">
+                                                                                        <property name="nameFilters">
+                                                                                            <stringlist>
+                                                                                                <string>3D models (*.glb *.gltf *.obj)</string>
+                                                                                                <string>All files (*)</string>
+                                                                                            </stringlist>
+                                                                                        </property>
+                                                                                    </widget>
+                                                                                </item>
+                                                                                <item row="1" column="0" colspan="2">
+                                                                                    <widget class="QLabel" name="modelFormatsHint">
+                                                                                        <property name="text"><string>Custom file (None) formats: .glb (textures inside), .gltf or .obj. No Draco/meshopt.</string></property>
+                                                                                        <property name="wordWrap"><bool>true</bool></property>
+                                                                                    </widget>
+                                                                                </item>
+                                                                            </layout>
+                                                                        </widget>
+                                                                        <widget class="QWidget" name="melatoninGlbPage">
+                                                                            <layout class="QVBoxLayout" name="melatoninGlbPageLayout">
+                                                                                <item>
+                                                                                    <widget class="QLabel" name="melatoninGlbHint">
+                                                                                        <property name="text"><string>Built-in example: Melatonin (.glb).</string></property>
+                                                                                        <property name="wordWrap"><bool>true</bool></property>
+                                                                                    </widget>
+                                                                                </item>
+                                                                            </layout>
+                                                                        </widget>
+                                                                        <widget class="QWidget" name="axolotlGlbPage">
+                                                                            <layout class="QVBoxLayout" name="axolotlGlbPageLayout">
+                                                                                <item>
+                                                                                    <widget class="QLabel" name="axolotlGlbHint">
+                                                                                        <property name="text"><string>Built-in example: Axolotl (.glb).</string></property>
+                                                                                        <property name="wordWrap"><bool>true</bool></property>
+                                                                                    </widget>
+                                                                                </item>
+                                                                            </layout>
+                                                                        </widget>
+                                                                        <widget class="QWidget" name="foxGlbPage">
+                                                                            <layout class="QVBoxLayout" name="foxGlbPageLayout">
+                                                                                <item>
+                                                                                    <widget class="QLabel" name="foxGlbHint">
+                                                                                        <property name="text"><string>Built-in example: Fox (.glb), animated with 3 clips.</string></property>
+                                                                                        <property name="wordWrap"><bool>true</bool></property>
+                                                                                    </widget>
+                                                                                </item>
+                                                                            </layout>
+                                                                        </widget>
+                                                                    </widget>
+                                                                </item>
+                                                                <item row="2" column="0"><widget class="QLabel" name="modelClipLabel"><property name="text"><string>Animation clip:</string></property></widget></item>
+                                                                <item row="2" column="1">
+                                                                    <widget class="QSpinBox" name="kcfg_ModelClip">
+                                                                        <property name="toolTip"><string>One-time setup for animation: write QML_XHR_ALLOW_FILE_READ=1 in ~/.config/environment.d/kube-effect.conf and re-login; without it the model stays static.</string></property>
+                                                                        <property name="minimum"><number>0</number></property>
+                                                                        <property name="maximum"><number>99</number></property>
+                                                                    </widget>
+                                                                </item>
+                                                                <item row="3" column="0" colspan="2">
+                                                                    <widget class="QLabel" name="modelAnimHint">
+                                                                        <property name="text"><string>Animated .glb plays its clips: pick the clip index (0 = first). The file-read setup is in the tooltip of the field.</string></property>
+                                                                        <property name="wordWrap"><bool>true</bool></property>
+                                                                    </widget>
+                                                                </item>
+                                                                <item row="4" column="0" colspan="2">
+                                                                    <widget class="QLabel" name="modelSizeHint">
+                                                                        <property name="text"><string>Object scale (below) multiplies the auto-fit: 1 = auto-fit, 0.8 = 20 % smaller.</string></property>
                                                                         <property name="wordWrap"><bool>true</bool></property>
                                                                     </widget>
                                                                 </item>
@@ -914,7 +1115,7 @@
                                                                 <property name="minimum"><number>0</number></property>
                                                                 <property name="maximum"><number>100</number></property>
                                                                 <property name="singleStep"><number>5</number></property>
-                                                                <property name="value"><number>60</number></property>
+                                                                <property name="value"><number>0</number></property>
                                                                 <property name="suffix"><string>%</string></property>
                                                             </widget>
                                                         </item>
@@ -988,7 +1189,7 @@
                                     <layout class="QVBoxLayout" name="shortcutLayout">
                                         <item>
                                             <widget class="QLabel" name="shortcutHint">
-                                                <property name="text"><string>Changed in System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+K by default). KWin stores the shortcut with KGlobalAccel; that is why it is not duplicated here.</string></property>
+                                                <property name="text"><string>System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+K by default).</string></property>
                                                 <property name="wordWrap"><bool>true</bool></property>
                                             </widget>
                                         </item>
@@ -1201,6 +1402,12 @@
             <slot>setCurrentIndex(int)</slot>
         </connection>
         <connection>
+            <sender>kcfg_ModelExample</sender>
+            <signal>currentIndexChanged(int)</signal>
+            <receiver>modelSourceStack</receiver>
+            <slot>setCurrentIndex(int)</slot>
+        </connection>
+        <connection>
             <sender>kcfg_Background</sender>
             <signal>currentIndexChanged(int)</signal>
             <receiver>bgModeStack</receiver>
@@ -1225,9 +1432,15 @@
             <slot>setEnabled(bool)</slot>
         </connection>
         <connection>
-            <sender>kcfg_CapContent</sender>
+            <sender>kcfg_CapTopContent</sender>
             <signal>currentIndexChanged(int)</signal>
-            <receiver>capContentStack</receiver>
+            <receiver>capTopStack</receiver>
+            <slot>setCurrentIndex(int)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_CapBottomContent</sender>
+            <signal>currentIndexChanged(int)</signal>
+            <receiver>capBottomStack</receiver>
             <slot>setCurrentIndex(int)</slot>
         </connection>
         <connection>

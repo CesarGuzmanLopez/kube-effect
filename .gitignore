@@ -21,3 +21,6 @@ __pycache__/
 secrets/
 .sonar-token
 .sonar-admin-pass
+
+# caches de herramientas
+.serena/

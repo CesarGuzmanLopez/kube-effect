@@ -26,7 +26,8 @@ mistakes the KCM cannot report:
     connection to a typo silently, and the generic KCM has no other logic);
   * <entry> names are unique in main.xml (a duplicate silently collapses);
   * versionLabel matches "kube-effect " + metadata.json KPlugin.Version;
-  * every enum combo driving a QStackedWidget has one page per choice.
+  * every enum combo driving a QStackedWidget has one page per choice, and
+    page i mentions choice i (normalized text, the check_combo rule).
 
 Requires Python 3.11+ (possessive regex quantifiers).
 
@@ -398,6 +399,26 @@ def check_version(root, problems):
     )
 
 
+def page_text(page):
+  """Every visible string of one stacked page (labels, hints, tooltips)."""
+  return " ".join((node.text or "") for node in page.iter("string"))
+
+
+def check_stack_page_order(receiver, name, info, pages, problems):
+  """One page per choice, and page i mentions choice i (the check_combo rule)."""
+  if len(pages) != len(info["choices"]):
+    problems.append(
+      f"config.ui {receiver}: {len(pages)} pages, {name} has {len(info['choices'])} choices"
+    )
+  # A swapped pair of pages fails even with the right page count.
+  for index, (choice, page) in enumerate(zip(info["choices"], pages)):
+    if norm(choice) not in norm(page_text(page)):
+      problems.append(
+        f"config.ui {receiver}: page {index} ({page.get('name')}) does not "
+        f"mention choice {choice!r} (pages must follow main.xml order)"
+      )
+
+
 def check_stack_pages(entries, root, connections, problems):
   by_name = {w.get("name"): w for w in root.iter("widget") if w.get("name")}
   for sender, signal, receiver, slot in connections:
@@ -421,11 +442,7 @@ def check_stack_pages(entries, root, connections, problems):
         f"but is a {stack.get('class')}"
       )
       continue
-    pages = len(stack.findall("widget"))
-    if pages != len(info["choices"]):
-      problems.append(
-        f"config.ui {receiver}: {pages} pages, {name} has {len(info['choices'])} choices"
-      )
+    check_stack_page_order(receiver, name, info, stack.findall("widget"), problems)
 
 
 def check_ui(entries, widgets, duplicates, cells_by_layout, problems):
@@ -491,7 +508,7 @@ def main():
     return 1
   print(
     "OK: enum defaults/order, constants.js, widgets, form cells, connections, "
-    "version label and stack pages"
+    "version label and stack page order"
   )
   return 0
 

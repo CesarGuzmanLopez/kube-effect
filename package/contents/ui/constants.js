@@ -61,34 +61,58 @@ const Shape = {
   Polygon: 0,
   Cylinder: 1
 };
+// CubeFaceDisplacement schema default: 0 = faces glued together
+// (virgin-cube parity); positive separates, negative overlaps.
+const DEFAULT_CUBE_FACE_DISPLACEMENT = 0;
 // Matches WindowLayerRimMode: rim inset in px per side or percent of the
 // centre->corner distance (integer in kwinrc, the KConfigXT enum rule).
 const WindowLayerRimMode = {
   Pixels: 0,
   Percent: 1
 };
-// Matches CapContent; Arrow is the schema default.
-const CapContent = {
+// Cap sides: each cap is configured by its own keys. The content tables
+// (0..3), gradient tables (0..2) and fit tables (0..2) share members and
+// indexes across sides; check-schema mirrors every enum name in main.xml.
+const CapTopContent = {
   Color: 0,
   Gradient: 1,
   Image: 2,
   Arrow: 3
 };
-// Matches CapGradientType (own table: check-schema mirrors every enum).
-const CapGradientType = {
+const CapBottomContent = {
+  Color: 0,
+  Gradient: 1,
+  Image: 2,
+  Arrow: 3
+};
+const CapTopGradientType = {
   LinearVertical: 0,
   LinearHorizontal: 1,
   Radial: 2
 };
-// Matches CapImageFit (own table, same reason).
-const CapImageFit = {
+const CapBottomGradientType = {
+  LinearVertical: 0,
+  LinearHorizontal: 1,
+  Radial: 2
+};
+const CapTopImageFit = {
   Cover: 0,
   Contain: 1,
   Stretch: 2
 };
-const DEFAULT_CAP_CONTENT = CapContent.Arrow;
-const DEFAULT_CAP_GRADIENT_TYPE = CapGradientType.LinearVertical;
-const DEFAULT_CAP_IMAGE_FIT = CapImageFit.Cover;
+const CapBottomImageFit = {
+  Cover: 0,
+  Contain: 1,
+  Stretch: 2
+};
+// Per-side schema defaults (Arrow / LinearVertical / Cover on both sides).
+const DEFAULT_CAP_TOP_CONTENT = CapTopContent.Arrow;
+const DEFAULT_CAP_BOTTOM_CONTENT = CapBottomContent.Arrow;
+const DEFAULT_CAP_TOP_GRADIENT_TYPE = CapTopGradientType.LinearVertical;
+const DEFAULT_CAP_BOTTOM_GRADIENT_TYPE = CapBottomGradientType.LinearVertical;
+const DEFAULT_CAP_TOP_IMAGE_FIT = CapTopImageFit.Cover;
+const DEFAULT_CAP_BOTTOM_IMAGE_FIT = CapBottomImageFit.Cover;
+// CapTopOpacity/CapBottomOpacity share 80 as their schema default.
 const DEFAULT_CAP_OPACITY = 80;
 // --- interior (file model, presets/image/positioning) ------
 // Matches InteriorObject (main.xml order; the presets are QtQuick3D
@@ -111,6 +135,9 @@ const InteriorSource = {
   Image: 2,
   Shape: 3
 };
+// InteriorSource ships Model: a clean install paints the included example
+// (ModelExample Fox) out of the box; Off stays an explicit choice.
+const DEFAULT_INTERIOR_SOURCE = InteriorSource.Model;
 // Matches InteriorFrame. Solid: the child hangs off the cube node (turns
 // with the solid; the 2D image still billboards to the camera by default).
 // View: follows the camera orbit, so anchors/offsets read as the viewer's
@@ -161,6 +188,22 @@ const InteriorSide = {
   Behind: 1,
   Front: 2
 };
+// Matches ModelExample: an included example model (contents/examples/)
+// overrides the manual ModelFile; None keeps the user's file. Fox is
+// the schema default (textured and animated, 3 clips). One example per
+// model, all binary .glb (the only format that animates); .gltf/.obj stay
+// supported through the manual ModelFile.
+const ModelExample = {
+  None: 0,
+  Melatonin: 1,
+  Axolotl: 2,
+  Fox: 3
+};
+const DEFAULT_MODEL_EXAMPLE = ModelExample.Fox;
+// Included example paths relative to contents/, indexes matching
+// ModelExample (None -> ""): the caller in ui/ resolves "../" + path with
+// Qt.resolvedUrl (the DEFAULT_PANORAMA_PATH pattern).
+const EXAMPLE_PATHS = ["", "examples/melatonin.glb", "examples/axolotl.glb", "examples/fox.glb"];
 const DEFAULT_INTERIOR_OBJECT = InteriorObject.Off;
 const DEFAULT_INTERIOR_FRAME = InteriorFrame.Solid;
 const DEFAULT_INTERIOR_ANCHOR_X = InteriorAnchorX.Center;
@@ -176,9 +219,13 @@ const INTERIOR_COLOR_DEFAULT = "#7fd4ff";
 const INTERIOR_FIT = 0.6;
 const INTERIOR_PERCENT_LIMIT = 100;
 const INTERIOR_PIXEL_LIMIT = 500;
-const MODEL_SCALE_DEFAULT = 1.0;
+// Factory size: 20 % under the pure auto-fit (ModelScale multiplies the fit).
+const MODEL_SCALE_DEFAULT = 0.8;
 const MODEL_SCALE_MIN = 0.05;
 const MODEL_SCALE_MAX = 50;
+// ModelClip: 0-based glTF clip index (only binary .glb animates).
+const DEFAULT_MODEL_CLIP = 0;
+const MODEL_CLIP_MAX = 99;
 // --- internal shared resolvers -------------------------------------------
 
 // Strict enum guard: includes is SameValueZero, so a string "1" never
@@ -592,38 +639,54 @@ function arrowAzimuth(currentAzimuth, direction, tick, azimuthMin, azimuthMax, f
 
 // --- caps --------------------------------------------------------
 
-// CapOpacity is Int 0..100; the material needs 0..1. The dimOpacity contract
-// minus the enabled flag: 0 is a REAL transparent cap.
+// Opacity of either cap side: CapTopOpacity/CapBottomOpacity are Int
+// 0..100; the material needs 0..1. The dimOpacity contract minus the
+// enabled flag: 0 is a REAL transparent cap.
 function capOpacity(value) {
   return percent01(value, DEFAULT_CAP_OPACITY);
 }
 
-// Known indexes pass; unknown (hand-edited kwinrc) -> Arrow, the schema
-// default (the backgroundMode pattern).
+// Content of either cap side (the tables share indexes 0..3): known values
+// pass; unknown (hand-edited kwinrc) -> Arrow, the schema default (the
+// backgroundMode pattern).
 function capContent(value) {
-  return pick(value, [CapContent.Color, CapContent.Gradient, CapContent.Image, CapContent.Arrow], DEFAULT_CAP_CONTENT);
+  return pick(value, [CapTopContent.Color, CapTopContent.Gradient, CapTopContent.Image, CapTopContent.Arrow], DEFAULT_CAP_TOP_CONTENT);
 }
 
-// The imageFit pattern for the cap gradient type.
+// Gradient type of either cap side: unknown -> LinearVertical.
 function capGradientType(value) {
-  return pick(value, [CapGradientType.LinearVertical, CapGradientType.LinearHorizontal, CapGradientType.Radial], DEFAULT_CAP_GRADIENT_TYPE);
+  return pick(value, [CapTopGradientType.LinearVertical, CapTopGradientType.LinearHorizontal, CapTopGradientType.Radial], DEFAULT_CAP_TOP_GRADIENT_TYPE);
 }
 
-// The imageFit pattern for the cap image fit.
+// Image fit of either cap side: unknown -> Cover.
 function capImageFit(value) {
-  return pick(value, [CapImageFit.Cover, CapImageFit.Contain, CapImageFit.Stretch], DEFAULT_CAP_IMAGE_FIT);
+  return pick(value, [CapTopImageFit.Cover, CapTopImageFit.Contain, CapTopImageFit.Stretch], DEFAULT_CAP_TOP_IMAGE_FIT);
 }
 
-// Cap image: local resources only, the SAME filter as the background.
+// Cap image of either side: local resources only, the SAME filter as the
+// background.
 function capImageSource(value) {
   return localSource(value, ["file", "image"]);
 }
 
 // --- interior (file, presets/image/positioning) ------------
 
-// Unknown -> Off: a hand-edited index never conjures a source.
+// Unknown/null -> the schema default (Model), the DEFAULT_* pattern: a
+// clean install paints the included example; Off is an explicit choice.
 function interiorSource(value) {
-  return pick(value, [InteriorSource.Off, InteriorSource.Model, InteriorSource.Image, InteriorSource.Shape], InteriorSource.Off);
+  return pick(value, [InteriorSource.Off, InteriorSource.Model, InteriorSource.Image, InteriorSource.Shape], DEFAULT_INTERIOR_SOURCE);
+}
+
+// Unknown/null -> the schema default (Fox), the DEFAULT_* pattern: a
+// hand-edited kwinrc always answers a valid example choice.
+function modelExample(value) {
+  return pick(value, [ModelExample.None, ModelExample.Melatonin, ModelExample.Axolotl, ModelExample.Fox], DEFAULT_MODEL_EXAMPLE);
+}
+
+// The included example path for a resolved index; None and out-of-range
+// answer "" so the manual ModelFile fallback stays in charge.
+function examplePath(index) {
+  return Number.isInteger(index) && index >= 0 && index < EXAMPLE_PATHS.length ? EXAMPLE_PATHS[index] : "";
 }
 
 // Unknown -> Off: a hand-edited index never conjures a shape.
@@ -686,13 +749,24 @@ function interiorColor(rawColor) {
 }
 
 // ModelScale is the MULTIPLIER of the auto-fit, clamped to the schema range;
-// unset/garbage -> 1.0 (fit only).
+// unset/garbage -> the schema default (0.8, the factory size).
 function modelScale(raw) {
   const value = finiteOr(raw);
   if (value === null) {
     return MODEL_SCALE_DEFAULT;
   }
   return Math.min(MODEL_SCALE_MAX, Math.max(MODEL_SCALE_MIN, value));
+}
+
+// ModelClip is the 0-based glTF clip index: round + clamp to the schema
+// range; unset/garbage -> 0 (the first clip). An index past the file's clip
+// count is the player's business (it keeps the static pose).
+function modelClip(raw) {
+  const value = finiteOr(raw);
+  if (value === null) {
+    return DEFAULT_MODEL_CLIP;
+  }
+  return Math.min(MODEL_CLIP_MAX, Math.max(0, Math.round(value)));
 }
 
 // Interior light angle (degrees): finite values clamp to the axis range,
@@ -799,10 +873,13 @@ function interiorZ(side, isSheet, faceDistance, sheetGap, halfDepth) {
 
 // --- floor ---------------------------------------------------------
 
+// Floor ships ON (Bool, default true): only an explicit false turns the
+// mirror floor off (the floorReflectWindows pattern).
+const DEFAULT_FLOOR = true;
 const FLOOR_DISTANCE_DEFAULT = 120;
 const FLOOR_SIZE_DEFAULT = 150;
 const FLOOR_IOR_DEFAULT = 1.5;
-const FLOOR_OPACITY_DEFAULT = 60;
+const FLOOR_OPACITY_DEFAULT = 0;
 const FLOOR_COLOR_DEFAULT = "#101418";
 
 // FloorDistance px: the gap from the bottom cap plane (-H/2) to the ground.
@@ -834,6 +911,7 @@ function floorIor(raw) {
 
 // FloorOpacity is Int 0..100; the material wants 0..1 (0 = the floor is a
 // pure window onto the mirror below it, 100 = solid mat, mirror invisible).
+// Default 0: the installation floor is a pure mirror, no mat.
 function floorOpacity(raw) {
   return percent01(raw, FLOOR_OPACITY_DEFAULT);
 }
@@ -852,6 +930,12 @@ function floorColor(rawColor) {
   return hexColorOr(rawColor, FLOOR_COLOR_DEFAULT);
 }
 
+// Floor master switch (Bool, default true): the same only-explicit-false
+// rule as the reflection selectors below; unset/garbage keeps the floor on.
+function floorEnabled(raw) {
+  return raw !== false;
+}
+
 // Floor reflection selectors (Bool, default true): the dual of the
 // default-false flags' "=== true" guard. Only an explicit false drops that
 // part of the mirror; unset/garbage answers the schema default (true), so a
@@ -866,9 +950,16 @@ function floorReflectInterior(raw) {
 
 // --- source filters ---------------------------------------------------------
 
+// Included 360 panorama (contents/backgrounds/default-360.jpg), relative to
+// the installed ui directory: Image mode with an empty SkyBox paints it, so
+// a fresh install wraps the scene without picking a file. ScreenView.qml
+// resolves it with Qt.resolvedUrl.
+const DEFAULT_PANORAMA_PATH = "../backgrounds/default-360.jpg";
+
 // Background image: local resources only (file:/image: schemes, bare
 // absolute paths kept): the compositor must not fetch anything on
-// activation. Delegates to capImageSource.
+// activation. Delegates to capImageSource. An empty answer in Image mode
+// is the caller's cue to paint DEFAULT_PANORAMA_PATH.
 function backgroundImageSource(value) {
   return capImageSource(value);
 }

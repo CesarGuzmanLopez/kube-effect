@@ -86,16 +86,36 @@ python3 scripts/check-schema.py || bad "check-schema"
 bash -n scripts/kwin-nested-test.sh && note "kwin-nested-test.sh: sintaxis OK" || bad "kwin-nested-test.sh"
 
 # 7. el paquete no contiene nada que no sea QML/JS/config/metadata, salvo los
-# catálogos compilados del KCM en contents/locale/<lang>/LC_MESSAGES/*.mo
-extra=$(find package -type f ! -path 'package/contents/locale/*' ! -name '*.qml' ! -name '*.js' ! -name '*.xml' ! -name '*.ui' ! -name '*.json' | head)
+# catálogos compilados del KCM en contents/locale/<lang>/LC_MESSAGES/*.mo, los
+# assets binarios (jpg/png) bajo contents/backgrounds/ (el panorama incluido)
+# y los modelos de ejemplo (glb/gltf/obj/bin/mtl/png) bajo contents/examples/.
+extra=$(find package -type f ! -path 'package/contents/locale/*' ! -path 'package/contents/backgrounds/*.jpg' ! -path 'package/contents/backgrounds/*.png' ! -path 'package/contents/examples/*.glb' ! -path 'package/contents/examples/*.gltf' ! -path 'package/contents/examples/*.obj' ! -path 'package/contents/examples/*.bin' ! -path 'package/contents/examples/*.mtl' ! -path 'package/contents/examples/*.png' ! -name '*.qml' ! -name '*.js' ! -name '*.xml' ! -name '*.ui' ! -name '*.json' | head)
 stray=$(find package/contents/locale -type f ! -name '*.mo' 2>/dev/null | head)
 if [ -n "$extra" ]; then
   bad "ficheros fuera del contrato store-only: $extra"
 elif [ -n "$stray" ]; then
   bad "locale: ficheros que no son .mo: $stray"
 else
-  note "paquete: solo QML/JS/config/metadata (+locale .mo)"
+  note "paquete: solo QML/JS/config/metadata (+locale .mo, +backgrounds jpg/png, +examples glb/gltf/obj/bin/mtl/png)"
 fi
+
+# 7b. los assets incluidos deben viajar: el panorama por defecto y cada
+# ruta de EXAMPLE_PATHS (constants.js es la fuente única de la tabla).
+test -s package/contents/backgrounds/default-360.jpg || bad "backgrounds: falta o vacío package/contents/backgrounds/default-360.jpg"
+example_list=$(python3 -c '
+import re
+src = open("package/contents/ui/constants.js", encoding="utf-8").read()
+m = re.search(r"const EXAMPLE_PATHS\s*=\s*\[(.*?)\];", src, re.S)
+assert m, "EXAMPLE_PATHS missing from constants.js"
+for item in m.group(1).split(","):
+    path = item.strip().strip(chr(34))
+    if path:
+        print(path)
+') || bad "examples: no se pudo leer EXAMPLE_PATHS de constants.js"
+while IFS= read -r rel; do
+  [ -n "$rel" ] || continue
+  [ -f "package/contents/$rel" ] || bad "examples: falta package/contents/$rel (EXAMPLE_PATHS)"
+done <<<"$example_list"
 
 # 8. lógica pura: suite qmltestrunner (tests/, fuera del paquete)
 tlog=$(mktemp "${TMPDIR:-/tmp}/kube-tests.XXXXXX")
@@ -107,19 +127,38 @@ else
 fi
 rm -f "$tlog"
 
-# 9. i18n: los 6 locales del KCM existen y cada catálogo compila
+# 9. i18n: los 6 locales del KCM existen, cada catálogo compila, está
+# COMPLETO (0 fuzzy, 0 untranslated) y el .mo instalado es EXACTAMENTE el de
+# ese po: un catálogo viejo o un .mo rancio compilan igual y dejan el KCM en
+# el idioma anterior. msgfmt --statistics no cuenta las obsoletas (#~).
 i18n_ok=1
 for lang in es fr zh_CN ja de pt_BR; do
   mo="package/contents/locale/$lang/LC_MESSAGES/kwin_effect_kube_effect.mo"
-  [ -f "$mo" ] || {
-    bad "i18n: falta $mo"
+  [ -s "$mo" ] || {
+    bad "i18n: falta o vacío $mo"
     i18n_ok=0
   }
-  msgfmt --check -o /dev/null "po/$lang.po" 2>/dev/null || {
+  # LC_ALL=C obligatorio: msgfmt --statistics localiza su salida (en es
+  # escribe "traducción difusa"/"mensaje sin traducir") y el parseo no casaría.
+  tmpmo=$(mktemp "${TMPDIR:-/tmp}/kube-mo.XXXXXX")
+  if ! stats=$(LC_ALL=C msgfmt --check --statistics -o "$tmpmo" "po/$lang.po" 2>&1); then
     bad "i18n: po/$lang.po no compila"
     i18n_ok=0
+    rm -f "$tmpmo"
+    continue
+  fi
+  fuzzy=$(printf '%s\n' "$stats" | grep -oE '[0-9]+ fuzzy' | grep -oE '[0-9]+' || true)
+  untranslated=$(printf '%s\n' "$stats" | grep -oE '[0-9]+ untranslated' | grep -oE '[0-9]+' || true)
+  if [ -n "$fuzzy" ] || [ -n "$untranslated" ]; then
+    bad "i18n: po/$lang.po incompleto (${fuzzy:-0} fuzzy, ${untranslated:-0} untranslated)"
+    i18n_ok=0
+  fi
+  cmp -s "$tmpmo" "$mo" || {
+    bad "i18n: $mo desactualizado (regenera: python3 scripts/i18n.py build)"
+    i18n_ok=0
   }
+  rm -f "$tmpmo"
 done
-[ "$i18n_ok" -eq 1 ] && note "i18n: 6 locales .mo presentes y po compilan (msgfmt --check)"
+[ "$i18n_ok" -eq 1 ] && note "i18n: 6 locales .mo presentes y al día, po compilan y completos (0 fuzzy, 0 untranslated)"
 
 exit "$fail"

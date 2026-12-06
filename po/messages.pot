@@ -90,7 +90,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Equirect wraps the scene (360); Flat paints a layer with the fit below. Rotation only applies to Equirect."
+"Equirect wraps the scene (360); Flat paints a layer with the fit below. Rotation only applies to Equirect. Empty = the included 360 panorama."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -230,7 +230,12 @@ msgid "Bottom cap"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Cap content:"
+msgid ""
+"Each cap is configured in its own group below. They close the solid at the top and bottom; on the 2D sheet they disable themselves."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Top cap content:"
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -238,11 +243,11 @@ msgid "Arrow"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Cap color:"
+msgid "Top cap color:"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Flat color of the caps."
+msgid "Flat color of the top cap."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -250,11 +255,11 @@ msgid "Stop position:"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Linear or radial gradient between the two cap colors."
+msgid "Linear or radial gradient between the two top cap colors."
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Cap image:"
+msgid "Top cap image:"
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -263,12 +268,12 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Local image on the cap; if missing or it fails to open, the color is painted and a warning is shown once."
+"Local image on the top cap; if missing or it fails to open, the color is painted and a warning is shown once."
 msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Cyan arrow + magenta quadrant: read the actual rotation of the solid at a glance."
+"Cyan arrow + magenta corner mark: read the actual rotation of the solid at a glance."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -276,13 +281,28 @@ msgid "Cap opacity (%):"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid ""
-"The caps close the solid at the top and bottom (y = ±face height/2); between the side faces the background is still visible. The polygonal cap is inscribed in the prism; with cylinder it is a disk that also covers the empty positions of the 1-2 desktop drum. With the 2D sheet (Polygon with 1-2 desktops) there is no volume: the caps disable themselves. 0 % = transparent, 100 % = opaque."
+msgid "Bottom cap content:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Bottom cap color:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Flat color of the bottom cap."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Linear or radial gradient between the two bottom cap colors."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Bottom cap image:"
 msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"They close the solid at the top and bottom; on the 2D sheet they disable themselves. 0 % = transparent, 100 % = opaque."
+"Local image on the bottom cap; if missing or it fails to open, the color is painted and a warning is shown once."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -370,7 +390,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Each window's capture arrives with its shadow INSIDE the item: the visible body is inset on all edges, which is why the rim looks separated from the window. This key insets the texture by that margin and shrinks the box by the same amount, so the rim hugs the visible body. 0 = no inset. Range 0-120 px; with the 100 px grid of the test wallpaper and the diagnostic X it is adjusted by eye."
+"Each window's capture arrives with its shadow INSIDE the item: the visible body is inset on all edges, which is why the rim looks separated from the window. This key insets the texture by that margin and shrinks the box by the same amount, so the rim hugs the visible body. 0 = no inset. Range 0-120 pixels; with the 100 px grid of the test wallpaper and the diagnostic X it is adjusted by eye."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -430,7 +450,27 @@ msgid "Built-in shape"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "No object inside the solid."
+msgid "Off: no object inside the solid."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Model source:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Custom file… (None)"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Melatonin (.glb)"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Axolotl (.glb)"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Fox (.glb, animated)"
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -447,7 +487,38 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Formats: .glb (recommended: textures inside, uncompressed), .gltf or .obj. No Draco/meshopt."
+"Custom file (None) formats: .glb (textures inside), .gltf or .obj. No Draco/meshopt."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Built-in example: Melatonin (.glb)."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Built-in example: Axolotl (.glb)."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Built-in example: Fox (.glb), animated with 3 clips."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Animation clip:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"One-time setup for animation: write QML_XHR_ALLOW_FILE_READ=1 in ~/.config/environment.d/kube-effect.conf and re-login; without it the model stays static."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Animated .glb plays its clips: pick the clip index (0 = first). The file-read setup is in the tooltip of the field."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Object scale (below) multiplies the auto-fit: 1 = auto-fit, 0.8 = 20 % smaller."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -742,7 +813,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Changed in System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+K by default). KWin stores the shortcut with KGlobalAccel; that is why it is not duplicated here."
+"System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+K by default)."
 msgstr ""
 
 #: package/contents/ui/config.ui

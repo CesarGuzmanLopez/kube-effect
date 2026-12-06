@@ -13,6 +13,8 @@
 import QtQuick
 import QtQuick3D
 
+import "constants.js" as Constants
+
 Node {
   id: mirror
 
@@ -131,16 +133,24 @@ Node {
   // Interior reflection: a SECOND Interior under the same flip, fed the real
   // block's RAW inputs and its live spin angle (one clock, exact phase). The
   // copy inherits scale (1,-1,1), turns upside-down about the plane and emits
-  // no light of its own. Gated off (source Off, inputs cleared) unless the
-  // floor reflects AND interior reflection is on: it paints and loads nothing
-  // then (virgin-cube parity). A 3D model loads twice while the floor shows.
+  // no light of its own. Gated off (EXPLICIT source Off, inputs cleared)
+  // unless the floor reflects AND interior reflection is on: it paints and
+  // loads nothing then (virgin-cube parity); a null sourceRaw would resolve
+  // to the Model default and load the example behind the closed gate. A 3D
+  // model loads twice while the floor shows;
+  // an animated .glb pays a second file read and runs its OWN playback Timer
+  // (the copy's clip clock starts at its own load, so the reflection can
+  // trail the original by the load delta; only the spin is phase-locked
+  // through spinCopyAngle).
   Interior {
     id: interiorMirror
     solid: mirror.facesSource
     visible: mirror.interiorOn && interiorMirror.interiorActive
-    sourceRaw: mirror.interiorOn ? mirror.interiorSource.sourceRaw : null
+    sourceRaw: mirror.interiorOn ? mirror.interiorSource.sourceRaw : Constants.InteriorSource.Off
     modelFile: mirror.interiorOn ? mirror.interiorSource.modelFile : null
+    modelExampleRaw: mirror.interiorOn ? mirror.interiorSource.modelExampleRaw : null
     modelScaleRaw: mirror.interiorSource.modelScaleRaw
+    modelClipRaw: mirror.interiorSource.modelClipRaw
     image: mirror.interiorOn ? mirror.interiorSource.image : null
     objectRaw: mirror.interiorOn ? mirror.interiorSource.objectRaw : null
     frameRaw: mirror.interiorSource.frameRaw
@@ -154,6 +164,10 @@ Node {
     sideRaw: mirror.interiorSource.sideRaw
     spin: false
     spinCopyAngle: mirror.interiorOn ? mirror.interiorSource.spinAngle : -1
+    // The interior copy fades with the SAME strength as the hull/window
+    // reflection (mirror.strength, from FloorIOR): one fade, never a second
+    // invented value.
+    mirrorStrength: mirror.strength
     colorRaw: mirror.interiorSource.colorRaw
     lightYawRaw: mirror.interiorSource.lightYawRaw
     lightPitchRaw: mirror.interiorSource.lightPitchRaw

@@ -4,8 +4,11 @@
   <group name="">
     <!-- New entries and choices append last: KConfigXT stores integer
          indexes in kwinrc, so existing values never move.-->
+    <!-- 0 = faces glued together (virgin-cube parity); positive
+         separates the faces, negative overlaps them. In Cylinder it is
+         the linear gap between arcs (negatives clamp to 0).-->
     <entry name="CubeFaceDisplacement" type="Double">
-      <default>100</default>
+      <default>0</default>
       <min>-500</min>
       <max>500</max>
     </entry>
@@ -26,6 +29,9 @@
     <entry name="MouseInvertedY" type="Bool">
       <default>false</default>
     </entry>
+    <!-- Empty = the included 360 panorama (contents/backgrounds/
+         default-360.jpg) while Background is Image; the KCM requester
+         stays empty for it.-->
     <entry name="SkyBox" type="Url"/>
     <entry name="BackgroundVideo" type="Url">
       <!-- Background == Video only: a local clip (file:). It is painted
@@ -36,7 +42,9 @@
       <default/>
     </entry>
     <entry name="Background" type="Enum">
-      <default>Color</default>
+      <!-- Image is the installation default: with an empty SkyBox the
+           runtime paints the included panorama (ScreenView.qml).-->
+      <default>Image</default>
       <choices>
         <!-- Index 1 = Image (legacy kwinrc key SkyBox). Video sits at
                      index 3 so the stored 0/1/2 keep meaning
@@ -156,30 +164,31 @@
         <choice name="Cylinder"/>
       </choices>
     </entry>
-    <!-- Caps: the top and bottom closing surfaces of the solid,
-             enabled separately. Enums are stored as INTEGER indexes in kwinrc
-             (a string value breaks the KCM environment); CapOpacity is an Int
-             0-100 like DimWhileRotatingAmount, constants.js capOpacity
-             converts it to 0..1. CapImage accepts local resources only (file:
-             or bare paths, same filter as the background image): the
-             compositor must not fetch content when the effect activates. The
-             polygon cap's apothem is the live faceDistance and the disc's
-             radius the live cylinderRadius, so there is no parallel radius
-             key here.-->
+    <!-- Caps: the top and bottom closing surfaces of the solid, enabled
+             separately and each configured DIRECTLY by its own keys
+             (CapTop*/CapBottom*). CapTop/CapBottom only switch each cap on.
+             Enums are stored as INTEGER indexes in kwinrc (a string value
+             breaks the KCM environment); the opacity keys are Int 0-100
+             like DimWhileRotatingAmount, constants.js capOpacity converts
+             them to 0..1. Cap images accept local resources only (file: or
+             bare paths, same filter as the background image): the
+             compositor must not fetch content when the effect activates.
+             The polygon cap's apothem is the live faceDistance and the
+             disc's radius the live cylinderRadius, so the silhouette stays
+             tied to the solid's geometry: there is no shape key here.-->
     <entry name="CapTop" type="Bool">
       <default>false</default>
     </entry>
     <entry name="CapBottom" type="Bool">
       <default>false</default>
     </entry>
-    <!-- Arrow (3) is the DEFAULT because a uniform colour cannot
-             show orientation: with a flat cap nothing tells "the cap is
-             turned" from "the cap paints over the faces". The asymmetric
-             marker (arrow + magenta corner quadrant) makes rotation and
-             mirroring readable at a glance, which is what keeps the bottom
-             cap's 180-deg-Z mirror verifiable. Unknown kwinrc values fall
-             back to Arrow through constants.js capContent.-->
-    <entry name="CapContent" type="Enum">
+    <!-- Arrow (3) is each cap's content DEFAULT because a uniform colour
+             cannot show orientation: the asymmetric marker (cyan arrow +
+             magenta corner glyph) makes rotation and mirroring readable at a
+             glance, which is what keeps the bottom cap's 180-deg-Z mirror
+             verifiable. Unknown kwinrc values fall back to Arrow through
+             constants.js capContent.-->
+    <entry name="CapTopContent" type="Enum">
       <default>Arrow</default>
       <choices>
         <choice name="Color"/>
@@ -188,14 +197,16 @@
         <choice name="Arrow"/>
       </choices>
     </entry>
-    <entry name="CapColor" type="Color">
-      <!-- Also the fallback when the cap image is missing or broken.-->
+    <entry name="CapTopColor" type="Color">
+      <!-- Also the fallback when the top cap image is missing or broken.-->
       <default>#1b3fd8</default>
     </entry>
-    <entry name="CapColor2" type="Color">
+    <entry name="CapTopColor2" type="Color">
+      <!-- Second colour of the top cap's gradient.-->
       <default>#0a1a5e</default>
     </entry>
-    <entry name="CapGradientType" type="Enum">
+    <entry name="CapTopGradientType" type="Enum">
+      <!-- Gradient type of the top cap.-->
       <default>LinearVertical</default>
       <choices>
         <choice name="LinearVertical"/>
@@ -203,17 +214,19 @@
         <choice name="Radial"/>
       </choices>
     </entry>
-    <entry name="CapGradientStop" type="Int">
+    <entry name="CapTopGradientStop" type="Int">
+      <!-- Second-stop position of the top gradient, 0-100.-->
       <default>50</default>
       <min>0</min>
       <max>100</max>
     </entry>
-    <entry name="CapImage" type="Url">
+    <entry name="CapTopImage" type="Url">
       <!-- Local file only (file: or a bare path); remote URLs are
                  dropped by constants.js capImageSource.-->
       <default/>
     </entry>
-    <entry name="CapImageFit" type="Enum">
+    <entry name="CapTopImageFit" type="Enum">
+      <!-- How the top cap image fills the cap.-->
       <default>Cover</default>
       <choices>
         <choice name="Cover"/>
@@ -221,7 +234,62 @@
         <choice name="Stretch"/>
       </choices>
     </entry>
-    <entry name="CapOpacity" type="Int">
+    <entry name="CapTopOpacity" type="Int">
+      <!-- Top cap opacity 0-100; constants.js capOpacity converts it to
+                 0..1.-->
+      <default>80</default>
+      <min>0</min>
+      <max>100</max>
+    </entry>
+    <entry name="CapBottomContent" type="Enum">
+      <default>Arrow</default>
+      <choices>
+        <choice name="Color"/>
+        <choice name="Gradient"/>
+        <choice name="Image"/>
+        <choice name="Arrow"/>
+      </choices>
+    </entry>
+    <entry name="CapBottomColor" type="Color">
+      <!-- Also the fallback when the bottom cap image is missing or broken.-->
+      <default>#1b3fd8</default>
+    </entry>
+    <entry name="CapBottomColor2" type="Color">
+      <!-- Second colour of the bottom cap's gradient.-->
+      <default>#0a1a5e</default>
+    </entry>
+    <entry name="CapBottomGradientType" type="Enum">
+      <!-- Gradient type of the bottom cap.-->
+      <default>LinearVertical</default>
+      <choices>
+        <choice name="LinearVertical"/>
+        <choice name="LinearHorizontal"/>
+        <choice name="Radial"/>
+      </choices>
+    </entry>
+    <entry name="CapBottomGradientStop" type="Int">
+      <!-- Second-stop position of the bottom gradient, 0-100.-->
+      <default>50</default>
+      <min>0</min>
+      <max>100</max>
+    </entry>
+    <entry name="CapBottomImage" type="Url">
+      <!-- Local file only (file: or a bare path); remote URLs are
+                 dropped by constants.js capImageSource.-->
+      <default/>
+    </entry>
+    <entry name="CapBottomImageFit" type="Enum">
+      <!-- How the bottom cap image fills the cap.-->
+      <default>Cover</default>
+      <choices>
+        <choice name="Cover"/>
+        <choice name="Contain"/>
+        <choice name="Stretch"/>
+      </choices>
+    </entry>
+    <entry name="CapBottomOpacity" type="Int">
+      <!-- Bottom cap opacity 0-100; constants.js capOpacity converts it to
+                 0..1.-->
       <default>80</default>
       <min>0</min>
       <max>100</max>
@@ -259,8 +327,8 @@
     </entry>
     <!-- Interior model: the user picks a
              3D file from their own disk and the effect loads it AS-IS at
-             runtime with RuntimeLoader (QtQuick3D.AssetUtils) — no balsam
-             step, no compiling, no downloads. ModelFile is a Url and stays
+             runtime with RuntimeLoader (QtQuick3D.AssetUtils) — no external
+             conversion, no downloads. ModelFile is a Url and stays
              LOCAL ONLY (file: or an absolute bare path, the same localSource
              filter as SkyBox/CapImage): the compositor must never fetch
              content when the effect activates. Empty = feature off, nothing
@@ -274,9 +342,24 @@
       <default/>
     </entry>
     <entry name="ModelScale" type="Double">
-      <default>1.0</default>
+      <default>0.8</default>
       <min>0.05</min>
       <max>50</max>
+    </entry>
+    <!-- ModelClip: the 0-based index of the glTF animation clip the
+             effect plays on the user's model. Only binary .glb animates
+             (the player reads its JSON+BIN chunks at runtime and writes
+             the joint transforms per frame); .gltf and .obj stay static.
+             0 = first clip; an index past the file's clip count keeps the
+             static pose. Morph targets and CUBICSPLINE samplers are not
+             supported. Animation reads the file bytes through QML's
+             XMLHttpRequest, which needs QML_XHR_ALLOW_FILE_READ=1 in the
+             session environment (one-time setup, the KCM hint says it);
+             without it the model stays static.-->
+    <entry name="ModelClip" type="Int">
+      <default>0</default>
+      <min>0</min>
+      <max>99</max>
     </entry>
     <!-- WindowLayerRotationOpacity (the pile's own fade): the
              ABSOLUTE opacity of the layer quads while the cube turns. At
@@ -387,7 +470,8 @@
          only InteriorSpin rotates it. InteriorImage is the 2D source (same
          local-only filter as CapImage) and InteriorImageFacing keeps it
          Billboard (facing the camera) or Rigid. ModelFile/ModelScale load
-         the user's own file.-->
+         the user's own file; ModelExample overrides it with an included
+         example; ModelClip picks the animated .glb clip.-->
     <entry name="InteriorObject" type="Enum">
       <default>Off</default>
       <choices>
@@ -497,10 +581,11 @@
          angle. FloorIOR (Double) is the mirror image strength
          (Fresnel-style linear: 1 = no reflection, 3 = full mirror; no real
          material exceeds 3.0) and FloorOpacity the mat's own tint (0 =
-         pure window onto the mirror, 100 = solid mat). Floor off
-         (default) = no plane, no mirror nodes, virgin-cube pixel parity.-->
+         pure window onto the mirror, 100 = solid mat). Installation
+         default: Floor ON with FloorOpacity 0 = a pure mirror, no mat;
+         Floor off = no plane, no mirror nodes, virgin-cube pixel parity.-->
     <entry name="Floor" type="Bool">
-      <default>false</default>
+      <default>true</default>
     </entry>
     <entry name="FloorDistance" type="Int">
       <default>120</default>
@@ -521,7 +606,7 @@
       <max>3</max>
     </entry>
     <entry name="FloorOpacity" type="Int">
-      <default>60</default>
+      <default>0</default>
       <min>0</min>
       <max>100</max>
     </entry>
@@ -529,9 +614,11 @@
          The KCM combo drives a QStackedWidget (the Background-tab pattern)
          showing only the chosen source's controls, and the runtime paints
          exactly that source - the others' values stay stored but inert.
-         Off (default) = empty interior. Order: Off, Model, Image, Shape.-->
+         Model (default) paints the included example (ModelExample Fox)
+         out of the box; Off = empty interior, still an explicit choice.
+         Order: Off, Model, Image, Shape.-->
     <entry name="InteriorSource" type="Enum">
-      <default>Off</default>
+      <default>Model</default>
       <choices>
         <choice name="Off"/>
         <choice name="Model"/>
@@ -552,6 +639,24 @@
     </entry>
     <entry name="FloorReflectInterior" type="Bool">
       <default>true</default>
+    </entry>
+    <!-- ModelExample: an included example model (contents/examples/)
+         overriding the interior model source. One example per model, all
+         binary .glb (the only format that animates, through the glTF
+         player); .gltf/.obj stay supported through the manual ModelFile.
+         Fox is the installation default: textured and animated (3 clips),
+         normalized by the auto-fit. None = the manual ModelFile field is
+         used. Stored as the integer index in kwinrc; these indexes remap
+         freely: the append-last rule protects PUBLISHED kwinrc values and
+         this project is not published yet.-->
+    <entry name="ModelExample" type="Enum">
+      <default>Fox</default>
+      <choices>
+        <choice name="None"/>
+        <choice name="Melatonin"/>
+        <choice name="Axolotl"/>
+        <choice name="Fox"/>
+      </choices>
     </entry>
   </group>
 </kcfg>

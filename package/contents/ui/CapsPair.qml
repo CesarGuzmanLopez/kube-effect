@@ -28,32 +28,54 @@ Node {
 
   property bool capTop: false
   property bool capBottom: false
-  property int capContent: Constants.CapContent.Color
-  // Diagnostic overlay: while on, both caps paint Arrow whatever capContent
-  // says; the stored kwinrc values stay untouched.
+  // Diagnostic overlay: while on, both caps paint Arrow whatever their
+  // stored content says; the kwinrc values stay untouched.
   property bool debugOverlay: false
-  property color capColor: "#1b3fd8"
-  property color capColor2: "#0a1a5e"
-  property int capGradientType: Constants.CapGradientType.LinearVertical
-  property int capGradientStop: 50
-  property url capImage: ""
-  property int capImageFit: Constants.CapImageFit.Cover
-  property int capOpacity: 80
-  // Resolved once so both caps share one interpretation of the values.
-  readonly property int capContentType: debugOverlay ? Constants.CapContent.Arrow : Constants.capContent(capContent)
-  readonly property int capGradientTypeResolved: Constants.capGradientType(capGradientType)
-  readonly property int capImageFitResolved: Constants.capImageFit(capImageFit)
-  readonly property string capImageSource: Constants.capImageSource(capImage)
-  readonly property real capOpacityValue: Constants.capOpacity(capOpacity)
-  // Single warning budget for a broken/absent cap image: both caps funnel
-  // imageUnavailable/surfaceDegraded here and only the first one logs.
-  property bool capImageWarned: false
-  function reportCapImageFailure(reason) {
-    if (pair.capImageWarned) {
+  // Each cap owns its raw kwinrc keys (from ScreenView): the existing
+  // resolvers coerce content, fit, gradient type, opacity and the
+  // local-only image source side by side.
+  property int capTopContent: Constants.CapTopContent.Arrow
+  property int capBottomContent: Constants.CapBottomContent.Arrow
+  property color capTopColor: "#1b3fd8"
+  property color capBottomColor: "#1b3fd8"
+  property color capTopColor2: "#0a1a5e"
+  property color capBottomColor2: "#0a1a5e"
+  property int capTopGradientType: Constants.CapTopGradientType.LinearVertical
+  property int capBottomGradientType: Constants.CapBottomGradientType.LinearVertical
+  property int capTopGradientStop: 50
+  property int capBottomGradientStop: 50
+  property url capTopImage: ""
+  property url capBottomImage: ""
+  property int capTopImageFit: Constants.CapTopImageFit.Cover
+  property int capBottomImageFit: Constants.CapBottomImageFit.Cover
+  property int capTopOpacity: 80
+  property int capBottomOpacity: 80
+  // Resolved once per side: each cap reads one interpretation of its values.
+  readonly property int topContentType: debugOverlay ? Constants.CapTopContent.Arrow : Constants.capContent(capTopContent)
+  readonly property int bottomContentType: debugOverlay ? Constants.CapBottomContent.Arrow : Constants.capContent(capBottomContent)
+  readonly property int topGradientTypeResolved: Constants.capGradientType(capTopGradientType)
+  readonly property int bottomGradientTypeResolved: Constants.capGradientType(capBottomGradientType)
+  readonly property int topImageFitResolved: Constants.capImageFit(capTopImageFit)
+  readonly property int bottomImageFitResolved: Constants.capImageFit(capBottomImageFit)
+  readonly property string topImageSource: Constants.capImageSource(capTopImage)
+  readonly property string bottomImageSource: Constants.capImageSource(capBottomImage)
+  readonly property real topOpacityValue: Constants.capOpacity(capTopOpacity)
+  readonly property real bottomOpacityValue: Constants.capOpacity(capBottomOpacity)
+  // Single warning budget PER cap: each side can point at its own image, so
+  // imageUnavailable/surfaceDegraded log once on the top and once on the
+  // bottom cap.
+  property bool topWarned: false
+  property bool bottomWarned: false
+  function reportCapImageFailure(isTop, reason) {
+    if (isTop ? pair.topWarned : pair.bottomWarned) {
       return;
     }
-    pair.capImageWarned = true;
-    console.warn("kube-effect: " + reason + "; painting CapColor on the caps instead");
+    if (isTop) {
+      pair.topWarned = true;
+    } else {
+      pair.bottomWarned = true;
+    }
+    console.warn("kube-effect: " + reason + "; painting the cap colour on the " + (isTop ? "top" : "bottom") + " cap instead");
   }
   // Caps close a volume: the flat sheet (1-2 desktops) encloses nothing, so
   // caps are disabled BY CODE, not by an option.
@@ -93,20 +115,21 @@ Node {
     model: 2
     Cap {
       required property int index
-      visible: (index === 0 ? pair.capTop : pair.capBottom) && pair.capsActive && pair.capMesh !== null
+      readonly property bool isTop: index === 0
+      visible: (isTop ? pair.capTop : pair.capBottom) && pair.capsActive && pair.capMesh !== null
       mesh: pair.capMesh
-      position: Qt.vector3d(0, (index === 0 ? 1 : -1) * pair.solid.faceSize.height / 2, 0)
-      eulerRotation.z: index === 0 ? 0 : 180
-      content: pair.capContentType
-      color1: pair.capColor
-      color2: pair.capColor2
-      gradientType: pair.capGradientTypeResolved
-      gradientStop: pair.capGradientStop
-      imageSource: pair.capImageSource
-      imageFit: pair.capImageFitResolved
-      opacityValue: pair.capOpacityValue
-      onImageUnavailable: reason => pair.reportCapImageFailure(reason)
-      onSurfaceDegraded: reason => pair.reportCapImageFailure(reason)
+      position: Qt.vector3d(0, (isTop ? 1 : -1) * pair.solid.faceSize.height / 2, 0)
+      eulerRotation.z: isTop ? 0 : 180
+      content: isTop ? pair.topContentType : pair.bottomContentType
+      color1: isTop ? pair.capTopColor : pair.capBottomColor
+      color2: isTop ? pair.capTopColor2 : pair.capBottomColor2
+      gradientType: isTop ? pair.topGradientTypeResolved : pair.bottomGradientTypeResolved
+      gradientStop: isTop ? pair.capTopGradientStop : pair.capBottomGradientStop
+      imageSource: isTop ? pair.topImageSource : pair.bottomImageSource
+      imageFit: isTop ? pair.topImageFitResolved : pair.bottomImageFitResolved
+      opacityValue: isTop ? pair.topOpacityValue : pair.bottomOpacityValue
+      onImageUnavailable: reason => pair.reportCapImageFailure(isTop, reason)
+      onSurfaceDegraded: reason => pair.reportCapImageFailure(isTop, reason)
     }
   }
 }

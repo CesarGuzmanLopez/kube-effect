@@ -31,7 +31,8 @@
 # Aislamiento (nunca toca tu sesión):
 #   * bus D-Bus propio (dbus-run-session)
 #   * XDG_CONFIG_HOME temporal con kwinrc DE FÁBRICA (KUBE_NESTED_CONFIG=clean):
-#     como una instalación limpia de Plasma; solo se hereda [Effect-kube-effect].
+#     como una instalación limpia de Plasma; [Effect-kube-effect] NO se hereda
+#     (KUBE_NESTED_INHERIT_EFFECT_SECTION=1 la copia del host).
 #     El appletsrc también es de fábrica y se le apunta el wallpaper de prueba
 #   * XDG_DATA_HOME temporal: no se ven los plasmoids descargados del host y el
 #     paquete del efecto se instala ahí, no en ~/.local/share
@@ -77,15 +78,17 @@ Variables de entorno:
   KUBE_NESTED_LOG_RULES=<reglas>  QT_LOGGING_RULES del anidado; por defecto
                   *=true con portales/systemd/SQL apagados (logs completos
                   del compositor y de plasmashell, con hora/tipo/categoria)
-  KUBE_NESTED_INHERIT_EFFECT_SECTION=0
-                  no hereda [Effect-kube-effect] del host: el efecto arranca
-                  de fabrica (fondo Color, sin video) para descartar el
-                  bloqueo del pipeline de video al activar el cubo
+  KUBE_NESTED_INHERIT_EFFECT_SECTION=1
+                  hereda [Effect-kube-effect] del kwinrc del host (el
+                  comportamiento antiguo). Por defecto (0) NO se hereda: el
+                  efecto arranca con los defaults de instalación del esquema
+                  (espejo puro + panorama 360 incluido)
   KUBE_NESTED_WAYLAND_DEBUG=1  vuelca tambien el protocolo Wayland
                   (millares de lineas; solo para cazar deadlocks de eventos)
   KUBE_NESTED_CONFIG=clean|host
                   clean (defecto): config de FÁBRICA, como una instalación limpia
-                  de Plasma (solo se hereda [Effect-kube-effect] del host)
+                  de Plasma ([Effect-kube-effect] no se hereda salvo
+                  KUBE_NESTED_INHERIT_EFFECT_SECTION=1)
                   host: copia el kwinrc completo del host y apaga los demás efectos
   KUBE_NESTED_KEEP_EFFECTS="blur,screenshot"
                   solo en modo host: conserva esos efectos
@@ -343,10 +346,11 @@ fi
 
 # 3. Config del anidado. KUBE_NESTED_CONFIG=clean (defecto) = FÁBRICA: no se
 #    copia tu kwinrc, así que el anidado se comporta como una instalación limpia
-#    de Plasma (sin tus efectos, atajos ni ajustes personales). Lo único que se
-#    hereda es la sección [Effect-kube-effect], que es lo que se prueba (modo de
-#    fondo, imagen, vídeo, bordes). KUBE_NESTED_CONFIG=host = comportamiento
-#    antiguo: kwinrc completo del host y todos los demás efectos apagados.
+#    de Plasma (sin tus efectos, atajos ni ajustes personales). La sección
+#    [Effect-kube-effect] tampoco se hereda por defecto: el efecto arranca con
+#    los defaults de instalación del esquema (KUBE_NESTED_INHERIT_EFFECT_SECTION=1
+#    la copia del host, el comportamiento antiguo). KUBE_NESTED_CONFIG=host =
+#    kwinrc completo del host y todos los demás efectos apagados.
 nested_harness_rm_rf "$CFG/kwinrc" "$CFG/kwinrc.tmp"
 CONFIG_MODE="${KUBE_NESTED_CONFIG:-clean}"
 
@@ -368,12 +372,12 @@ esac
 kwriteconfig6 --file "$CFG/kwinrc" --group Desktops --key Number "$DESKTOPS"
 kwriteconfig6 --file "$CFG/kwinrc" --group Desktops --key Rows 1
 
-# En limpio: solo la sección del efecto, copiada del host si existe.
-# KUBE_NESTED_INHERIT_EFFECT_SECTION=0 no la copia: el efecto arranca con sus
-# valores de fabrica (fondo Color, sin video) — sirve para separar un bloqueo
-# del pipeline de video (Background=Video) de un problema del propio QML.
-if [ "$CONFIG_MODE" = "clean" ] && [ "${KUBE_NESTED_INHERIT_EFFECT_SECTION:-1}" = "0" ]; then
-  SAY "sección [Effect-kube-effect] NO heredada (KUBE_NESTED_INHERIT_EFFECT_SECTION=0): fondo de fabrica"
+# En limpio: la sección del efecto NO se hereda por defecto — el anidado
+# arranca con los defaults de instalación del esquema (espejo puro + panorama
+# incluido), como una instalación de la tienda. KUBE_NESTED_INHERIT_EFFECT_SECTION=1
+# la copia del host (comportamiento antiguo) para probar TU configuración.
+if [ "$CONFIG_MODE" = "clean" ] && [ "${KUBE_NESTED_INHERIT_EFFECT_SECTION:-0}" != "1" ]; then
+  SAY "sección [Effect-kube-effect] NO heredada (defecto): defaults de instalación (KUBE_NESTED_INHERIT_EFFECT_SECTION=1 hereda la del host)"
 elif [ "$CONFIG_MODE" = "clean" ] && [ -f "$HOME/.config/kwinrc" ]; then
   awk '
         /^\[/ { inGroup = ($0 == "[Effect-kube-effect]") }
@@ -383,7 +387,7 @@ elif [ "$CONFIG_MODE" = "clean" ] && [ -f "$HOME/.config/kwinrc" ]; then
     cat "$CFG/kube-effect-section.tmp" >>"$CFG/kwinrc"
     SAY "ajustes de [Effect-kube-effect] heredados del host"
   else
-    SAY "el host no tiene [Effect-kube-effect]: fondo por defecto (Color)"
+    SAY "el host no tiene [Effect-kube-effect]: defaults de instalación"
   fi
   rm -f "$CFG/kube-effect-section.tmp"
 fi
@@ -528,9 +532,13 @@ LOG_PATTERN='[%{time process} %{type} %{category}@%{file}:%{line}] %{message}'
 # WAYLAND_DEBUG=1 vuelca cada pedido/evento del protocolo (millares de lineas
 # por segundo): solo a demanda, no de fabrica.
 [ -n "${KUBE_NESTED_WAYLAND_DEBUG:-}" ] && export WAYLAND_DEBUG=1
+# Qt gates local-file XMLHttpRequest reads behind QML_XHR_ALLOW_FILE_READ; the
+# in-effect glTF animation player needs it to parse the user's .glb. Scoped to
+# the nested compositor only (the host session keeps its own environment).
 SAY "arrancando KWin anidado (ventana ${NESTED_WIDTH}x${NESTED_HEIGHT}, solo Wayland, logs completos)..."
 XDG_DATA_HOME="$DATA" XDG_CONFIG_HOME="$CFG" WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-1}" \
   QT_LOGGING_RULES="$LOG_RULES" QT_MESSAGE_PATTERN="$LOG_PATTERN" QML_IMPORT_TRACE=1 \
+  QML_XHR_ALLOW_FILE_READ="${QML_XHR_ALLOW_FILE_READ:-1}" \
   KDE_DISABLE_KDEBUGSETUP=1 setsid \
   dbus-run-session -- \
   sh -c 'echo $$ > "$1"; echo "$DBUS_SESSION_BUS_ADDRESS" > "$2"; exec kwin_wayland --socket "$3" --no-lockscreen --width "$4" --height "$5"' _ \

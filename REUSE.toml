@@ -16,6 +16,7 @@ path = [
   "po/*.po",
   "po/messages.pot",
   "package/contents/locale/*/LC_MESSAGES/*.mo",
+  "package/contents/examples/melatonin.*",
   "tools/kwin-stub/README.md",
   "tools/kwin-stub/org/kde/kwin/qmldir",
   "tools/kwin-stub/org/kde/kwin/*.qmltypes",
@@ -29,3 +30,22 @@ path = [
 ]
 SPDX-FileCopyrightText = "2026 Cesar Guzman"
 SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# Khronos glTF sample Fox, CC-BY 4.0 (attribution embedded in fox.glb's
+# asset.copyright): model by PixelMannen, rig/animation by tomkranis,
+# AsoboStudio/scurest fixes.
+[[annotations]]
+path = "package/contents/examples/fox.*"
+SPDX-FileCopyrightText = "Khronos Group Inc."
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# Axolotl Character (Sketchfab model 3b0x59dn) and the included 360 panorama:
+# CC-BY 4.0 as declared by the project owner; generic attribution (the
+# Sketchfab listing and the panorama source name no retrievable author).
+[[annotations]]
+path = [
+  "package/contents/examples/axolotl.*",
+  "package/contents/backgrounds/default-360.jpg",
+]
+SPDX-FileCopyrightText = "Sketchfab contributor (model 3b0x59dn); panorama provided by the project owner"
+SPDX-License-Identifier = "CC-BY-4.0"

@@ -23,9 +23,14 @@ msgstr "形状："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Polygon: N flat faces on an N-gon (the virgin cube). Cylinder: the same faces curved over isometric arcs — no content distortion. With 1-2 desktops: Polygon uses the flat sheet and Cylinder a 3-position drum with the missing ones empty — the background shows through there."
+"Polygon: N flat faces on an N-gon (the virgin cube). Cylinder: the same "
+"faces curved over isometric arcs — no content distortion. With 1-2 desktops: "
+"Polygon uses the flat sheet and Cylinder a 3-position drum with the missing "
+"ones empty — the background shows through there."
 msgstr ""
-"多边形：N 个平面组成 N 边形（原始立方体）。圆柱：相同的面沿等距弧弯曲——内容无失真。1-2 个桌面时：多边形使用平面薄板，圆柱使用 3 位鼓轮，缺失的位置为空——那里会透出背景。"
+"多边形：N 个平面组成 N 边形（原始立方体）。圆柱：相同的面沿等距弧弯曲——内容无"
+"失真。1-2 个桌面时：多边形使用平面薄板，圆柱使用 3 位鼓轮，缺失的位置为空——那"
+"里会透出背景。"
 
 #: package/contents/ui/config.ui
 msgid "Polygon"
@@ -45,9 +50,13 @@ msgstr "面间位移 (px)："
 
 #: package/contents/ui/config.ui
 msgid ""
-"In Polygon (3+): separates the faces (negative = they overlap); with 1-2 it is the sheet and does not apply. In Cylinder it is the gap between arcs measured along the surface, ALWAYS (drum and 1-2 drum with 3 positions; negative = 0)."
+"In Polygon (3+): separates the faces (negative = they overlap); with 1-2 it "
+"is the sheet and does not apply. In Cylinder it is the gap between arcs "
+"measured along the surface, ALWAYS (drum and 1-2 drum with 3 positions; "
+"negative = 0)."
 msgstr ""
-"多边形 (3+)：分开各面（负值 = 重叠）；1-2 个时是薄板，不适用。圆柱中它是沿表面测量的弧间间隙，始终如此（鼓轮和 3 位的 1-2 鼓轮；负值 = 0）。"
+"多边形 (3+)：分开各面（负值 = 重叠）；1-2 个时是薄板，不适用。圆柱中它是沿表"
+"面测量的弧间间隙，始终如此（鼓轮和 3 位的 1-2 鼓轮；负值 = 0）。"
 
 #: package/contents/ui/config.ui
 msgid "Camera distance:"
@@ -95,8 +104,11 @@ msgstr "背景图像 (2:1 = 360 全景；普通照片 = 平面)："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Equirect wraps the scene (360); Flat paints a layer with the fit below. Rotation only applies to Equirect."
-msgstr "Equirect 包裹场景 (360)；平面用下面的适配绘制一个图层。旋转仅适用于 Equirect。"
+"Equirect wraps the scene (360); Flat paints a layer with the fit below. "
+"Rotation only applies to Equirect. Empty = the included 360 panorama."
+msgstr ""
+"Equirect 包裹场景 (360)；平面用下面的适配绘制一个图层。旋转仅适用于 "
+"Equirect。留空 = 内置的 360 全景图。"
 
 #: package/contents/ui/config.ui
 msgid "Gradient type:"
@@ -144,7 +156,8 @@ msgstr "跟随立方体，反向"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Linear or radial gradient; “Rotate with the camera” moves the focus with the cube."
+"Linear or radial gradient; “Rotate with the camera” moves the focus with the "
+"cube."
 msgstr "线性或径向渐变；“随相机旋转”让焦点随立方体移动。"
 
 #: package/contents/ui/config.ui
@@ -153,7 +166,8 @@ msgstr "背景视频："
 
 #: package/contents/ui/config.ui
 msgid ""
-"MP4/WebM; 2:1 = 360 panorama. Uses the mapping, fit and rotation of “Image or video”."
+"MP4/WebM; 2:1 = 360 panorama. Uses the mapping, fit and rotation of “Image "
+"or video”."
 msgstr "MP4/WebM；2:1 = 360 全景。使用“图像或视频”的映射、适配和旋转。"
 
 #: package/contents/ui/config.ui
@@ -194,8 +208,11 @@ msgstr "随中心旋转 (仅 360)"
 
 #: package/contents/ui/config.ui
 msgid ""
-"With Equirect and rotation, the image or video wraps the scene; without rotation or in Flat, a flat layer with the fit."
-msgstr "Equirect 加旋转时，图像或视频包裹场景；无旋转或平面模式时，是带适配的平面图层。"
+"With Equirect and rotation, the image or video wraps the scene; without "
+"rotation or in Flat, a flat layer with the fit."
+msgstr ""
+"Equirect 加旋转时，图像或视频包裹场景；无旋转或平面模式时，是带适配的平面图"
+"层。"
 
 #: package/contents/ui/config.ui
 msgid "Appearance"
@@ -219,7 +236,8 @@ msgstr "淡入淡出 (ms)："
 
 #: package/contents/ui/config.ui
 msgid ""
-"While rotating, the faces fade to the rotation opacity and return when it stops. Does not affect the background dimming (Advanced)."
+"While rotating, the faces fade to the rotation opacity and return when it "
+"stops. Does not affect the background dimming (Advanced)."
 msgstr "旋转时，各面淡入到旋转不透明度，停止后恢复。不影响背景变暗 (高级)。"
 
 #: package/contents/ui/config.ui
@@ -235,32 +253,38 @@ msgid "Bottom cap"
 msgstr "下顶盖"
 
 #: package/contents/ui/config.ui
-msgid "Cap content:"
-msgstr "顶盖内容："
+msgid ""
+"Each cap is configured in its own group below. They close the solid at the "
+"top and bottom; on the 2D sheet they disable themselves."
+msgstr "每个顶盖在下方的各自分组中设置。它们在上下封闭实体；2D 薄板上自动禁用。"
+
+#: package/contents/ui/config.ui
+msgid "Top cap content:"
+msgstr "上顶盖内容："
 
 #: package/contents/ui/config.ui
 msgid "Arrow"
 msgstr "箭头"
 
 #: package/contents/ui/config.ui
-msgid "Cap color:"
-msgstr "顶盖颜色："
+msgid "Top cap color:"
+msgstr "上顶盖颜色："
 
 #: package/contents/ui/config.ui
-msgid "Flat color of the caps."
-msgstr "顶盖的纯色。"
+msgid "Flat color of the top cap."
+msgstr "上顶盖的纯色。"
 
 #: package/contents/ui/config.ui
 msgid "Stop position:"
 msgstr "渐变截止位置："
 
 #: package/contents/ui/config.ui
-msgid "Linear or radial gradient between the two cap colors."
-msgstr "两种顶盖颜色之间的线性或径向渐变。"
+msgid "Linear or radial gradient between the two top cap colors."
+msgstr "上顶盖两种颜色之间的线性或径向渐变。"
 
 #: package/contents/ui/config.ui
-msgid "Cap image:"
-msgstr "顶盖图像："
+msgid "Top cap image:"
+msgstr "上顶盖图像："
 
 #: package/contents/ui/config.ui
 msgid "Image fit:"
@@ -268,28 +292,45 @@ msgstr "图像适配："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Local image on the cap; if missing or it fails to open, the color is painted and a warning is shown once."
-msgstr "顶盖上的本地图像；缺失或无法打开时绘制颜色，并警告一次。"
+"Local image on the top cap; if missing or it fails to open, the color is "
+"painted and a warning is shown once."
+msgstr "上顶盖上的本地图像；缺失或无法打开时绘制颜色，并警告一次。"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Cyan arrow + magenta quadrant: read the actual rotation of the solid at a glance."
-msgstr "青色箭头 + 品红象限：一眼读出实体的真实旋转。"
+"Cyan arrow + magenta corner mark: read the actual rotation of the solid at a "
+"glance."
+msgstr "青色箭头 + 品红角标：一眼读出实体的真实旋转。"
 
 #: package/contents/ui/config.ui
 msgid "Cap opacity (%):"
 msgstr "顶盖不透明度 (%)："
 
 #: package/contents/ui/config.ui
-msgid ""
-"The caps close the solid at the top and bottom (y = ±face height/2); between the side faces the background is still visible. The polygonal cap is inscribed in the prism; with cylinder it is a disk that also covers the empty positions of the 1-2 desktop drum. With the 2D sheet (Polygon with 1-2 desktops) there is no volume: the caps disable themselves. 0 % = transparent, 100 % = opaque."
-msgstr ""
-"顶盖在上下封闭实体 (y = ±面高/2)；侧面之间仍能看到背景。多边形顶盖内接于棱柱；圆柱时它是一个圆盘，也盖住 1-2 桌面鼓轮的空位。2D 薄板 (1-2 个桌面的多边形) 没有体积：顶盖自动禁用。0 % = 透明，100 % = 不透明。"
+msgid "Bottom cap content:"
+msgstr "下顶盖内容："
+
+#: package/contents/ui/config.ui
+msgid "Bottom cap color:"
+msgstr "下顶盖颜色："
+
+#: package/contents/ui/config.ui
+msgid "Flat color of the bottom cap."
+msgstr "下顶盖的纯色。"
+
+#: package/contents/ui/config.ui
+msgid "Linear or radial gradient between the two bottom cap colors."
+msgstr "下顶盖两种颜色之间的线性或径向渐变。"
+
+#: package/contents/ui/config.ui
+msgid "Bottom cap image:"
+msgstr "下顶盖图像："
 
 #: package/contents/ui/config.ui
 msgid ""
-"They close the solid at the top and bottom; on the 2D sheet they disable themselves. 0 % = transparent, 100 % = opaque."
-msgstr "它们在上下封闭实体；2D 薄板上自动禁用。0 % = 透明，100 % = 不透明。"
+"Local image on the bottom cap; if missing or it fails to open, the color is "
+"painted and a warning is shown once."
+msgstr "下顶盖上的本地图像；缺失或无法打开时绘制颜色，并警告一次。"
 
 #: package/contents/ui/config.ui
 msgid "Windows"
@@ -305,8 +346,11 @@ msgstr "给每个窗口自己的 3D 图层"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Each window floats in front of its face according to its stacking order and leaves a hole in the grab. Off = virgin cube."
-msgstr "每个窗口按堆叠顺序浮在自己的面前，并在桌面抓取中留下一个洞。关闭 = 原始立方体。"
+"Each window floats in front of its face according to its stacking order and "
+"leaves a hole in the grab. Off = virgin cube."
+msgstr ""
+"每个窗口按堆叠顺序浮在自己的面前，并在桌面抓取中留下一个洞。关闭 = 原始立方"
+"体。"
 
 #: package/contents/ui/config.ui
 msgid "Layer step (outward):"
@@ -314,9 +358,13 @@ msgstr "图层间距 (向外)："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Depth separation between consecutive layers, outward from the face. If the whole stack does not fit within the hard cap of 150 px the step is shared out (the outermost layer lands exactly at the cap); 0 = all layers at +ε, parity with the flat cube."
+"Depth separation between consecutive layers, outward from the face. If the "
+"whole stack does not fit within the hard cap of 150 px the step is shared "
+"out (the outermost layer lands exactly at the cap); 0 = all layers at +ε, "
+"parity with the flat cube."
 msgstr ""
-"相邻图层之间的深度间距，从面向外。如果整个堆叠放不进 150 px 的硬上限，间距会被分摊（最外层恰好落在上限）；0 = 所有图层都在 +ε，与平面立方体一致。"
+"相邻图层之间的深度间距，从面向外。如果整个堆叠放不进 150 px 的硬上限，间距会"
+"被分摊（最外层恰好落在上限）；0 = 所有图层都在 +ε，与平面立方体一致。"
 
 #: package/contents/ui/config.ui
 msgid "px"
@@ -328,9 +376,18 @@ msgstr "旋转时图层不透明度："
 
 #: package/contents/ui/config.ui
 msgid ""
-"ABSOLUTE opacity of the window layers while the cube rotates (at rest they are always 1). Default 0.7, same as the face rotation opacity: the layers fade like the desktop. With 1.0 the windows stay solid while rotating too and keep their depth order (the outermost layer wins overlaps). With layers off this key does nothing: windows are pixels of the grab and share its transparency. The effective minimum is 0.1: a lower value is raised to 0.1 while rotating (the same floor as the faces)."
+"ABSOLUTE opacity of the window layers while the cube rotates (at rest they "
+"are always 1). Default 0.7, same as the face rotation opacity: the layers "
+"fade like the desktop. With 1.0 the windows stay solid while rotating too "
+"and keep their depth order (the outermost layer wins overlaps). With layers "
+"off this key does nothing: windows are pixels of the grab and share its "
+"transparency. The effective minimum is 0.1: a lower value is raised to 0.1 "
+"while rotating (the same floor as the faces)."
 msgstr ""
-"立方体旋转时窗口图层的绝对不透明度（静止时始终为 1）。默认 0.7，与面的旋转不透明度相同：图层像桌面一样淡入淡出。1.0 时窗口旋转中也保持不透明，并保留深度顺序（最外层赢得重叠）。图层关闭时此键不起作用：窗口是桌面抓取的像素，共享其透明度。有效最小值为 0.1：更小的值在旋转时提升到 0.1（与面相同的下限）。"
+"立方体旋转时窗口图层的绝对不透明度（静止时始终为 1）。默认 0.7，与面的旋转不"
+"透明度相同：图层像桌面一样淡入淡出。1.0 时窗口旋转中也保持不透明，并保留深度"
+"顺序（最外层赢得重叠）。图层关闭时此键不起作用：窗口是桌面抓取的像素，共享其"
+"透明度。有效最小值为 0.1：更小的值在旋转时提升到 0.1（与面相同的下限）。"
 
 #: package/contents/ui/config.ui
 msgid "Layers: appearance"
@@ -342,9 +399,14 @@ msgstr "洞遮罩不透明度："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Dark veil just behind the face plane (z = -2): it covers the holes so the inside of the solid is not visible and always stays behind all layers. Default 0 (no veil): opt-in — with the slab at the computed rect the interior only peeks out at a steep oblique angle; raise it if it bothers you."
+"Dark veil just behind the face plane (z = -2): it covers the holes so the "
+"inside of the solid is not visible and always stays behind all layers. "
+"Default 0 (no veil): opt-in — with the slab at the computed rect the "
+"interior only peeks out at a steep oblique angle; raise it if it bothers you."
 msgstr ""
-"紧贴面平面后方 (z = -2) 的暗色遮罩：盖住洞，使实体内部不可见，并始终位于所有图层之后。默认 0 (无遮罩)：可选启用——厚板按计算矩形放置时，内部只在明显斜视时露出；如果介意就调高。"
+"紧贴面平面后方 (z = -2) 的暗色遮罩：盖住洞，使实体内部不可见，并始终位于所有"
+"图层之后。默认 0 (无遮罩)：可选启用——厚板按计算矩形放置时，内部只在明显斜视时"
+"露出；如果介意就调高。"
 
 #: package/contents/ui/config.ui
 msgid "Slab thickness (px):"
@@ -352,9 +414,17 @@ msgstr "厚板厚度 (px)："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Simulated thickness of each window layer (default 0). The front face shows the window EXACTLY at the size and position of the flat cube (no shrinking); the rim hugs the visible edge on all 4 sides and the back is the same window mirrored (glass). Effective = min(requested, half the layer step): two slabs never cross each other. 0 = exact plane (pixel parity with the cube without thickness)."
+"Simulated thickness of each window layer (default 0). The front face shows "
+"the window EXACTLY at the size and position of the flat cube (no shrinking); "
+"the rim hugs the visible edge on all 4 sides and the back is the same window "
+"mirrored (glass). Effective = min(requested, half the layer step): two slabs "
+"never cross each other. 0 = exact plane (pixel parity with the cube without "
+"thickness)."
 msgstr ""
-"每个窗口图层的模拟厚度 (默认 0)。正面以与平面立方体完全相同的尺寸和位置显示窗口（不缩小）；边缘包裹四边的可见边，背面是同一窗口的镜像 (玻璃)。有效 = min(请求值, 图层间距的一半)：两块厚板永不互相穿透。0 = 精确平面 (与无厚度立方体像素一致)。"
+"每个窗口图层的模拟厚度 (默认 0)。正面以与平面立方体完全相同的尺寸和位置显示窗"
+"口（不缩小）；边缘包裹四边的可见边，背面是同一窗口的镜像 (玻璃)。有效 = "
+"min(请求值, 图层间距的一半)：两块厚板永不互相穿透。0 = 精确平面 (与无厚度立方"
+"体像素一致)。"
 
 #: package/contents/ui/config.ui
 msgid "Rim color:"
@@ -362,14 +432,26 @@ msgstr "边缘颜色："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Hue of the slab rim (by default the same dark as the veil). The rim is lit with a light anchored to the camera to read volume, not a flat shadow; the faces and the textured fronts never receive light."
-msgstr "厚板边缘的色调 (默认与遮罩相同的暗色)。边缘由锚定在相机上的灯光照亮，以读出体积感，而非平面阴影；面和带纹理的正面从不接受光照。"
+"Hue of the slab rim (by default the same dark as the veil). The rim is lit "
+"with a light anchored to the camera to read volume, not a flat shadow; the "
+"faces and the textured fronts never receive light."
+msgstr ""
+"厚板边缘的色调 (默认与遮罩相同的暗色)。边缘由锚定在相机上的灯光照亮，以读出体"
+"积感，而非平面阴影；面和带纹理的正面从不接受光照。"
 
 #: package/contents/ui/config.ui
 msgid ""
-"How the rim rect is inset relative to the row rect: “Pixels per side” insets the rim N px on each edge (the shadow band the capture brings inside the item); “Percent center→corner” scales the rect about its center (100 % = full rect, 50 % = the rim corners halfway between the center and the row corners). The texture inset and the box ALWAYS shrink together; the dotted X still marks the full rect for comparison."
+"How the rim rect is inset relative to the row rect: “Pixels per side” insets "
+"the rim N px on each edge (the shadow band the capture brings inside the "
+"item); “Percent center→corner” scales the rect about its center (100 % = "
+"full rect, 50 % = the rim corners halfway between the center and the row "
+"corners). The texture inset and the box ALWAYS shrink together; the dotted X "
+"still marks the full rect for comparison."
 msgstr ""
-"边缘矩形相对行矩形的裁剪方式：“每侧像素”让边缘每边内缩 N px (捕获带进项目内的阴影带)；“中心→角百分比”相对中心缩放矩形 (100 % = 完整矩形，50 % = 边缘角点位于行中心与角点的中点)。纹理裁剪和盒子始终一起缩小；虚线 X 仍标记完整矩形以便比较。"
+"边缘矩形相对行矩形的裁剪方式：“每侧像素”让边缘每边内缩 N px (捕获带进项目内的"
+"阴影带)；“中心→角百分比”相对中心缩放矩形 (100 % = 完整矩形，50 % = 边缘角点位"
+"于行中心与角点的中点)。纹理裁剪和盒子始终一起缩小；虚线 X 仍标记完整矩形以便"
+"比较。"
 
 #: package/contents/ui/config.ui
 msgid "Pixels"
@@ -381,15 +463,27 @@ msgstr "百分比"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Each window's capture arrives with its shadow INSIDE the item: the visible body is inset on all edges, which is why the rim looks separated from the window. This key insets the texture by that margin and shrinks the box by the same amount, so the rim hugs the visible body. 0 = no inset. Range 0-120 px; with the 100 px grid of the test wallpaper and the diagnostic X it is adjusted by eye."
+"Each window's capture arrives with its shadow INSIDE the item: the visible "
+"body is inset on all edges, which is why the rim looks separated from the "
+"window. This key insets the texture by that margin and shrinks the box by "
+"the same amount, so the rim hugs the visible body. 0 = no inset. Range 0-120 "
+"pixels; with the 100 px grid of the test wallpaper and the diagnostic X it "
+"is adjusted by eye."
 msgstr ""
-"每个窗口的捕获连同阴影一起到达项目内：可见主体在所有边上都向内缩，因此边缘看起来与窗口分离。此键按该边距裁剪纹理，并把盒子缩小同样的量，使边缘包裹可见主体。0 = 不裁剪。范围 0-120 px；用测试壁纸的 100 px 网格和诊断 X 目测调整。"
+"每个窗口的捕获连同阴影一起到达项目内：可见主体在所有边上都向内缩，因此边缘看"
+"起来与窗口分离。此键按该边距裁剪纹理，并把盒子缩小同样的量，使边缘包裹可见主"
+"体。0 = 不裁剪。范围 0-120 像素；用测试壁纸的 100 px 网格和诊断 X 目测调整。"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Size of the rim rect as a percentage of the row rect, measured from the center toward the corners: 100 % = full rect (no inset), 90 % = 10 % less per side, 50 % = the rim corners halfway between the center and the row corners. Inset and box shrink together; the X still marks the full rect."
+"Size of the rim rect as a percentage of the row rect, measured from the "
+"center toward the corners: 100 % = full rect (no inset), 90 % = 10 % less "
+"per side, 50 % = the rim corners halfway between the center and the row "
+"corners. Inset and box shrink together; the X still marks the full rect."
 msgstr ""
-"边缘矩形大小占行矩形的百分比，从中心向角点测量：100 % = 完整矩形 (不裁剪)，90 % = 每侧少 10 %，50 % = 边缘角点位于中心与行角点的中点。裁剪和盒子一起缩小；X 仍标记完整矩形。"
+"边缘矩形大小占行矩形的百分比，从中心向角点测量：100 % = 完整矩形 (不裁剪)，"
+"90 % = 每侧少 10 %，50 % = 边缘角点位于中心与行角点的中点。裁剪和盒子一起缩"
+"小；X 仍标记完整矩形。"
 
 #: package/contents/ui/config.ui
 msgid "Cost (LOD)"
@@ -406,8 +500,12 @@ msgstr "带图层的面 (0 = 全部)："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Cost budget: layers are instantiated only on the N faces closest to the current desktop (distance by index; 0 = all). It does not change the appearance, only how many captures per frame are paid."
-msgstr "开销预算：图层只在离当前桌面最近的 N 个面上实例化 (按索引的距离；0 = 全部)。不改变外观，只改变每帧支付的捕获数。"
+"Cost budget: layers are instantiated only on the N faces closest to the "
+"current desktop (distance by index; 0 = all). It does not change the "
+"appearance, only how many captures per frame are paid."
+msgstr ""
+"开销预算：图层只在离当前桌面最近的 N 个面上实例化 (按索引的距离；0 = 全部)。"
+"不改变外观，只改变每帧支付的捕获数。"
 
 #: package/contents/ui/config.ui
 msgid "Interior"
@@ -423,7 +521,8 @@ msgstr "来源："
 
 #: package/contents/ui/config.ui
 msgid ""
-"A single object inside the solid. The other sources keep their value but are not painted."
+"A single object inside the solid. The other sources keep their value but are "
+"not painted."
 msgstr "实体内只有一个对象。其他来源保留其值但不绘制。"
 
 #: package/contents/ui/config.ui
@@ -443,8 +542,28 @@ msgid "Built-in shape"
 msgstr "内置形状"
 
 #: package/contents/ui/config.ui
-msgid "No object inside the solid."
-msgstr "实体内没有对象。"
+msgid "Off: no object inside the solid."
+msgstr "关闭：实体内没有对象。"
+
+#: package/contents/ui/config.ui
+msgid "Model source:"
+msgstr "模型来源："
+
+#: package/contents/ui/config.ui
+msgid "Custom file… (None)"
+msgstr "自定义文件… (None)"
+
+#: package/contents/ui/config.ui
+msgid "Melatonin (.glb)"
+msgstr "褪黑素 (.glb)"
+
+#: package/contents/ui/config.ui
+msgid "Axolotl (.glb)"
+msgstr "美西螈 (.glb)"
+
+#: package/contents/ui/config.ui
+msgid "Fox (.glb, animated)"
+msgstr "狐狸 (.glb，含动画)"
 
 #: package/contents/ui/config.ui
 msgid "3D model (file://):"
@@ -460,8 +579,50 @@ msgstr "所有文件 (*)"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Formats: .glb (recommended: textures inside, uncompressed), .gltf or .obj. No Draco/meshopt."
-msgstr "格式：.glb (推荐：纹理内置、未压缩)、.gltf 或 .obj。不支持 Draco/meshopt。"
+"Custom file (None) formats: .glb (textures inside), .gltf or .obj. No Draco/"
+"meshopt."
+msgstr ""
+"自定义文件 (None) 格式：.glb (纹理内置)、.gltf 或 .obj。不支持 Draco/"
+"meshopt。"
+
+#: package/contents/ui/config.ui
+msgid "Built-in example: Melatonin (.glb)."
+msgstr "内置示例：褪黑素 (.glb)。"
+
+#: package/contents/ui/config.ui
+msgid "Built-in example: Axolotl (.glb)."
+msgstr "内置示例：美西螈 (.glb)。"
+
+#: package/contents/ui/config.ui
+msgid "Built-in example: Fox (.glb), animated with 3 clips."
+msgstr "内置示例：狐狸 (.glb)，带 3 个片段的动画。"
+
+#: package/contents/ui/config.ui
+msgid "Animation clip:"
+msgstr "动画片段："
+
+#: package/contents/ui/config.ui
+msgid ""
+"One-time setup for animation: write QML_XHR_ALLOW_FILE_READ=1 in ~/.config/"
+"environment.d/kube-effect.conf and re-login; without it the model stays "
+"static."
+msgstr ""
+"动画的一次性设置: 在 ~/.config/environment.d/kube-effect.conf 中写入 "
+"QML_XHR_ALLOW_FILE_READ=1 并重新登录；否则模型保持静止。"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Animated .glb plays its clips: pick the clip index (0 = first). The file-"
+"read setup is in the tooltip of the field."
+msgstr ""
+"带动画的 .glb 会播放其片段：选择片段索引 (0 = 第一个)。文件读取的设置在本字段"
+"的工具提示里。"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Object scale (below) multiplies the auto-fit: 1 = auto-fit, 0.8 = 20 % "
+"smaller."
+msgstr "对象缩放 (下方) 乘以自动适配: 1 = 自动适配，0.8 = 缩小 20 %。"
 
 #: package/contents/ui/config.ui
 msgid "2D image (file://):"
@@ -518,7 +679,8 @@ msgstr "对象缩放："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Multiplier of the auto-fit (60 % of the interior height). Applies to the model, the image and the shape."
+"Multiplier of the auto-fit (60 % of the interior height). Applies to the "
+"model, the image and the shape."
 msgstr "自动适配 (内部高度的 60 %) 的倍率。适用于模型、图像和形状。"
 
 #: package/contents/ui/config.ui
@@ -627,7 +789,8 @@ msgstr "刚性 (固定平面)"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Anchors: caps ±H/2 and interior wall. Signed offset: in % up to ±100 (wall), in px up to ±500."
+"Anchors: caps ±H/2 and interior wall. Signed offset: in % up to ±100 (wall), "
+"in px up to ±500."
 msgstr "锚点：顶盖 ±H/2 和内壁。带符号偏移：% 最多 ±100 (壁)，px 最多 ±500。"
 
 #: package/contents/ui/config.ui
@@ -648,7 +811,8 @@ msgstr "仰角："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Where the light shines from. Only affects shapes and models (the faces and the image are not lit)."
+"Where the light shines from. Only affects shapes and models (the faces and "
+"the image are not lit)."
 msgstr "灯光从哪里照射。只影响形状和模型 (面和图像不受光照)。"
 
 #: package/contents/ui/config.ui
@@ -665,9 +829,13 @@ msgstr "立方体下方带反射的地板"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Semi-transparent fixed mat under the base of the solid. The reflection is a geometric copy of the cube (a real mirror at any angle) that reuses the captures already made. Off = zero plane, zero mirror nodes (identical virgin cube)."
+"Semi-transparent fixed mat under the base of the solid. The reflection is a "
+"geometric copy of the cube (a real mirror at any angle) that reuses the "
+"captures already made. Off = zero plane, zero mirror nodes (identical virgin "
+"cube)."
 msgstr ""
-"实体底部下方的半透明固定垫。反射是立方体的几何副本 (任意角度的真实镜面)，复用已完成的捕获。关闭 = 零平面、零镜像节点 (与原始立方体完全相同)。"
+"实体底部下方的半透明固定垫。反射是立方体的几何副本 (任意角度的真实镜面)，复用"
+"已完成的捕获。关闭 = 零平面、零镜像节点 (与原始立方体完全相同)。"
 
 #: package/contents/ui/config.ui
 msgid "Distance to the floor:"
@@ -691,7 +859,8 @@ msgstr "反射强度 (IOR)："
 
 #: package/contents/ui/config.ui
 msgid ""
-"1 = no reflection, 2 = medium, 3 = full mirror (linear Fresnel approximation of the mirror copy)."
+"1 = no reflection, 2 = medium, 3 = full mirror (linear Fresnel approximation "
+"of the mirror copy)."
 msgstr "1 = 无反射，2 = 中等，3 = 全镜面 (镜像副本的线性菲涅耳近似)。"
 
 #: package/contents/ui/config.ui
@@ -700,8 +869,11 @@ msgstr "反射带图层的窗口"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Also reflects the window layers. Cost: zero extra captures (they share the already captured textures); only extra mirror nodes while the floor is on."
-msgstr "也反射窗口图层。开销：零额外捕获 (共享已捕获的纹理)；地板开启时只有额外的镜像节点。"
+"Also reflects the window layers. Cost: zero extra captures (they share the "
+"already captured textures); only extra mirror nodes while the floor is on."
+msgstr ""
+"也反射窗口图层。开销：零额外捕获 (共享已捕获的纹理)；地板开启时只有额外的镜像"
+"节点。"
 
 #: package/contents/ui/config.ui
 msgid "Reflect the interior object"
@@ -709,8 +881,11 @@ msgstr "反射内部对象"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Also reflects the interior object. The 3D model is loaded a second time while the floor is visible (the image and the shapes do not duplicate captures)."
-msgstr "也反射内部对象。地板可见时 3D 模型会第二次加载 (图像和形状不重复捕获)。"
+"Also reflects the interior object. The 3D model is loaded a second time "
+"while the floor is visible (the image and the shapes do not duplicate "
+"captures)."
+msgstr ""
+"也反射内部对象。地板可见时 3D 模型会第二次加载 (图像和形状不重复捕获)。"
 
 #: package/contents/ui/config.ui
 msgid "Camera below the plane: the floor and the mirror hide themselves."
@@ -730,8 +905,11 @@ msgstr "边缘 (指针)，例如 1,7："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Edge numbers 1-8 separated by COMMAS (e.g. 1,7 = top and top-left). 1=Top 2=TopRight 3=Right 4=BottomRight 5=Bottom 6=BottomLeft 7=Left 8=TopLeft."
-msgstr "边缘编号 1-8，用逗号分隔 (例如 1,7 = 上和左上)。1=上 2=右上 3=右 4=右下 5=下 6=左下 7=左 8=左上。"
+"Edge numbers 1-8 separated by COMMAS (e.g. 1,7 = top and top-left). 1=Top "
+"2=TopRight 3=Right 4=BottomRight 5=Bottom 6=BottomLeft 7=Left 8=TopLeft."
+msgstr ""
+"边缘编号 1-8，用逗号分隔 (例如 1,7 = 上和左上)。1=上 2=右上 3=右 4=右下 5=下 "
+"6=左下 7=左 8=左上。"
 
 #: package/contents/ui/config.ui
 msgid "Edges (touch), e.g. 5:"
@@ -756,9 +934,9 @@ msgstr "键盘快捷键"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Changed in System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+K by default). KWin stores the shortcut with KGlobalAccel; that is why it is not duplicated here."
-msgstr ""
-"在系统设置 → 键盘快捷键 → KWin → “Toggle Kube Effect” (默认 Meta+K) 中更改。KWin 用 KGlobalAccel 保存快捷键，因此这里不重复设置。"
+"System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+K "
+"by default)."
+msgstr "系统设置 → 键盘快捷键 → KWin → “Toggle Kube Effect” (默认 Meta+K)。"
 
 #: package/contents/ui/config.ui
 msgid "Advanced"
@@ -774,7 +952,8 @@ msgstr "旋转时让背景变暗"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Darkens the cube background while you rotate it so the windows stand out; on release it returns to normal."
+"Darkens the cube background while you rotate it so the windows stand out; on "
+"release it returns to normal."
 msgstr "旋转时压暗立方体背景，让窗口更突出；松开后恢复正常。"
 
 #: package/contents/ui/config.ui
@@ -791,7 +970,8 @@ msgstr "只在指针所在的屏幕上显示立方体"
 
 #: package/contents/ui/config.ui
 msgid ""
-"If you move the pointer after opening it, the cube stays on the screen where you opened it until next time."
+"If you move the pointer after opening it, the cube stays on the screen where "
+"you opened it until next time."
 msgstr "打开后移动指针，立方体仍留在打开时的屏幕上，直到下次。"
 
 #: package/contents/ui/config.ui
@@ -804,7 +984,8 @@ msgstr "在屏幕上显示内部状态"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Shows the internal state of the effect on screen (angles, background, video) to diagnose problems"
+"Shows the internal state of the effect on screen (angles, background, video) "
+"to diagnose problems"
 msgstr "在屏幕上显示效果的内部状态 (角度、背景、视频)，用于诊断问题"
 
 #: package/contents/ui/config.ui
@@ -813,13 +994,27 @@ msgstr "图层几何标记 (点 + 到角点的虚线)"
 
 #: package/contents/ui/config.ui
 msgid ""
-"A measurement tool, not an effect. At the GEOMETRIC CENTER of each window layer it paints a 24 px red square and, from that center to the FOUR CORNERS of the row rect, yellow dotted lines (the same rect the slab uses). This way, by eye and with the 100 px grid of the test wallpaper, you can see where the geometry of each window really is: if the rim does not end where the X ends, the rim is on another rect (the capture brings the shadow inside the item); if the X matches the visible body but the rim looks separated, it is separated by the perspective of the outward stacking. Only acts with “Window layers” enabled; without layers it paints nothing."
+"A measurement tool, not an effect. At the GEOMETRIC CENTER of each window "
+"layer it paints a 24 px red square and, from that center to the FOUR CORNERS "
+"of the row rect, yellow dotted lines (the same rect the slab uses). This "
+"way, by eye and with the 100 px grid of the test wallpaper, you can see "
+"where the geometry of each window really is: if the rim does not end where "
+"the X ends, the rim is on another rect (the capture brings the shadow inside "
+"the item); if the X matches the visible body but the rim looks separated, it "
+"is separated by the perspective of the outward stacking. Only acts with "
+"“Window layers” enabled; without layers it paints nothing."
 msgstr ""
-"这是测量工具，不是效果。在每个窗口图层的几何中心画一个 24 px 的红色方块，并从该中心向行矩形的四个角画黄色虚线 (与厚板使用的矩形相同)。这样，借助测试壁纸的 100 px 网格和目测，就能看出每个窗口的几何实际在哪里：如果边缘没有止于 X 的末端，说明边缘在另一个矩形上 (捕获把阴影带进了项目内)；如果 X 与可见主体重合但边缘看起来分离，那是向外堆叠的透视造成的。仅在启用“窗口图层”时生效；没有图层时不绘制任何内容。"
+"这是测量工具，不是效果。在每个窗口图层的几何中心画一个 24 px 的红色方块，并从"
+"该中心向行矩形的四个角画黄色虚线 (与厚板使用的矩形相同)。这样，借助测试壁纸"
+"的 100 px 网格和目测，就能看出每个窗口的几何实际在哪里：如果边缘没有止于 X 的"
+"末端，说明边缘在另一个矩形上 (捕获把阴影带进了项目内)；如果 X 与可见主体重合"
+"但边缘看起来分离，那是向外堆叠的透视造成的。仅在启用“窗口图层”时生效；没有图"
+"层时不绘制任何内容。"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Off by default: turn it on only while measuring the geometry. With layers off it shows nothing."
+"Off by default: turn it on only while measuring the geometry. With layers "
+"off it shows nothing."
 msgstr "默认关闭：只在测量几何时打开。图层关闭时不显示任何内容。"
 
 #: package/contents/ui/main.qml

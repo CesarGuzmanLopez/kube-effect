@@ -43,7 +43,9 @@ Node {
   // the resolvers, the windowLayer contract).
   property var sourceRaw: null
   property var modelFile: null
+  property var modelExampleRaw: null
   property var modelScaleRaw: null
+  property var modelClipRaw: null
   property var image: null
   property var objectRaw: null
   property var frameRaw: null
@@ -58,6 +60,10 @@ Node {
   property bool spin: false
   // Mirror copy input: the original's live spin angle (-1 = animate own spin).
   property real spinCopyAngle: -1
+  // Mirror fade input: FloorMirror binds its live strength here so the copy's
+  // preset/image/model materials fade with the reflection. The original keeps
+  // the default 1 (fully opaque).
+  property real mirrorStrength: 1
   property var colorRaw: null
   property var lightYawRaw: null
   property var lightPitchRaw: null
@@ -66,8 +72,32 @@ Node {
   // and its stacked pages share these indexes; inactive sources keep their
   // values stored but never paint.
   readonly property int sourceResolved: Constants.interiorSource(sourceRaw)
-  readonly property string modelSource: Constants.modelSource(modelFile)
+  // Included example override: a picked example (contents/examples/)
+  // replaces the manual file; None answers "" and keeps the ModelFile
+  // filter in charge. The PATH is validated (the examplePath table), not
+  // the resolved URL: it is relative to contents/ and this ui/ caller
+  // resolves "../" + path (the panorama pattern).
+  readonly property string examplePath: Constants.examplePath(Constants.modelExample(modelExampleRaw))
+  readonly property string exampleSource: examplePath.length > 0 ? Qt.resolvedUrl("../" + examplePath) : ""
+  readonly property string modelSource: exampleSource.length > 0 ? exampleSource : Constants.modelSource(modelFile)
   readonly property bool modelActive: sourceResolved === Constants.InteriorSource.Model && modelSource.length > 0
+  // Model source with nothing to paint (empty ModelFile AND example None):
+  // warn once per holder; the flag resets when a source comes back. KWin
+  // recreates the view per activation, so the warn repeats per activation.
+  property bool emptyModelWarned: false
+  function checkEmptyModelSource() {
+    if (interior.modelSource.length > 0) {
+      interior.emptyModelWarned = false;
+      return;
+    }
+    if (interior.sourceResolved === Constants.InteriorSource.Model && !interior.emptyModelWarned) {
+      interior.emptyModelWarned = true;
+      console.warn("kube-effect: interior source Model with no file and no example; nothing paints");
+    }
+  }
+  onModelSourceChanged: interior.checkEmptyModelSource()
+  onSourceResolvedChanged: interior.checkEmptyModelSource()
+  Component.onCompleted: interior.checkEmptyModelSource()
   readonly property string imageSource: Constants.interiorImageSource(image)
   readonly property bool imageActive: sourceResolved === Constants.InteriorSource.Image && !modelActive && imageSource.length > 0
   readonly property int preset: sourceResolved === Constants.InteriorSource.Shape ? Constants.interiorObject(objectRaw) : Constants.InteriorObject.Off
@@ -77,6 +107,9 @@ Node {
   // own: the scene's existing lights light the reflection (a second light
   // would over-light the real objects too).
   readonly property bool isMirrorCopy: spinCopyAngle >= 0
+  // Effective mirror fade for this block's materials: the copy rides the
+  // floor strength, the original stays fully opaque (1).
+  readonly property real mirrorOpacity: isMirrorCopy ? mirrorStrength : 1
   // Live spin angle of the ACTIVE source: the floor mirror binds its copy to
   // this so both turn in phase (one clock, never two drifting animations).
   readonly property real spinAngle: modelActive ? (modelLoaderItem !== null ? modelLoaderItem.spinAngle : 0) : imageActive ? imageSpin.eulerRotation.y : shapeSpin.eulerRotation.y
@@ -146,6 +179,13 @@ Node {
   // image its Contain size (0 while pending keeps the anchor centered).
   readonly property real objHalfX: interior.presetActive ? interior.fit * presetGirth.x / 2 : interior.imageActive ? interior.imageFitSize.width / 2 : interior.modelLoaderItem !== null ? interior.modelLoaderItem.xExtent / 2 : 0
   readonly property real objHalfY: interior.presetActive ? interior.fit * presetGirth.y / 2 : interior.imageActive ? interior.imageFitSize.height / 2 : interior.modelLoaderItem !== null ? interior.modelLoaderItem.yExtent / 2 : 0
+  // Half-depth along the front axis: the file model reports its post-fit Z
+  // extent, so a deep model parked in Front clears the face plane by its REAL
+  // depth (the fit budget would swallow it). Presets and the image keep fit/2
+  // (the built-ins span the fit, the card is flat); 0 while bounds pend.
+  // Rest-pose measure: a spin (or a clip that exceeds the bounds) sweeps a
+  // wider XZ silhouette, the limitation the presets already carry with fit/2.
+  readonly property real objHalfZ: interior.modelLoaderItem !== null ? interior.modelLoaderItem.zExtent / 2 : fit / 2
   // Per-shape silhouette inside the 100-unit span: the cylinder/cone get a
   // slimmer body than their height, the torus spans the full circle upright.
   readonly property vector3d presetGirth: Qt.vector3d(preset === Constants.InteriorObject.Cylinder || preset === Constants.InteriorObject.Cone ? 0.6 : 1, 1, preset === Constants.InteriorObject.Cylinder || preset === Constants.InteriorObject.Cone ? 0.6 : 1)
@@ -155,7 +195,7 @@ Node {
   // the plane, never coplanar; solid: centered under Auto/Behind, or
   // parked in front of the face plane under Front so the opaque rest
   // face cannot swallow it).
-  readonly property vector3d placement: Qt.vector3d(Constants.interiorAnchorXOffset(anchorXResolved, halfX, objHalfX) + offX, Constants.interiorAnchorYOffset(anchorYResolved, halfY, objHalfY) + offY, Constants.interiorZ(sideResolved, solid.isSheet, solid.faceDistance, solid.sheetGap, fit / 2))
+  readonly property vector3d placement: Qt.vector3d(Constants.interiorAnchorXOffset(anchorXResolved, halfX, objHalfX) + offX, Constants.interiorAnchorYOffset(anchorYResolved, halfY, objHalfY) + offY, Constants.interiorZ(sideResolved, solid.isSheet, solid.faceDistance, solid.sheetGap, objHalfZ))
   // The azimuth of the face the camera is aimed at (-1 mid-sync answers 0):
   // in the SOLID frame a front-parked object must ride the CURRENT face,
   // not slot 0, or it hides behind the cube whenever another desktop is
@@ -178,8 +218,8 @@ Node {
     turn.rotate(frontAzimuth, Qt.vector3d(0, 1, 0));
     return turn.times(placement);
   }
-  // One switch: sources off (the default) hides the whole subtree, light
-  // included — the virgin cube stays byte-for-byte in the render tree.
+  // One switch: source Off hides the whole subtree, light included — the
+  // virgin cube stays byte-for-byte in the render tree.
   visible: interiorActive
 
   // DebugOverlay field: source + the view-frame flag.
@@ -226,10 +266,18 @@ Node {
     onLoaded: {
       item.sceneParent = Qt.binding(() => interior);
       item.modelFile = Qt.binding(() => interior.modelSource);
+      item.clip = Qt.binding(() => Constants.modelClip(interior.modelClipRaw));
       item.fitHeight = Qt.binding(() => interior.fit);
+      // Contain-fit limits: width/depth are the inner wall span (the
+      // imageFitSize maxW convention); the mirror copy reads the SAME solid,
+      // so it gets the SAME limits and the SAME fit.
+      item.fitWidth = Qt.binding(() => 2 * interior.halfX);
+      item.fitDepth = Qt.binding(() => 2 * interior.halfX);
       item.poseRotation = Qt.binding(() => interior.viewFrame ? interior.solid.interiorCameraRotation : Qt.quaternion(1, 0, 0, 0));
       item.spinActive = Qt.binding(() => interior.spin);
       item.spinCopyAngle = Qt.binding(() => interior.spinCopyAngle);
+      item.mirrorCopy = Qt.binding(() => interior.isMirrorCopy);
+      item.mirrorStrength = Qt.binding(() => interior.mirrorOpacity);
     }
   }
   readonly property var modelLoaderItem: modelLoader.status === Loader.Ready ? modelLoader.item : null
@@ -341,7 +389,10 @@ Node {
     baseColor: interior.colorResolved
     roughness: 0.5
     cullMode: Material.NoCulling
-    alphaMode: PrincipledMaterial.Opaque
+    // Mirror fade: the copy blends at the floor strength (the hull mirror
+    // pattern); the original stays Opaque at opacity 1.
+    alphaMode: interior.isMirrorCopy ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
+    opacity: interior.mirrorOpacity
   }
 
   PrincipledMaterial {
@@ -350,5 +401,7 @@ Node {
     cullMode: Material.NoCulling
     alphaMode: PrincipledMaterial.Blend
     baseColorMap: imageTexture
+    // Mirror fade: already Blend; the copy's alpha rides the floor strength.
+    opacity: interior.mirrorOpacity
   }
 }

@@ -31,13 +31,13 @@ Model {
   property Geometry mesh: null
   // Content already resolved by CapsPair through constants.js, so an
   // unvalidated kwinrc value never reaches the paint.
-  property int content: Constants.CapContent.Color
+  property int content: Constants.CapTopContent.Color
   property color color1: "#1b3fd8"
   property color color2: "#0a1a5e"
-  property int gradientType: Constants.CapGradientType.LinearVertical
+  property int gradientType: Constants.CapTopGradientType.LinearVertical
   property int gradientStop: 50
   property string imageSource: ""
-  property int imageFit: Constants.CapImageFit.Cover
+  property int imageFit: Constants.CapTopImageFit.Cover
   // Material opacity in 0..1 (Constants.capOpacity of the Int 0..100 key).
   property real opacityValue: 0.8
   // Edge of the square surface grabbed as the texture; the mesh UVs map
@@ -46,17 +46,17 @@ Model {
   // cap readable without taxing the compositor.
   property int surfaceSize: 512
 
-  // Both signals become ONE console.warn for the whole effect in CapsPair:
-  // both caps share one image, two Models must not log twice.
+  // CapsPair turns these into ONE console.warn per cap: a broken image on
+  // this cap never spams, and it never silences the other cap's own warn.
   signal imageUnavailable(string reason)
   signal surfaceDegraded(string reason)
 
   readonly property bool imageUsable: cap.imageSource.length > 0 && capImage.status === Image.Ready
-  readonly property bool paintColor: cap.content === Constants.CapContent.Color || (cap.content === Constants.CapContent.Image && !cap.imageUsable)
-  readonly property bool paintImage: cap.content === Constants.CapContent.Image && cap.imageUsable
+  readonly property bool paintColor: cap.content === Constants.CapTopContent.Color || (cap.content === Constants.CapTopContent.Image && !cap.imageUsable)
+  readonly property bool paintImage: cap.content === Constants.CapTopContent.Image && cap.imageUsable
   // Arrow (the KConfigXT schema default); its Loader's Error state falls
   // back to the plain colour Rectangle.
-  readonly property bool paintArrow: cap.content === Constants.CapContent.Arrow
+  readonly property bool paintArrow: cap.content === Constants.CapTopContent.Arrow
 
   source: cap.mesh === null ? "#Rectangle" : ""
   geometry: cap.mesh
@@ -103,11 +103,11 @@ Model {
 
           HullGradient {
             anchors.fill: parent
-            visible: cap.content === Constants.CapContent.Gradient
+            visible: cap.content === Constants.CapTopContent.Gradient
             firstColor: cap.color1
             secondColor: cap.color2
             // Rotation stays at HullGradient's default Fixed: the cap turns
-            // with the solid. CapGradientType mirrors BackgroundGradientType;
+            // with the solid. CapTopGradientType mirrors BackgroundGradientType;
             // Radial resolves through HullGradient's own optional-Shapes Loader.
             gradientType: cap.gradientType
             gradientStop: cap.gradientStop
@@ -117,11 +117,11 @@ Model {
             id: capImage
             anchors.fill: parent
             visible: cap.paintImage
-            source: cap.content === Constants.CapContent.Image ? cap.imageSource : ""
-            fillMode: cap.imageFit === Constants.CapImageFit.Contain ? Image.PreserveAspectFit : (cap.imageFit === Constants.CapImageFit.Stretch ? Image.Stretch : Image.PreserveAspectCrop)
+            source: cap.content === Constants.CapTopContent.Image ? cap.imageSource : ""
+            fillMode: cap.imageFit === Constants.CapTopImageFit.Contain ? Image.PreserveAspectFit : (cap.imageFit === Constants.CapTopImageFit.Stretch ? Image.Stretch : Image.PreserveAspectCrop)
             asynchronous: true
             onStatusChanged: {
-              if (status === Image.Error && cap.content === Constants.CapContent.Image) {
+              if (status === Image.Error && cap.content === Constants.CapTopContent.Image) {
                 cap.imageUnavailable("cap image failed to load: " + cap.imageSource);
               }
             }
@@ -136,7 +136,7 @@ Model {
   // source bindings update in the SAME pass, and the handler must see the
   // rebound source, not the stale empty one.
   function checkAbsent() {
-    if (cap.content === Constants.CapContent.Image && cap.imageSource.length === 0) {
+    if (cap.content === Constants.CapTopContent.Image && cap.imageSource.length === 0) {
       cap.imageUnavailable("no cap image configured");
     }
   }

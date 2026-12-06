@@ -91,8 +91,8 @@ TestCase {
     compare(C.interiorSource(1), 1);
     compare(C.interiorSource(2), 2);
     compare(C.interiorSource(3), 3);
-    compare(C.interiorSource(99), 0);
-    compare(C.interiorSource(null), 0);
+    compare(C.interiorSource(99), 1);
+    compare(C.interiorSource(null), 1);
     compare(C.interiorObject(0), 0);
     compare(C.interiorObject(1), 1);
     compare(C.interiorObject(2), 2);
@@ -132,7 +132,7 @@ TestCase {
     compare(C.interiorSide(null), 0);
   }
   function test_interior_resolvers() {
-    compare(C.interiorSource(null), 0);
+    compare(C.interiorSource(null), 1);
     compare(C.interiorObject(null), 0);
     compare(C.interiorFrame(null), 0);
     compare(C.interiorAnchorX(null), 0);
@@ -144,9 +144,17 @@ TestCase {
     compare(C.interiorColor("#abc"), "#aabbcc");
     compare(C.interiorColor("#80AABBCC"), "#aabbcc");
     compare(C.interiorColor("garbage"), "#7fd4ff");
-    compare(C.modelScale(null), 1);
+    compare(C.modelScale(null), 0.8);
     compare(C.modelScale(0), 0.05);
     compare(C.modelScale(99), 50);
+    compare(C.modelClip(null), 0);
+    compare(C.modelClip(""), 0);
+    compare(C.modelClip("7"), 7);
+    compare(C.modelClip(2.6), 3);
+    compare(C.modelClip(-1), 0);
+    compare(C.modelClip(0), 0);
+    compare(C.modelClip(99), 99);
+    compare(C.modelClip(1e9), 99);
     compare(C.interiorLightAngle(null, 12, -90, 90), 12);
     compare(C.interiorLightAngle(200, 12, -90, 90), 90);
     compare(C.interiorOffsetPx(null, 1, 100), 0);
@@ -168,7 +176,7 @@ TestCase {
     compare(C.floorSizePercent(null), 150);
     compare(C.floorIor(null), 1.5);
     compare(C.floorIor(9), 3);
-    compare(C.floorOpacity(null), 0.6);
+    compare(C.floorOpacity(null), 0);
     compare(C.floorStrength(null), 0);
     compare(C.floorStrength(3), 1);
     compare(C.floorColor(null), "#101418");
@@ -196,15 +204,17 @@ TestCase {
     compare(C.imageFit(""), 0);
     compare(C.gradientStopPosition(nan), 0.5);
     compare(C.distanceFactor(undefined), 1.75);
-    compare(C.modelScale(""), 1);
+    compare(C.modelScale(""), 0.8);
+    compare(C.modelClip(nan), 0);
+    compare(C.modelClip(undefined), 0);
     compare(C.capOpacity(nan), 0.8);
     compare(C.floorDistance(""), 120);
-    compare(C.interiorSource(nan), 0);
+    compare(C.interiorSource(nan), 1);
     compare(C.interiorObject(""), 0);
     compare(C.interiorLightAngle(undefined, 7, -90, 90), 7);
     compare(C.interiorOffsetPx(nan, 0, 100), 0);
     compare(C.floorIor(nan), 1.5);
-    compare(C.floorOpacity(undefined), 0.6);
+    compare(C.floorOpacity(undefined), 0);
     compare(C.floorReflectWindows(nan), true);
     compare(C.floorReflectInterior(undefined), true);
     compare(C.floorReflectInterior(""), true);

@@ -62,7 +62,16 @@ Item {
   }
 
   // --- background flags (Constants.* keeps them pure and testable) -------
-  readonly property string backgroundImageSource: Constants.backgroundImageSource(effect.configuration.SkyBox)
+  // Image mode with an empty SkyBox paints the INCLUDED panorama
+  // (contents/backgrounds/default-360.jpg): the KCM requester stays empty
+  // for it, so a fresh install wraps the scene without picking a file.
+  readonly property string backgroundImageSource: {
+    const source = Constants.backgroundImageSource(effect.configuration.SkyBox);
+    if (source.length > 0 || root.backgroundMode !== Constants.Background.Image) {
+      return source;
+    }
+    return Qt.resolvedUrl(Constants.DEFAULT_PANORAMA_PATH);
+  }
   readonly property bool backgroundImageSet: root.backgroundImageSource.length > 0
   readonly property string backgroundVideoSource: Constants.videoSource(effect.configuration.BackgroundVideo)
   readonly property int backgroundMode: Constants.backgroundMode(effect.configuration.Background)
@@ -236,14 +245,24 @@ Item {
       capTop: effect.configuration.CapTop
       capBottom: effect.configuration.CapBottom
       debugOverlay: effect.configuration.DebugOverlay === true
-      capContent: effect.configuration.CapContent
-      capColor: effect.configuration.CapColor
-      capColor2: effect.configuration.CapColor2
-      capGradientType: effect.configuration.CapGradientType
-      capGradientStop: effect.configuration.CapGradientStop
-      capImage: effect.configuration.CapImage
-      capImageFit: effect.configuration.CapImageFit
-      capOpacity: effect.configuration.CapOpacity
+      // Independent caps: raw per-side kwinrc values; CapsPair resolves
+      // them per cap (the same raw pattern above).
+      capTopContent: effect.configuration.CapTopContent
+      capBottomContent: effect.configuration.CapBottomContent
+      capTopColor: effect.configuration.CapTopColor
+      capBottomColor: effect.configuration.CapBottomColor
+      capTopColor2: effect.configuration.CapTopColor2
+      capBottomColor2: effect.configuration.CapBottomColor2
+      capTopGradientType: effect.configuration.CapTopGradientType
+      capBottomGradientType: effect.configuration.CapBottomGradientType
+      capTopGradientStop: effect.configuration.CapTopGradientStop
+      capBottomGradientStop: effect.configuration.CapBottomGradientStop
+      capTopImage: effect.configuration.CapTopImage
+      capBottomImage: effect.configuration.CapBottomImage
+      capTopImageFit: effect.configuration.CapTopImageFit
+      capBottomImageFit: effect.configuration.CapBottomImageFit
+      capTopOpacity: effect.configuration.CapTopOpacity
+      capBottomOpacity: effect.configuration.CapBottomOpacity
       windowLayering: effect.configuration.WindowLayering === true
       windowLayerGap: effect.configuration.WindowLayerGap
       windowLayerLodFaces: effect.configuration.WindowLayerLodFaces
@@ -262,7 +281,9 @@ Item {
       floorCameraY: camera.position.y
       interiorSource: effect.configuration.InteriorSource
       interiorModelFile: effect.configuration.ModelFile
+      interiorModelExample: effect.configuration.ModelExample
       interiorModelScale: effect.configuration.ModelScale
+      interiorModelClip: effect.configuration.ModelClip
       interiorImage: effect.configuration.InteriorImage
       interiorObject: effect.configuration.InteriorObject
       interiorFrame: effect.configuration.InteriorFrame
@@ -278,7 +299,7 @@ Item {
       interiorColor: effect.configuration.InteriorColor
       interiorLightYaw: effect.configuration.InteriorLightYaw
       interiorLightPitch: effect.configuration.InteriorLightPitch
-      floorEnabled: effect.configuration.Floor === true
+      floorEnabled: Constants.floorEnabled(effect.configuration.Floor)
       floorDistance: effect.configuration.FloorDistance
       floorSize: effect.configuration.FloorSize
       floorColor: effect.configuration.FloorColor

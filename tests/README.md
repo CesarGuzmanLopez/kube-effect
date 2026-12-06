@@ -7,5 +7,8 @@ QtQuick3D. Ejecutar desde la raíz:
 
 Incluye resolvers defensivos de constants.js, el parser de bordes y su
 mapeo 0-based (edges.js), LOD y rectas de capas, losas, arcos cilíndricos
-y tapas. No cubre funciones que requieren effect, escena o
-capturas de KWin.
+y tapas, y el parseo .glb / muestreo de clips de animación glTF
+(gltfAnimation.js, con buffers sintéticos construidos en el propio test),
+y los ejemplos incluidos (resolver ModelExample, tabla examplePath y
+composición override/fallback, tst_examples.qml).
+No cubre funciones que requieren effect, escena o capturas de KWin.

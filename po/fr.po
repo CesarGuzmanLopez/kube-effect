@@ -23,9 +23,16 @@ msgstr "Forme :"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Polygon: N flat faces on an N-gon (the virgin cube). Cylinder: the same faces curved over isometric arcs — no content distortion. With 1-2 desktops: Polygon uses the flat sheet and Cylinder a 3-position drum with the missing ones empty — the background shows through there."
+"Polygon: N flat faces on an N-gon (the virgin cube). Cylinder: the same "
+"faces curved over isometric arcs — no content distortion. With 1-2 desktops: "
+"Polygon uses the flat sheet and Cylinder a 3-position drum with the missing "
+"ones empty — the background shows through there."
 msgstr ""
-"Polygone : N faces planes sur un N-gone (le cube vierge). Cylindre : les mêmes faces courbées sur des arcs isométriques — aucune distorsion du contenu. Avec 1-2 bureaux : Polygone utilise la feuille plate et Cylindre un tambour de 3 positions dont les manquantes sont vides — l'arrière-plan transparaît à ces endroits."
+"Polygone : N faces planes sur un N-gone (le cube vierge). Cylindre : les "
+"mêmes faces courbées sur des arcs isométriques — aucune distorsion du "
+"contenu. Avec 1-2 bureaux : Polygone utilise la feuille plate et Cylindre un "
+"tambour de 3 positions dont les manquantes sont vides — l'arrière-plan "
+"transparaît à ces endroits."
 
 #: package/contents/ui/config.ui
 msgid "Polygon"
@@ -45,9 +52,15 @@ msgstr "Déplacement entre faces (px) :"
 
 #: package/contents/ui/config.ui
 msgid ""
-"In Polygon (3+): separates the faces (negative = they overlap); with 1-2 it is the sheet and does not apply. In Cylinder it is the gap between arcs measured along the surface, ALWAYS (drum and 1-2 drum with 3 positions; negative = 0)."
+"In Polygon (3+): separates the faces (negative = they overlap); with 1-2 it "
+"is the sheet and does not apply. In Cylinder it is the gap between arcs "
+"measured along the surface, ALWAYS (drum and 1-2 drum with 3 positions; "
+"negative = 0)."
 msgstr ""
-"En Polygone (3+) : sépare les faces (négatif = elles se chevauchent) ; avec 1-2 c'est la feuille et cela ne s'applique pas. En Cylindre c'est l'écart entre arcs mesuré le long de la surface, TOUJOURS (tambour et tambour de 1-2 à 3 positions ; négatif = 0)."
+"En Polygone (3+) : sépare les faces (négatif = elles se chevauchent) ; avec "
+"1-2 c'est la feuille et cela ne s'applique pas. En Cylindre c'est l'écart "
+"entre arcs mesuré le long de la surface, TOUJOURS (tambour et tambour de 1-2 "
+"à 3 positions ; négatif = 0)."
 
 #: package/contents/ui/config.ui
 msgid "Camera distance:"
@@ -56,7 +69,8 @@ msgstr "Distance de la caméra :"
 #: package/contents/ui/config.ui
 msgid "Displacement and camera distance live here: they are shape geometry."
 msgstr ""
-"Le déplacement et la distance de caméra vivent ici : c'est la géométrie de la forme."
+"Le déplacement et la distance de caméra vivent ici : c'est la géométrie de "
+"la forme."
 
 #: package/contents/ui/config.ui
 msgid "Background"
@@ -96,9 +110,12 @@ msgstr "Image d'arrière-plan (2:1 = panorama 360 ; photo normale = Plat) :"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Equirect wraps the scene (360); Flat paints a layer with the fit below. Rotation only applies to Equirect."
+"Equirect wraps the scene (360); Flat paints a layer with the fit below. "
+"Rotation only applies to Equirect. Empty = the included 360 panorama."
 msgstr ""
-"Equirect enveloppe la scène (360) ; Plat peint une couche avec l'ajustement ci-dessous. La rotation ne s'applique qu'à Equirect."
+"Equirect enveloppe la scène (360) ; Plat peint une couche avec l'ajustement "
+"ci-dessous. La rotation ne s'applique qu'à Equirect. Vide = le panorama 360 "
+"inclus."
 
 #: package/contents/ui/config.ui
 msgid "Gradient type:"
@@ -146,9 +163,11 @@ msgstr "Suivre le cube, inversé"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Linear or radial gradient; “Rotate with the camera” moves the focus with the cube."
+"Linear or radial gradient; “Rotate with the camera” moves the focus with the "
+"cube."
 msgstr ""
-"Dégradé linéaire ou radial ; « Tourner avec la caméra » déplace le foyer avec le cube."
+"Dégradé linéaire ou radial ; « Tourner avec la caméra » déplace le foyer "
+"avec le cube."
 
 #: package/contents/ui/config.ui
 msgid "Background video:"
@@ -156,9 +175,11 @@ msgstr "Vidéo d'arrière-plan :"
 
 #: package/contents/ui/config.ui
 msgid ""
-"MP4/WebM; 2:1 = 360 panorama. Uses the mapping, fit and rotation of “Image or video”."
+"MP4/WebM; 2:1 = 360 panorama. Uses the mapping, fit and rotation of “Image "
+"or video”."
 msgstr ""
-"MP4/WebM ; 2:1 = panorama 360. Utilise le mappage, l'ajustement et la rotation de « Image ou vidéo »."
+"MP4/WebM ; 2:1 = panorama 360. Utilise le mappage, l'ajustement et la "
+"rotation de « Image ou vidéo »."
 
 #: package/contents/ui/config.ui
 msgid "Image or video: how it is shown"
@@ -198,9 +219,11 @@ msgstr "Tourner avec le centre (360 uniquement)"
 
 #: package/contents/ui/config.ui
 msgid ""
-"With Equirect and rotation, the image or video wraps the scene; without rotation or in Flat, a flat layer with the fit."
+"With Equirect and rotation, the image or video wraps the scene; without "
+"rotation or in Flat, a flat layer with the fit."
 msgstr ""
-"Avec Equirect et la rotation, l'image ou la vidéo enveloppent la scène ; sans rotation ou en Plat, une couche plate avec l'ajustement."
+"Avec Equirect et la rotation, l'image ou la vidéo enveloppent la scène ; "
+"sans rotation ou en Plat, une couche plate avec l'ajustement."
 
 #: package/contents/ui/config.ui
 msgid "Appearance"
@@ -224,9 +247,12 @@ msgstr "Fondu (ms) :"
 
 #: package/contents/ui/config.ui
 msgid ""
-"While rotating, the faces fade to the rotation opacity and return when it stops. Does not affect the background dimming (Advanced)."
+"While rotating, the faces fade to the rotation opacity and return when it "
+"stops. Does not affect the background dimming (Advanced)."
 msgstr ""
-"Pendant la rotation, les faces fondent vers l'opacité de rotation et reviennent à l'arrêt. N'affecte pas l'assombrissement de l'arrière-plan (Avancé)."
+"Pendant la rotation, les faces fondent vers l'opacité de rotation et "
+"reviennent à l'arrêt. N'affecte pas l'assombrissement de l'arrière-plan "
+"(Avancé)."
 
 #: package/contents/ui/config.ui
 msgid "Caps"
@@ -241,32 +267,42 @@ msgid "Bottom cap"
 msgstr "Couvercle inférieur"
 
 #: package/contents/ui/config.ui
-msgid "Cap content:"
-msgstr "Contenu des couvercles :"
+msgid ""
+"Each cap is configured in its own group below. They close the solid at the "
+"top and bottom; on the 2D sheet they disable themselves."
+msgstr ""
+"Chaque couvercle se configure dans son groupe ci-dessous. Ils ferment "
+"le solide en haut et en bas ; sur la feuille 2D ils se désactivent "
+"d'eux-mêmes."
+
+#: package/contents/ui/config.ui
+msgid "Top cap content:"
+msgstr "Contenu du couvercle supérieur :"
 
 #: package/contents/ui/config.ui
 msgid "Arrow"
 msgstr "Flèche"
 
 #: package/contents/ui/config.ui
-msgid "Cap color:"
-msgstr "Couleur des couvercles :"
+msgid "Top cap color:"
+msgstr "Couleur du couvercle supérieur :"
 
 #: package/contents/ui/config.ui
-msgid "Flat color of the caps."
-msgstr "Couleur unie des couvercles."
+msgid "Flat color of the top cap."
+msgstr "Couleur unie du couvercle supérieur."
 
 #: package/contents/ui/config.ui
 msgid "Stop position:"
 msgstr "Position du seuil :"
 
 #: package/contents/ui/config.ui
-msgid "Linear or radial gradient between the two cap colors."
-msgstr "Dégradé linéaire ou radial entre les deux couleurs de couvercle."
+msgid "Linear or radial gradient between the two top cap colors."
+msgstr ""
+"Dégradé linéaire ou radial entre les deux couleurs du couvercle supérieur."
 
 #: package/contents/ui/config.ui
-msgid "Cap image:"
-msgstr "Image des couvercles :"
+msgid "Top cap image:"
+msgstr "Image du couvercle supérieur :"
 
 #: package/contents/ui/config.ui
 msgid "Image fit:"
@@ -274,31 +310,52 @@ msgstr "Ajustement de l'image :"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Local image on the cap; if missing or it fails to open, the color is painted and a warning is shown once."
+"Local image on the top cap; if missing or it fails to open, the color is "
+"painted and a warning is shown once."
 msgstr ""
-"Image locale sur le couvercle ; si elle manque ou ne s'ouvre pas, la couleur est peinte et un avertissement est affiché une fois."
+"Image locale sur le couvercle supérieur ; si elle manque ou ne s'ouvre pas, "
+"la couleur est peinte et un avertissement est affiché une fois."
 
 #: package/contents/ui/config.ui
 msgid ""
-"Cyan arrow + magenta quadrant: read the actual rotation of the solid at a glance."
+"Cyan arrow + magenta corner mark: read the actual rotation of the solid at a "
+"glance."
 msgstr ""
-"Flèche cyan + quadrant magenta : lisent d'un coup d'œil la rotation réelle du solide."
+"Flèche cyan + marque d'angle magenta : lisent d'un coup d'œil la rotation "
+"réelle du solide."
 
 #: package/contents/ui/config.ui
 msgid "Cap opacity (%):"
 msgstr "Opacité des couvercles (%) :"
 
 #: package/contents/ui/config.ui
-msgid ""
-"The caps close the solid at the top and bottom (y = ±face height/2); between the side faces the background is still visible. The polygonal cap is inscribed in the prism; with cylinder it is a disk that also covers the empty positions of the 1-2 desktop drum. With the 2D sheet (Polygon with 1-2 desktops) there is no volume: the caps disable themselves. 0 % = transparent, 100 % = opaque."
+msgid "Bottom cap content:"
+msgstr "Contenu du couvercle inférieur :"
+
+#: package/contents/ui/config.ui
+msgid "Bottom cap color:"
+msgstr "Couleur du couvercle inférieur :"
+
+#: package/contents/ui/config.ui
+msgid "Flat color of the bottom cap."
+msgstr "Couleur unie du couvercle inférieur."
+
+#: package/contents/ui/config.ui
+msgid "Linear or radial gradient between the two bottom cap colors."
 msgstr ""
-"Les couvercles ferment le solide par le haut et par le bas (y = ±hauteur de face/2) ; entre les faces latérales l'arrière-plan reste visible. Le couvercle polygonal est inscrit dans le prisme ; avec le cylindre c'est un disque qui couvre aussi les positions vides du tambour de 1-2 bureaux. Avec la feuille 2D (Polygone avec 1-2 bureaux) il n'y a pas de volume : les couvercles se désactivent d'eux-mêmes. 0 % = transparents, 100 % = opaques."
+"Dégradé linéaire ou radial entre les deux couleurs du couvercle inférieur."
+
+#: package/contents/ui/config.ui
+msgid "Bottom cap image:"
+msgstr "Image du couvercle inférieur :"
 
 #: package/contents/ui/config.ui
 msgid ""
-"They close the solid at the top and bottom; on the 2D sheet they disable themselves. 0 % = transparent, 100 % = opaque."
+"Local image on the bottom cap; if missing or it fails to open, the color is "
+"painted and a warning is shown once."
 msgstr ""
-"Ils ferment le solide en haut et en bas ; sur la feuille 2D ils se désactivent d'eux-mêmes. 0 % = transparents, 100 % = opaques."
+"Image locale sur le couvercle inférieur ; si elle manque ou ne s'ouvre pas, "
+"la couleur est peinte et un avertissement est affiché une fois."
 
 #: package/contents/ui/config.ui
 msgid "Windows"
@@ -314,9 +371,11 @@ msgstr "Donner à chaque fenêtre sa propre couche 3D"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Each window floats in front of its face according to its stacking order and leaves a hole in the grab. Off = virgin cube."
+"Each window floats in front of its face according to its stacking order and "
+"leaves a hole in the grab. Off = virgin cube."
 msgstr ""
-"Chaque fenêtre flotte devant sa face selon son ordre d'empilement et laisse un trou dans la capture du bureau. Désactivé = cube vierge."
+"Chaque fenêtre flotte devant sa face selon son ordre d'empilement et laisse "
+"un trou dans la capture du bureau. Désactivé = cube vierge."
 
 #: package/contents/ui/config.ui
 msgid "Layer step (outward):"
@@ -324,9 +383,15 @@ msgstr "Pas entre couches (vers l'extérieur) :"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Depth separation between consecutive layers, outward from the face. If the whole stack does not fit within the hard cap of 150 px the step is shared out (the outermost layer lands exactly at the cap); 0 = all layers at +ε, parity with the flat cube."
+"Depth separation between consecutive layers, outward from the face. If the "
+"whole stack does not fit within the hard cap of 150 px the step is shared "
+"out (the outermost layer lands exactly at the cap); 0 = all layers at +ε, "
+"parity with the flat cube."
 msgstr ""
-"Séparation en profondeur entre couches consécutives, vers l'extérieur de la face. Si la pile entière ne tient pas dans la limite stricte de 150 px, le pas est réparti (la couche la plus extérieure tombe pile sur la limite) ; 0 = toutes les couches à +ε, parité avec le cube plat."
+"Séparation en profondeur entre couches consécutives, vers l'extérieur de la "
+"face. Si la pile entière ne tient pas dans la limite stricte de 150 px, le "
+"pas est réparti (la couche la plus extérieure tombe pile sur la limite) ; 0 "
+"= toutes les couches à +ε, parité avec le cube plat."
 
 #: package/contents/ui/config.ui
 msgid "px"
@@ -338,9 +403,23 @@ msgstr "Opacité des couches pendant la rotation :"
 
 #: package/contents/ui/config.ui
 msgid ""
-"ABSOLUTE opacity of the window layers while the cube rotates (at rest they are always 1). Default 0.7, same as the face rotation opacity: the layers fade like the desktop. With 1.0 the windows stay solid while rotating too and keep their depth order (the outermost layer wins overlaps). With layers off this key does nothing: windows are pixels of the grab and share its transparency. The effective minimum is 0.1: a lower value is raised to 0.1 while rotating (the same floor as the faces)."
+"ABSOLUTE opacity of the window layers while the cube rotates (at rest they "
+"are always 1). Default 0.7, same as the face rotation opacity: the layers "
+"fade like the desktop. With 1.0 the windows stay solid while rotating too "
+"and keep their depth order (the outermost layer wins overlaps). With layers "
+"off this key does nothing: windows are pixels of the grab and share its "
+"transparency. The effective minimum is 0.1: a lower value is raised to 0.1 "
+"while rotating (the same floor as the faces)."
 msgstr ""
-"Opacité ABSOLUE des fenêtres-couches pendant que le cube tourne (au repos elles valent toujours 1). Par défaut 0.7, comme l'opacité de rotation des faces : les couches fondent comme le bureau. Avec 1.0 les fenêtres restent solides pendant la rotation aussi et conservent l'ordre de profondeur (la couche la plus extérieure gagne les chevauchements). Avec les couches désactivées cette clé ne fait rien : les fenêtres sont des pixels de la capture du bureau et partagent sa transparence. Le minimum effectif est 0.1 : une valeur inférieure est remontée à 0.1 pendant la rotation (le même plancher que les faces)."
+"Opacité ABSOLUE des fenêtres-couches pendant que le cube tourne (au repos "
+"elles valent toujours 1). Par défaut 0.7, comme l'opacité de rotation des "
+"faces : les couches fondent comme le bureau. Avec 1.0 les fenêtres restent "
+"solides pendant la rotation aussi et conservent l'ordre de profondeur (la "
+"couche la plus extérieure gagne les chevauchements). Avec les couches "
+"désactivées cette clé ne fait rien : les fenêtres sont des pixels de la "
+"capture du bureau et partagent sa transparence. Le minimum effectif est "
+"0.1 : une valeur inférieure est remontée à 0.1 pendant la rotation (le même "
+"plancher que les faces)."
 
 #: package/contents/ui/config.ui
 msgid "Layers: appearance"
@@ -352,9 +431,16 @@ msgstr "Opacité du voile de trous :"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Dark veil just behind the face plane (z = -2): it covers the holes so the inside of the solid is not visible and always stays behind all layers. Default 0 (no veil): opt-in — with the slab at the computed rect the interior only peeks out at a steep oblique angle; raise it if it bothers you."
+"Dark veil just behind the face plane (z = -2): it covers the holes so the "
+"inside of the solid is not visible and always stays behind all layers. "
+"Default 0 (no veil): opt-in — with the slab at the computed rect the "
+"interior only peeks out at a steep oblique angle; raise it if it bothers you."
 msgstr ""
-"Voile sombre juste derrière le plan de la face (z = -2) : il couvre les trous pour que l'intérieur du solide ne soit pas visible et reste toujours derrière toutes les couches. Par défaut 0 (sans voile) : opt-in — avec la dalle au rect calculé l'intérieur n'affleure qu'en oblique marqué ; augmentez-le si cela vous gêne."
+"Voile sombre juste derrière le plan de la face (z = -2) : il couvre les "
+"trous pour que l'intérieur du solide ne soit pas visible et reste toujours "
+"derrière toutes les couches. Par défaut 0 (sans voile) : opt-in — avec la "
+"dalle au rect calculé l'intérieur n'affleure qu'en oblique marqué ; "
+"augmentez-le si cela vous gêne."
 
 #: package/contents/ui/config.ui
 msgid "Slab thickness (px):"
@@ -362,9 +448,19 @@ msgstr "Épaisseur de la dalle (px) :"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Simulated thickness of each window layer (default 0). The front face shows the window EXACTLY at the size and position of the flat cube (no shrinking); the rim hugs the visible edge on all 4 sides and the back is the same window mirrored (glass). Effective = min(requested, half the layer step): two slabs never cross each other. 0 = exact plane (pixel parity with the cube without thickness)."
+"Simulated thickness of each window layer (default 0). The front face shows "
+"the window EXACTLY at the size and position of the flat cube (no shrinking); "
+"the rim hugs the visible edge on all 4 sides and the back is the same window "
+"mirrored (glass). Effective = min(requested, half the layer step): two slabs "
+"never cross each other. 0 = exact plane (pixel parity with the cube without "
+"thickness)."
 msgstr ""
-"Épaisseur simulée de chaque fenêtre-couche (défaut 0). La face avant montre la fenêtre EXACTEMENT à la taille et position du cube plat (sans rétrécissement) ; le bord épouse le bord visible sur les 4 côtés et le dos est la même fenêtre en miroir (verre). Effectif = min(demandé, moitié du pas entre couches) : deux dalles ne se traversent jamais. 0 = plan exact (parité pixel avec le cube sans épaisseur)."
+"Épaisseur simulée de chaque fenêtre-couche (défaut 0). La face avant montre "
+"la fenêtre EXACTEMENT à la taille et position du cube plat (sans "
+"rétrécissement) ; le bord épouse le bord visible sur les 4 côtés et le dos "
+"est la même fenêtre en miroir (verre). Effectif = min(demandé, moitié du pas "
+"entre couches) : deux dalles ne se traversent jamais. 0 = plan exact (parité "
+"pixel avec le cube sans épaisseur)."
 
 #: package/contents/ui/config.ui
 msgid "Rim color:"
@@ -372,15 +468,31 @@ msgstr "Couleur du bord :"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Hue of the slab rim (by default the same dark as the veil). The rim is lit with a light anchored to the camera to read volume, not a flat shadow; the faces and the textured fronts never receive light."
+"Hue of the slab rim (by default the same dark as the veil). The rim is lit "
+"with a light anchored to the camera to read volume, not a flat shadow; the "
+"faces and the textured fronts never receive light."
 msgstr ""
-"Teinte du bord de la dalle (par défaut le même sombre que le voile). Le bord est éclairé par une lumière ancrée à la caméra pour lire le volume, pas une ombre plate ; les faces et les fronts texturés ne reçoivent jamais de lumière."
+"Teinte du bord de la dalle (par défaut le même sombre que le voile). Le bord "
+"est éclairé par une lumière ancrée à la caméra pour lire le volume, pas une "
+"ombre plate ; les faces et les fronts texturés ne reçoivent jamais de "
+"lumière."
 
 #: package/contents/ui/config.ui
 msgid ""
-"How the rim rect is inset relative to the row rect: “Pixels per side” insets the rim N px on each edge (the shadow band the capture brings inside the item); “Percent center→corner” scales the rect about its center (100 % = full rect, 50 % = the rim corners halfway between the center and the row corners). The texture inset and the box ALWAYS shrink together; the dotted X still marks the full rect for comparison."
+"How the rim rect is inset relative to the row rect: “Pixels per side” insets "
+"the rim N px on each edge (the shadow band the capture brings inside the "
+"item); “Percent center→corner” scales the rect about its center (100 % = "
+"full rect, 50 % = the rim corners halfway between the center and the row "
+"corners). The texture inset and the box ALWAYS shrink together; the dotted X "
+"still marks the full rect for comparison."
 msgstr ""
-"Comment le rect du bord est rogné par rapport au rect de la rangée : « Pixels par côté » rentre le bord de N px sur chaque bord (la bande d'ombre que la capture amène dans l'item) ; « Pourcentage centre→coin » met le rect à l'échelle par rapport à son centre (100 % = rect complet, 50 % = les coins du bord à mi-chemin entre le centre et les coins de la rangée). Le rognage de la texture et la boîte rétrécissent TOUJOURS ensemble ; le X pointillé marque toujours le rect complet pour comparaison."
+"Comment le rect du bord est rogné par rapport au rect de la rangée : "
+"« Pixels par côté » rentre le bord de N px sur chaque bord (la bande d'ombre "
+"que la capture amène dans l'item) ; « Pourcentage centre→coin » met le rect "
+"à l'échelle par rapport à son centre (100 % = rect complet, 50 % = les coins "
+"du bord à mi-chemin entre le centre et les coins de la rangée). Le rognage "
+"de la texture et la boîte rétrécissent TOUJOURS ensemble ; le X pointillé "
+"marque toujours le rect complet pour comparaison."
 
 #: package/contents/ui/config.ui
 msgid "Pixels"
@@ -392,15 +504,32 @@ msgstr "Pourcentage"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Each window's capture arrives with its shadow INSIDE the item: the visible body is inset on all edges, which is why the rim looks separated from the window. This key insets the texture by that margin and shrinks the box by the same amount, so the rim hugs the visible body. 0 = no inset. Range 0-120 px; with the 100 px grid of the test wallpaper and the diagnostic X it is adjusted by eye."
+"Each window's capture arrives with its shadow INSIDE the item: the visible "
+"body is inset on all edges, which is why the rim looks separated from the "
+"window. This key insets the texture by that margin and shrinks the box by "
+"the same amount, so the rim hugs the visible body. 0 = no inset. Range 0-120 "
+"pixels; with the 100 px grid of the test wallpaper and the diagnostic X it "
+"is adjusted by eye."
 msgstr ""
-"La capture de chaque fenêtre arrive avec son ombre DANS l'item : le corps visible est rentré vers l'intérieur sur tous les bords, c'est pourquoi le bord paraît séparé de la fenêtre. Cette clé rogne la texture de cette marge et rétrécit la boîte d'autant, pour que le bord épouse le corps visible. 0 = ne rogne rien. Plage 0-120 px ; avec la grille de 100 px du fond d'écran de test et le X de diagnostic, cela se règle à l'œil."
+"La capture de chaque fenêtre arrive avec son ombre DANS l'item : le corps "
+"visible est rentré vers l'intérieur sur tous les bords, c'est pourquoi le "
+"bord paraît séparé de la fenêtre. Cette clé rogne la texture de cette marge "
+"et rétrécit la boîte d'autant, pour que le bord épouse le corps visible. 0 = "
+"ne rogne rien. Plage 0-120 pixels ; avec la grille de 100 px du fond d'écran "
+"de test et le X de diagnostic, cela se règle à l'œil."
 
 #: package/contents/ui/config.ui
 msgid ""
-"Size of the rim rect as a percentage of the row rect, measured from the center toward the corners: 100 % = full rect (no inset), 90 % = 10 % less per side, 50 % = the rim corners halfway between the center and the row corners. Inset and box shrink together; the X still marks the full rect."
+"Size of the rim rect as a percentage of the row rect, measured from the "
+"center toward the corners: 100 % = full rect (no inset), 90 % = 10 % less "
+"per side, 50 % = the rim corners halfway between the center and the row "
+"corners. Inset and box shrink together; the X still marks the full rect."
 msgstr ""
-"Taille du rect du bord en pourcentage du rect de la rangée, mesurée du centre vers les coins : 100 % = rect complet (sans rognage), 90 % = 10 % de moins par côté, 50 % = les coins du bord à mi-chemin entre le centre et les coins de la rangée. Rognage et boîte rétrécissent ensemble ; le X marque toujours le rect complet."
+"Taille du rect du bord en pourcentage du rect de la rangée, mesurée du "
+"centre vers les coins : 100 % = rect complet (sans rognage), 90 % = 10 % de "
+"moins par côté, 50 % = les coins du bord à mi-chemin entre le centre et les "
+"coins de la rangée. Rognage et boîte rétrécissent ensemble ; le X marque "
+"toujours le rect complet."
 
 #: package/contents/ui/config.ui
 msgid "Cost (LOD)"
@@ -410,7 +539,8 @@ msgstr "Coût (LOD)"
 msgid ""
 "A cost budget, not an appearance one: each layer pays one capture per frame."
 msgstr ""
-"Un budget de coût, pas d'apparence : chaque couche paie une capture par frame."
+"Un budget de coût, pas d'apparence : chaque couche paie une capture par "
+"frame."
 
 #: package/contents/ui/config.ui
 msgid "Faces with layers (0 = all):"
@@ -418,9 +548,13 @@ msgstr "Faces avec couches (0 = toutes) :"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Cost budget: layers are instantiated only on the N faces closest to the current desktop (distance by index; 0 = all). It does not change the appearance, only how many captures per frame are paid."
+"Cost budget: layers are instantiated only on the N faces closest to the "
+"current desktop (distance by index; 0 = all). It does not change the "
+"appearance, only how many captures per frame are paid."
 msgstr ""
-"Budget de coût : les couches ne sont instanciées que sur les N faces les plus proches du bureau actuel (distance par index ; 0 = toutes). Ne change pas l'apparence, seulement le nombre de captures par frame payées."
+"Budget de coût : les couches ne sont instanciées que sur les N faces les "
+"plus proches du bureau actuel (distance par index ; 0 = toutes). Ne change "
+"pas l'apparence, seulement le nombre de captures par frame payées."
 
 #: package/contents/ui/config.ui
 msgid "Interior"
@@ -436,9 +570,11 @@ msgstr "Source :"
 
 #: package/contents/ui/config.ui
 msgid ""
-"A single object inside the solid. The other sources keep their value but are not painted."
+"A single object inside the solid. The other sources keep their value but are "
+"not painted."
 msgstr ""
-"Un seul objet dans le solide. Les autres sources gardent leur valeur mais ne sont pas peintes."
+"Un seul objet dans le solide. Les autres sources gardent leur valeur mais ne "
+"sont pas peintes."
 
 #: package/contents/ui/config.ui
 msgid "Off"
@@ -457,8 +593,28 @@ msgid "Built-in shape"
 msgstr "Forme intégrée"
 
 #: package/contents/ui/config.ui
-msgid "No object inside the solid."
-msgstr "Aucun objet dans le solide."
+msgid "Off: no object inside the solid."
+msgstr "Désactivé : aucun objet dans le solide."
+
+#: package/contents/ui/config.ui
+msgid "Model source:"
+msgstr "Source du modèle :"
+
+#: package/contents/ui/config.ui
+msgid "Custom file… (None)"
+msgstr "Fichier personnel… (None)"
+
+#: package/contents/ui/config.ui
+msgid "Melatonin (.glb)"
+msgstr "Mélatonine (.glb)"
+
+#: package/contents/ui/config.ui
+msgid "Axolotl (.glb)"
+msgstr "Axolotl (.glb)"
+
+#: package/contents/ui/config.ui
+msgid "Fox (.glb, animated)"
+msgstr "Renard (.glb, animé)"
 
 #: package/contents/ui/config.ui
 msgid "3D model (file://):"
@@ -474,9 +630,53 @@ msgstr "Tous les fichiers (*)"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Formats: .glb (recommended: textures inside, uncompressed), .gltf or .obj. No Draco/meshopt."
+"Custom file (None) formats: .glb (textures inside), .gltf or .obj. No Draco/"
+"meshopt."
 msgstr ""
-"Formats : .glb (recommandé : textures incluses, non compressé), .gltf ou .obj. Sans Draco/meshopt."
+"Formats du fichier personnel (None) : .glb (textures incluses), .gltf "
+"ou .obj. Sans Draco/meshopt."
+
+#: package/contents/ui/config.ui
+msgid "Built-in example: Melatonin (.glb)."
+msgstr "Exemple intégré : Mélatonine (.glb)."
+
+#: package/contents/ui/config.ui
+msgid "Built-in example: Axolotl (.glb)."
+msgstr "Exemple intégré : Axolotl (.glb)."
+
+#: package/contents/ui/config.ui
+msgid "Built-in example: Fox (.glb), animated with 3 clips."
+msgstr "Exemple intégré : Renard (.glb), animé avec 3 clips."
+
+#: package/contents/ui/config.ui
+msgid "Animation clip:"
+msgstr "Clip d'animation :"
+
+#: package/contents/ui/config.ui
+msgid ""
+"One-time setup for animation: write QML_XHR_ALLOW_FILE_READ=1 in ~/.config/"
+"environment.d/kube-effect.conf and re-login; without it the model stays "
+"static."
+msgstr ""
+"Configuration unique pour l'animation : écrivez QML_XHR_ALLOW_FILE_READ=1 "
+"dans ~/.config/environment.d/kube-effect.conf puis re-connectez-vous ; sans "
+"cela le modèle reste statique."
+
+#: package/contents/ui/config.ui
+msgid ""
+"Animated .glb plays its clips: pick the clip index (0 = first). The file-"
+"read setup is in the tooltip of the field."
+msgstr ""
+"Un .glb animé joue ses clips : choisissez l'index du clip (0 = le premier). "
+"La configuration de lecture des fichiers est dans l'infobulle du champ."
+
+#: package/contents/ui/config.ui
+msgid ""
+"Object scale (below) multiplies the auto-fit: 1 = auto-fit, 0.8 = 20 % "
+"smaller."
+msgstr ""
+"L'échelle de l'objet (ci-dessous) multiplie l'ajustement auto : 1 = "
+"ajustement auto, 0.8 = 20 % plus petit."
 
 #: package/contents/ui/config.ui
 msgid "2D image (file://):"
@@ -490,7 +690,8 @@ msgstr "Images (*.png *.jpg *.jpeg *.webp)"
 msgid ""
 "Formats: PNG (supports transparency), JPG or WEBP. Keeps its aspect ratio."
 msgstr ""
-"Formats : PNG (accepte la transparence), JPG ou WEBP. Conserve ses proportions."
+"Formats : PNG (accepte la transparence), JPG ou WEBP. Conserve ses "
+"proportions."
 
 #: package/contents/ui/config.ui
 msgid "Built-in shape:"
@@ -534,9 +735,11 @@ msgstr "Échelle de l'objet :"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Multiplier of the auto-fit (60 % of the interior height). Applies to the model, the image and the shape."
+"Multiplier of the auto-fit (60 % of the interior height). Applies to the "
+"model, the image and the shape."
 msgstr ""
-"Multiplicateur de l'auto-ajustement (60 % de la hauteur intérieure). S'applique au modèle, à l'image et à la forme."
+"Multiplicateur de l'auto-ajustement (60 % de la hauteur intérieure). "
+"S'applique au modèle, à l'image et à la forme."
 
 #: package/contents/ui/config.ui
 msgid "×"
@@ -644,9 +847,11 @@ msgstr "Rigide (plan fixe)"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Anchors: caps ±H/2 and interior wall. Signed offset: in % up to ±100 (wall), in px up to ±500."
+"Anchors: caps ±H/2 and interior wall. Signed offset: in % up to ±100 (wall), "
+"in px up to ±500."
 msgstr ""
-"Ancres : couvercles ±H/2 et paroi intérieure. Décalage signé : en % jusqu'à ±100 (paroi), en px jusqu'à ±500."
+"Ancres : couvercles ±H/2 et paroi intérieure. Décalage signé : en % jusqu'à "
+"±100 (paroi), en px jusqu'à ±500."
 
 #: package/contents/ui/config.ui
 msgid "Interior light"
@@ -666,9 +871,11 @@ msgstr "Élévation :"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Where the light shines from. Only affects shapes and models (the faces and the image are not lit)."
+"Where the light shines from. Only affects shapes and models (the faces and "
+"the image are not lit)."
 msgstr ""
-"D'où vient la lumière. N'affecte que les formes et les modèles (les faces et l'image ne sont pas éclairées)."
+"D'où vient la lumière. N'affecte que les formes et les modèles (les faces et "
+"l'image ne sont pas éclairées)."
 
 #: package/contents/ui/config.ui
 msgid "Reflection"
@@ -684,9 +891,14 @@ msgstr "Sol sous le cube avec reflet"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Semi-transparent fixed mat under the base of the solid. The reflection is a geometric copy of the cube (a real mirror at any angle) that reuses the captures already made. Off = zero plane, zero mirror nodes (identical virgin cube)."
+"Semi-transparent fixed mat under the base of the solid. The reflection is a "
+"geometric copy of the cube (a real mirror at any angle) that reuses the "
+"captures already made. Off = zero plane, zero mirror nodes (identical virgin "
+"cube)."
 msgstr ""
-"Tapis semi-transparent fixe sous la base du solide. Le reflet est une copie géométrique du cube (miroir réel à tout angle) qui réutilise les captures déjà faites. Désactivé = zéro plan, zéro nœud miroir (cube vierge identique)."
+"Tapis semi-transparent fixe sous la base du solide. Le reflet est une copie "
+"géométrique du cube (miroir réel à tout angle) qui réutilise les captures "
+"déjà faites. Désactivé = zéro plan, zéro nœud miroir (cube vierge identique)."
 
 #: package/contents/ui/config.ui
 msgid "Distance to the floor:"
@@ -710,9 +922,11 @@ msgstr "Force du reflet (IOR) :"
 
 #: package/contents/ui/config.ui
 msgid ""
-"1 = no reflection, 2 = medium, 3 = full mirror (linear Fresnel approximation of the mirror copy)."
+"1 = no reflection, 2 = medium, 3 = full mirror (linear Fresnel approximation "
+"of the mirror copy)."
 msgstr ""
-"1 = sans reflet, 2 = moyen, 3 = miroir total (approximation Fresnel linéaire de la copie miroir)."
+"1 = sans reflet, 2 = moyen, 3 = miroir total (approximation Fresnel linéaire "
+"de la copie miroir)."
 
 #: package/contents/ui/config.ui
 msgid "Reflect the layered windows"
@@ -720,9 +934,12 @@ msgstr "Refléter les fenêtres en couche"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Also reflects the window layers. Cost: zero extra captures (they share the already captured textures); only extra mirror nodes while the floor is on."
+"Also reflects the window layers. Cost: zero extra captures (they share the "
+"already captured textures); only extra mirror nodes while the floor is on."
 msgstr ""
-"Reflète aussi les fenêtres-couches. Coût : zéro capture supplémentaire (elles partagent les textures déjà capturées) ; seulement des nœuds miroir en plus tant que le sol est allumé."
+"Reflète aussi les fenêtres-couches. Coût : zéro capture supplémentaire "
+"(elles partagent les textures déjà capturées) ; seulement des nœuds miroir "
+"en plus tant que le sol est allumé."
 
 #: package/contents/ui/config.ui
 msgid "Reflect the interior object"
@@ -730,9 +947,13 @@ msgstr "Refléter l'objet intérieur"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Also reflects the interior object. The 3D model is loaded a second time while the floor is visible (the image and the shapes do not duplicate captures)."
+"Also reflects the interior object. The 3D model is loaded a second time "
+"while the floor is visible (the image and the shapes do not duplicate "
+"captures)."
 msgstr ""
-"Reflète aussi l'objet intérieur. Le modèle 3D est chargé une seconde fois tant que le sol est visible (l'image et les formes ne dupliquent pas les captures)."
+"Reflète aussi l'objet intérieur. Le modèle 3D est chargé une seconde fois "
+"tant que le sol est visible (l'image et les formes ne dupliquent pas les "
+"captures)."
 
 #: package/contents/ui/config.ui
 msgid "Camera below the plane: the floor and the mirror hide themselves."
@@ -752,9 +973,12 @@ msgstr "Bords (pointeur), p. ex. 1,7 :"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Edge numbers 1-8 separated by COMMAS (e.g. 1,7 = top and top-left). 1=Top 2=TopRight 3=Right 4=BottomRight 5=Bottom 6=BottomLeft 7=Left 8=TopLeft."
+"Edge numbers 1-8 separated by COMMAS (e.g. 1,7 = top and top-left). 1=Top "
+"2=TopRight 3=Right 4=BottomRight 5=Bottom 6=BottomLeft 7=Left 8=TopLeft."
 msgstr ""
-"Numéros de bord 1-8 séparés par des VIRGULES (p. ex. 1,7 = haut et haut-gauche). 1=Haut 2=HautDroit 3=Droite 4=BasDroit 5=Bas 6=BasGauche 7=Gauche 8=HautGauche."
+"Numéros de bord 1-8 séparés par des VIRGULES (p. ex. 1,7 = haut et haut-"
+"gauche). 1=Haut 2=HautDroit 3=Droite 4=BasDroit 5=Bas 6=BasGauche 7=Gauche "
+"8=HautGauche."
 
 #: package/contents/ui/config.ui
 msgid "Edges (touch), e.g. 5:"
@@ -764,7 +988,8 @@ msgstr "Bords (tactile), p. ex. 5 :"
 msgid ""
 "Same as “Edges (pointer)”, but triggered by a touch (e.g. 5 = bottom edge)."
 msgstr ""
-"Comme « Bords (pointeur) », mais déclenchés par un toucher (p. ex. 5 = bord inférieur)."
+"Comme « Bords (pointeur) », mais déclenchés par un toucher (p. ex. 5 = bord "
+"inférieur)."
 
 #: package/contents/ui/config.ui
 msgid "Invert mouse X axis"
@@ -780,9 +1005,11 @@ msgstr "Raccourci clavier"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Changed in System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+K by default). KWin stores the shortcut with KGlobalAccel; that is why it is not duplicated here."
+"System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+K "
+"by default)."
 msgstr ""
-"Se change dans Configuration du système → Raccourcis clavier → KWin → « Toggle Kube Effect » (Meta+K par défaut). KWin enregistre le raccourci avec KGlobalAccel ; c'est pourquoi il n'est pas dupliqué ici."
+"Configuration du système → Raccourcis clavier → KWin → « Toggle Kube "
+"Effect » (Meta+K par défaut)."
 
 #: package/contents/ui/config.ui
 msgid "Advanced"
@@ -798,9 +1025,11 @@ msgstr "Assombrir l'arrière-plan pendant la rotation"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Darkens the cube background while you rotate it so the windows stand out; on release it returns to normal."
+"Darkens the cube background while you rotate it so the windows stand out; on "
+"release it returns to normal."
 msgstr ""
-"Assombrit l'arrière-plan du cube pendant que vous le tournez pour que les fenêtres ressortent ; au relâchement tout revient à la normale."
+"Assombrit l'arrière-plan du cube pendant que vous le tournez pour que les "
+"fenêtres ressortent ; au relâchement tout revient à la normale."
 
 #: package/contents/ui/config.ui
 msgid "Dimming intensity:"
@@ -816,9 +1045,11 @@ msgstr "N'afficher le cube que sur l'écran où se trouve le pointeur"
 
 #: package/contents/ui/config.ui
 msgid ""
-"If you move the pointer after opening it, the cube stays on the screen where you opened it until next time."
+"If you move the pointer after opening it, the cube stays on the screen where "
+"you opened it until next time."
 msgstr ""
-"Si vous déplacez le pointeur après l'ouverture, le cube reste sur l'écran où vous l'avez ouvert jusqu'à la prochaine fois."
+"Si vous déplacez le pointeur après l'ouverture, le cube reste sur l'écran où "
+"vous l'avez ouvert jusqu'à la prochaine fois."
 
 #: package/contents/ui/config.ui
 msgid "Diagnostics"
@@ -830,9 +1061,11 @@ msgstr "Afficher l'état interne à l'écran"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Shows the internal state of the effect on screen (angles, background, video) to diagnose problems"
+"Shows the internal state of the effect on screen (angles, background, video) "
+"to diagnose problems"
 msgstr ""
-"Affiche à l'écran l'état interne de l'effet (angles, arrière-plan, vidéo) pour diagnostiquer les problèmes"
+"Affiche à l'écran l'état interne de l'effet (angles, arrière-plan, vidéo) "
+"pour diagnostiquer les problèmes"
 
 #: package/contents/ui/config.ui
 msgid "Geometric marker of the layers (dot + dotted lines to the corners)"
@@ -841,15 +1074,34 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"A measurement tool, not an effect. At the GEOMETRIC CENTER of each window layer it paints a 24 px red square and, from that center to the FOUR CORNERS of the row rect, yellow dotted lines (the same rect the slab uses). This way, by eye and with the 100 px grid of the test wallpaper, you can see where the geometry of each window really is: if the rim does not end where the X ends, the rim is on another rect (the capture brings the shadow inside the item); if the X matches the visible body but the rim looks separated, it is separated by the perspective of the outward stacking. Only acts with “Window layers” enabled; without layers it paints nothing."
+"A measurement tool, not an effect. At the GEOMETRIC CENTER of each window "
+"layer it paints a 24 px red square and, from that center to the FOUR CORNERS "
+"of the row rect, yellow dotted lines (the same rect the slab uses). This "
+"way, by eye and with the 100 px grid of the test wallpaper, you can see "
+"where the geometry of each window really is: if the rim does not end where "
+"the X ends, the rim is on another rect (the capture brings the shadow inside "
+"the item); if the X matches the visible body but the rim looks separated, it "
+"is separated by the perspective of the outward stacking. Only acts with "
+"“Window layers” enabled; without layers it paints nothing."
 msgstr ""
-"Un outil de mesure, pas un effet. Au CENTRE GÉOMÉTRIQUE de chaque fenêtre-couche il peint un carré rouge de 24 px et, de ce centre vers les QUATRE COINS du rect de la rangée, des lignes pointillées jaunes (le même rect que celui de la dalle). Ainsi, à l'œil et avec la grille de 100 px du fond d'écran de test, on voit où se trouve vraiment la géométrie de chaque fenêtre : si le bord ne finit pas là où finit le X, le bord est sur un autre rect (la capture amène l'ombre dans l'item) ; si le X coïncide avec le corps visible mais que le bord paraît séparé, c'est la perspective de l'empilement vers l'extérieur qui le sépare. N'agit qu'avec « Couches de fenêtre » activé ; sans couches il ne peint rien."
+"Un outil de mesure, pas un effet. Au CENTRE GÉOMÉTRIQUE de chaque fenêtre-"
+"couche il peint un carré rouge de 24 px et, de ce centre vers les QUATRE "
+"COINS du rect de la rangée, des lignes pointillées jaunes (le même rect que "
+"celui de la dalle). Ainsi, à l'œil et avec la grille de 100 px du fond "
+"d'écran de test, on voit où se trouve vraiment la géométrie de chaque "
+"fenêtre : si le bord ne finit pas là où finit le X, le bord est sur un autre "
+"rect (la capture amène l'ombre dans l'item) ; si le X coïncide avec le corps "
+"visible mais que le bord paraît séparé, c'est la perspective de l'empilement "
+"vers l'extérieur qui le sépare. N'agit qu'avec « Couches de fenêtre » "
+"activé ; sans couches il ne peint rien."
 
 #: package/contents/ui/config.ui
 msgid ""
-"Off by default: turn it on only while measuring the geometry. With layers off it shows nothing."
+"Off by default: turn it on only while measuring the geometry. With layers "
+"off it shows nothing."
 msgstr ""
-"Désactivé par défaut : ne l'allumez que pendant la mesure de la géométrie. Avec les couches désactivées il n'affiche rien."
+"Désactivé par défaut : ne l'allumez que pendant la mesure de la géométrie. "
+"Avec les couches désactivées il n'affiche rien."
 
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"

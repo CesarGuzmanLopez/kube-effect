@@ -4,11 +4,13 @@
 */
 
 // Orientation marker on the caps (CapContent Arrow, the schema default): a
-// uniform cap cannot show rotation/mirror, this asymmetric marker can. THREE parts: background = CapColor, cyan arrow (#00ffff)
-// pointing at the item's TOP edge, magenta quadrant (#ff00ff) at TOP-LEFT
-// (a plain Rectangle: needs no Shapes). The isosceles arrow alone cannot
-// tell mirror from rotation; the quadrant breaks the tie (mirror moves it
-// to the other x-side, rotation to another corner).
+// uniform cap cannot show rotation/mirror, this asymmetric marker can.
+// THREE parts: background = CapColor, slim cyan arrow (#00ffff) pointing at
+// the item's TOP edge (dark hairline stroke so it reads on light caps),
+// magenta corner glyph (#ff00ff: a small rounded square inset from TOP-
+// LEFT). The isosceles arrow alone cannot tell mirror from rotation; the
+// glyph breaks the tie (mirror moves it to the other x-side, rotation to
+// another corner).
 // Shapes is OPTIONAL: the ONLY cap file importing it, loaded by
 // Cap.qml's Loader; without it the cap falls back to CapColor, one warn.
 // UV CONVENTION (real ProceduralMesh mapping): u = 0.5 + x/(2 rho),
@@ -31,53 +33,59 @@ Item {
     color: capArrow.color1
   }
 
-  // Corner box (handedness marker): a quadrant, not a centred shape, so a
-  // horizontal mirror and a 180 rotation land it in DIFFERENT places.
+  // Corner glyph (handedness marker): a small rounded square pinned to the
+  // top-left corner, not a centred shape, so a horizontal mirror and a 180
+  // rotation land it in DIFFERENT places.
   Rectangle {
-    x: 0
-    y: 0
-    width: capArrow.width * 0.42
-    height: capArrow.height * 0.42
+    x: capArrow.width * 0.06
+    y: capArrow.height * 0.06
+    width: capArrow.width * 0.24
+    height: capArrow.width * 0.24
+    radius: capArrow.width * 0.07
     color: "#ff00ff"
   }
 
-  // Arrow: head at the top edge, tail centred; one closed cyan ShapePath.
+  // Arrow: slim, head near the top edge, tail centred; cyan fill with a
+  // dark semi-transparent hairline for contrast on light backgrounds.
+  // Round joins barely soften the tips (no PathCubic needed).
   Shape {
     anchors.fill: parent
     ShapePath {
-      strokeColor: "transparent"
-      strokeWidth: 0
+      strokeColor: "#730a143c"
+      strokeWidth: 3
+      capStyle: ShapeCap.RoundCap
+      joinStyle: ShapeJoin.RoundJoin
       fillColor: "#00ffff"
       fillRule: ShapePath.WindingFill
       startX: capArrow.width * 0.5
-      startY: capArrow.height * 0.08
+      startY: capArrow.height * 0.11
       PathLine {
-        x: capArrow.width * 0.8
-        y: capArrow.height * 0.44
+        x: capArrow.width * 0.65
+        y: capArrow.height * 0.4
       }
       PathLine {
-        x: capArrow.width * 0.62
-        y: capArrow.height * 0.44
+        x: capArrow.width * 0.565
+        y: capArrow.height * 0.4
       }
       PathLine {
-        x: capArrow.width * 0.62
-        y: capArrow.height * 0.82
+        x: capArrow.width * 0.565
+        y: capArrow.height * 0.86
       }
       PathLine {
-        x: capArrow.width * 0.38
-        y: capArrow.height * 0.82
+        x: capArrow.width * 0.435
+        y: capArrow.height * 0.86
       }
       PathLine {
-        x: capArrow.width * 0.38
-        y: capArrow.height * 0.44
+        x: capArrow.width * 0.435
+        y: capArrow.height * 0.4
       }
       PathLine {
-        x: capArrow.width * 0.2
-        y: capArrow.height * 0.44
+        x: capArrow.width * 0.35
+        y: capArrow.height * 0.4
       }
       PathLine {
         x: capArrow.width * 0.5
-        y: capArrow.height * 0.08
+        y: capArrow.height * 0.11
       }
     }
   }
