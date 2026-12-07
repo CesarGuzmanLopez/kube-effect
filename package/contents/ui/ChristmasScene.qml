@@ -44,6 +44,9 @@ Node {
   // globe. floor/props take the fade; the leader (mirrorCopy false) is opaque.
   // Simple shapes instead of the .glb props (LowQuality).
   property bool lowQuality: false
+  // One-shot journal warning when the model Loader cannot reach
+  // QtQuick3D.AssetUtils; the assignment needs the property to exist.
+  property bool modelWarned: false
   property bool mirrorCopy: false
   property real mirrorStrength: 1
   readonly property real fade: scene.mirrorCopy ? Math.max(0, Math.min(1, scene.mirrorStrength)) : 1
@@ -170,6 +173,8 @@ Node {
           item.fitHeight = Qt.binding(() => scene.plan !== null ? scene.plan.central.height : 0);
           item.fitWidth = Qt.binding(() => scene.plan !== null ? scene.plan.central.height * 0.9 : 0);
           item.fitDepth = Qt.binding(() => scene.plan !== null ? scene.plan.central.height * 0.9 : 0);
+          item.mirrorCopy = Qt.binding(() => scene.mirrorCopy);
+          item.mirrorStrength = Qt.binding(() => scene.fade);
         }
       }
     }
@@ -306,32 +311,118 @@ Node {
         }
       }
     }
+
+    // Santa from Qt's own meshes too, so the default LowQuality globe keeps
+    // him: body cone from the floor to the shoulders, belt, head, hat and
+    // pompom. plan.santa is null while the toggle is off, so the repeater
+    // empties itself. The node sits on the plan CENTRE like the snowman, so
+    // the figure spans -h/2..+0.35h around it.
+    Repeater3D {
+      model: scene.plan !== null && scene.plan.santa !== null ? [scene.plan.santa] : []
+      delegate: Node {
+        required property var modelData
+        readonly property real h: modelData.height
+        position: Qt.vector3d(modelData.x, modelData.y, modelData.z)
+        eulerRotation: Qt.vector3d(0, modelData.az, 0)
+        Model {
+          source: "#Cone"
+          pickable: false
+          castsShadows: false
+          receivesShadows: false
+          position: Qt.vector3d(0, -h * 0.225, 0)
+          scale: Qt.vector3d(h * 0.36 / 100, h * 0.55 / 100, h * 0.36 / 100)
+          materials: simpleSantaMaterial
+        }
+        Model {
+          source: "#Cylinder"
+          pickable: false
+          castsShadows: false
+          receivesShadows: false
+          position: Qt.vector3d(0, -h * 0.10, 0)
+          scale: Qt.vector3d(h * 0.11 / 100, h * 0.05 / 100, h * 0.11 / 100)
+          materials: simpleBeltMaterial
+        }
+        Model {
+          source: "#Sphere"
+          pickable: false
+          castsShadows: false
+          receivesShadows: false
+          position: Qt.vector3d(0, h * 0.13, 0)
+          scale: Qt.vector3d(h * 0.17 / 100, h * 0.17 / 100, h * 0.17 / 100)
+          materials: simpleSnowMaterial
+        }
+        Model {
+          source: "#Cone"
+          pickable: false
+          castsShadows: false
+          receivesShadows: false
+          position: Qt.vector3d(0, h * 0.23, 0)
+          scale: Qt.vector3d(h * 0.19 / 100, h * 0.16 / 100, h * 0.19 / 100)
+          materials: simpleSantaMaterial
+        }
+        Model {
+          source: "#Sphere"
+          pickable: false
+          castsShadows: false
+          receivesShadows: false
+          position: Qt.vector3d(0, h * 0.32, 0)
+          scale: Qt.vector3d(h * 0.06 / 100, h * 0.06 / 100, h * 0.06 / 100)
+          materials: simpleSnowMaterial
+        }
+      }
+    }
   }
 
+  // Low-quality shapes: the leader (fade 1) stays opaque, the mirror blends
+  // by the same fade as the floor instead of showing a solid duplicate.
   PrincipledMaterial {
     id: simpleTreeMaterial
+    alphaMode: scene.fade < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
+    opacity: scene.fade
     baseColor: "#2f7d3a"
     roughness: 0.8
   }
   PrincipledMaterial {
     id: simpleTrunkMaterial
+    alphaMode: scene.fade < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
+    opacity: scene.fade
     baseColor: "#6b4a2f"
     roughness: 0.9
   }
   PrincipledMaterial {
     id: simpleGiftMaterial
+    alphaMode: scene.fade < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
+    opacity: scene.fade
     baseColor: "#b8323a"
     roughness: 0.6
   }
   PrincipledMaterial {
     id: simpleSnowMaterial
+    alphaMode: scene.fade < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
+    opacity: scene.fade
     baseColor: "#f2f5f8"
     roughness: 0.9
   }
   PrincipledMaterial {
     id: simpleStarMaterial
+    alphaMode: scene.fade < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
+    opacity: scene.fade
     baseColor: "#ffd447"
     roughness: 0.4
+  }
+  PrincipledMaterial {
+    id: simpleSantaMaterial
+    alphaMode: scene.fade < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
+    opacity: scene.fade
+    baseColor: "#c62828"
+    roughness: 0.7
+  }
+  PrincipledMaterial {
+    id: simpleBeltMaterial
+    alphaMode: scene.fade < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
+    opacity: scene.fade
+    baseColor: "#2b2f33"
+    roughness: 0.6
   }
 
   // Falling snow: fixed pool, driven by the aquarium clock.

@@ -17,7 +17,7 @@ const CHRISTMAS_PROPS = {
   snowyPines: [XMAS_DIR + "tree-central-quaternius.glb", XMAS_DIR + "pines-quaternius.glb"],
   gifts: [XMAS_DIR + "gift-creativetrio-c0.glb", XMAS_DIR + "gift-parfait-uwu.glb", XMAS_DIR + "gift-j-toastie.glb", XMAS_DIR + "gift-jarlan-perez.glb", XMAS_DIR + "gift-minipoly.glb", XMAS_DIR + "gift-jeff-larson.glb", XMAS_DIR + "gift-alex-safayan.glb"],
   snowmen: [XMAS_DIR + "snowman-jeremy.glb", XMAS_DIR + "snowman-chris-lee.glb"],
-  santas: [XMAS_DIR + "santa-j-toastie.glb", XMAS_DIR + "santa-surprised.glb"],
+  santas: [XMAS_DIR + "santa-jtoastie.glb", XMAS_DIR + "santa-surprised.glb"],
   groundTexture: "backgrounds/snow-01.jpg"
 };
 
