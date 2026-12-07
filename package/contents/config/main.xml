@@ -723,4 +723,13 @@
       <min>0</min>
       <max>999999</max>
     </entry>
+    <entry name="ChristmasLightMode" type="Enum">
+      <default>Chase</default>
+      <choices>
+        <choice name="Steady"/>
+        <choice name="Blink"/>
+        <choice name="Chase"/>
+        <choice name="Twinkle"/>
+      </choices>
+    </entry>
 </kcfg>

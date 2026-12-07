@@ -243,6 +243,7 @@ Node {
   property alias interiorChristmasLights: interiorBlock.christmasLightsRaw
   property alias interiorChristmasGround: interiorBlock.christmasGroundRaw
   property alias interiorChristmasSeed: interiorBlock.christmasSeedRaw
+  property alias interiorChristmasLightMode: interiorBlock.christmasLightModeRaw
   // Screen gate for the interior clocks (ScreenView.drawOnThisScreen).
   property bool drawOnThisScreen: true
   property alias interiorScreenVisible: interiorBlock.screenVisible

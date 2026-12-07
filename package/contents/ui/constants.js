@@ -117,6 +117,14 @@ const InteriorObject = {
 // Matches InteriorSource: exactly ONE source of the interior object is
 // active. The KCM combo and its QStackedWidget pages share these exact
 // indexes; inactive sources keep their values stored but never paint.
+// ChristmasLightMode (InteriorSource.Christmas): the blink pattern of the
+// lights. Mirrors CHRISTMAS_LIGHT_MODES in christmasConstants.js.
+const ChristmasLightMode = {
+  Steady: 0,
+  Blink: 1,
+  Chase: 2,
+  Twinkle: 3
+};
 const InteriorSource = {
   Off: 0,
   Model: 1,

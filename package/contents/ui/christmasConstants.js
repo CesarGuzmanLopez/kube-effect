@@ -31,6 +31,9 @@ const DEFAULT_CHRISTMAS_SANTA = false;
 const DEFAULT_CHRISTMAS_LIGHTS = true;
 const DEFAULT_CHRISTMAS_GROUND = true;
 const DEFAULT_CHRISTMAS_SEED = 0;
+// ChristmasLightMode (append-last order): the KCM combo lists these in order.
+const CHRISTMAS_LIGHT_MODES = ["Steady", "Blink", "Chase", "Twinkle"];
+const DEFAULT_CHRISTMAS_LIGHT_MODE = 2; // Chase
 
 // The lowest and highest number of trees the plan can place (the decorated
 // one included) and the gift cap.
@@ -87,6 +90,11 @@ function christmasLights(value) {
 
 function christmasGround(value) {
   return boolOr(value, DEFAULT_CHRISTMAS_GROUND);
+}
+
+// Blink pattern index (0..3, see CHRISTMAS_LIGHT_MODES).
+function christmasLightMode(value) {
+  return clampInt(value, 0, CHRISTMAS_LIGHT_MODES.length - 1, DEFAULT_CHRISTMAS_LIGHT_MODE);
 }
 
 // Placement seed: 0..999999 like AtlantisSeed, a new value re-rolls the globe.

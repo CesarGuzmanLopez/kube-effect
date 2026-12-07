@@ -822,6 +822,26 @@ msgid "Lights:"
 msgstr "Luzes:"
 
 #: package/contents/ui/config.ui
+msgid "Light pattern:"
+msgstr "Padrão das luzes:"
+
+#: package/contents/ui/config.ui
+msgid "Steady"
+msgstr "Fixo"
+
+#: package/contents/ui/config.ui
+msgid "Blink"
+msgstr "Piscar"
+
+#: package/contents/ui/config.ui
+msgid "Chase"
+msgstr "Corrente"
+
+#: package/contents/ui/config.ui
+msgid "Twinkle"
+msgstr "Cintilante"
+
+#: package/contents/ui/config.ui
 msgid "Snow ground:"
 msgstr "Chão nevado:"
 

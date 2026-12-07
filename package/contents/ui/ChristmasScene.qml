@@ -38,8 +38,13 @@ Node {
   // globe (more and faster snow).
   property int snowDensity: Christmas.DEFAULT_CHRISTMAS_SNOW
   property real disturbance: 0
+  // ChristmasLightMode resolved (0 steady, 1 blink, 2 chase, 3 twinkle).
+  property int lightMode: 2
   function snowTick(dt) {
     snowFall.tick(dt);
+  }
+  function tickLights(dt) {
+    lights.tick(dt);
   }
 
   readonly property real inradius: scene.solid.cylinderActive === true ? scene.solid.cylinderRadius : scene.solid.faceDistance
@@ -149,30 +154,13 @@ Node {
     seed: scene.seed
   }
 
-  // String of lights: a helix of unlit-emissive spheres around the central
-  // tree. Emissive, so no extra light node touches the rest of the scene.
-  Repeater3D {
-    model: scene.active && scene.plan !== null && scene.lightsOn ? 24 : 0
-    delegate: Model {
-      required property int index
-      source: "#Sphere"
-      pickable: false
-      readonly property real t: index / 24
-      scale: Qt.vector3d(0.05, 0.05, 0.05)
-      position: {
-        const p = scene.plan;
-        if (p === null) {
-          return Qt.vector3d(0, 0, 0);
-        }
-        const radius = p.inradius * 0.16;
-        const az = Math.PI * 4 * t;
-        return Qt.vector3d(Math.cos(az) * radius, p.floorY + p.central.height * (0.12 + 0.78 * t), Math.sin(az) * radius);
-      }
-      materials: PrincipledMaterial {
-        lighting: PrincipledMaterial.NoLighting
-        baseColor: index % 2 === 0 ? "#ffd66b" : "#ff6b6b"
-        emissiveFactor: Qt.vector3d(1.6, 1.4, 1.0)
-      }
-    }
+  // Lights: the string wound around the tree plus the garland across the
+  // globe, blinking with the chosen pattern (lights.js).
+  ChristmasLights {
+    id: lights
+    solid: scene.solid
+    active: scene.active && scene.lightsOn
+    mode: scene.lightMode
+    seed: scene.seed
   }
 }

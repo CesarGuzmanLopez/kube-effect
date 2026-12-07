@@ -808,6 +808,26 @@ msgid "Lights:"
 msgstr "電飾："
 
 #: package/contents/ui/config.ui
+msgid "Light pattern:"
+msgstr "ライトのパターン："
+
+#: package/contents/ui/config.ui
+msgid "Steady"
+msgstr "点灯"
+
+#: package/contents/ui/config.ui
+msgid "Blink"
+msgstr "点滅"
+
+#: package/contents/ui/config.ui
+msgid "Chase"
+msgstr "流れる点灯"
+
+#: package/contents/ui/config.ui
+msgid "Twinkle"
+msgstr "きらめき"
+
+#: package/contents/ui/config.ui
 msgid "Snow ground:"
 msgstr "雪の地面："
 

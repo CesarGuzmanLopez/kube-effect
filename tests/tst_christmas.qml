@@ -3,6 +3,7 @@ import QtTest 1.0
 import "../package/contents/ui/christmasConstants.js" as Christmas
 import "../package/contents/ui/christmasPlan.js" as Plan
 import "../package/contents/ui/snowfall.js" as Snow
+import "../package/contents/ui/lights.js" as Lights
 
 // Christmas snow globe: seeded plan and the defensive resolvers. Pure JS, no
 // scene: the plan answers plain numbers and the delegates only read them.
@@ -127,6 +128,44 @@ TestCase {
       }
     }
     verify(moved > 0);
+  }
+
+  // Light string: the blink patterns are pure and deterministic.
+  function test_light_modes() {
+    compare(Lights.lightMode("garbage"), Lights.MODE_DEFAULT);
+    compare(Lights.lightMode(99), Lights.MODE_TWINKLE);
+    compare(Lights.lightMode(-3), Lights.MODE_STEADY);
+    // Steady: every bulb lit at any phase.
+    for (const i of [0, 3, 11]) {
+      compare(Lights.bulbLit(i, 12, 0.7, Lights.MODE_STEADY), true);
+    }
+    // Blink: the whole string shares the state and it toggles over a period.
+    compare(Lights.bulbLit(0, 12, 0.2, Lights.MODE_BLINK), Lights.bulbLit(7, 12, 0.2, Lights.MODE_BLINK));
+    verify(Lights.bulbLit(0, 12, 0.2, Lights.MODE_BLINK) !== Lights.bulbLit(0, 12, 0.2 + Lights.BLINK_PERIOD / 2, Lights.MODE_BLINK));
+    // Chase: exactly two bulbs lit and the head advances with the phase.
+    function litAt(phase) {
+      let n = 0;
+      for (let i = 0; i < 16; ++i) {
+        if (Lights.bulbLit(i, 16, phase, Lights.MODE_CHASE)) {
+          n += 1;
+        }
+      }
+      return n;
+    }
+    compare(litAt(0.0), 3);
+    compare(litAt(1.0), 3);
+    // One step later the head has moved and bulb 0 goes dim.
+    compare(Lights.bulbLit(0, 16, 0.0, Lights.MODE_CHASE), true);
+    verify(Lights.bulbLit(0, 16, 0.0, Lights.MODE_CHASE) !== Lights.bulbLit(0, 16, Lights.CHASE_STEP * 6, Lights.MODE_CHASE));
+    // Twinkle: deterministic for the same phase, and it does not light all.
+    compare(Lights.bulbLit(3, 16, 2.5, Lights.MODE_TWINKLE), Lights.bulbLit(3, 16, 2.5, Lights.MODE_TWINKLE));
+    let on = 0;
+    for (let i = 0; i < 16; ++i) {
+      if (Lights.bulbLit(i, 16, 2.5, Lights.MODE_TWINKLE)) {
+        on += 1;
+      }
+    }
+    verify(on > 0 && on < 16);
   }
 
   function test_resolvers_clamp_and_default() {

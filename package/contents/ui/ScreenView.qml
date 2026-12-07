@@ -359,6 +359,7 @@ Item {
       interiorChristmasLights: effect.configuration.ChristmasLights
       interiorChristmasGround: effect.configuration.ChristmasGround
       interiorChristmasSeed: effect.configuration.ChristmasSeed
+      interiorChristmasLightMode: effect.configuration.ChristmasLightMode
       drawOnThisScreen: root.drawOnThisScreen
       interiorScreenVisible: root.drawOnThisScreen
       interiorSceneActive: effect.visible

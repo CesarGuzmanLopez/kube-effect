@@ -774,6 +774,26 @@ msgid "Lights:"
 msgstr "灯光："
 
 #: package/contents/ui/config.ui
+msgid "Light pattern:"
+msgstr "灯光模式："
+
+#: package/contents/ui/config.ui
+msgid "Steady"
+msgstr "常亮"
+
+#: package/contents/ui/config.ui
+msgid "Blink"
+msgstr "闪烁"
+
+#: package/contents/ui/config.ui
+msgid "Chase"
+msgstr "流水"
+
+#: package/contents/ui/config.ui
+msgid "Twinkle"
+msgstr "星光"
+
+#: package/contents/ui/config.ui
 msgid "Snow ground:"
 msgstr "雪地："
 

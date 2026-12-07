@@ -117,6 +117,7 @@ Node {
   property var christmasLightsRaw: null
   property var christmasGroundRaw: null
   property var christmasSeedRaw: null
+  property var christmasLightModeRaw: null
 
   // Exactly one source is active, chosen by InteriorSource: the KCM combo
   // and its stacked pages share these indexes; inactive sources keep their
@@ -219,6 +220,7 @@ Node {
   readonly property bool christmasLights: Christmas.christmasLights(christmasLightsRaw)
   readonly property bool christmasGround: Christmas.christmasGround(christmasGroundRaw)
   readonly property int christmasSeed: Christmas.christmasSeed(christmasSeedRaw)
+  readonly property int christmasLightMode: Christmas.christmasLightMode(christmasLightModeRaw)
   // Atlantis resolved knobs (defensive resolvers, garbage -> schema default).
   readonly property bool atlantisFishOn: Atlantis.atlantisFishOn(atlantisFishOnRaw)
   readonly property int atlantisFishCount: Atlantis.atlantisFishCount(atlantisFishCountRaw)
@@ -665,6 +667,7 @@ Node {
     lightsOn: interior.christmasLights
     groundOn: interior.christmasGround
     snowDensity: interior.christmasSnow
+    lightMode: interior.christmasLightMode
     disturbance: interior.disturbance
   }
 
@@ -728,6 +731,7 @@ Node {
     }
     if (interior.christmasActive) {
       christmasScene.snowTick(rdt);
+      christmasScene.tickLights(rdt);
     }
   }
   // Periodic diagnostic dump (DebugOverlay): what the real session is doing.
