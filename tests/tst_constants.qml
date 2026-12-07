@@ -28,9 +28,23 @@ TestCase {
     verify(C.gradientFollows(1));
     verify(!C.gradientFollows(0));
   }
+  // Multi-monitor gate: the cube opens only on the output captured at
+  // activation; an empty capture (no screenAt) draws everywhere, and with the
+  // flag off every output draws.
+  function test_draw_on_screen() {
+    compare(C.drawOnScreen(false, "HDMI-1", "DP-1"), true);
+    compare(C.drawOnScreen(true, "HDMI-1", "HDMI-1"), true);
+    compare(C.drawOnScreen(true, "HDMI-1", "DP-1"), false);
+    compare(C.drawOnScreen(true, "", "DP-1"), true);
+    compare(C.drawOnScreen(true, null, "DP-1"), true);
+    compare(C.drawOnScreen(true, "HDMI-1", ""), false);
+  }
+
   function test_face_distance_and_azimuth_resolvers() {
-    compare(C.faceOpacity(null, null, false), 1);
-    compare(C.faceOpacity(null, null, true), 0.7);
+    // Installation defaults: 0.75 at rest (25 % transparent, the static
+    // desktop shows the interior through it) and 0.5 while turning.
+    compare(C.faceOpacity(null, null, false), 0.75);
+    compare(C.faceOpacity(null, null, true), 0.5);
     compare(C.faceOpacity(-4, 4, false), 0.1);
     compare(C.faceFadeDuration(null), 120);
     compare(C.faceFadeDuration(2000), 1000);
@@ -91,15 +105,13 @@ TestCase {
     compare(C.interiorSource(1), 1);
     compare(C.interiorSource(2), 2);
     compare(C.interiorSource(3), 3);
-    compare(C.interiorSource(99), 1);
-    compare(C.interiorSource(null), 1);
+    compare(C.interiorSource(99), 4);
+    compare(C.interiorSource(null), 4);
     compare(C.interiorObject(0), 0);
     compare(C.interiorObject(1), 1);
-    compare(C.interiorObject(2), 2);
-    compare(C.interiorObject(3), 3);
-    compare(C.interiorObject(4), 4);
-    compare(C.interiorObject(5), 5);
-    compare(C.interiorObject(6), 6);
+    compare(C.interiorObject(2), 0);
+    compare(C.interiorObject(5), 0);
+    compare(C.interiorObject(6), 0);
     compare(C.interiorObject(99), 0);
     compare(C.interiorObject(null), 0);
     compare(C.interiorFrame(0), 0);
@@ -132,7 +144,7 @@ TestCase {
     compare(C.interiorSide(null), 0);
   }
   function test_interior_resolvers() {
-    compare(C.interiorSource(null), 1);
+    compare(C.interiorSource(null), 4);
     compare(C.interiorObject(null), 0);
     compare(C.interiorFrame(null), 0);
     compare(C.interiorAnchorX(null), 0);
@@ -164,8 +176,6 @@ TestCase {
     compare(C.interiorAnchorXOffset(1, 100, 20), -80);
     compare(C.interiorAnchorXOffset(null, 100, 20), 0);
     compare(C.interiorAnchorYOffset(2, 100, 20), 80);
-    compare(C.interiorPresetCenterY(4), 50);
-    compare(C.interiorPresetCenterY(1), 0);
     compare(C.interiorZ(0, true, 10, null, 2), -4);
     compare(C.interiorZ(2, false, 10, 3, 4), 17);
   }
@@ -209,7 +219,7 @@ TestCase {
     compare(C.modelClip(undefined), 0);
     compare(C.capOpacity(nan), 0.8);
     compare(C.floorDistance(""), 120);
-    compare(C.interiorSource(nan), 1);
+    compare(C.interiorSource(nan), 4);
     compare(C.interiorObject(""), 0);
     compare(C.interiorLightAngle(undefined, 7, -90, 90), 7);
     compare(C.interiorOffsetPx(nan, 0, 100), 0);

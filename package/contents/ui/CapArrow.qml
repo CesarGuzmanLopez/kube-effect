@@ -53,8 +53,8 @@ Item {
     ShapePath {
       strokeColor: "#730a143c"
       strokeWidth: 3
-      capStyle: ShapeCap.RoundCap
-      joinStyle: ShapeJoin.RoundJoin
+      capStyle: ShapePath.RoundCap
+      joinStyle: ShapePath.RoundJoin
       fillColor: "#00ffff"
       fillRule: ShapePath.WindingFill
       startX: capArrow.width * 0.5

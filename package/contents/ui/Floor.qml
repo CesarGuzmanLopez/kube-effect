@@ -45,9 +45,30 @@ Model {
   // (the mirror only reads as "espejo bajo el cubo" from above).
   readonly property real planeY: -(solid.faceSize.height / 2 + distance) // qmllint disable missing-property
   visible: floorOn && side > 0 && solid.floorCameraY > planeY + 40 // qmllint disable missing-property
-  source: "#Rectangle"
-  eulerRotation: Qt.vector3d(-90, 0, 0)
-  scale: Qt.vector3d(side / 100, side / 100, 1)
+  // CYLINDER: the drum's floor is a DISC, not a square mat. The cap mesh
+  // holder already generates one (capDiscGeometry) for any radius; it is
+  // reused here through its own Loader (QtQuick3D.Helpers isolation) with the
+  // mat's radius. Polygon/sheet keep the #Rectangle.
+  Loader {
+    id: discLoader
+    // qmllint disable missing-property
+    active: floor.floorOn && floor.solid.cylinderActive === true
+    source: "CapMesh.qml"
+    onLoaded: {
+      item.sides = Qt.binding(() => floor.solid.geometryCount);
+      item.apothem = Qt.binding(() => floor.solid.faceDistance);
+      item.faceWidth = Qt.binding(() => floor.solid.faceSize.width);
+      item.radius = Qt.binding(() => floor.size / 2);
+      item.halfHeight = Qt.binding(() => floor.solid.faceSize.height / 2);
+      item.useDisc = Qt.binding(() => true);
+    }
+  }
+  readonly property var discMesh: discLoader.status === Loader.Ready && discLoader.item !== null && discLoader.item !== undefined ? discLoader.item.mesh : null // qmllint disable missing-property
+  readonly property bool discFloor: solid.cylinderActive === true && floor.discMesh !== null // qmllint disable missing-property
+  source: floor.discFloor ? "" : "#Rectangle"
+  geometry: floor.discFloor ? floor.discMesh : null
+  eulerRotation: floor.discFloor ? Qt.vector3d(0, 0, 0) : Qt.vector3d(-90, 0, 0)
+  scale: floor.discFloor ? Qt.vector3d(1, 1, 1) : Qt.vector3d(side / 100, side / 100, 1)
   position: Qt.vector3d(0, planeY, 0)
   pickable: false
   materials: floorMaterial

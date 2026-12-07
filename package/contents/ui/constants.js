@@ -18,7 +18,6 @@ const finiteOr = LayerGeometry.finiteOr;
 // - value resolvers map a raw kwinrc entry to a SAFE value: unknown,
 // null/""/whitespace ("never saved") and garbage all -> schema default.
 // - azimuth helpers implement the sheet/drum/arrow rules.
-
 // Matches Background in config/main.xml; Video is an image whose source is a clip.
 const Background = {
   Color: 0,
@@ -63,13 +62,7 @@ const Shape = {
 };
 // CubeFaceDisplacement schema default: 0 = faces glued together
 // (virgin-cube parity); positive separates, negative overlaps.
-const DEFAULT_CUBE_FACE_DISPLACEMENT = 0;
-// Matches WindowLayerRimMode: rim inset in px per side or percent of the
-// centre->corner distance (integer in kwinrc, the KConfigXT enum rule).
-const WindowLayerRimMode = {
-  Pixels: 0,
-  Percent: 1
-};
+const DEFAULT_CUBE_FACE_DISPLACEMENT = 10;
 // Cap sides: each cap is configured by its own keys. The content tables
 // (0..3), gradient tables (0..2) and fit tables (0..2) share members and
 // indexes across sides; check-schema mirrors every enum name in main.xml.
@@ -115,16 +108,11 @@ const DEFAULT_CAP_BOTTOM_IMAGE_FIT = CapBottomImageFit.Cover;
 // CapTopOpacity/CapBottomOpacity share 80 as their schema default.
 const DEFAULT_CAP_OPACITY = 80;
 // --- interior (file model, presets/image/positioning) ------
-// Matches InteriorObject (main.xml order; the presets are QtQuick3D
-// primitives built at runtime: no bundled assets, no licenses).
+// Matches InteriorObject (main.xml order): the Shape source paints ONE
+// built-in preset, the torus (runtime geometry: no bundled assets).
 const InteriorObject = {
   Off: 0,
-  Cube: 1,
-  Sphere: 2,
-  Cylinder: 3,
-  Cone: 4,
-  Torus: 5,
-  Plane: 6
+  Torus: 1
 };
 // Matches InteriorSource: exactly ONE source of the interior object is
 // active. The KCM combo and its QStackedWidget pages share these exact
@@ -133,11 +121,12 @@ const InteriorSource = {
   Off: 0,
   Model: 1,
   Image: 2,
-  Shape: 3
+  Shape: 3,
+  Atlantis: 4
 };
-// InteriorSource ships Model: a clean install paints the included example
-// (ModelExample Fox) out of the box; Off stays an explicit choice.
-const DEFAULT_INTERIOR_SOURCE = InteriorSource.Model;
+// InteriorSource ships Atlantis: a clean install paints the aquarium; Off
+// stays an explicit choice and Model paints the example or the manual file.
+const DEFAULT_INTERIOR_SOURCE = InteriorSource.Atlantis;
 // Matches InteriorFrame. Solid: the child hangs off the cube node (turns
 // with the solid; the 2D image still billboards to the camera by default).
 // View: follows the camera orbit, so anchors/offsets read as the viewer's
@@ -245,7 +234,6 @@ function percent01(value, fallback) {
   const percent = finiteOr(value);
   return clamp01((percent === null ? fallback : percent) / 100);
 }
-
 // --- background / shape resolvers -----------------------------------------
 
 // Unknown -> Color so a hand-edited kwinrc never leaves the hull unpainted.
@@ -284,7 +272,6 @@ function usesEquirectMapping(mapping, hasImage) {
 function imageFit(value) {
   return pick(value, [BackgroundImageFit.Cover, BackgroundImageFit.Contain, BackgroundImageFit.Stretch], DEFAULT_IMAGE_FIT);
 }
-
 // --- dimming / gradient values --------------------------------------------
 
 // Black-veil alpha over the hull while the cube rotates : 0 when
@@ -357,17 +344,27 @@ function gradientStopMargin(w, h, angleDeg, horizontal) {
 function gradientFollows(mode) {
   return mode === BackgroundGradientRotation.FollowCube || mode === BackgroundGradientRotation.FollowCubeInverse;
 }
-
 // --- face / layer opacity ---------------------------------------
 
-const DEFAULT_FACE_OPACITY = 1;
-const DEFAULT_FACE_ROTATION_OPACITY = 0.7;
+const DEFAULT_FACE_OPACITY = 0.75;
+const DEFAULT_FACE_ROTATION_OPACITY = 0.5;
 const MIN_FACE_OPACITY = 0.1;
 
 // Face material opacity: FaceOpacity at rest, FaceRotationOpacity while
 // rotating (the same "moving" signal as the hull dim). Applied to the
 // material, not the geometry, so the cylinder mesh inherits it. Floor 0.1:
 // a fully invisible face cannot be clicked. Result in [0.1, 1].
+// Per-screen gate: with the flag on, only the output whose name matches the one
+// captured at activation draws; an empty capture (KWin without screenAt) falls
+// back to every output, never to none.
+function drawOnScreen(cursorScreenOnly, cursorScreenName, sceneScreenName) {
+  if (cursorScreenOnly !== true) {
+    return true;
+  }
+  const captured = typeof cursorScreenName === "string" ? cursorScreenName : "";
+  return captured === "" || captured === sceneScreenName;
+}
+
 function faceOpacity(restOpacity, rotationOpacity, rotating) {
   let value = finiteOr(rotating === true ? rotationOpacity : restOpacity);
   if (value === null) {
@@ -381,7 +378,6 @@ function faceFadeDuration(value) {
   const ms = finiteOr(value);
   return Math.min(1000, Math.max(0, ms === null ? 120 : ms));
 }
-
 // --- camera distance ----------------------------------------------------
 
 const DISTANCE_FACTOR_DEFAULT = 1.75;
@@ -398,7 +394,6 @@ function distanceFactor(raw) {
   }
   return Math.min(DISTANCE_FACTOR_MAX, Math.max(DISTANCE_FACTOR_MIN, value));
 }
-
 // --- sheet / azimuth rules ------------------------------
 
 // Fixed on purpose: no config key exposes the limit.
@@ -479,7 +474,6 @@ function azimuthRangeFor(shape, count, hasArcMesh) {
   }
   return flatAzimuthRange(count);
 }
-
 // --- cylinder geometry (pure: checks run offscreen) -----
 
 // Fixed segment count per arc (64; the mesh rebuilds only on (W, H, R)).
@@ -499,7 +493,6 @@ function cylinderRadius(count, faceWidth, gap) {
   const effectiveGap = value === null ? 0 : Math.max(0, value);
   return (faces * (width + effectiveGap)) / (2 * Math.PI);
 }
-
 // --- arrow walking ------------------------------
 
 // Numeric-filtered face list (shared by the face-list branches).
@@ -636,7 +629,6 @@ function arrowAzimuth(currentAzimuth, direction, tick, azimuthMin, azimuthMax, f
   }
   return next;
 }
-
 // --- caps --------------------------------------------------------
 
 // Opacity of either cap side: CapTopOpacity/CapBottomOpacity are Int
@@ -668,13 +660,12 @@ function capImageFit(value) {
 function capImageSource(value) {
   return localSource(value, ["file", "image"]);
 }
-
 // --- interior (file, presets/image/positioning) ------------
 
 // Unknown/null -> the schema default (Model), the DEFAULT_* pattern: a
 // clean install paints the included example; Off is an explicit choice.
 function interiorSource(value) {
-  return pick(value, [InteriorSource.Off, InteriorSource.Model, InteriorSource.Image, InteriorSource.Shape], DEFAULT_INTERIOR_SOURCE);
+  return pick(value, [InteriorSource.Off, InteriorSource.Model, InteriorSource.Image, InteriorSource.Shape, InteriorSource.Atlantis], DEFAULT_INTERIOR_SOURCE);
 }
 
 // Unknown/null -> the schema default (Fox), the DEFAULT_* pattern: a
@@ -691,7 +682,7 @@ function examplePath(index) {
 
 // Unknown -> Off: a hand-edited index never conjures a shape.
 function interiorObject(value) {
-  return pick(value, [InteriorObject.Off, InteriorObject.Cube, InteriorObject.Sphere, InteriorObject.Cylinder, InteriorObject.Cone, InteriorObject.Torus, InteriorObject.Plane], DEFAULT_INTERIOR_OBJECT);
+  return pick(value, [InteriorObject.Off, InteriorObject.Torus], DEFAULT_INTERIOR_OBJECT);
 }
 
 // View/Fixed only on their exact index; anything else is the Solid default.
@@ -844,10 +835,6 @@ function interiorAnchorYOffset(anchor, halfY, objHalfY) {
 // #Cube/#Sphere/#Cylinder/#Rectangle are centered at the origin; #Cone is the
 // exception (base AT the origin, 100 tall along +Y), so the preset model
 // re-centers it by -50 local units times the fit scale.
-function interiorPresetCenterY(object) {
-  return object === InteriorObject.Cone ? 50 : 0;
-}
-
 // Depth of the interior node along the front axis.
 // Flat sheet: the faces sit at +/-sheetGap; the node rides one gap
 // further on its side (never coplanar: no z-fight). Auto = Behind.
@@ -870,7 +857,6 @@ function interiorZ(side, isSheet, faceDistance, sheetGap, halfDepth) {
   const half = finiteOr(halfDepth);
   return base + (half === null || half < 0 ? 0 : half) + pad;
 }
-
 // --- floor ---------------------------------------------------------
 
 // Floor ships ON (Bool, default true): only an explicit false turns the
@@ -947,7 +933,6 @@ function floorReflectWindows(raw) {
 function floorReflectInterior(raw) {
   return raw !== false;
 }
-
 // --- source filters ---------------------------------------------------------
 
 // Included 360 panorama (contents/backgrounds/default-360.jpg), relative to

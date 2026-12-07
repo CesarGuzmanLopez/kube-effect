@@ -15,6 +15,29 @@ TestCase {
     compare(G.layerDepthOut(2, 10), 30.01);
     compare(G.plateDepth(), 2);
   }
+  function test_grab_scale_pixel_cap() {
+    // 4K face: the ratio says "full", the pixel cap says 2048/3840.
+    const capped = G.grabScale(1, 3840, 2160);
+    compare(Math.abs(capped - 2048 / 3840) < 1e-9, true);
+    // 1080p face: no cap, the ratio alone decides.
+    compare(G.grabScale(1, 1920, 1080), 1);
+    // Both at once: the SMALLER wins (the quarter step is already below the cap).
+    compare(G.grabScale(5, 3840, 2160), 0.25);
+    compare(G.grabScale(null, 800, 600), 1);
+    compare(G.grabScale(1, null, null), 1);
+  }
+
+  function test_grab_scale() {
+    compare(G.grabScale(0.6), 1);
+    compare(G.grabScale(1.99), 1);
+    compare(G.grabScale(2), 0.5);
+    compare(G.grabScale(3.99), 0.5);
+    compare(G.grabScale(4), 0.25);
+    compare(G.grabScale(8), 0.25);
+    compare(G.grabScale(NaN), 1);
+    compare(G.grabScale(null), 1);
+    compare(G.grabScale("3"), 0.5);
+  }
   function test_rectangles_and_uv_edges() {
     compare(G.visibleSubRect(100, 80, 100, 80), {
       x: 0,
@@ -29,28 +52,6 @@ TestCase {
       h: 80
     });
     compare(G.visibleSubRect(0, 80, 100, 80), null);
-    compare(G.applyRimInset({
-      x: 10,
-      y: 10,
-      w: 100,
-      h: 80
-    }, 0, 5, 100), {
-      x: 15,
-      y: 15,
-      w: 90,
-      h: 70
-    });
-    compare(G.applyRimInset({
-      x: 0,
-      y: 0,
-      w: 100,
-      h: 80
-    }, 0, 999, 100), {
-      x: 0,
-      y: 0,
-      w: 100,
-      h: 80
-    });
     var uv = G.bboxToUv({
       x: -10,
       y: 10,
@@ -84,63 +85,36 @@ TestCase {
       w: 100,
       h: 100
     }, 100, 100));
-    var scene = G.bboxSceneRect({
-      x: 10,
-      y: 20,
-      w: 30,
-      h: 40
-    }, 50, 60, 100, 100);
-    compare(scene.x, 25);
-    compare(scene.y, 70);
-    compare(scene.w, 30);
-    compare(scene.h, 40);
-  }
-  function test_thickness_and_rim_resolvers() {
-    compare(G.thicknessUnits(null), 0);
-    compare(G.thicknessUnits(999), 300);
-    compare(G.thicknessEffective(100, 20), 10);
-    compare(G.thicknessEffective(100, 0), 0);
-    compare(G.thicknessEffective(null, 20), 0);
-    compare(G.shadowUnits(null), 0);
-    compare(G.shadowUnits(999), 120);
-    compare(G.rimMode(null), 0);
-    compare(G.rimMode(1), 1);
-    compare(G.rimPercent(null), 100);
-    compare(G.rimPercent(-1), 0);
-    var rim = G.applyRimInset({
-      x: 0,
+    verify(!G.bboxIsFull({
+      x: 5,
       y: 0,
+      w: 90,
+      h: 100
+    }, 100, 100));
+  }
+  function test_shadow_resolver() {
+    compare(G.shadowUnits(null), 0);
+    compare(G.shadowUnits(5), 5);
+    compare(G.shadowUnits(999), 120);
+    var box = {
+      x: 10,
+      y: 10,
       w: 100,
       h: 80
-    }, 1, 0, 50);
-    compare(rim.x, 25);
-    compare(rim.y, 20);
-    compare(rim.w, 50);
-    compare(rim.h, 40);
-    compare(G.edgeColor(null), "#141719");
-    compare(G.edgeColor("#abc"), "#aabbcc");
-    compare(G.edgeColor("#AABBCCDD"), "#141719");
-  }
-  function test_slab_invariants() {
-    var s = G.slabVertices(20, 10, 4);
-    compare(s.positions.length, 24);
-    compare(s.normals.length, 24);
-    compare(s.indexes.length, 36);
-    compare(s.frontCount, 6);
-    compare(s.backCount, 6);
-    compare(s.sideCount, 24);
-    for (var i = 0; i < s.positions.length; ++i) {
-      var p = s.positions[i];
-      var n = s.normals[i];
-      verify(p.x * n.x + p.y * n.y + p.z * n.z > 0);
-    }
-    compare(G.slabVertices(0, 10, 4).positions.length, 0);
-  }
-  function test_dash_geometry() {
-    var d = G.dashDiagonals(20);
-    verify(d.positions.length > 0);
-    compare(d.positions.length, d.normals.length);
-    compare(d.positions.length, d.uvs.length);
-    compare(d.indexes.length, 64);
+    };
+    compare(G.insetShadow(box, 0), box);
+    compare(G.insetShadow(box, 5), {
+      x: 15,
+      y: 15,
+      w: 90,
+      h: 70
+    });
+    compare(G.insetShadow(box, 999), {
+      x: 10,
+      y: 10,
+      w: 100,
+      h: 80
+    });
+    compare(G.insetShadow(null, 5), null);
   }
 }

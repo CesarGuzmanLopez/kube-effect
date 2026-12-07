@@ -30,6 +30,10 @@ Node {
   // The face Model's own scale (see the node comment above); the Cube
   // delegate computes it.
   property vector3d faceScale: Qt.vector3d(1, 1, 1)
+  // Face-grab resolution LOD from Cube (1, 0.5 or 0.25): only the grab
+  // texture shrinks. The pickable face, the window-layer quads and the caps
+  // keep faceSize.
+  property real grabScale: 1
   // Face opacity, animated by ScreenView. The render pass is
   // EXPLICIT: PrincipledMaterial does not flag transparency from
   // baseColorMap, so alphaMode states the intent — Blend while turning
@@ -39,9 +43,6 @@ Node {
   // would hard-cut shadows/AA edges and snap semi-transparent windows
   // solid. alphaCutoff pinned: Qt's default could move the hard edge.
   property real faceOpacity: 1
-  // cos(face normal vs live yaw), from Cube: rim sides fade with it
-  // (slabFacing) so no dark side floats alone on edge-on faces.
-  property real faceFacing: 1
   // Shared arc mesh or null = flat rectangle; Qt requires an
   // empty source with custom geometry, hence the switch.
   property Geometry cylinderMesh: null
@@ -52,21 +53,10 @@ Node {
   // plate alpha; budget = fixed cap in layerGeometry.js. layersActive
   // false = zero nodes, empty layeredIds (renders nothing).
   property bool layersActive: false
-  property real layerGap: 120
-  property real layerPlateOpacity: 0.25
-  // Slab forwarding: resolved request + colour + shared box
-  // (null = flat quad). WindowLayers derives the effective thickness.
-  property real layerThickness: 24
-  property color layerEdgeColor: "#141719"
-  // Shadow band (0-120 px), clamped by Cube.
+  property real layerGap: 30
+  property real layerPlateOpacity: 0
+  // Shadow band (0-120 px), clamped by Cube: the capture crop reads it.
   property real layerShadow: 0
-  // Diagnostic marker; false = zero nodes.
-  property bool layerMarker: false
-  property var layerRimMode: 0
-  property var layerRimPercent: 100
-  // Dotted-diagonals mesh (same holder as the box; null = dots only).
-  property Geometry layerDashMesh: null
-  property Geometry slabBox: null
   // Calibration seam: null at runtime; a test stub injects a contentRect.
   property var layerBboxProbe: null
   // Pile opacity (rotation key while turning, 1 at rest), animated in
@@ -101,8 +91,9 @@ Node {
             screenName: faceRoot.screenName
             screenGeometry: faceRoot.screenGeometry
             windowModel: faceRoot.windowModel
-            width: faceRoot.faceSize.width
-            height: faceRoot.faceSize.height
+            width: faceRoot.faceSize.width * faceRoot.grabScale
+            height: faceRoot.faceSize.height * faceRoot.grabScale
+            grabScale: faceRoot.grabScale
             // Layer set from the layers' MODEL DATA: no feedback into
             // layeredIds, no binding cycle.
             layeredIds: faceLayers.layeredIds
@@ -123,16 +114,8 @@ Node {
     layerGap: faceRoot.layerGap
     plateOpacity: faceRoot.layerPlateOpacity
     layerOpacity: faceRoot.layerOpacity
-    layerThickness: faceRoot.layerThickness
-    edgeColor: faceRoot.layerEdgeColor
     layerShadow: faceRoot.layerShadow
-    marker: faceRoot.layerMarker
-    rimMode: faceRoot.layerRimMode
-    rimPercent: faceRoot.layerRimPercent
-    dashMesh: faceRoot.layerDashMesh
-    slabBox: faceRoot.slabBox
     bboxProbe: faceRoot.layerBboxProbe
-    faceFacing: faceRoot.faceFacing
   }
 
   // --- mirror feed --------------------------------------------------

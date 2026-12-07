@@ -34,6 +34,10 @@ Item {
 
   // Scene node this model decorates (the Interior block).
   property Node sceneParent: null
+  // Qt owns the loaded subtree: the RuntimeLoader is a QObject child of this
+  // holder, so destroying the holder destroys the pivot and its loader (the
+  // Object3D.parent link is only a scene-graph reference). No explicit
+  // teardown is needed.
   // Filtered local file (Constants.modelSource output).
   property url modelFile: ""
   // Target post-fit height in px: 60 % of the inner height times ModelScale.
@@ -50,6 +54,27 @@ Item {
   property bool spinActive: false
   // Mirror phase: the copy reads the original's live angle (SpinNode.copyAngle).
   property real spinCopyAngle: -1
+  // Playback gate: false keeps the authored STATIC pose and skips the byte
+  // read, the parse and the playback Timer entirely (the floor mirror's
+  // copies share the original's swim transforms, they never re-animate).
+  property bool playback: true
+  onPlaybackChanged: {
+    if (!holder.playback) {
+      holder.discardRequest();
+      holder.stopPlayback();
+      return;
+    }
+    if (loader.status === RuntimeLoader.Success) {
+      holder.startRead();
+    }
+  }
+  // Submarine group tint (flora): MULTIPLIES the loaded materials' baseColor
+  // (authored factor included); white leaves the colours untouched.
+  property color tintColor: "#ffffff"
+  onTintColorChanged: holder.applyTint()
+  // Authored baseColor per material (first touch), so tint re-applies never
+  // compound and the glb factor stays the source of truth.
+  property var colorEntries: []
   // Mirror fade: a mirror copy (mirrorCopy) MULTIPLIES every loaded
   // material's authored opacity by mirrorStrength, so the reflection fades
   // with the floor (FloorMirror feeds the live strength). The original keeps
@@ -67,6 +92,43 @@ Item {
   // file's clip count keeps the static pose.
   property int clip: 0
   onClipChanged: holder.rebuild()
+  // Clip requested BY NAME (the aquarium asks for "Swim"): wins over the
+  // index while non-empty; a name the file does not carry falls back to 0.
+  property string clipName: ""
+  onClipNameChanged: holder.rebuild()
+  // Motion amplitude (0..1): slerp every sampled rotation toward the bone's
+  // REST rotation. 1 = authored clip, 0.5 = half amplitude, 0 = rest pose.
+  // Softens a clip without swapping the asset (the pose is still that clip).
+  property real motionGain: 1
+  onMotionGainChanged: if (holder.pairs.length > 0)
+    holder.applyFrame(holder.clock)
+  // Opt-in clip trace (harness): clip build line + one frame line per second.
+  // Never enabled by the effect itself, so the journal stays quiet.
+  property bool debugClip: false
+  property real traceClock: 0
+  property var lastSample: null
+  // The loaded file's clip names (empty until the bytes parse): diagnostics
+  // and name-based callers read the real table, never a guessed order.
+  readonly property var clipNames: holder.parsed === null ? [] : Gltf.clipNames(holder.parsed)
+  // Resolved swimming clip index (-1 = none / static), for diagnostics.
+  property int clipResolved: -1
+  property bool clipWarned: false
+  // Live playback diagnostics: channel count, clock and joint motion delta.
+  readonly property int pairCount: holder.pairs.length
+  readonly property real clockNow: holder.clock
+  property real jointDelta: 0
+  property var prevJoint: null
+  // Pose validation: animated bounds vs rest bounds (>1.4 = exploded pose).
+  property vector3d restSize: Qt.vector3d(0, 0, 0)
+  readonly property real poseRatio: restSize.y > 0 && boundsValid ? Math.max(boundsSize.x / restSize.x, boundsSize.y / restSize.y, boundsSize.z / restSize.z) : 1
+  // channel name -> resolved node name (harness prints the mapping).
+  property var channelMap: []
+  property int ambiguousChannels: 0
+  // Root-motion report of the active clip (ignored translations + range).
+  property var rootReport: ({
+      channels: 0,
+      range: 0
+    })
   // Live floor strength (KCM FloorIOR): reapply the fade on the loaded
   // subtree; strength 1 restores the authored opacity exactly.
   onMirrorStrengthChanged: holder.scheduleFade()
@@ -81,10 +143,14 @@ Item {
   property var pairs: []
   property real duration: 0
   property real clock: 0
+  // Start the clip at this fraction of its duration (0..1): a school of the
+  // same species must not flap in lockstep.
+  property real phaseOffset: 0
   // Rest TRS of every node some clip has animated (per file load): a clip
   // switch restores the nodes the NEW clip does not cover, so "static pose"
-  // means the authored pose, never a frozen last frame.
-  property var restPoses: Object.create(null)
+  // means the authored pose, never a frozen last frame. null until the first
+  // live read: restMap() allocates the null-prototype map.
+  property var restPoses: null
   // ONE live reader: a stale response never touches the current file.
   property var activeRequest: null
   // Gate warn once per file PER HOLDER INSTANCE (reset on file change).
@@ -122,19 +188,38 @@ Item {
     readWatchdog.stop();
     fadeTimer.stop();
     holder.discardRequest();
-    holder.stopPlayback();
-    holder.parsed = null;
-    holder.restPoses = Object.create(null);
     // Restore before dropping: a reload that retains a material must not
     // keep the faded value as its authored opacity.
-    holder.restoreFade();
+    if (holder.fadedMaterials.length > 0) {
+      holder.restoreFade();
+    }
+    // A fresh holder (nothing parsed, no pairs, no faded material) has
+    // nothing to undo: skipping the reset keeps its declared bindings intact
+    // and silences the "Overwriting binding" warnings at creation.
+    if (holder.parsed !== null || holder.pairs.length > 0) {
+      holder.stopPlayback();
+      holder.parsed = null;
+      holder.restPoses = Object.create(null);
+    }
   }
   Component.onDestruction: {
-    animTimer.stop();
     readWatchdog.stop();
     fadeTimer.stop();
     holder.discardRequest();
   }
+  // RuntimeLoader can reach Success BEFORE the Connections below is wired
+  // (small cached files): without this fallback the bytes are never read and
+  // the model stays in its rest pose. runReady() is idempotent enough: a
+  // duplicate startRead aborts the previous request and the cache answers.
+  function runReady() {
+    holder.restSize = holder.boundsSize;
+    holder.startRead();
+    holder.scheduleFade();
+    holder.applyMaterialFactors();
+    holder.applyTint();
+  }
+  Component.onCompleted: if (loader.status === RuntimeLoader.Success)
+    holder.runReady()
   Connections {
     target: loader
     function onStatusChanged() {
@@ -150,10 +235,25 @@ Item {
         }
       }
       if (loader.status === RuntimeLoader.Success) {
-        holder.startRead();
-        holder.scheduleFade();
+        holder.runReady();
       }
     }
+  }
+
+  // Lazy rest map. Object.create in the property initializer is a JS CALL in
+  // a binding: KWin re-evaluates it while tearing the scene down, when the
+  // engine globals are already gone (TypeError: Cannot call method 'create'
+  // of undefined). A function call is safe, it runs only from live paths.
+  function restMap() {
+    if (holder.restPoses === null) {
+      // Object.create gives the null-prototype map (a glTF node named
+      // "constructor"/"toString" must not collide with Object.prototype).
+      // KWin tears the scene down with the engine globals already gone, and
+      // this function can still run from a dying binding: typeof never throws,
+      // and a plain literal is enough for a holder that is going away.
+      holder.restPoses = typeof Object !== "undefined" ? Object.create(null) : {};
+    }
+    return holder.restPoses;
   }
 
   // Drop the live reader (if any) WITHOUT letting its callback run: the
@@ -173,11 +273,27 @@ Item {
   // silence and warns once. A read that does run finishes in milliseconds
   // and stops the watchdog.
   function startRead() {
+    if (holder.debugClip) {
+      console.log("kube-effect: read start file=" + String(holder.modelFile).split("/").pop() + " playback=" + holder.playback + " status=" + loader.status);
+    }
+    // Static-pose holders never read bytes (mirror copies, static decor).
+    if (!holder.playback) {
+      return;
+    }
     // Only binary .glb carries animation chunks: .gltf/.obj never animate
     // and must not trigger the animation gate warn.
     if (!String(holder.modelFile).toLowerCase().endsWith(".glb")) {
       return;
     }
+    const hit = Gltf.cachedParse(holder.modelFile);
+    if (hit !== null) {
+      holder.parsed = hit;
+      holder.rebuild();
+      holder.applyMaterialFactors();
+      holder.applyTint();
+      return;
+    }
+    Gltf.noteRead();
     holder.discardRequest();
     const request = new XMLHttpRequest(); // qmllint disable unqualified
     holder.activeRequest = request;
@@ -204,6 +320,9 @@ Item {
     readWatchdog.stop();
     holder.activeRequest = null;
     const buffer = request.response;
+    if (holder.debugClip) {
+      console.log("kube-effect: read done file=" + String(holder.modelFile).split("/").pop() + " bytes=" + (buffer && typeof buffer.byteLength === "number" ? buffer.byteLength : -1));
+    }
     if (!buffer || typeof buffer.byteLength !== "number" || buffer.byteLength === 0) {
       holder.warnGate();
       return;
@@ -215,12 +334,18 @@ Item {
       return;
     }
     holder.parsed = Gltf.parseGlb(buffer);
+    if (holder.parsed !== null) {
+      Gltf.storeParse(holder.modelFile, holder.parsed);
+    }
     if (holder.parsed === null) {
       holder.warnStatic("glTF container unreadable (truncated, foreign chunks or corrupt JSON); the model stays static");
     } else if (Gltf.clipCount(holder.parsed) === 0) {
       holder.warnStatic("glTF file carries no animation clips; the model stays static");
     }
     holder.rebuild();
+    // The parse landed after Success: colour the texture-less materials now.
+    holder.applyMaterialFactors();
+    holder.applyTint();
   }
 
   // The watchdog fired with the request still pending: the read is blocked
@@ -262,25 +387,88 @@ Item {
   // (Re)build the active clip from the CACHED parse. Channels map onto the
   // loaded nodes by objectName (RuntimeLoader keeps the glTF node names);
   // unmapped channels drop. No pairs (static model, out-of-range clip,
-  // unsupported channels) = the Timer stays off and stopPlayback has already
-  // restored the authored rest pose.
+  // unsupported channels) = the Timer stays off. Every early return after
+  // the pair reset restores the authored rest pose, so an invalid clip can
+  // never freeze the last animated frame.
   function rebuild() {
-    holder.stopPlayback();
-    if (holder.parsed === null || Gltf.clipCount(holder.parsed) === 0) {
+    // Remember what the previous clip was writing: on a CLIP SWITCH the pose
+    // must not snap to rest (that reads as a hitch every few seconds). Only
+    // the nodes the new clip drops get their rest pose back.
+    holder.pairs = [];
+    holder.duration = 0;
+    holder.clock = 0;
+    if (!holder.playback || holder.parsed === null || Gltf.clipCount(holder.parsed) === 0) {
+      holder.restoreDropped([]);
       return;
     }
-    const clipData = Gltf.buildClip(holder.parsed, holder.clip);
+    // Name-first with a safe chain; index 0 is NEVER a blind fallback (it
+    // can be Attack/Death). No swimming clip -> static pose + one warn.
+    const named = holder.clipName.length > 0 ? Gltf.resolveSwimClip(holder.parsed, holder.clipName, ["Swimming_Fast", "Swimming_Impulse"]) : holder.clip;
+    if (holder.clipName.length > 0 && named < 0) {
+      // Defer the warn one event-loop turn: a holder reused across files can
+      // see the NEW clip name while still holding the PREVIOUS file's parse
+      // (binding order is not defined), and warning there blames the wrong
+      // file. Re-check the settled state before complaining.
+      const wanted = holder.clipName;
+      const file = String(holder.modelFile);
+      Qt.callLater(function () {
+        if (String(holder.modelFile) !== file || holder.clipName !== wanted) {
+          return;
+        }
+        if (holder.parsed !== null && Gltf.resolveSwimClip(holder.parsed, wanted, ["Swimming_Fast", "Swimming_Impulse"]) >= 0) {
+          return;
+        }
+        if (!holder.clipWarned) {
+          holder.clipWarned = true;
+          console.warn("kube-effect: " + holder.modelFile + " carries no Swimming clip; the model stays static");
+        }
+      });
+      // Static pose contract: an unresolvable name restores the authored
+      // pose instead of leaving the previous clip's last frame stuck.
+      holder.restoreDropped([]);
+      return;
+    }
+    holder.clipResolved = named;
+    const clipData = Gltf.buildClip(holder.parsed, named < 0 ? 0 : named);
     if (clipData === null) {
+      holder.restoreDropped([]);
       return;
     }
     // Null-prototype map: a glTF node named "constructor"/"toString" must
     // not pair with an inherited Object.prototype member.
     const nodes = Object.create(null);
-    holder.indexNodes(loader, nodes);
+    const nameCount = Object.create(null);
+    holder.indexNodes(loader, nodes, nameCount);
+    // Top-level glTF node names: their translation channels are root motion
+    // (the clip would advance the fish and snap on loop) -> ignored here.
+    const rootNames = [];
+    for (const ch of loader.children) {
+      if (ch && ch.objectName !== undefined && ch.objectName.length > 0) {
+        rootNames.push(ch.objectName);
+      }
+    }
+    holder.rootReport = Gltf.rootTranslationReport(holder.parsed, named, rootNames, clipData);
     const pairs = [];
+    holder.channelMap = [];
+    holder.ambiguousChannels = 0;
     for (const channel of clipData.channels) {
+      // Root translation is IGNORED outright: the Boids owns the position.
+      if (Gltf.isRootTranslation(channel.path, channel.name, rootNames)) {
+        continue;
+      }
+      // Name-first mapping onto the loaded node. A duplicated glTF name
+      // cannot be resolved safely, so it drops (counted, never misapplied).
       const node = nodes[channel.name];
+      if (nameCount[channel.name] > 1) {
+        holder.ambiguousChannels++;
+        continue;
+      }
       if (node !== undefined) {
+        holder.channelMap.push({
+          node: channel.name,
+          path: channel.path,
+          keys: channel.times.length
+        });
         pairs.push({
           channel: channel,
           node: node,
@@ -291,13 +479,16 @@ Item {
       }
     }
     if (pairs.length === 0) {
+      holder.restoreDropped([]);
       return;
     }
-    // Snapshot the rest TRS BEFORE the first frame writes it (stopPlayback
-    // already restored everything a previous clip touched).
+    // Snapshot the rest TRS BEFORE the first frame writes it; bones the
+    // previous clip already animated keep their recorded rest entry, and
+    // restoreDropped below drops the ones the new clip does not cover.
+    const rest = holder.restMap();
     for (const pair of pairs) {
-      if (holder.restPoses[pair.channel.name] === undefined) {
-        holder.restPoses[pair.channel.name] = {
+      if (rest[pair.channel.name] === undefined) {
+        rest[pair.channel.name] = {
           node: pair.node,
           position: pair.node.position,
           rotation: pair.node.rotation,
@@ -305,18 +496,58 @@ Item {
         };
       }
     }
+    holder.restoreDropped(pairs);
     holder.pairs = pairs;
     holder.duration = clipData.duration;
-    holder.applyFrame(0);
+    const phase = Number.isFinite(holder.phaseOffset) ? Math.min(0.99, Math.max(0, holder.phaseOffset)) : 0;
+    holder.clock = phase * holder.duration;
+    holder.applyFrame(holder.clock);
+    if (holder.debugClip) {
+      const file = String(holder.modelFile).split("/").pop();
+      const targets = [];
+      for (const p of pairs) {
+        targets.push(p.channel.name + ":" + p.channel.path);
+      }
+      const resolvedName = named >= 0 && holder.clipNames[named] !== undefined ? holder.clipNames[named] : "";
+      console.log("kube-effect: clip file=" + file + " requested='" + holder.clipName + "' resolved=" + named + " resolvedName='" + resolvedName + "' duration=" + holder.duration.toFixed(3) + " channels=" + clipData.channels.length + " pairs=" + pairs.length + " ambiguous=" + holder.ambiguousChannels + " allNames=" + holder.clipNames.join("|") + " targets=" + targets.join(","));
+    }
+  }
+
+  // Rest pose for the bones the PREVIOUS clip animated and the new one does
+  // not (a dropped bone must not keep the old clip's transform). Nodes still
+  // animated are left alone, so switching clips never snaps the whole fish.
+  function restoreDropped(newPairs) {
+    const keep = Object.create(null);
+    for (const p of newPairs) {
+      keep[p.channel.name] = true;
+    }
+    const rest = holder.restMap();
+    for (const name in rest) {
+      if (keep[name] === true) {
+        continue;
+      }
+      const entry = rest[name];
+      if (entry.node) {
+        entry.node.position = entry.position;
+        entry.node.rotation = entry.rotation;
+        entry.node.scale = entry.scale;
+      }
+      delete rest[name];
+    }
   }
 
   function stopPlayback() {
+    const watched = holder.pairs.length > 0 ? holder.pairs[0].channel.name : "";
+    if (holder.debugClip && holder.pairs.length > 0) {
+      const r = holder.pairs[0].node.rotation;
+      console.log("kube-effect: rest before switch from='" + holder.clipName + "' node=" + watched + " q=(" + r.x.toFixed(5) + "," + r.y.toFixed(5) + "," + r.z.toFixed(5) + "," + r.scalar.toFixed(5) + ")");
+    }
     // Clear the playback state FIRST: the animTimer binding stops on the
     // empty pairs, so no tick can write a joint mid-restoration.
     holder.pairs = [];
     holder.duration = 0;
     holder.clock = 0;
-    const rest = holder.restPoses;
+    const rest = holder.restMap();
     for (const name in rest) {
       const entry = rest[name];
       // A destroyed node (loader reload) leaves a dangling entry: skip it.
@@ -326,25 +557,152 @@ Item {
         entry.node.scale = entry.scale;
       }
     }
+    if (holder.debugClip && watched.length > 0 && rest[watched] !== undefined) {
+      const r = rest[watched].rotation;
+      console.log("kube-effect: rest restored node=" + watched + " q=(" + r.x.toFixed(5) + "," + r.y.toFixed(5) + "," + r.z.toFixed(5) + "," + r.scalar.toFixed(5) + ")");
+    }
   }
 
   // Walk the loaded subtree: children AND resources (either can be
   // undefined on non-Node QObjects). Only Nodes carry joint names.
-  function indexNodes(object, map) {
+  function indexNodes(object, map, nameCount) {
     if (object === null || object === undefined) {
       return;
     }
     if (object instanceof Node && object.objectName.length > 0) {
       map[object.objectName] = object;
+      if (nameCount !== undefined) {
+        nameCount[object.objectName] = (nameCount[object.objectName] || 0) + 1;
+      }
     }
     if (object.children !== undefined) {
       for (let i = 0; i < object.children.length; ++i) {
-        holder.indexNodes(object.children[i], map);
+        holder.indexNodes(object.children[i], map, nameCount);
       }
     }
     if (object.resources !== undefined) {
       for (let j = 0; j < object.resources.length; ++j) {
-        holder.indexNodes(object.resources[j], map);
+        holder.indexNodes(object.resources[j], map, nameCount);
+      }
+    }
+  }
+
+  // RuntimeLoader leaves baseColor white and hands a BLANK texture when the
+  // glb carries no image: re-apply the authored baseColorFactor (linear ->
+  // sRGB) + roughness/metalness, but ONLY on texture-less materials (textured
+  // files like the clownfish keep their maps untouched).
+  function applyMaterialFactors() {
+    if (holder.parsed === null) {
+      return;
+    }
+    holder.factorMaterials(loader, holder.parsed);
+  }
+
+  function factorMaterials(object, parsed) {
+    if (object === null || object === undefined) {
+      return;
+    }
+    if (object instanceof Model && object.materials !== undefined) {
+      for (let i = 0; i < object.materials.length; ++i) {
+        const mat = object.materials[i];
+        if (mat === null || mat === undefined || mat.baseColor === undefined) {
+          continue;
+        }
+        const map = mat.baseColorMap;
+        const blank = map === null || map === undefined || String(map.source) === "";
+        if (!blank) {
+          continue;
+        }
+        const f = Gltf.materialFactorFor(parsed, mat.objectName);
+        if (f === null) {
+          continue;
+        }
+        const c = [Gltf.linearToSrgb(f.color[0]), Gltf.linearToSrgb(f.color[1]), Gltf.linearToSrgb(f.color[2])];
+        holder.setColorEntry(mat, c);
+        mat.baseColor = Qt.rgba(c[0], c[1], c[2], f.color[3]);
+        if (mat.roughness !== undefined) {
+          mat.roughness = f.roughness;
+        }
+        if (mat.metalness !== undefined) {
+          mat.metalness = f.metalness;
+        }
+      }
+    }
+    if (object.children !== undefined) {
+      for (let i = 0; i < object.children.length; ++i) {
+        holder.factorMaterials(object.children[i], parsed);
+      }
+    }
+    if (object.resources !== undefined) {
+      for (let j = 0; j < object.resources.length; ++j) {
+        holder.factorMaterials(object.resources[j], parsed);
+      }
+    }
+  }
+
+  // Authored colour record (first touch wins; factors overwrite it because
+  // they ARE the authored colour).
+  function setColorEntry(mat, c) {
+    for (const e of holder.colorEntries) {
+      if (e.mat === mat) {
+        e.color = c;
+        return;
+      }
+    }
+    holder.colorEntries.push({
+      mat: mat,
+      color: c
+    });
+  }
+
+  function colorEntry(mat) {
+    for (const e of holder.colorEntries) {
+      if (e.mat === mat) {
+        return e;
+      }
+    }
+    const c = [mat.baseColor.r, mat.baseColor.g, mat.baseColor.b];
+    const e = {
+      mat: mat,
+      color: c
+    };
+    holder.colorEntries.push(e);
+    return e;
+  }
+
+  // Walk the loaded subtree and MULTIPLY every Model material's baseColor by
+  // the group tint (flora); the authored factor survives as a hue shift.
+  function applyTint() {
+    // A QML color is an object: comparing it with the "#ffffff" string never
+    // matched, so every white-tinted block paid the full material walk.
+    if (Qt.colorEqual(holder.tintColor, "#ffffff")) {
+      return;
+    }
+    holder.tintMaterials(loader, [holder.tintColor.r, holder.tintColor.g, holder.tintColor.b]);
+  }
+
+  function tintMaterials(object, tint) {
+    if (object === null || object === undefined) {
+      return;
+    }
+    if (object instanceof Model && object.materials !== undefined) {
+      for (let i = 0; i < object.materials.length; ++i) {
+        const mat = object.materials[i];
+        if (mat !== null && mat !== undefined && mat.baseColor !== undefined) {
+          const e = holder.colorEntry(mat);
+          const c = Gltf.multiplyTint(tint, e.color);
+          mat.baseColor = Qt.rgba(c[0], c[1], c[2], mat.baseColor.a);
+        }
+      }
+    }
+    if (object.children !== undefined) {
+      for (let i = 0; i < object.children.length; ++i) {
+        holder.tintMaterials(object.children[i], tint);
+      }
+    }
+    if (object.resources !== undefined) {
+      for (let j = 0; j < object.resources.length; ++j) {
+        holder.tintMaterials(object.resources[j], tint);
       }
     }
   }
@@ -391,6 +749,9 @@ Item {
     for (const entry of entries) {
       if (entry.mat) {
         entry.mat.opacity = entry.opacity;
+        if (entry.lighting !== undefined) {
+          entry.mat.lighting = entry.lighting;
+        }
       }
     }
   }
@@ -416,11 +777,18 @@ Item {
           if (entry === null) {
             entry = {
               mat: mat,
-              opacity: mat.opacity
+              opacity: mat.opacity,
+              lighting: mat.lighting
             };
             holder.fadedMaterials.push(entry);
           }
           mat.opacity = entry.opacity * strength;
+          // Unlit under the flip: lit normals point away from the scene
+          // lights and the reflection would read as a black smudge (the
+          // seabed mirror is NoLighting for the same reason).
+          if (mat.lighting !== undefined) {
+            mat.lighting = PrincipledMaterial.NoLighting;
+          }
           count++;
         }
       }
@@ -451,15 +819,45 @@ Item {
 
   // One frame: glTF [x,y,z,w] -> Qt.quaternion(w,x,y,z); translation/scale
   // -> vector3d. Writing the joints deforms the skinned mesh (the Skin's
-  // joints ARE these nodes).
+  // joints ARE these nodes). motionGain < 1 slerps each sampled rotation
+  // toward the bone's REST rotation (amplitude control, same clip).
   function applyFrame(t) {
+    const gain = Math.min(1, Math.max(0, Number.isFinite(holder.motionGain) ? holder.motionGain : 1));
+    const restPoses = holder.restMap();
+    // The sample record is a debug trace only: copying it per frame with the
+    // HUD off wasted a slice per channel per tick.
+    if (holder.debugClip) {
+      holder.lastSample = null;
+    }
     for (const pair of holder.pairs) {
       const v = Gltf.sampleChannel(pair.channel, t, pair.out);
       if (v === null) {
         continue;
       }
       if (pair.channel.path === "rotation") {
-        pair.node.rotation = Qt.quaternion(v[3], v[0], v[1], v[2]);
+        let qx = v[0];
+        let qy = v[1];
+        let qz = v[2];
+        let qw = v[3];
+        if (gain < 1) {
+          const rest = restPoses[pair.channel.name];
+          const rq = rest !== undefined ? rest.rotation : Qt.quaternion(1, 0, 0, 0);
+          const blended = Gltf.slerp([rq.x, rq.y, rq.z, rq.scalar], [qx, qy, qz, qw], gain, []);
+          qx = blended[0];
+          qy = blended[1];
+          qz = blended[2];
+          qw = blended[3];
+        }
+        pair.node.rotation = Qt.quaternion(qw, qx, qy, qz);
+        if (holder.debugClip && holder.lastSample === null) {
+          holder.lastSample = {
+            name: pair.channel.name,
+            path: pair.channel.path,
+            node: pair.node.objectName,
+            sampled: v.slice(),
+            applied: [qx, qy, qz, qw]
+          };
+        }
       } else if (pair.channel.path === "translation") {
         pair.node.position = Qt.vector3d(v[0], v[1], v[2]);
       } else if (pair.channel.path === "scale") {
@@ -474,16 +872,27 @@ Item {
     }
     holder.clock = (holder.clock + dt) % holder.duration;
     holder.applyFrame(holder.clock);
-  }
-
-  Timer {
-    id: animTimer
-    interval: 16
-    repeat: true
-    // Runs only with valid pairs and a real duration; clearing pairs (file
-    // change, static model) stops it through this same binding.
-    running: holder.pairs.length > 0 && holder.duration > 0
-    onTriggered: holder.tick(animTimer.interval / 1000)
+    if (holder.debugClip) {
+      holder.traceClock += dt;
+      if (holder.traceClock >= 1.0) {
+        holder.traceClock = 0;
+        const s = holder.lastSample;
+        if (s !== null) {
+          console.log("kube-effect: frame requested='" + holder.clipName + "' t=" + holder.clock.toFixed(3) + " node=" + s.node + " (" + s.name + ":" + s.path + ") sampled=[" + s.sampled.map(x => x.toFixed(5)).join(",") + "] applied=[" + s.applied.map(x => x.toFixed(5)).join(",") + "] gain=" + holder.motionGain.toFixed(2));
+        }
+      }
+    }
+    // Joint motion metric (debug trace): gated with the trace so the per-fish
+    // vector allocation does not run with the HUD off.
+    if (holder.debugClip && holder.pairs.length > 0) {
+      const nd = holder.pairs[0].node;
+      const cur = Qt.vector3d(nd.position.x + nd.rotation.x, nd.position.y + nd.rotation.y, nd.position.z + nd.rotation.z);
+      if (holder.prevJoint !== null) {
+        const d = cur.minus(holder.prevJoint);
+        holder.jointDelta = Math.sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
+      }
+      holder.prevJoint = cur;
+    }
   }
 
   // Bounded retry for the mirror fade: stops as soon as a material is faded

@@ -26,3 +26,9 @@ secrets/
 .serena/
 
 .playwright-mcp/
+
+# msgmerge backups
+po/*.po~
+
+# release artifacts
+/dist/

@@ -67,22 +67,66 @@ TestCase {
   // One LINEAR translation clip on node "Joint": t [0,1], (0,0,0)->(10,20,30).
   function baseJson() {
     return {
-      asset: { version: "2.0" },
-      nodes: [{ name: "Joint" }],
-      animations: [{
-        name: "Clip",
-        channels: [{ sampler: 0, target: { node: 0, path: "translation" } }],
-        samplers: [{ input: 0, output: 1, interpolation: "LINEAR" }]
-      }],
+      asset: {
+        version: "2.0"
+      },
+      nodes: [
+        {
+          name: "Joint"
+        }
+      ],
+      animations: [
+        {
+          name: "Clip",
+          channels: [
+            {
+              sampler: 0,
+              target: {
+                node: 0,
+                path: "translation"
+              }
+            }
+          ],
+          samplers: [
+            {
+              input: 0,
+              output: 1,
+              interpolation: "LINEAR"
+            }
+          ]
+        }
+      ],
       accessors: [
-        { bufferView: 0, componentType: 5126, count: 2, type: "SCALAR" },
-        { bufferView: 1, componentType: 5126, count: 2, type: "VEC3" }
+        {
+          bufferView: 0,
+          componentType: 5126,
+          count: 2,
+          type: "SCALAR"
+        },
+        {
+          bufferView: 1,
+          componentType: 5126,
+          count: 2,
+          type: "VEC3"
+        }
       ],
       bufferViews: [
-        { buffer: 0, byteOffset: 0, byteLength: 8 },
-        { buffer: 0, byteOffset: 8, byteLength: 24 }
+        {
+          buffer: 0,
+          byteOffset: 0,
+          byteLength: 8
+        },
+        {
+          buffer: 0,
+          byteOffset: 8,
+          byteLength: 24
+        }
       ],
-      buffers: [{ byteLength: 32 }]
+      buffers: [
+        {
+          byteLength: 32
+        }
+      ]
     };
   }
   function baseFloats() {
@@ -106,20 +150,62 @@ TestCase {
   function test_parseGlb_rejects_garbage_data() {
     var good = baseGlb();
     return [
-      { tag: "empty", buf: new ArrayBuffer(0) },
-      { tag: "short", buf: new ArrayBuffer(19) },
-      { tag: "null", buf: null },
-      { tag: "plainObject", buf: {} },
-      { tag: "string", buf: "glTF" },
-      { tag: "number", buf: 42 },
-      { tag: "badMagic", buf: u32(good.slice(0), 0, 0x12345678) },
-      { tag: "version1", buf: u32(good.slice(0), 4, 1) },
-      { tag: "version3", buf: u32(good.slice(0), 4, 3) },
-      { tag: "jsonTruncated", buf: good.slice(0, 24) },
-      { tag: "declaredTooLong", buf: u32(good.slice(0), 8, good.byteLength + 16) },
-      { tag: "badJson", buf: glbBytes("{oops", []) },
-      { tag: "wrongChunkType", buf: u32(good.slice(0), 16, 0x004e4942) },
-      { tag: "jsonLenZero", buf: u32(good.slice(0), 12, 0) }
+      {
+        tag: "empty",
+        buf: new ArrayBuffer(0)
+      },
+      {
+        tag: "short",
+        buf: new ArrayBuffer(19)
+      },
+      {
+        tag: "null",
+        buf: null
+      },
+      {
+        tag: "plainObject",
+        buf: {}
+      },
+      {
+        tag: "string",
+        buf: "glTF"
+      },
+      {
+        tag: "number",
+        buf: 42
+      },
+      {
+        tag: "badMagic",
+        buf: u32(good.slice(0), 0, 0x12345678)
+      },
+      {
+        tag: "version1",
+        buf: u32(good.slice(0), 4, 1)
+      },
+      {
+        tag: "version3",
+        buf: u32(good.slice(0), 4, 3)
+      },
+      {
+        tag: "jsonTruncated",
+        buf: good.slice(0, 24)
+      },
+      {
+        tag: "declaredTooLong",
+        buf: u32(good.slice(0), 8, good.byteLength + 16)
+      },
+      {
+        tag: "badJson",
+        buf: glbBytes("{oops", [])
+      },
+      {
+        tag: "wrongChunkType",
+        buf: u32(good.slice(0), 16, 0x004e4942)
+      },
+      {
+        tag: "jsonLenZero",
+        buf: u32(good.slice(0), 12, 0)
+      }
     ];
   }
   function test_parseGlb_rejects_garbage(data) {
@@ -143,11 +229,25 @@ TestCase {
   function test_clip_access_defensive() {
     compare(G.clipCount(null), 0);
     compare(G.clipCount({}), 0);
-    compare(G.clipCount({ json: {} }), 0);
-    compare(G.clipCount({ json: { animations: null } }), 0);
+    compare(G.clipCount({
+      json: {}
+    }), 0);
+    compare(G.clipCount({
+      json: {
+        animations: null
+      }
+    }), 0);
     compare(G.clipNames(null), []);
-    compare(G.clipNames({ json: { animations: "x" } }), []);
-    var p = G.parseGlb(glbBytes({ animations: [{}] }, []));
+    compare(G.clipNames({
+      json: {
+        animations: "x"
+      }
+    }), []);
+    var p = G.parseGlb(glbBytes({
+      animations: [
+        {}
+      ]
+    }, []));
     compare(G.clipCount(p), 1);
     compare(G.clipNames(p), [""]);
   }
@@ -156,14 +256,38 @@ TestCase {
 
   function test_buildClip_index_out_of_range_data() {
     return [
-      { tag: "negative", index: -1 },
-      { tag: "pastEnd", index: 1 },
-      { tag: "far", index: 99 },
-      { tag: "fraction", index: 1.5 },
-      { tag: "null", index: null },
-      { tag: "string", index: "0" },
-      { tag: "nan", index: NaN },
-      { tag: "undefined", index: undefined }
+      {
+        tag: "negative",
+        index: -1
+      },
+      {
+        tag: "pastEnd",
+        index: 1
+      },
+      {
+        tag: "far",
+        index: 99
+      },
+      {
+        tag: "fraction",
+        index: 1.5
+      },
+      {
+        tag: "null",
+        index: null
+      },
+      {
+        tag: "string",
+        index: "0"
+      },
+      {
+        tag: "nan",
+        index: NaN
+      },
+      {
+        tag: "undefined",
+        index: undefined
+      }
     ];
   }
   function test_buildClip_index_out_of_range(data) {
@@ -189,8 +313,16 @@ TestCase {
     // junk floats around the payloads: bufferView.byteOffset AND
     // accessor.byteOffset must both be honoured.
     json.bufferViews = [
-      { buffer: 0, byteOffset: 4, byteLength: 8 },
-      { buffer: 0, byteOffset: 16, byteLength: 28 }
+      {
+        buffer: 0,
+        byteOffset: 4,
+        byteLength: 8
+      },
+      {
+        buffer: 0,
+        byteOffset: 16,
+        byteLength: 28
+      }
     ];
     json.accessors[1].byteOffset = 4;
     var floats = [999, 0, 1, 999, 999, 0, 0, 0, 10, 20, 30];
@@ -203,23 +335,112 @@ TestCase {
 
   function test_unsupported_channels_discarded_data() {
     return [
-      { tag: "cubicspline", mutate: function(j) { j.animations[0].samplers[0].interpolation = "CUBICSPLINE"; } },
-      { tag: "sparseOutput", mutate: function(j) { j.accessors[1].sparse = { count: 1 }; } },
-      { tag: "sparseInput", mutate: function(j) { j.accessors[0].sparse = { count: 1 }; } },
-      { tag: "ushortOutput", mutate: function(j) { j.accessors[1].componentType = 5123; } },
-      { tag: "ushortInput", mutate: function(j) { j.accessors[0].componentType = 5123; } },
-      { tag: "emptyNodeName", mutate: function(j) { j.nodes[0].name = ""; } },
-      { tag: "missingNodeName", mutate: function(j) { delete j.nodes[0].name; } },
-      { tag: "weightsPath", mutate: function(j) { j.animations[0].channels[0].target.path = "weights"; } },
-      { tag: "rotationWithVec3", mutate: function(j) { j.animations[0].channels[0].target.path = "rotation"; } },
-      { tag: "bufferViewOutsideBin", mutate: function(j) { j.bufferViews[1].byteOffset = 1000; } },
-      { tag: "accessorOutsideBufferView", mutate: function(j) { j.accessors[1].byteOffset = 100; } },
-      { tag: "foreignBuffer", mutate: function(j) { j.bufferViews[1].buffer = 1; } },
-      { tag: "missingSamplers", mutate: function(j) { j.animations[0].samplers = []; } },
-      { tag: "badNodeIndex", mutate: function(j) { j.animations[0].channels[0].target.node = 5; } },
-      { tag: "badSamplerIndex", mutate: function(j) { j.animations[0].channels[0].sampler = 7; } },
-      { tag: "missingBufferViews", mutate: function(j) { delete j.bufferViews; } },
-      { tag: "countMismatch", mutate: function(j) { j.accessors[0].count = 1; } }
+      {
+        tag: "cubicspline",
+        mutate: function (j) {
+          j.animations[0].samplers[0].interpolation = "CUBICSPLINE";
+        }
+      },
+      {
+        tag: "sparseOutput",
+        mutate: function (j) {
+          j.accessors[1].sparse = {
+            count: 1
+          };
+        }
+      },
+      {
+        tag: "sparseInput",
+        mutate: function (j) {
+          j.accessors[0].sparse = {
+            count: 1
+          };
+        }
+      },
+      {
+        tag: "ushortOutput",
+        mutate: function (j) {
+          j.accessors[1].componentType = 5123;
+        }
+      },
+      {
+        tag: "ushortInput",
+        mutate: function (j) {
+          j.accessors[0].componentType = 5123;
+        }
+      },
+      {
+        tag: "emptyNodeName",
+        mutate: function (j) {
+          j.nodes[0].name = "";
+        }
+      },
+      {
+        tag: "missingNodeName",
+        mutate: function (j) {
+          delete j.nodes[0].name;
+        }
+      },
+      {
+        tag: "weightsPath",
+        mutate: function (j) {
+          j.animations[0].channels[0].target.path = "weights";
+        }
+      },
+      {
+        tag: "rotationWithVec3",
+        mutate: function (j) {
+          j.animations[0].channels[0].target.path = "rotation";
+        }
+      },
+      {
+        tag: "bufferViewOutsideBin",
+        mutate: function (j) {
+          j.bufferViews[1].byteOffset = 1000;
+        }
+      },
+      {
+        tag: "accessorOutsideBufferView",
+        mutate: function (j) {
+          j.accessors[1].byteOffset = 100;
+        }
+      },
+      {
+        tag: "foreignBuffer",
+        mutate: function (j) {
+          j.bufferViews[1].buffer = 1;
+        }
+      },
+      {
+        tag: "missingSamplers",
+        mutate: function (j) {
+          j.animations[0].samplers = [];
+        }
+      },
+      {
+        tag: "badNodeIndex",
+        mutate: function (j) {
+          j.animations[0].channels[0].target.node = 5;
+        }
+      },
+      {
+        tag: "badSamplerIndex",
+        mutate: function (j) {
+          j.animations[0].channels[0].sampler = 7;
+        }
+      },
+      {
+        tag: "missingBufferViews",
+        mutate: function (j) {
+          delete j.bufferViews;
+        }
+      },
+      {
+        tag: "countMismatch",
+        mutate: function (j) {
+          j.accessors[0].count = 1;
+        }
+      }
     ];
   }
   function test_unsupported_channels_discarded(data) {
@@ -228,8 +449,18 @@ TestCase {
 
   function test_partial_discard_keeps_good_channel() {
     var json = baseJson();
-    json.animations[0].channels.push({ sampler: 1, target: { node: 0, path: "translation" } });
-    json.animations[0].samplers.push({ input: 0, output: 1, interpolation: "CUBICSPLINE" });
+    json.animations[0].channels.push({
+      sampler: 1,
+      target: {
+        node: 0,
+        path: "translation"
+      }
+    });
+    json.animations[0].samplers.push({
+      input: 0,
+      output: 1,
+      interpolation: "CUBICSPLINE"
+    });
     var clip = G.buildClip(G.parseGlb(glbBytes(json, baseFloats())), 0);
     verify(clip !== null);
     compare(clip.channels.length, 1);
@@ -315,15 +546,58 @@ TestCase {
   }
 
   function test_sampleChannel_empty_or_garbage_data() {
-    var good = { name: "J", path: "translation", interp: "LINEAR", times: [0, 1], values: [[0, 0, 0], [1, 1, 1]] };
+    var good = {
+      name: "J",
+      path: "translation",
+      interp: "LINEAR",
+      times: [0, 1],
+      values: [[0, 0, 0], [1, 1, 1]]
+    };
     return [
-      { tag: "nullChannel", channel: null, t: 0.5 },
-      { tag: "emptyObject", channel: {}, t: 0.5 },
-      { tag: "emptyArrays", channel: { times: [], values: [] }, t: 0.5 },
-      { tag: "noValues", channel: { times: [0], values: [] }, t: 0 },
-      { tag: "lengthMismatch", channel: { times: [0, 1], values: [[0, 0, 0]] }, t: 0.5 },
-      { tag: "nanTime", channel: good, t: NaN },
-      { tag: "stringTime", channel: good, t: "0.5" }
+      {
+        tag: "nullChannel",
+        channel: null,
+        t: 0.5
+      },
+      {
+        tag: "emptyObject",
+        channel: {},
+        t: 0.5
+      },
+      {
+        tag: "emptyArrays",
+        channel: {
+          times: [],
+          values: []
+        },
+        t: 0.5
+      },
+      {
+        tag: "noValues",
+        channel: {
+          times: [0],
+          values: []
+        },
+        t: 0
+      },
+      {
+        tag: "lengthMismatch",
+        channel: {
+          times: [0, 1],
+          values: [[0, 0, 0]]
+        },
+        t: 0.5
+      },
+      {
+        tag: "nanTime",
+        channel: good,
+        t: NaN
+      },
+      {
+        tag: "stringTime",
+        channel: good,
+        t: "0.5"
+      }
     ];
   }
   function test_sampleChannel_empty_or_garbage(data) {
@@ -437,10 +711,46 @@ TestCase {
   function test_sampleChannel_malformed_rows_data() {
     var times = [0, 1];
     return [
-      { tag: "nullFirstRow", channel: { path: "translation", interp: "LINEAR", times: times, values: [null, [1, 1, 1]] }, t: -1 },
-      { tag: "nullLastRow", channel: { path: "translation", interp: "LINEAR", times: times, values: [[0, 0, 0], null] }, t: 2 },
-      { tag: "scalarRow", channel: { path: "translation", interp: "STEP", times: times, values: [5, [1, 1, 1]] }, t: 0.5 },
-      { tag: "stringMidRow", channel: { path: "translation", interp: "LINEAR", times: [0, 0.5, 1], values: [[0, 0, 0], "x", [1, 1, 1]] }, t: 0.75 }
+      {
+        tag: "nullFirstRow",
+        channel: {
+          path: "translation",
+          interp: "LINEAR",
+          times: times,
+          values: [null, [1, 1, 1]]
+        },
+        t: -1
+      },
+      {
+        tag: "nullLastRow",
+        channel: {
+          path: "translation",
+          interp: "LINEAR",
+          times: times,
+          values: [[0, 0, 0], null]
+        },
+        t: 2
+      },
+      {
+        tag: "scalarRow",
+        channel: {
+          path: "translation",
+          interp: "STEP",
+          times: times,
+          values: [5, [1, 1, 1]]
+        },
+        t: 0.5
+      },
+      {
+        tag: "stringMidRow",
+        channel: {
+          path: "translation",
+          interp: "LINEAR",
+          times: [0, 0.5, 1],
+          values: [[0, 0, 0], "x", [1, 1, 1]]
+        },
+        t: 0.75
+      }
     ];
   }
   function test_sampleChannel_malformed_rows(data) {
@@ -459,5 +769,248 @@ TestCase {
     compare(dec([0x63, 0x61, 0xc3, 0xb1, 0x61]), "caña");
     compare(dec([0xf0, 0x9f, 0xa6, 0x8a]), "🦊");
   }
-}
 
+  // Swimming clip resolution: name-first with a safe chain, NEVER index 0.
+  function test_resolve_swim_clip_chain() {
+    function names(list) {
+      return {
+        json: {
+          animations: list.map(function (n) {
+            return {
+              name: n
+            };
+          })
+        }
+      };
+    }
+    compare(G.resolveSwimClip(names(["Attack", "Swimming_Normal", "Death"]), "Swimming_Normal", ["Swimming_Fast", "Swimming_Impulse"]), 1);
+    compare(G.resolveSwimClip(names(["Death", "Swimming_Fast"]), "Swimming_Normal", ["Swimming_Fast", "Swimming_Impulse"]), 1);
+    compare(G.resolveSwimClip(names(["Attack", "Swimming_Impulse"]), "Swimming_Normal", ["Swimming_Fast", "Swimming_Impulse"]), 1);
+    compare(G.resolveSwimClip(names(["Swimming_Weird"]), "Swimming_Normal", ["Swimming_Fast"]), 0);
+    compare(G.resolveSwimClip(names(["Attack", "Death", "Out_Of_Water"]), "Swimming_Normal", ["Swimming_Fast", "Swimming_Impulse"]), -1);
+    compare(G.resolveSwimClip(names([]), "Swimming_Normal", []), -1);
+    compare(G.resolveSwimClip(null, "Swimming_Normal", []), -1);
+  }
+
+  // Root motion: translation channels on top-level nodes are reported and
+  // skipped by the aquarium player (Boids owns the advance).
+  function test_root_translation_predicate_and_report() {
+    compare(G.isRootTranslation("translation", "Root", ["Root"]), true);
+    compare(G.isRootTranslation("translation", "Joint", ["Root"]), false);
+    compare(G.isRootTranslation("rotation", "Root", ["Root"]), false);
+    compare(G.isRootTranslation("translation", "Root", []), false);
+    const json = baseJson();
+    json.nodes = [
+      {
+        name: "Root"
+      },
+      {
+        name: "Joint"
+      }
+    ];
+    json.animations[0].channels = [
+      {
+        sampler: 0,
+        target: {
+          node: 0,
+          path: "translation"
+        }
+      },
+      {
+        sampler: 1,
+        target: {
+          node: 1,
+          path: "translation"
+        }
+      }
+    ];
+    json.animations[0].samplers = [
+      {
+        input: 0,
+        output: 1,
+        interpolation: "LINEAR"
+      },
+      {
+        input: 2,
+        output: 3,
+        interpolation: "LINEAR"
+      }
+    ];
+    json.accessors = [
+      {
+        bufferView: 0,
+        componentType: 5126,
+        count: 2,
+        type: "SCALAR"
+      },
+      {
+        bufferView: 1,
+        componentType: 5126,
+        count: 2,
+        type: "VEC3"
+      },
+      {
+        bufferView: 2,
+        componentType: 5126,
+        count: 2,
+        type: "SCALAR"
+      },
+      {
+        bufferView: 3,
+        componentType: 5126,
+        count: 2,
+        type: "VEC3"
+      }
+    ];
+    json.bufferViews = [
+      {
+        buffer: 0,
+        byteOffset: 0,
+        byteLength: 8
+      },
+      {
+        buffer: 0,
+        byteOffset: 8,
+        byteLength: 24
+      },
+      {
+        buffer: 0,
+        byteOffset: 32,
+        byteLength: 8
+      },
+      {
+        buffer: 0,
+        byteOffset: 40,
+        byteLength: 24
+      }
+    ];
+    json.buffers = [
+      {
+        byteLength: 64
+      }
+    ];
+    const floats = [0, 1, 0, 0, 0, 0, 0, 40, 0, 1, 0, 0, 0, 5, 0, 0];
+    const parsed = G.parseGlb(glbBytes(json, floats));
+    const rep = G.rootTranslationReport(parsed, 0, ["Root"]);
+    compare(rep.channels, 1);
+    compare(Math.abs(rep.range - 40) < 1e-6, true);
+    compare(G.rootTranslationReport(parsed, 0, ["Joint"]).channels, 1);
+    compare(G.rootTranslationReport(parsed, 5, ["Root"]).channels, 0);
+  }
+
+  // glTF material factors: the color lives in baseColorFactor (linear) when
+  // the file carries no image; RuntimeLoader leaves baseColor white.
+  function test_material_base_colors_parse() {
+    const parsed = {
+      json: {
+        materials: [
+          {
+            name: "Main",
+            pbrMetallicRoughness: {
+              baseColorFactor: [0.038, 0.1, 0.31, 1],
+              roughnessFactor: 0.5,
+              metallicFactor: 0.1
+            }
+          },
+          {
+            name: "NoPbr"
+          },
+          {
+            name: "Short",
+            pbrMetallicRoughness: {
+              baseColorFactor: [0.2, 0.4, 0.6]
+            }
+          },
+          {
+            pbrMetallicRoughness: {}
+          }
+        ]
+      }
+    };
+    const t = G.materialBaseColors(parsed);
+    compare(t.Main.color[0], 0.038);
+    compare(t.Main.roughness, 0.5);
+    compare(t.Main.metalness, 0.1);
+    compare(t.NoPbr.color[2], 1);
+    compare(t.NoPbr.roughness, 1);
+    compare(t.Short.color[3], 1);
+    compare(G.materialFactorFor(parsed, "Main").color[1], 0.1);
+    compare(G.materialFactorFor(parsed, "Absent"), null);
+    compare(G.materialFactorFor(parsed, ""), null);
+    compare(Object.keys(G.materialBaseColors(null)).length, 0);
+  }
+
+  function test_linear_to_srgb() {
+    compare(G.linearToSrgb(0), 0);
+    compare(G.linearToSrgb(1), 1);
+    compare(Math.abs(G.linearToSrgb(0.5) - 0.7353569830524495) < 1e-9, true);
+    compare(Math.abs(G.linearToSrgb(0.0031308) - 12.92 * 0.0031308) < 1e-9, true);
+    compare(G.linearToSrgb(-1), 0);
+    compare(G.linearToSrgb(2), 1);
+    compare(G.linearToSrgb("garbage"), 0);
+  }
+
+  function test_multiply_tint() {
+    const c = G.multiplyTint([0.5, 1, 0.25], [0.4, 0.6, 0.8]);
+    compare(Math.abs(c[0] - 0.2) < 1e-9, true);
+    compare(Math.abs(c[1] - 0.6) < 1e-9, true);
+    compare(Math.abs(c[2] - 0.2) < 1e-9, true);
+    const white = G.multiplyTint([1, 1, 1], [0.1, 0.2, 0.3]);
+    compare(white[0], 0.1);
+    compare(G.multiplyTint([2, 2, 2], [0.6, 0.6, 0.6])[0], 1);
+  }
+
+  // Name-based clip lookup: the aquarium asks for "Swim" without knowing
+  // each file's clip order.
+  // Parse cache: bounded LRU (drop the oldest entry past the cap) so cycling
+  // model files never pins every parsed .glb for the session. The library
+  // cache is per-engine, hence the unique key prefix.
+  function test_parse_cache_lru_eviction() {
+    const cap = G.PARSE_CACHE_MAX;
+    verify(cap >= 1);
+    const base = "cache-test://skill/";
+    for (let i = 0; i <= cap; i++) {
+      G.storeParse(base + i, {
+        id: i
+      });
+    }
+    // The oldest entry fell out past the cap; the newest cap survive.
+    compare(G.cachedParse(base + "0"), null);
+    for (let j = 1; j <= cap; j++) {
+      compare(G.cachedParse(base + j).id, j);
+    }
+    // A hit refreshes recency: the next insert evicts the oldest UNTOUCHED
+    // entry (base+2), not the one just read.
+    compare(G.cachedParse(base + "1").id, 1);
+    G.storeParse(base + "new", {
+      id: "new"
+    });
+    compare(G.cachedParse(base + "2"), null);
+    compare(G.cachedParse(base + "1").id, 1);
+    compare(G.cachedParse(base + "new").id, "new");
+  }
+
+  function test_clipIndexByName() {
+    const parsed = {
+      json: {
+        animations: [
+          {
+            name: "Swim"
+          },
+          {
+            name: "Idle"
+          }
+        ]
+      }
+    };
+    compare(G.clipIndexByName(parsed, "Swim"), 0);
+    compare(G.clipIndexByName(parsed, "Idle"), 1);
+    compare(G.clipIndexByName(parsed, "Dart"), -1);
+    compare(G.clipIndexByName(parsed, ""), -1);
+    compare(G.clipIndexByName(null, "Swim"), -1);
+    compare(G.clipIndexByName({
+      json: {}
+    }, "Swim"), -1);
+  }
+
+}

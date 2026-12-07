@@ -114,14 +114,17 @@ TestCase {
   // Clean install (nothing saved): InteriorSource answers the schema
   // default Model and the example override feeds fox.glb, so the binding
   // chain behind Interior.modelActive is TRUE out of the box.
-  function test_clean_install_model_active_data() {
+  function test_model_source_picks_example_data() {
     return [
-      { tag: "nullBoth", sourceRaw: null, exampleRaw: null },
-      { tag: "undefinedBoth", sourceRaw: undefined, exampleRaw: undefined },
-      { tag: "garbageBoth", sourceRaw: "garbage", exampleRaw: "garbage" }
+      { tag: "nullBoth", sourceRaw: C.InteriorSource.Model, exampleRaw: null },
+      { tag: "undefinedBoth", sourceRaw: C.InteriorSource.Model, exampleRaw: undefined },
+      { tag: "garbageBoth", sourceRaw: C.InteriorSource.Model, exampleRaw: "garbage" }
     ];
   }
-  function test_clean_install_model_active(data) {
+  // The source is pinned to Model here on purpose: the factory default is
+  // Atlantis now, so the "example paints when Model is chosen" contract is
+  // what this case proves.
+  function test_model_source_picks_example(data) {
     const sourceResolved = C.interiorSource(data.sourceRaw);
     const path = C.examplePath(C.modelExample(data.exampleRaw));
     const modelSource = path.length > 0 ? path : C.modelSource("");

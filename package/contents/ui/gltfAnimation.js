@@ -3,6 +3,11 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
+// Shared library scope: the parse cache is one per engine and the top-level
+// code is evaluated once (per-context evaluation during teardown raised
+// "Cannot call method 'create' of undefined" on Object.create).
+.pragma library
+
 // Pure glTF animation reader behind InteriorModel.qml: parses the binary
 // .glb container (JSON + BIN chunks), builds ONE clip as sampled channels
 // and samples a channel at a time t. No KWin or scene imports (the
@@ -162,6 +167,180 @@ function clipNames(parsed) {
   });
 }
 
+// One parse per ASSET shared by every holder of that URL (original + mirror
+// + same-species fish): zero repeat reads/parses per activation. The cache is
+// a SMALL LRU: every entry pins its whole ArrayBuffer (JSON + BIN) for as long
+// as it lives, so cycling model files must not accumulate parses inside
+// kwin_wayland. A hit refreshes recency; storing past the cap drops the
+// oldest entry (re-reading it later costs one read + parse, never memory).
+const PARSE_CACHE_MAX = 4;
+const parseCache = Object.create(null);
+// Oldest -> newest key order of parseCache.
+const parseOrder = [];
+let readCount = 0;
+
+function cachedParse(url) {
+  const key = String(url);
+  const v = parseCache[key];
+  if (v === undefined) {
+    return null;
+  }
+  const at = parseOrder.indexOf(key);
+  if (at >= 0) {
+    parseOrder.splice(at, 1);
+  }
+  parseOrder.push(key);
+  return v;
+}
+
+function storeParse(url, parsed) {
+  const key = String(url);
+  const at = parseOrder.indexOf(key);
+  if (at >= 0) {
+    parseOrder.splice(at, 1);
+  }
+  parseOrder.push(key);
+  parseCache[key] = parsed;
+  while (parseOrder.length > PARSE_CACHE_MAX) {
+    const oldest = parseOrder.shift();
+    delete parseCache[oldest];
+  }
+}
+
+// Read counter lives inside the library (QML cannot write library globals).
+function noteRead() {
+  readCount++;
+}
+
+// Root motion: a translation channel on a TOP-LEVEL glTF node advances the
+// fish inside the clip and snaps back on loop (the "steps" pattern). The
+// aquarium ignores those translations (Boids owns the advance) and keeps
+// every child joint channel.
+function isRootTranslation(path, nodeName, rootNames) {
+  return path === "translation" && rootNames !== null && rootNames !== undefined && rootNames.indexOf(nodeName) >= 0;
+}
+
+// Report of the ignored root translations: channel count and travel range
+// (px in glTF units) sampled over the clip, for diagnostics. A caller that
+// already built the clip passes it as prebuilt: rebuilding it here walked
+// every accessor a second time on each clip change.
+function rootTranslationReport(parsed, clipIndex, rootNames, prebuilt) {
+  const clip = prebuilt !== undefined && prebuilt !== null ? prebuilt : buildClip(parsed, clipIndex);
+  if (clip === null) {
+    return { channels: 0, range: 0 };
+  }
+  let channels = 0;
+  let range = 0;
+  const out = [];
+  for (const ch of clip.channels) {
+    if (!isRootTranslation(ch.path, ch.name, rootNames)) {
+      continue;
+    }
+    channels++;
+    let lo = 1e9;
+    let hi = -1e9;
+    for (let i = 0; i <= 24; i++) {
+      const t = clip.duration * i / 24;
+      const v = sampleChannel(ch, t, out);
+      if (v === null) {
+        continue;
+      }
+      const m = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+      lo = Math.min(lo, m);
+      hi = Math.max(hi, m);
+    }
+    range = Math.max(range, hi - lo);
+  }
+  return { channels: channels, range: range };
+}
+
+// Resolve a swimming clip by NAME with a safe fallback chain: preferred
+// ("Swimming_Normal"), then the listed alternates, then the first clip whose
+// name starts with "Swimming". NEVER falls back to index 0 (it may be Attack
+// or Death): -1 means "no swimming clip", the holder keeps a static pose.
+function resolveSwimClip(parsed, preferred, fallbacks) {
+  const names = clipNames(parsed);
+  if (names.length === 0) {
+    return -1;
+  }
+  const want = [preferred].concat(Array.isArray(fallbacks) ? fallbacks : []);
+  for (const w of want) {
+    if (typeof w !== "string" || w.length === 0) {
+      continue;
+    }
+    const i = names.indexOf(w);
+    if (i >= 0) {
+      return i;
+    }
+  }
+  for (let i = 0; i < names.length; i++) {
+    if (names[i].indexOf("Swimming") === 0) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+// glTF material factors (baseColorFactor linear RGBA, roughness/metallic).
+// RuntimeLoader keeps the material NAME as objectName but leaves baseColor
+// white and hands a blank texture when the file carries no image: the color
+// lives only in the factor, so the holder re-applies it (texture-less only).
+function materialBaseColors(parsed) {
+  const json = parsed?.json;
+  const out = Object.create(null);
+  if (json === null || json === undefined || !Array.isArray(json.materials)) {
+    return out;
+  }
+  for (const m of json.materials) {
+    if (m === null || m === undefined || typeof m.name !== "string") {
+      continue;
+    }
+    const pbr = m.pbrMetallicRoughness === null || m.pbrMetallicRoughness === undefined ? {} : m.pbrMetallicRoughness;
+    const f = Array.isArray(pbr.baseColorFactor) && pbr.baseColorFactor.length >= 3 ? pbr.baseColorFactor : [1, 1, 1, 1];
+    out[m.name] = {
+      color: [f[0], f[1], f[2], f.length >= 4 ? f[3] : 1],
+      roughness: typeof pbr.roughnessFactor === "number" ? pbr.roughnessFactor : 1,
+      metalness: typeof pbr.metallicFactor === "number" ? pbr.metallicFactor : 0
+    };
+  }
+  return out;
+}
+
+function materialFactorFor(parsed, name) {
+  if (typeof name !== "string" || name.length === 0) {
+    return null;
+  }
+  const table = materialBaseColors(parsed);
+  return table[name] === undefined ? null : table[name];
+}
+
+// linear -> sRGB (glTF factors are linear; QML colors are sRGB).
+function linearToSrgb(c) {
+  const v = typeof c === "number" && Number.isFinite(c) ? Math.min(1, Math.max(0, c)) : 0;
+  return v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+}
+
+// Multiplicative tint (sRGB components): the group tint only hues the
+// authored colour, never replaces it.
+function multiplyTint(tint, base) {
+  const out = [];
+  for (let i = 0; i < 3; i++) {
+    const t = typeof tint[i] === "number" ? tint[i] : 1;
+    const b = typeof base[i] === "number" ? base[i] : 1;
+    out.push(Math.min(1, Math.max(0, t * b)));
+  }
+  return out;
+}
+
+// Index of the clip carrying this exact name, or -1 when absent. Lets a
+// caller ask for "Swim" without knowing the file's clip order.
+function clipIndexByName(parsed, name) {
+  if (typeof name !== "string" || name.length === 0) {
+    return -1;
+  }
+  return clipNames(parsed).indexOf(name);
+}
+
 // Float32 samples of one accessor as arrays of components. Strict glTF
 // subset: componentType 5126, the expected type, no sparse, buffer 0 (the
 // glb BIN chunk) and the whole accessor range inside its bufferView inside
@@ -182,6 +361,15 @@ function readAccessor(parsed, bin, index, type) {
   }
   const bv = json.bufferViews[acc.bufferView];
   if (bv?.buffer !== 0 || !Number.isInteger(bv?.byteLength)) {
+    return null;
+  }
+  // Interleaved views declare byteStride and compressed views (meshopt)
+  // carry extensions: reading either as tightly packed yields finite garbage
+  // (an exploded mesh) instead of an honest drop, so the channel is refused.
+  if (bv.byteStride !== undefined && bv.byteStride !== components * 4) {
+    return null;
+  }
+  if (bv.extensions !== undefined) {
     return null;
   }
   const bvOffset = bv.byteOffset === undefined ? 0 : bv.byteOffset;
@@ -239,6 +427,14 @@ function buildChannel(parsed, bin, anim, ch, nodes) {
     return null;
   }
   if (times.length !== values.length) {
+    return null;
+  }
+  // A channel whose samples never change carries no motion: applying it only
+  // overwrites the joint's rest TRS with a baked offset (deforms the fish for
+  // nothing). Drop it.
+  const first = values[0];
+  const constant = values.every(row => row.every((v, i) => Math.abs(v - first[i]) < 1e-6));
+  if (constant) {
     return null;
   }
   return { name: node.name, path: path, interp: interp, times: times.map(row => row[0]), values: values };
@@ -354,12 +550,22 @@ function sampleChannel(channel, t, out) {
   if (t >= times[last]) {
     return emitRow(values[last], out);
   }
-  let i = 0;
-  // <= : at an exact key time the NEXT interval starts (glTF STEP holds
-  // values[i] on [times[i], times[i+1]); LINEAR lands on u = 0 there).
-  while (i < last - 1 && times[i + 1] <= t) {
-    ++i;
+  // Binary search for the LAST key at or before t: keys are time-ascending
+  // and the clock wraps, so scanning from 0 costs O(keys) per channel per
+  // frame (every bone, every tick). <= keeps the exact-key semantics: at a
+  // key time the NEXT interval starts (glTF STEP holds values[i] on
+  // [times[i], times[i+1]); LINEAR lands on u = 0 there).
+  let lo = 0;
+  let hi = last;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (times[mid] <= t) {
+      lo = mid;
+    } else {
+      hi = mid - 1;
+    }
   }
+  const i = Math.min(lo, last - 1);
   if (channel.interp === "STEP") {
     return emitRow(values[i], out);
   }

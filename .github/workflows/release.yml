@@ -1,0 +1,43 @@
+# Publicación: SOLO con push a main. Verifica, empaqueta el artefacto de la
+# KDE Store (dist/kube-effect-store.tar.gz, la carpeta kube-effect/ dentro) y
+# lo adjunta a la release v<Version> de metadata.json.
+name: release
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: install the Qt stack
+        run: pacman -Syu --noconfirm --needed git bash python qt6-declarative qt6-quick3d qt6-multimedia kf6-kirigami libxml2 gettext
+      - uses: actions/checkout@v4
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: scripts/verify.sh
+        run: bash scripts/verify.sh
+      - name: build the store tarball
+        run: bash scripts/build-release.sh
+      - name: read the package version
+        id: pkg
+        run: |
+          VERSION=$(python3 -c 'import json;print(json.load(open("package/metadata.json"))["KPlugin"]["Version"])')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.pkg.outputs.version }}
+          name: Kube Effect ${{ steps.pkg.outputs.version }}
+          files: dist/kube-effect-store.tar.gz
+          fail_on_unmatched_files: true
+          generate_release_notes: true
+          body: |
+            KDE Store package for Kube Effect ${{ steps.pkg.outputs.version }}.
+
+            Install: download `kube-effect-store.tar.gz` and use
+            *System Settings → Window Management → Desktop Effects → Install from file*,
+            or `kpackagetool6 --type KWin/Effect --install kube-effect-store.tar.gz`.

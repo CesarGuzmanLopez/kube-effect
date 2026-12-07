@@ -31,6 +31,26 @@ Item {
   // id -> true of layered windows (WindowLayers snapshot); with the map
   // empty (WindowLayering off) every window keeps its id in the grab.
   property var layeredIds: ({})
+  // Grab resolution LOD: the whole composite renders at this factor (1, 0.5
+  // or 0.25). Item size, thumbnail positions and thumbnail sizes scale
+  // together, so the face texture is still an exact copy of the face, only
+  // smaller (the texture is stretched over the face plane).
+  property real grabScale: 1
+
+  // Grab-space placement: one factor for every thumbnail, so nothing drifts
+  // at a reduced resolution. Null rows guard x/y/size.
+  function grabX(win) {
+    return win !== null && win !== undefined ? (win.x - desktopView.screenGeometry.x) * desktopView.grabScale : 0;
+  }
+  function grabY(win) {
+    return win !== null && win !== undefined ? (win.y - desktopView.screenGeometry.y) * desktopView.grabScale : 0;
+  }
+  function grabWidth(win) {
+    return win !== null && win !== undefined ? win.width * desktopView.grabScale : 0;
+  }
+  function grabHeight(win) {
+    return win !== null && win !== undefined ? win.height * desktopView.grabScale : 0;
+  }
 
   Repeater {
     id: thumbRepeater
@@ -59,10 +79,17 @@ Item {
         }
         return id;
       }
-      x: model.window !== null && model.window !== undefined ? model.window.x - desktopView.screenGeometry.x : 0
-      y: model.window !== null && model.window !== undefined ? model.window.y - desktopView.screenGeometry.y : 0
+      x: desktopView.grabX(srcWindow)
+      y: desktopView.grabY(srcWindow)
+      width: desktopView.grabWidth(srcWindow)
+      height: desktopView.grabHeight(srcWindow)
       z: model.window !== null && model.window !== undefined ? model.window.stackingOrder : 0
-      visible: model.window !== null && model.window !== undefined ? !model.window.minimized : false
+      // A layered window is released from the grab TWICE: wId "" detaches the
+      // capture and visible false removes the row from the composited face.
+      // Detaching alone left the last painted frame in the face texture (the
+      // window showed twice: frozen flat plus its 3D box).
+      readonly property bool layered: model.window !== null && model.window !== undefined && desktopView.layeredIds[model.window.internalId] === true
+      visible: model.window !== null && model.window !== undefined ? !model.window.minimized && !layered : false
     }
   }
 }

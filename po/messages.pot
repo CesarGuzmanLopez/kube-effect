@@ -11,6 +11,11 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: package/contents/ui/config.ui
+msgid ""
+"Kube Effect by Cesar Gerardo Guzman Lopez. If it is useful to you, please star the repository:"
+msgstr ""
+
+#: package/contents/ui/config.ui
 msgid "Shape"
 msgstr ""
 
@@ -341,7 +346,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"ABSOLUTE opacity of the window layers while the cube rotates (at rest they are always 1). Default 0.7, same as the face rotation opacity: the layers fade like the desktop. With 1.0 the windows stay solid while rotating too and keep their depth order (the outermost layer wins overlaps). With layers off this key does nothing: windows are pixels of the grab and share its transparency. The effective minimum is 0.1: a lower value is raised to 0.1 while rotating (the same floor as the faces)."
+"ABSOLUTE opacity of the window layers while the cube rotates (at rest they are always 1). Default 0.5, same as the face rotation opacity: the layers fade like the desktop. With 1.0 the windows stay solid while rotating too and keep their depth order (the outermost layer wins overlaps). With layers off this key does nothing: windows are pixels of the grab and share its transparency. The effective minimum is 0.1: a lower value is raised to 0.1 while rotating (the same floor as the faces)."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -354,61 +359,21 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Dark veil just behind the face plane (z = -2): it covers the holes so the inside of the solid is not visible and always stays behind all layers. Default 0 (no veil): opt-in — with the slab at the computed rect the interior only peeks out at a steep oblique angle; raise it if it bothers you."
+"Dark veil just behind the face plane (z = -2): it covers the holes so the inside of the solid is not visible and always stays behind all layers. Default 0 (no veil): opt-in — at a steep oblique angle the inside of the solid shows through the holes; raise it if it bothers you."
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Slab thickness (px):"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"Simulated thickness of each window layer (default 0). The front face shows the window EXACTLY at the size and position of the flat cube (no shrinking); the rim hugs the visible edge on all 4 sides and the back is the same window mirrored (glass). Effective = min(requested, half the layer step): two slabs never cross each other. 0 = exact plane (pixel parity with the cube without thickness)."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Rim color:"
+msgid "Shadow band (px):"
 msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Hue of the slab rim (by default the same dark as the veil). The rim is lit with a light anchored to the camera to read volume, not a flat shadow; the faces and the textured fronts never receive light."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Rim inset mode:"
+"Each window's capture arrives with its shadow INSIDE the thumbnail item: the visible body is inset on all edges. This key crops that many px per side, so the layer starts at the visible body. 0 = no crop."
 msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"How the rim rect is inset relative to the row rect: “Pixels per side” insets the rim N px on each edge (the shadow band the capture brings inside the item); “Percent center→corner” scales the rect about its center (100 % = full rect, 50 % = the rim corners halfway between the center and the row corners). The texture inset and the box ALWAYS shrink together; the dotted X still marks the full rect for comparison."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Pixels"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Percent"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Rim inset:"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"Each window's capture arrives with its shadow INSIDE the item: the visible body is inset on all edges, which is why the rim looks separated from the window. This key insets the texture by that margin and shrinks the box by the same amount, so the rim hugs the visible body. 0 = no inset. Range 0-120 pixels; with the 100 px grid of the test wallpaper and the diagnostic X it is adjusted by eye."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"Size of the rim rect as a percentage of the row rect, measured from the center toward the corners: 100 % = full rect (no inset), 90 % = 10 % less per side, 50 % = the rim corners halfway between the center and the row corners. Inset and box shrink together; the X still marks the full rect."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"How much the rim (and the texture) shrinks inward from the window rect: in pixels per side, or as a percent of the rect. 0 = no inset."
+"The capture carries the window shadow inside the item: the crop cuts that band so the visible body fills the layer. 0 = no crop."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -426,7 +391,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Cost budget: layers are instantiated only on the N faces closest to the current desktop (distance by index; 0 = all). It does not change the appearance, only how many captures per frame are paid."
+"Cost budget: layers are instantiated only on the faces within N ring steps of the current desktop's face (0 = all; N=1 pays the current, left and right faces, up to 2N+1). It does not change the appearance, only how many captures per frame are paid."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -460,6 +425,10 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid "Built-in shape"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Aquarium (Atlantis)"
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -552,7 +521,7 @@ msgid "Built-in shape:"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Primitives built by the effect: no files or licenses."
+msgid "The torus is built by the effect at runtime: no files or licenses."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -560,27 +529,112 @@ msgid "Disabled (Off)"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Cube"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Sphere"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Cone"
-msgstr ""
-
-#: package/contents/ui/config.ui
 msgid "Torus"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Plane"
+msgid "Shape color:"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Shape color:"
+msgid ""
+"Atlantis aquarium: fish school, water, seabed, flora and bubbles inside the cube."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Only with 3 or more desktops (polygon or cylinder); with 1-2 the aquarium stays hidden."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Fish (school)"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Enable fish:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Number of fish:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Swim speed:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Fish size (%):"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Placement seed:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Random breaching jumps"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Breach rate:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "0 = never; 100 = about one jump every 20 s. One fish at a time, seeded."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Water"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Enable water:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Water level (%):"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Water opacity (%):"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Wave height (%):"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Swell height as % of the water column (mapped to 12 % of this value), hard-capped at 1 % of the water column so crests never clash with the surface."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Wave speed:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Multiplier of the wave phase speed; 0 freezes the swell (the caustics keep drifting)."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Water mesh quality:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"0 = coarse (6x20), 1 = auto LOD with hysteresis by on-screen size, 2 = fine (12x40)."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Seabed & decor"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Seabed:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Bubbles:"
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -658,6 +712,14 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid "Unit of Offset X."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Percent"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Pixels"
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -826,11 +888,35 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+K by default)."
+"System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+C by default) or “Toggle Kube Effect (alternate shortcut)” (Meta+Shift+C by default)."
 msgstr ""
 
 #: package/contents/ui/config.ui
 msgid "Advanced"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"The built-in Cube effect registers the same Meta+C shortcut: turn it off in System Settings → Desktop Effects → Cube, otherwise only one of the two effects keeps the key."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Dependencies"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Required: KWin / Plasma 6.0 or newer (6.6+ recommended) and the QtQuick3D module of Qt 6 (package qt6-quick3d). Both ship with a standard Plasma 6 installation."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Optional: the QtMultimedia module of Qt 6 (package qt6-multimedia) for the 360° video background; without it the effect falls back to the background colour. Some distributions ship the QtQuick3D helpers, AssetUtils and QtQuick.Shapes as separate QML packages; a missing one only disables the feature that needs it (the caps and the torus preset, the bundled flora, the radial gradient or the video) and everything else keeps working."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"GPU: any driver QtQuick3D supports (Mesa on Intel/AMD, the proprietary NVIDIA driver on Wayland). Nothing here needs OpenGL-specific features, and the effect degrades to a flat background if a visual module is missing instead of failing."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -876,20 +962,10 @@ msgid ""
 "Shows the internal state of the effect on screen (angles, background, video) to diagnose problems"
 msgstr ""
 
-#: package/contents/ui/config.ui
-msgid "Geometric marker of the layers (dot + dotted lines to the corners)"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"A measurement tool, not an effect. At the GEOMETRIC CENTER of each window layer it paints a 24 px red square and, from that center to the FOUR CORNERS of the row rect, yellow dotted lines (the same rect the slab uses). This way, by eye and with the 100 px grid of the test wallpaper, you can see where the geometry of each window really is: if the rim does not end where the X ends, the rim is on another rect (the capture brings the shadow inside the item); if the X matches the visible body but the rim looks separated, it is separated by the perspective of the outward stacking. Only acts with “Window layers” enabled; without layers it paints nothing."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"Off by default: turn it on only while measuring the geometry. With layers off it shows nothing."
+#: package/contents/ui/main.qml
+msgid "Toggle Kube Effect"
 msgstr ""
 
 #: package/contents/ui/main.qml
-msgid "Toggle Kube Effect"
+msgid "Toggle Kube Effect (alternate shortcut)"
 msgstr ""

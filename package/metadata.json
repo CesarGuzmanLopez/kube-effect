@@ -3,7 +3,7 @@
  "KPlugin": {
  "Authors": [
  {
- "Name": "Cesar Guzman"
+ "Name": "Cesar Gerardo Guzman Lopez"
  }
  ],
  "Category": "Window Management",
@@ -13,7 +13,7 @@
  "Id": "kube-effect",
  "License": "GPL-2.0-or-later",
  "Name": "Kube Effect",
- "Version": "0.0.1",
+ "Version": "0.1",
  "Website": "https://github.com/CesarGuzmanLopez/kube-effect"
  },
  "X-KDE-Ordering": 60,

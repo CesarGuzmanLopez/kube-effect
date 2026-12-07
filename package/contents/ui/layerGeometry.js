@@ -4,8 +4,8 @@
 */
 
 // Window-layer geometry (model H): the pure depth formulas behind
-// WindowLayers.qml and the Cube LOD decision, the shared slab unit box, and
-// the kwinrc clamps for the WindowLayer* keys. Self-contained (like
+// WindowLayers.qml and the Cube LOD decision, and the kwinrc clamps for
+// the WindowLayer* keys. Self-contained (like
 // arcGeometry.js and capGeometry.js) so diagnostics can validate the
 // depths without loading the scene. isFiniteNumber/finiteOr
 // are the SINGLE source of the string coercion KConfig needs: constants.js,
@@ -78,7 +78,7 @@ const PLATE_OPACITY_DEFAULT = 0;
 // this as the rotation branch of Constants.faceOpacity(1, resolved, cubeMoving);
 // the 0.1 fade floor applies while rotating, same as the faces. Flag off makes the
 // whole key inert (no quads exist at all).
-const ROTATION_OPACITY_DEFAULT = 0.7;
+const ROTATION_OPACITY_DEFAULT = 0.5;
 
 function clamped(raw, minimum, maximum, fallback) {
   const value = finiteOr(raw);
@@ -171,19 +171,49 @@ function layerWithinLod(index, currentFaceIndex, faceCount, lod) {
   return dist <= Math.round(budget);
 }
 
+// Face-grab resolution LOD. Every face texture is a per-frame composite
+// (one WindowThumbnail per window) stretched over the face plane, so its cost
+// is the texel count and the drawn size shrinks with camera distance. The
+// ratio is camera distance / safeViewRadius. At 2 the face covers about half
+// the screen height on a 16:9 4K output (safeViewRadius is close to faceFit
+// for a square face), where a half-size grab is 1:1 with the pixels actually
+// drawn; at 4 the face covers about a quarter and a quarter-size grab is 1:1
+// again. Past those thresholds the grab stays larger than the screen, so the
+// distant state costs a fraction of the close state with no visible softness.
+// Only the texture shrinks: picking, window layers and caps keep faceSize.
+const GRAB_HALF_RATIO = 2;
+// Absolute ceiling of one face grab, in px (see grabScale).
+const GRAB_MAX_PX = 2048;
+const GRAB_QUARTER_RATIO = 4;
+
+function grabScale(viewRatio, faceWidth, faceHeight) {
+  const ratio = finiteOr(viewRatio);
+  let scale = 1;
+  if (ratio !== null) {
+    if (ratio >= GRAB_QUARTER_RATIO) {
+      scale = 0.25;
+    } else if (ratio >= GRAB_HALF_RATIO) {
+      scale = 0.5;
+    }
+  }
+  // Hard pixel cap, independent of the ratio: one RGBA8 grab is ~32 MiB at
+  // 4K, and a dual-4K desktop with several faces exhausts an integrated GPU.
+  // 2048 px keeps every face texture within a sane compositor budget.
+  const w = finiteOr(faceWidth);
+  const h = finiteOr(faceHeight);
+  const longest = Math.max(w === null ? 0 : w, h === null ? 0 : h);
+  if (longest > GRAB_MAX_PX) {
+    scale = Math.min(scale, GRAB_MAX_PX / longest);
+  }
+  return scale;
+}
+
 // ---------------------------------------------------------------------------
 // Calibration never calls grabToImage on a Texture.sourceItem in KWin.
 // Runtime geometry uses the visibleSubRect formula; probes provide test seams.
 
-// The diagnostic marker (WindowLayerMarker): a square of MARKER_SIZE face pixels
-// at the row centre, MARKER_Z units IN FRONT of the layer's own face so the slab
-// never swallows it. Unlit and opaque: it writes depth like the windows around it,
-// so it behaves like real geometry instead of floating over everything.
-const MARKER_SIZE = 24;
-const MARKER_Z = 1;
-
 // A sub-rect covering the item within this tolerance IS the whole item
-// (frameless/maximized without shadow, extra 0): identity crop, box == frame
+// (frameless/maximized without shadow, extra 0): identity crop, quad == frame
 // rect.
 const BBOX_IDENTITY_TOL = 1;
 
@@ -192,7 +222,7 @@ const BBOX_IDENTITY_TOL = 1;
 // rect. extra = row − frame per axis; the paintedRect centering term puts half of it
 // on each side regardless of the L/R split. Null only on degenerate input;
 // extra <= tol answers the FULL item rect (identity crop downstream). The
-// shadow/rim inset is applied downstream (applyRimInset), never here.
+// shadow band is applied downstream (insetShadow), never here.
 function visibleSubRect(rowWidth, rowHeight, frameWidth, frameHeight) {
   const iw = finiteOr(rowWidth);
   const ih = finiteOr(rowHeight);
@@ -245,59 +275,6 @@ function insetShadow(box, shadow) {
   };
 }
 
-// The rim inset, user-configurable in TWO modes (WindowLayerRimMode):
-// Pixels (0): inset N px per side (WindowLayerShadow) — the shadow band.
-// Percent (1): scale the rect about its OWN centre by P/100
-// (WindowLayerRimPercent): P=100 is the full rect, P=50 puts the rim
-// corners halfway between centre and row corners.
-// Both move crop AND box together (never one without the other). The X keeps
-// marking the full row rect, so the inset is always readable against it.
-const RIM_MODE_PIXELS = 0;
-const RIM_MODE_PERCENT = 1;
-const RIM_PERCENT_DEFAULT = 100;
-const RIM_PERCENT_MIN = 0;
-const RIM_PERCENT_MAX = 100;
-
-function rimMode(rawMode) {
-  const m = finiteOr(rawMode);
-  if (m === null) {
-    return RIM_MODE_PIXELS;
-  }
-  return Math.round(m) === RIM_MODE_PERCENT ? RIM_MODE_PERCENT : RIM_MODE_PIXELS;
-}
-
-function rimPercent(rawPercent) {
-  return clamped(rawPercent, RIM_PERCENT_MIN, RIM_PERCENT_MAX, RIM_PERCENT_DEFAULT);
-}
-
-// The rect scaled about its own centre by f (f=1 untouched, f=0.5 half). f <= 0
-// would collapse the rect to a point and blank the layer: keep the full rect
-// instead, the same guard insetShadow uses for an eating band.
-function scaleRect(box, f) {
-  if (box === null || box === undefined || f <= 0 || !Number.isFinite(f)) {
-    return box;
-  }
-  const w = box.w * f;
-  const h = box.h * f;
-  return {
-    x: box.x + (box.w - w) / 2,
-    y: box.y + (box.h - h) / 2,
-    w: w,
-    h: h
-  };
-}
-
-// The calibration rect after the user's rim inset, in the selected mode.
-function applyRimInset(box, mode, px, percent) {
-  if (box === null || box === undefined) {
-    return box;
-  }
-  if (rimMode(mode) === RIM_MODE_PERCENT) {
-    return scaleRect(box, rimPercent(percent) / 100);
-  }
-  return insetShadow(box, shadowUnits(px));
-}
-
 // Normalise a measured bbox (item px, y DOWN) to the Texture's coordinate transform
 // (uv = position + meshUV * scale, origin BOTTOM-LEFT): the V axis flips. Clamped to
 // the item's rect; a degenerate result is null (the caller keeps the identity crop).
@@ -323,7 +300,7 @@ function bboxToUv(bbox, itemWidth, itemHeight) {
 }
 
 // True when the measured body covers the item (frameless, no shadow): the
-// identity state (crop identity, box == frame rect).
+// identity state (crop identity, the quad covers the frame rect).
 function bboxIsFull(bbox, itemWidth, itemHeight) {
   const iw = finiteOr(itemWidth);
   const ih = finiteOr(itemHeight);
@@ -331,251 +308,4 @@ function bboxIsFull(bbox, itemWidth, itemHeight) {
     return false;
   }
   return Math.abs(bbox.x) <= BBOX_IDENTITY_TOL && Math.abs(bbox.y) <= BBOX_IDENTITY_TOL && Math.abs(bbox.w - iw) <= BBOX_IDENTITY_TOL && Math.abs(bbox.h - ih) <= BBOX_IDENTITY_TOL;
-}
-
-// The face-local rect of the measured body: the ITEM rect (centred on
-// localX/localY, 1 unit = 1 px) shifted by the bbox centre inside it. The box is
-// sized and placed to THIS rect (its front covers exactly what the flat twin
-// shows of the window; the rim hugs it).
-function bboxSceneRect(bbox, localX, localY, itemWidth, itemHeight) {
-  const iw = finiteOr(itemWidth);
-  const ih = finiteOr(itemHeight);
-  if (bbox === null || bbox === undefined || iw === null || ih === null) {
-    return null;
-  }
-  return {
-    x: localX + (bbox.x + bbox.w / 2 - iw / 2),
-    y: localY + (ih / 2 - (bbox.y + bbox.h / 2)),
-    w: bbox.w,
-    h: bbox.h
-  };
-}
-
-// ---------------------------------------------------------------------------
-// Slab: the depth of the window BODY.
-
-//
-// WindowLayerThickness (Int 0-300 px): the REQUEST. The default is 0: no rim out of
-// the box, exactly the flat quad model. Any non-zero value is opt-in.
-const THICKNESS_DEFAULT = 0;
-const THICKNESS_MIN = 0;
-const THICKNESS_MAX = 300;
-// WindowLayerEdgeColor default: the same dark tone as the plate — the rim reads as
-// the shaded body of the glass, never as a new colour in the scene.
-const EDGE_COLOR_DEFAULT = "#141719";
-
-function thicknessUnits(rawThickness) {
-  return clamped(rawThickness, THICKNESS_MIN, THICKNESS_MAX, THICKNESS_DEFAULT);
-}
-
-// The EFFECTIVE slab depth: the clamped request, cut to HALF the fitted step between
-// two ranks. With eff <= fittedGap / 2 the back of one slab can never reach the front
-// of the next (each front sits exactly one fitted step apart on the ladder), so two
-// layers never intersect. A fitted step of 0 (gap 0, the flat-parity
-// collapse) clips the thickness to 0 too.
-function thicknessEffective(rawThickness, fitted) {
-  const step = finiteOr(fitted);
-  const limit = step === null ? THICKNESS_MAX : Math.max(0, step) / 2;
-  return Math.min(thicknessUnits(rawThickness), limit);
-}
-
-// The slab's SIDES are the thickness cue, and they only READ while the window they
-// wrap is readable: as a face turns away from the camera its front foreshortens to a
-// hairline and the closed box leaves ONLY the dark side faces on screen — detached
-// black bars floating over the neighbouring faces (other faces' boxes seen edge-on).
-// The sides therefore fade with the face's facing = cos(angle between the face normal
-// and the camera yaw): full from FACING_FADE_FULL, gone below FACING_FADE_MIN. Front,
-// back, crop and ladder are untouched — this is rim opacity only, never geometry.
-const FACING_FADE_MIN = 0.2;
-const FACING_FADE_FULL = 0.65;
-// Depth-path quantization: the rim fade/depth reads cos in FACING_STEP steps so a
-// drag re-evaluates quad scale/position only on step changes. faceFacing feeds ONLY
-// this rim path (face opacity reads faceOpacity), so the visual fade stays smooth.
-const FACING_STEP = 0.02;
-
-function facingQuantized(cosFacing) {
-  const c = finiteOr(cosFacing);
-  return c === null ? 1 : Math.round(c / FACING_STEP) * FACING_STEP;
-}
-
-function facingFade(cosFacing) {
-  const c = finiteOr(cosFacing);
-  if (c === null) {
-    return 1;
-  }
-  const t = clamped((c - FACING_FADE_MIN) / (FACING_FADE_FULL - FACING_FADE_MIN), 0, 1, 1);
-  return t * t * (3 - 2 * t);
-}
-
-// WindowLayerEdgeColor (Color): the rim tone. KConfig hands back the saved string;
-// only a 3/6-digit hex survives, everything else (empty, null, garbage, a non-string)
-// falls back to the schema default — the resolver-is-the-first-contact rule of every
-// layerGeometry helper.
-function edgeColor(rawColor) {
-  if (typeof rawColor !== "string") {
-    return EDGE_COLOR_DEFAULT;
-  }
-  const value = rawColor.trim().toLowerCase();
-  if (/^#[0-9a-f]{6}$/.test(value)) {
-    return value;
-  }
-  if (/^#[0-9a-f]{3}$/.test(value)) {
-    const digits = value.slice(1);
-    return "#" + digits[0] + digits[0] + digits[1] + digits[1] + digits[2] + digits[2];
-  }
-  return EDGE_COLOR_DEFAULT;
-}
-
-// The slab box as ONE closed volume with THREE material subsets
-// (ProceduralMeshSubset carries offset/count/name ONLY):
-// subset 0 = FRONT (frontCount indexes) -> materials[0]: textured
-// subset 1 = BACK (backCount indexes) -> materials[1]: the SAME textured material
-// object — the mirror comes from the per-position UVs and the viewpoint,
-// one capture, never a dark panel
-// subset 2 = SIDES (sideCount indexes) -> materials[2]: the lit edge
-
-// slabVertices(width, height, depth) builds an axis-aligned box centred on the origin
-// with OUTWARD normals and CCW winding seen from outside (the ProceduralMesh consumer
-// renders with Qt's default front-face, so BackFaceCulling culls exactly the inner
-// walls from every viewpoint). One unit box (100 x 100 x 100, the "#Rectangle" pixel
-// convention: one unit is one pixel) is built ONCE by SlabMesh.qml and never rebuilt:
-// the per-window size and the effective thickness arrive through the Model scale,
-// NEVER through vertices.
-
-// UVs are STATIC by design and the front's match the built-in "#Rectangle" mapping
-// (u grows with x, v grows with y): the visible body lands on the DERIVED sub-rect of
-// the item (visibleSubRect), so the runtime applies that crop through the Texture
-// transform and scales the box to the same rect. The crop is identity only
-// when the row already equals the frame (frameless/maximized). The back carries
-// the SAME uvs as the front, so seen from behind the image reads horizontally
-// mirrored. The sides get a mid-texel uv (solid baseColor; the map never binds for
-// them).
-
-// Dotted diagonals for the diagnostic (WindowLayerMarker): DASH_STEPS dashes per
-// diagonal from the CENTRE of a unit square (100 x 100, the "#Rectangle" pixel
-// convention, z = 0) to each of its four corners, each dash shortened by DASH_GAP of
-// its step so the line reads as dotted. Meant for ProceduralMesh.Lines: two vertices
-// per dash, two indexes per dash. Built ONCE (SlabMesh.qml); the per-window size
-// arrives through the Model scale exactly like the box.
-const DASH_STEPS = 8;
-const DASH_GAP = 0.35;
-// One unit further in front than the dot itself: the first dash starts at the centre,
-// and two coplanar primitives at the same z would z-fight.
-const DASH_Z = 2;
-
-function dashVertex(positions, normals, uvs, corner, t) {
-  positions.push(Qt.vector3d(corner[0] * t, corner[1] * t, 0));
-  normals.push(Qt.vector3d(0, 0, 1));
-  uvs.push(Qt.vector2d(0.5, 0.5));
-}
-
-function dashDiagonals(size) {
-  const s = finiteOr(size);
-  const empty = {
-    positions: [],
-    normals: [],
-    uvs: [],
-    indexes: [],
-  };
-  if (s === null || s <= 0 || DASH_STEPS <= 0) {
-    return empty;
-  }
-  const half = s / 2;
-  const corners = [[-half, -half], [half, -half], [half, half], [-half, half]];
-  const positions = [];
-  const normals = [];
-  const uvs = [];
-  const indexes = [];
-  for (const corner of corners) {
-    for (let k = 0; k < DASH_STEPS; ++k) {
-      const base = positions.length;
-      dashVertex(positions, normals, uvs, corner, (k + DASH_GAP / 2) / DASH_STEPS);
-      dashVertex(positions, normals, uvs, corner, (k + 1 - DASH_GAP / 2) / DASH_STEPS);
-      indexes.push(base, base + 1);
-    }
-  }
-  return {
-    positions: positions,
-    normals: normals,
-    uvs: uvs,
-    indexes: indexes,
-  };
-}
-
-function slabVertices(width, height, depth) {
-  const w = finiteOr(width);
-  const h = finiteOr(height);
-  const d = finiteOr(depth);
-  if (w === null || h === null || d === null || w <= 0 || h <= 0 || d <= 0) {
-    return {
-      positions: [],
-      normals: [],
-      uvs: [],
-      indexes: [],
-      frontCount: 0,
-      backCount: 0,
-      sideCount: 0
-    };
-  }
-  const hw = w / 2;
-  const hh = h / 2;
-  const hd = d / 2;
-  const positions = [];
-  const normals = [];
-  const uvs = [];
-  const indexes = [];
-  // The four sides share one mid-texel uv (the map never binds for them).
-  const sideUv = [[0.5, 0.5], [0.5, 0.5], [0.5, 0.5], [0.5, 0.5]];
-  // Face order: +z (front), -z (back), +x, -x, +y, -y. Each face appends four
-  // vertices (CCW seen from its outward side) and two triangles.
-  const faces = [
-    {
-      n: Qt.vector3d(0, 0, 1),
-      v: [[-hw, -hh, hd], [hw, -hh, hd], [hw, hh, hd], [-hw, hh, hd]],
-      uv: [[0, 0], [1, 0], [1, 1], [0, 1]]
-    },
-    {
-      n: Qt.vector3d(0, 0, -1),
-      v: [[hw, -hh, -hd], [-hw, -hh, -hd], [-hw, hh, -hd], [hw, hh, -hd]],
-      uv: [[1, 0], [0, 0], [0, 1], [1, 1]]
-    },
-    {
-      n: Qt.vector3d(1, 0, 0),
-      v: [[hw, -hh, hd], [hw, -hh, -hd], [hw, hh, -hd], [hw, hh, hd]],
-      uv: sideUv
-    },
-    {
-      n: Qt.vector3d(-1, 0, 0),
-      v: [[-hw, -hh, -hd], [-hw, -hh, hd], [-hw, hh, hd], [-hw, hh, -hd]],
-      uv: sideUv
-    },
-    {
-      n: Qt.vector3d(0, 1, 0),
-      v: [[-hw, hh, hd], [hw, hh, hd], [hw, hh, -hd], [-hw, hh, -hd]],
-      uv: sideUv
-    },
-    {
-      n: Qt.vector3d(0, -1, 0),
-      v: [[-hw, -hh, -hd], [hw, -hh, -hd], [hw, -hh, hd], [-hw, -hh, hd]],
-      uv: sideUv
-    }
-  ];
-  for (let f = 0; f < faces.length; ++f) {
-    const base = f * 4;
-    for (let i = 0; i < 4; ++i) {
-      positions.push(Qt.vector3d(faces[f].v[i][0], faces[f].v[i][1], faces[f].v[i][2]));
-      normals.push(faces[f].n);
-      uvs.push(Qt.vector2d(faces[f].uv[i][0], faces[f].uv[i][1]));
-    }
-    indexes.push(base, base + 1, base + 2, base, base + 2, base + 3);
-  }
-  return {
-    positions: positions,
-    normals: normals,
-    uvs: uvs,
-    indexes: indexes,
-    frontCount: 6,
-    backCount: 6,
-    sideCount: 24
-  };
 }

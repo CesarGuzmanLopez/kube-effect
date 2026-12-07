@@ -5,8 +5,25 @@
         <property name="geometry"><rect><x>0</x><y>0</y><width>700</width><height>520</height></rect></property>
         <layout class="QVBoxLayout" name="rootLayout">
             <item>
+                <layout class="QHBoxLayout" name="creditLayout">
+                    <item>
+                        <widget class="QLabel" name="creditLabel">
+                            <property name="text"><string>Kube Effect by Cesar Gerardo Guzman Lopez. If it is useful to you, please star the repository:</string></property>
+                            <property name="wordWrap"><bool>true</bool></property>
+                        </widget>
+                    </item>
+                    <item>
+                        <widget class="QLabel" name="repoLink">
+                            <property name="text"><string notr="true">&lt;a href="https://github.com/CesarGuzmanLopez/kube-effect"&gt;github.com/CesarGuzmanLopez/kube-effect&lt;/a&gt;</string></property>
+                            <property name="openExternalLinks"><bool>true</bool></property>
+                            <property name="styleSheet"><string notr="true">color: #2a7fa8;</string></property>
+                        </widget>
+                    </item>
+                </layout>
+            </item>
+            <item>
                 <widget class="QLabel" name="versionLabel">
-                    <property name="text"><string notr="true">kube-effect 0.0.1</string></property>
+                    <property name="text"><string notr="true">kube-effect 0.1</string></property>
                     <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
                     <property name="styleSheet"><string notr="true">color: #888888; font-weight: bold;</string></property>
                 </widget>
@@ -534,7 +551,7 @@
                                                 <item row="1" column="1">
                                                     <widget class="QDoubleSpinBox" name="kcfg_WindowLayerRotationOpacity">
                                                         <property name="enabled"><bool>false</bool></property>
-                                                        <property name="toolTip"><string>ABSOLUTE opacity of the window layers while the cube rotates (at rest they are always 1). Default 0.7, same as the face rotation opacity: the layers fade like the desktop. With 1.0 the windows stay solid while rotating too and keep their depth order (the outermost layer wins overlaps). With layers off this key does nothing: windows are pixels of the grab and share its transparency. The effective minimum is 0.1: a lower value is raised to 0.1 while rotating (the same floor as the faces).</string></property>
+                                                        <property name="toolTip"><string>ABSOLUTE opacity of the window layers while the cube rotates (at rest they are always 1). Default 0.5, same as the face rotation opacity: the layers fade like the desktop. With 1.0 the windows stay solid while rotating too and keep their depth order (the outermost layer wins overlaps). With layers off this key does nothing: windows are pixels of the grab and share its transparency. The effective minimum is 0.1: a lower value is raised to 0.1 while rotating (the same floor as the faces).</string></property>
                                                         <property name="minimum"><double>0</double></property>
                                                         <property name="maximum"><double>1</double></property>
                                                         <property name="singleStep"><double>0.05</double></property>
@@ -556,74 +573,26 @@
                                                 <item row="0" column="1">
                                                     <widget class="QDoubleSpinBox" name="kcfg_WindowLayerPlateOpacity">
                                                         <property name="enabled"><bool>false</bool></property>
-                                                        <property name="toolTip"><string>Dark veil just behind the face plane (z = -2): it covers the holes so the inside of the solid is not visible and always stays behind all layers. Default 0 (no veil): opt-in — with the slab at the computed rect the interior only peeks out at a steep oblique angle; raise it if it bothers you.</string></property>
+                                                        <property name="toolTip"><string>Dark veil just behind the face plane (z = -2): it covers the holes so the inside of the solid is not visible and always stays behind all layers. Default 0 (no veil): opt-in — at a steep oblique angle the inside of the solid shows through the holes; raise it if it bothers you.</string></property>
                                                         <property name="minimum"><double>0</double></property>
                                                         <property name="maximum"><double>1</double></property>
                                                         <property name="singleStep"><double>0.05</double></property>
                                                         <property name="decimals"><number>2</number></property>
                                                     </widget>
                                                 </item>
-                                                <item row="1" column="0"><widget class="QLabel" name="layerThicknessLabel"><property name="text"><string>Slab thickness (px):</string></property></widget></item>
+                                                <item row="1" column="0"><widget class="QLabel" name="layerShadowLabel"><property name="text"><string>Shadow band (px):</string></property></widget></item>
                                                 <item row="1" column="1">
-                                                    <widget class="QSpinBox" name="kcfg_WindowLayerThickness">
+                                                    <widget class="QSpinBox" name="kcfg_WindowLayerShadow">
                                                         <property name="enabled"><bool>false</bool></property>
-                                                        <property name="toolTip"><string>Simulated thickness of each window layer (default 0). The front face shows the window EXACTLY at the size and position of the flat cube (no shrinking); the rim hugs the visible edge on all 4 sides and the back is the same window mirrored (glass). Effective = min(requested, half the layer step): two slabs never cross each other. 0 = exact plane (pixel parity with the cube without thickness).</string></property>
+                                                        <property name="toolTip"><string>Each window's capture arrives with its shadow INSIDE the thumbnail item: the visible body is inset on all edges. This key crops that many px per side, so the layer starts at the visible body. 0 = no crop.</string></property>
                                                         <property name="minimum"><number>0</number></property>
-                                                        <property name="maximum"><number>300</number></property>
+                                                        <property name="maximum"><number>120</number></property>
                                                         <property name="suffix"><string>px</string></property>
                                                     </widget>
                                                 </item>
-                                                <item row="2" column="0"><widget class="QLabel" name="layerEdgeLabel"><property name="text"><string>Rim color:</string></property></widget></item>
-                                                <item row="2" column="1">
-                                                    <widget class="KColorButton" name="kcfg_WindowLayerEdgeColor">
-                                                        <property name="enabled"><bool>false</bool></property>
-                                                        <property name="toolTip"><string>Hue of the slab rim (by default the same dark as the veil). The rim is lit with a light anchored to the camera to read volume, not a flat shadow; the faces and the textured fronts never receive light.</string></property>
-                                                    </widget>
-                                                </item>
-                                                <item row="3" column="0"><widget class="QLabel" name="layerRimModeLabel"><property name="text"><string>Rim inset mode:</string></property></widget></item>
-                                                <item row="3" column="1">
-                                                    <widget class="QComboBox" name="kcfg_WindowLayerRimMode">
-                                                        <property name="enabled"><bool>false</bool></property>
-                                                        <property name="toolTip"><string>How the rim rect is inset relative to the row rect: “Pixels per side” insets the rim N px on each edge (the shadow band the capture brings inside the item); “Percent center→corner” scales the rect about its center (100 % = full rect, 50 % = the rim corners halfway between the center and the row corners). The texture inset and the box ALWAYS shrink together; the dotted X still marks the full rect for comparison.</string></property>
-                                                        <item><property name="text"><string>Pixels</string></property></item>
-                                                        <item><property name="text"><string>Percent</string></property></item>
-                                                    </widget>
-                                                </item>
-                                                <item row="4" column="0"><widget class="QLabel" name="layerRimInsetLabel"><property name="text"><string>Rim inset:</string></property></widget></item>
-                                                <item row="4" column="1">
-                                                    <widget class="QStackedWidget" name="rimInsetStack">
-                                                        <property name="enabled"><bool>false</bool></property>
-                                                        <widget class="QWidget" name="rimInsetPxPage">
-                                                            <layout class="QVBoxLayout" name="rimInsetPxLayout">
-                                                                <item>
-                                                                    <widget class="QSpinBox" name="kcfg_WindowLayerShadow">
-                                                                        <property name="toolTip"><string>Each window's capture arrives with its shadow INSIDE the item: the visible body is inset on all edges, which is why the rim looks separated from the window. This key insets the texture by that margin and shrinks the box by the same amount, so the rim hugs the visible body. 0 = no inset. Range 0-120 pixels; with the 100 px grid of the test wallpaper and the diagnostic X it is adjusted by eye.</string></property>
-                                                                        <property name="minimum"><number>0</number></property>
-                                                                        <property name="maximum"><number>120</number></property>
-                                                                        <property name="suffix"><string>px</string></property>
-                                                                    </widget>
-                                                                </item>
-                                                            </layout>
-                                                        </widget>
-                                                        <widget class="QWidget" name="rimInsetPercentPage">
-                                                            <layout class="QVBoxLayout" name="rimInsetPercentLayout">
-                                                                <item>
-                                                                    <widget class="QDoubleSpinBox" name="kcfg_WindowLayerRimPercent">
-                                                                        <property name="toolTip"><string>Size of the rim rect as a percentage of the row rect, measured from the center toward the corners: 100 % = full rect (no inset), 90 % = 10 % less per side, 50 % = the rim corners halfway between the center and the row corners. Inset and box shrink together; the X still marks the full rect.</string></property>
-                                                                        <property name="minimum"><double>0</double></property>
-                                                                        <property name="maximum"><double>100</double></property>
-                                                                        <property name="singleStep"><double>1</double></property>
-                                                                        <property name="decimals"><number>1</number></property>
-                                                                        <property name="suffix"><string>%</string></property>
-                                                                    </widget>
-                                                                </item>
-                                                            </layout>
-                                                        </widget>
-                                                    </widget>
-                                                </item>
-                                                <item row="5" column="0" colspan="2">
-                                                    <widget class="QLabel" name="rimInsetHint">
-                                                        <property name="text"><string>How much the rim (and the texture) shrinks inward from the window rect: in pixels per side, or as a percent of the rect. 0 = no inset.</string></property>
+                                                <item row="2" column="0" colspan="2">
+                                                    <widget class="QLabel" name="layerShadowHint">
+                                                        <property name="text"><string>The capture carries the window shadow inside the item: the crop cuts that band so the visible body fills the layer. 0 = no crop.</string></property>
                                                         <property name="wordWrap"><bool>true</bool></property>
                                                     </widget>
                                                 </item>
@@ -648,7 +617,7 @@
                                                 <item row="0" column="1">
                                                     <widget class="QSpinBox" name="kcfg_WindowLayerLodFaces">
                                                         <property name="enabled"><bool>false</bool></property>
-                                                        <property name="toolTip"><string>Cost budget: layers are instantiated only on the N faces closest to the current desktop (distance by index; 0 = all). It does not change the appearance, only how many captures per frame are paid.</string></property>
+                                                        <property name="toolTip"><string>Cost budget: layers are instantiated only on the faces within N ring steps of the current desktop's face (0 = all; N=1 pays the current, left and right faces, up to 2N+1). It does not change the appearance, only how many captures per frame are paid.</string></property>
                                                         <property name="minimum"><number>0</number></property>
                                                         <property name="maximum"><number>8</number></property>
                                                     </widget>
@@ -683,6 +652,7 @@
                                                         <item><property name="text"><string>3D model (Model)</string></property></item>
                                                         <item><property name="text"><string>2D image (Image)</string></property></item>
                                                         <item><property name="text"><string>Built-in shape</string></property></item>
+                                                        <item><property name="text"><string>Aquarium (Atlantis)</string></property></item>
                                                     </widget>
                                                 </item>
                                                 <item row="1" column="0" colspan="2">
@@ -813,18 +783,79 @@
                                                                 <item row="0" column="0"><widget class="QLabel" name="objectLabel"><property name="text"><string>Built-in shape:</string></property></widget></item>
                                                                 <item row="0" column="1">
                                                                     <widget class="QComboBox" name="kcfg_InteriorObject">
-                                                                        <property name="toolTip"><string>Primitives built by the effect: no files or licenses.</string></property>
+                                                                        <property name="toolTip"><string>The torus is built by the effect at runtime: no files or licenses.</string></property>
                                                                         <item><property name="text"><string>Disabled (Off)</string></property></item>
-                                                                        <item><property name="text"><string>Cube</string></property></item>
-                                                                        <item><property name="text"><string>Sphere</string></property></item>
-                                                                        <item><property name="text"><string>Cylinder</string></property></item>
-                                                                        <item><property name="text"><string>Cone</string></property></item>
                                                                         <item><property name="text"><string>Torus</string></property></item>
-                                                                        <item><property name="text"><string>Plane</string></property></item>
                                                                     </widget>
                                                                 </item>
                                                                 <item row="1" column="0"><widget class="QLabel" name="colorLabel"><property name="text"><string>Shape color:</string></property></widget></item>
                                                                 <item row="1" column="1"><widget class="KColorButton" name="kcfg_InteriorColor" /></item>
+                                                            </layout>
+                                                        </widget>
+                                                        <widget class="QWidget" name="atlantisPage">
+                                                            <layout class="QVBoxLayout" name="atlantisPageLayout">
+                                                                <item>
+                                                                    <widget class="QLabel" name="atlantisHint">
+                                                                        <property name="text"><string>Atlantis aquarium: fish school, water, seabed, flora and bubbles inside the cube.</string></property>
+                                                                        <property name="wordWrap"><bool>true</bool></property>
+                                                                    </widget>
+                                                                </item>
+                                                                <item>
+                                                                    <widget class="QLabel" name="atlantisVolumeHint">
+                                                                        <property name="text"><string>Only with 3 or more desktops (polygon or cylinder); with 1-2 the aquarium stays hidden.</string></property>
+                                                                        <property name="wordWrap"><bool>true</bool></property>
+                                                                    </widget>
+                                                                </item>
+                                                                <item>
+                                                                    <widget class="QGroupBox" name="atlantisFishGroup">
+                                                                        <property name="title"><string>Fish (school)</string></property>
+                                                                        <layout class="QFormLayout" name="atlantisFishForm">
+                                                                            <item row="0" column="0"><widget class="QLabel" name="atlantisFishOnLabel"><property name="text"><string>Enable fish:</string></property></widget></item>
+                                                                            <item row="0" column="1"><widget class="QCheckBox" name="kcfg_AtlantisFishOn" /></item>
+                                                                            <item row="1" column="0"><widget class="QLabel" name="atlantisFishCountLabel"><property name="text"><string>Number of fish:</string></property></widget></item>
+                                                                            <item row="1" column="1"><widget class="QSpinBox" name="kcfg_AtlantisFishCount"><property name="minimum"><number>1</number></property><property name="maximum"><number>40</number></property></widget></item>
+                                                                            <item row="2" column="0"><widget class="QLabel" name="atlantisFishSpeedLabel"><property name="text"><string>Swim speed:</string></property></widget></item>
+                                                                            <item row="2" column="1"><widget class="QDoubleSpinBox" name="kcfg_AtlantisFishSpeed"><property name="minimum"><double>0.0</double></property><property name="maximum"><double>5.0</double></property><property name="singleStep"><double>0.1</double></property></widget></item>
+                                                                            <item row="3" column="0"><widget class="QLabel" name="atlantisFishSizeLabel"><property name="text"><string>Fish size (%):</string></property></widget></item>
+                                                                            <item row="3" column="1"><widget class="QSpinBox" name="kcfg_AtlantisFishSize"><property name="minimum"><number>4</number></property><property name="maximum"><number>60</number></property></widget></item>
+                                                                            <item row="4" column="0"><widget class="QLabel" name="atlantisSeedLabel"><property name="text"><string>Placement seed:</string></property></widget></item>
+                                                                            <item row="4" column="1"><widget class="QSpinBox" name="kcfg_AtlantisSeed"><property name="minimum"><number>0</number></property><property name="maximum"><number>999999</number></property></widget></item>
+                                                                            <item row="5" column="0" colspan="2"><widget class="QCheckBox" name="kcfg_AtlantisBreachOn"><property name="text"><string>Random breaching jumps</string></property></widget></item>
+                                                                            <item row="6" column="0"><widget class="QLabel" name="atlantisBreachRateLabel"><property name="text"><string>Breach rate:</string></property></widget></item>
+                                                                            <item row="6" column="1"><widget class="QSpinBox" name="kcfg_AtlantisBreachRate"><property name="toolTip"><string>0 = never; 100 = about one jump every 20 s. One fish at a time, seeded.</string></property><property name="minimum"><number>0</number></property><property name="maximum"><number>100</number></property></widget></item>
+                                                                        </layout>
+                                                                    </widget>
+                                                                </item>
+                                                                <item>
+                                                                    <widget class="QGroupBox" name="atlantisWaterGroup">
+                                                                        <property name="title"><string>Water</string></property>
+                                                                        <layout class="QFormLayout" name="atlantisWaterForm">
+                                                                            <item row="0" column="0"><widget class="QLabel" name="atlantisWaterOnLabel"><property name="text"><string>Enable water:</string></property></widget></item>
+                                                                            <item row="0" column="1"><widget class="QCheckBox" name="kcfg_AtlantisWaterOn" /></item>
+                                                                            <item row="1" column="0"><widget class="QLabel" name="atlantisWaterLevelLabel"><property name="text"><string>Water level (%):</string></property></widget></item>
+                                                                            <item row="1" column="1"><widget class="QSpinBox" name="kcfg_AtlantisWaterLevel"><property name="minimum"><number>0</number></property><property name="maximum"><number>100</number></property></widget></item>
+                                                                            <item row="2" column="0"><widget class="QLabel" name="atlantisWaterOpacityLabel"><property name="text"><string>Water opacity (%):</string></property></widget></item>
+                                                                            <item row="2" column="1"><widget class="QSpinBox" name="kcfg_AtlantisWaterOpacity"><property name="minimum"><number>0</number></property><property name="maximum"><number>100</number></property></widget></item>
+                                                                            <item row="3" column="0"><widget class="QLabel" name="atlantisWaveAmplitudeLabel"><property name="text"><string>Wave height (%):</string></property></widget></item>
+                                                                            <item row="3" column="1"><widget class="QSpinBox" name="kcfg_AtlantisWaveAmplitude"><property name="toolTip"><string>Swell height as % of the water column (mapped to 12 % of this value), hard-capped at 1 % of the water column so crests never clash with the surface.</string></property><property name="minimum"><number>0</number></property><property name="maximum"><number>30</number></property></widget></item>
+                                                                            <item row="4" column="0"><widget class="QLabel" name="atlantisWaveSpeedLabel"><property name="text"><string>Wave speed:</string></property></widget></item>
+                                                                            <item row="4" column="1"><widget class="QDoubleSpinBox" name="kcfg_AtlantisWaveSpeed"><property name="toolTip"><string>Multiplier of the wave phase speed; 0 freezes the swell (the caustics keep drifting).</string></property><property name="decimals"><number>2</number></property><property name="minimum"><double>0.0</double></property><property name="maximum"><double>2.0</double></property><property name="singleStep"><double>0.05</double></property></widget></item>
+                                                                            <item row="6" column="0"><widget class="QLabel" name="atlantisWaterQualityLabel"><property name="text"><string>Water mesh quality:</string></property></widget></item>
+                                                                            <item row="6" column="1"><widget class="QSpinBox" name="kcfg_AtlantisWaterQuality"><property name="toolTip"><string>0 = coarse (6x20), 1 = auto LOD with hysteresis by on-screen size, 2 = fine (12x40).</string></property><property name="minimum"><number>0</number></property><property name="maximum"><number>2</number></property></widget></item>
+                                                                        </layout>
+                                                                    </widget>
+                                                                </item>
+                                                                <item>
+                                                                    <widget class="QGroupBox" name="atlantisDecorGroup">
+                                                                        <property name="title"><string>Seabed &amp; decor</string></property>
+                                                                        <layout class="QFormLayout" name="atlantisDecorForm">
+                                                                            <item row="0" column="0"><widget class="QLabel" name="atlantisSeabedOnLabel"><property name="text"><string>Seabed:</string></property></widget></item>
+                                                                            <item row="0" column="1"><widget class="QCheckBox" name="kcfg_AtlantisSeabedOn" /></item>
+                                                                            <item row="2" column="0"><widget class="QLabel" name="atlantisBubblesOnLabel"><property name="text"><string>Bubbles:</string></property></widget></item>
+                                                                            <item row="2" column="1"><widget class="QCheckBox" name="kcfg_AtlantisBubblesOn" /></item>
+                                                                        </layout>
+                                                                    </widget>
+                                                                </item>
                                                             </layout>
                                                         </widget>
                                                     </widget>
@@ -1197,7 +1228,7 @@
                                     <layout class="QVBoxLayout" name="shortcutLayout">
                                         <item>
                                             <widget class="QLabel" name="shortcutHint">
-                                                <property name="text"><string>System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+K by default).</string></property>
+                                                <property name="text"><string>System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+C by default) or “Toggle Kube Effect (alternate shortcut)” (Meta+Shift+C by default).</string></property>
                                                 <property name="wordWrap"><bool>true</bool></property>
                                             </widget>
                                         </item>
@@ -1215,6 +1246,37 @@
                     <widget class="QWidget" name="tabAdvanced">
                         <attribute name="title"><string>Advanced</string></attribute>
                         <layout class="QVBoxLayout" name="tabAdvancedLayout">
+                            <item>
+                                <widget class="QLabel" name="advancedCubeHint">
+                                    <property name="text"><string>The built-in Cube effect registers the same Meta+C shortcut: turn it off in System Settings → Desktop Effects → Cube, otherwise only one of the two effects keeps the key.</string></property>
+                                    <property name="wordWrap"><bool>true</bool></property>
+                                </widget>
+                            </item>
+                            <item>
+                                <widget class="QGroupBox" name="advancedDepsGroup">
+                                    <property name="title"><string>Dependencies</string></property>
+                                    <layout class="QVBoxLayout" name="advancedDepsLayout">
+                                        <item>
+                                            <widget class="QLabel" name="advancedDepsRequired">
+                                                <property name="text"><string>Required: KWin / Plasma 6.0 or newer (6.6+ recommended) and the QtQuick3D module of Qt 6 (package qt6-quick3d). Both ship with a standard Plasma 6 installation.</string></property>
+                                                <property name="wordWrap"><bool>true</bool></property>
+                                            </widget>
+                                        </item>
+                                        <item>
+                                            <widget class="QLabel" name="advancedDepsOptional">
+                                                <property name="text"><string>Optional: the QtMultimedia module of Qt 6 (package qt6-multimedia) for the 360° video background; without it the effect falls back to the background colour. Some distributions ship the QtQuick3D helpers, AssetUtils and QtQuick.Shapes as separate QML packages; a missing one only disables the feature that needs it (the caps and the torus preset, the bundled flora, the radial gradient or the video) and everything else keeps working.</string></property>
+                                                <property name="wordWrap"><bool>true</bool></property>
+                                            </widget>
+                                        </item>
+                                        <item>
+                                            <widget class="QLabel" name="advancedDepsGpu">
+                                                <property name="text"><string>GPU: any driver QtQuick3D supports (Mesa on Intel/AMD, the proprietary NVIDIA driver on Wayland). Nothing here needs OpenGL-specific features, and the effect degrades to a flat background if a visual module is missing instead of failing.</string></property>
+                                                <property name="wordWrap"><bool>true</bool></property>
+                                            </widget>
+                                        </item>
+                                    </layout>
+                                </widget>
+                            </item>
                             <item>
                                 <widget class="QGroupBox" name="advancedDimGroup">
                                     <property name="title"><string>Dim while rotating</string></property>
@@ -1282,18 +1344,6 @@
                                         <item>
                                             <widget class="QLabel" name="advancedDiagHint">
                                                 <property name="text"><string>Shows the internal state of the effect on screen (angles, background, video) to diagnose problems</string></property>
-                                                <property name="wordWrap"><bool>true</bool></property>
-                                            </widget>
-                                        </item>
-                                        <item>
-                                            <widget class="QCheckBox" name="kcfg_WindowLayerMarker">
-                                                <property name="text"><string>Geometric marker of the layers (dot + dotted lines to the corners)</string></property>
-                                                <property name="toolTip"><string>A measurement tool, not an effect. At the GEOMETRIC CENTER of each window layer it paints a 24 px red square and, from that center to the FOUR CORNERS of the row rect, yellow dotted lines (the same rect the slab uses). This way, by eye and with the 100 px grid of the test wallpaper, you can see where the geometry of each window really is: if the rim does not end where the X ends, the rim is on another rect (the capture brings the shadow inside the item); if the X matches the visible body but the rim looks separated, it is separated by the perspective of the outward stacking. Only acts with “Window layers” enabled; without layers it paints nothing.</string></property>
-                                            </widget>
-                                        </item>
-                                        <item>
-                                            <widget class="QLabel" name="advancedMarkerHint">
-                                                <property name="text"><string>Off by default: turn it on only while measuring the geometry. With layers off it shows nothing.</string></property>
                                                 <property name="wordWrap"><bool>true</bool></property>
                                             </widget>
                                         </item>
@@ -1478,32 +1528,8 @@
         <connection>
             <sender>kcfg_WindowLayering</sender>
             <signal>toggled(bool)</signal>
-            <receiver>kcfg_WindowLayerThickness</receiver>
+            <receiver>kcfg_WindowLayerShadow</receiver>
             <slot>setEnabled(bool)</slot>
-        </connection>
-        <connection>
-            <sender>kcfg_WindowLayering</sender>
-            <signal>toggled(bool)</signal>
-            <receiver>kcfg_WindowLayerEdgeColor</receiver>
-            <slot>setEnabled(bool)</slot>
-        </connection>
-        <connection>
-            <sender>kcfg_WindowLayering</sender>
-            <signal>toggled(bool)</signal>
-            <receiver>kcfg_WindowLayerRimMode</receiver>
-            <slot>setEnabled(bool)</slot>
-        </connection>
-        <connection>
-            <sender>kcfg_WindowLayering</sender>
-            <signal>toggled(bool)</signal>
-            <receiver>rimInsetStack</receiver>
-            <slot>setEnabled(bool)</slot>
-        </connection>
-        <connection>
-            <sender>kcfg_WindowLayerRimMode</sender>
-            <signal>currentIndexChanged(int)</signal>
-            <receiver>rimInsetStack</receiver>
-            <slot>setCurrentIndex(int)</slot>
         </connection>
     </connections>
 </ui>

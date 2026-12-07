@@ -130,9 +130,10 @@ Item {
     yaw: hull.gradientYaw
   }
 
-  // Flat image: the source is cleared when the layer is hidden or the effect
-  // is off — Image decodes even while invisible, and a 360 panorama is
-  // already decoded by the SkyBox texture (no double memory).
+  // Flat image: the source is cleared when the layer is hidden, the effect
+  // is off or this output does not draw — Image decodes even while invisible,
+  // and a 360 panorama is already decoded by the SkyBox texture (no double
+  // memory).
   Rectangle {
     id: flatImageHull
     anchors.fill: parent
@@ -140,7 +141,7 @@ Item {
     color: effect.configuration.BackgroundColor
     Image {
       anchors.fill: parent
-      source: hull.showFlatImage && hull.active ? hull.backgroundImageSource : ""
+      source: hull.showFlatImage && hull.active && hull.drawOnThisScreen ? hull.backgroundImageSource : ""
       fillMode: {
         switch (Constants.imageFit(effect.configuration.BackgroundImageFit)) {
         case Constants.BackgroundImageFit.Contain:

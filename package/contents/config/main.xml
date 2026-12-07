@@ -8,7 +8,7 @@
          separates the faces, negative overlaps them. In Cylinder it is
          the linear gap between arcs (negatives clamp to 0).-->
     <entry name="CubeFaceDisplacement" type="Double">
-      <default>0</default>
+      <default>10</default>
       <min>-500</min>
       <max>500</max>
     </entry>
@@ -118,12 +118,12 @@
              inherit it. 0.1 floor: an invisible face cannot be picked or
              clicked.-->
     <entry name="FaceOpacity" type="Double">
-      <default>1</default>
+      <default>0.75</default>
       <min>0.1</min>
       <max>1</max>
     </entry>
     <entry name="FaceRotationOpacity" type="Double">
-      <default>0.7</default>
+      <default>0.5</default>
       <min>0.1</min>
       <max>1</max>
     </entry>
@@ -142,7 +142,11 @@
       <max>100</max>
     </entry>
     <entry name="CursorScreenOnly" type="Bool">
-      <default>false</default>
+      <!-- Default TRUE: on a multi-monitor desktop the cube opens only on the
+           output under the pointer (the other outputs keep showing their
+           desktop), which is what people expect from the classic cube. Turn
+           it off to draw the cube on every output at once. -->
+      <default>true</default>
     </entry>
     <!-- DebugOverlay: on-screen diagnostic text. console.log and
              supportInformation never reach a visible place in this KWin,
@@ -303,10 +307,10 @@
              declared here for the KCM widgets AND re-resolved by
              layerGeometry.js, so a hand-edited kwinrc can only ever mean a
              valid depth step, a valid LOD face count (0 = all faces) and a
-             valid plate alpha. WindowLayering defaults FALSE: pixel parity
-             with the virgin cube (the caps' opt-in pattern).-->
+             valid plate alpha. WindowLayering defaults TRUE: the 3D window
+             pile is part of the out-of-the-box look (the KCM turns it off).-->
     <entry name="WindowLayering" type="Bool">
-      <default>false</default>
+      <default>true</default>
     </entry>
     <entry name="WindowLayerGap" type="Int">
       <!-- Default 30 px: the pile floats a little off the face.
@@ -368,84 +372,26 @@
              not by sort centroid). Resolved by layerGeometry.rotationOpacity
              then fed to the existing Constants.faceOpacity(1, v, cubeMoving)
              machinery (FaceFadeMs): same animation as the faces, zero new
-             mechanism. Default 0.7 equals FaceRotationOpacity, so out of the
+             mechanism. Default 0.5 equals FaceRotationOpacity, so out of the
              box the pile fades exactly like the face; 1.0 keeps the windows
              solid AND depth-ordered while turning; with WindowLayering false
              the key is inert (no quads exist).-->
     <entry name="WindowLayerRotationOpacity" type="Double">
-      <default>0.7</default>
+      <default>0.5</default>
       <min>0</min>
       <max>1</max>
     </entry>
-    <!-- WindowLayerThickness: the slab's REQUEST depth in px (Int
-             0-300, KConfigXT plain Int - never an enum). Default 0: no rim
-             out of the box; opt in with a positive value. The EFFECTIVE
-             thickness is min(raw, fittedGap / 2), resolved in
-             layerGeometry.js so a stack can never be crossed by its own
-             slabs; 0 = exactly the flat quad (pixel parity).
-             WindowLayerEdgeColor (Color): the rim tone of the box sides,
-             default the plate's dark #141719; re-resolved by
-             layerGeometry.edgeColor so a hand-edited garbage value can never
-             reach the paint.-->
-    <entry name="WindowLayerThickness" type="Int">
-      <!-- Default 0: no rim out of the box. The pile still floats
-           a little thanks to WindowLayerGap=30.-->
-      <default>0</default>
-      <min>0</min>
-      <max>300</max>
-    </entry>
     <!-- WindowLayerShadow: the band the window capture carries
              AROUND the visible body inside the thumbnail item (the
-             decoration's shadow, painted inside the item's texture). With
-             the diagnostic X the row rect and the rim coincide and both sit
-             OUTSIDE the visible window on the four axes - the row rect is
-             right and the texture's body is inset. The margins are not
-             readable from QML (window.h has no visibleGeometry and no
-             shadow properties), so the user dials this: the crop and the box
-             shrink by it. Default 0 = no crop.-->
+             decoration's shadow, painted inside the item's texture). The
+             margins are not readable from QML (window.h has no
+             visibleGeometry and no shadow properties), so the user dials
+             this: the capture crop starts that many px inside the item on
+             every side. Default 0 = no crop.-->
     <entry name="WindowLayerShadow" type="Int">
       <default>0</default>
       <min>0</min>
       <max>120</max>
-    </entry>
-    <!-- WindowLayerMarker (diagnostic tool, NOT a feature): an
-             unlit red 24 px square at the GEOMETRIC CENTRE of every layer
-             (the very formula the slab uses) plus dotted yellow diagonals
-             from that centre to the FOUR CORNERS of the row rect
-             (ProceduralMesh.Lines over the same unit square as the box). It
-             answers one question by eye, with the test wallpaper's 100 px
-             grid: is the rim offset because the window capture carries the
-             shadow INSIDE the thumbnail item, or because of the outward
-             stack's perspective? It paints NOTHING unless WindowLayering is
-             on, so the virgin cube stays pixel-identical either way; the KCM
-             switch lives in Advanced.-->
-    <entry name="WindowLayerMarker" type="Bool">
-      <!-- The diagnostic X ships OFF: on from Advanced only while
-           measuring; no marks in the normal look, and zero nodes while
-           WindowLayering is off.-->
-      <default>false</default>
-    </entry>
-    <!-- WindowLayerRimMode / WindowLayerRimPercent: how the rim rect is
-             inset from the row rect, user-selectable. Pixels (0) uses
-             WindowLayerShadow (N px per side, the shadow band); Percent (1)
-             scales the rect about its own centre by P/100 (100 = full rect,
-             50 = rim corners halfway between centre and row corners). Crop
-             and box move together; the X keeps marking the full row rect.
-             Enum stored as INTEGER (the KConfigXT rule).-->
-    <entry name="WindowLayerRimMode" type="Enum">
-      <default>Pixels</default>
-      <choices>
-        <choice name="Pixels"/>
-        <choice name="Percent"/>
-      </choices>
-    </entry>
-    <entry name="WindowLayerRimPercent" type="Double">
-      <default>100</default>
-      <min>0</min>
-      <max>100</max>
-    </entry>
-    <entry name="WindowLayerEdgeColor" type="Color">
-      <default>#141719</default>
     </entry>
     <!-- Interior: ONE object inside the solid, chosen by the
          exclusive selector InteriorSource - inactive sources keep their
@@ -472,16 +418,14 @@
          Billboard (facing the camera) or Rigid. ModelFile/ModelScale load
          the user's own file; ModelExample overrides it with an included
          example; ModelClip picks the animated .glb clip.-->
+    <!-- InteriorObject: the Shape source paints ONE built-in preset, the
+         torus (Helpers geometry, #Cube fallback). Unpublished indexes remap
+         freely: Off=0, Torus=1. -->
     <entry name="InteriorObject" type="Enum">
       <default>Off</default>
       <choices>
         <choice name="Off"/>
-        <choice name="Cube"/>
-        <choice name="Sphere"/>
-        <choice name="Cylinder"/>
-        <choice name="Cone"/>
         <choice name="Torus"/>
-        <choice name="Plane"/>
       </choices>
     </entry>
     <entry name="InteriorColor" type="Color">
@@ -614,16 +558,19 @@
          The KCM combo drives a QStackedWidget (the Background-tab pattern)
          showing only the chosen source's controls, and the runtime paints
          exactly that source - the others' values stay stored but inert.
-         Model (default) paints the included example (ModelExample Fox)
-         out of the box; Off = empty interior, still an explicit choice.
-         Order: Off, Model, Image, Shape.-->
+         Atlantis (default) paints the aquarium out of the box (it needs
+         3 or more desktops: the flat sheet keeps the virgin look); Model
+         paints the included example (ModelExample Fox) or the manual file,
+         and Off leaves the interior empty. All explicit choices.
+         Order: Off, Model, Image, Shape, Atlantis.-->
     <entry name="InteriorSource" type="Enum">
-      <default>Model</default>
+      <default>Atlantis</default>
       <choices>
         <choice name="Off"/>
         <choice name="Model"/>
         <choice name="Image"/>
         <choice name="Shape"/>
+        <choice name="Atlantis"/>
       </choices>
     </entry>
     <!-- FloorReflectWindows / FloorReflectInterior: what the floor mirror
@@ -659,6 +606,84 @@
         <choice name="Clownfish"/>
         <choice name="Fox"/>
       </choices>
+    </entry>
+    <!-- Atlantis aquarium (Fuente = Atlantis, ref Compiz Cube Atlantis):
+         cardumen + agua + suelo marino + flora + burbujas.
+         Peces reales: .glb animados curados (Vinish.dev CC BY 4.0), sin modelar a mano.
+         Append-last rule: stored integer indexes in kwinrc never move.-->
+    <entry name="AtlantisFishOn" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="AtlantisFishCount" type="Int">
+      <default>6</default>
+      <min>1</min>
+      <max>40</max>
+    </entry>
+    <entry name="AtlantisFishSpeed" type="Double">
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>5.0</max>
+    </entry>
+    <entry name="AtlantisWaterOn" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="AtlantisWaterLevel" type="Int">
+      <default>80</default>
+      <min>0</min>
+      <max>100</max>
+    </entry>
+    <entry name="AtlantisWaterOpacity" type="Int">
+      <default>45</default>
+      <min>0</min>
+      <max>100</max>
+    </entry>
+    <entry name="AtlantisSeabedOn" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="AtlantisBubblesOn" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="AtlantisFishSize" type="Int">
+      <default>9</default>
+      <min>4</min>
+      <max>60</max>
+    </entry>
+    <!-- AtlantisSeed: re-rolls spawn, wander and bubble emission; a new
+         value restarts the school and the bubble pool. Append-last. -->
+    <entry name="AtlantisSeed" type="Int">
+      <default>0</default>
+      <min>0</min>
+      <max>999999</max>
+    </entry>
+    <!-- Wave knobs (append-last): swell height % of the usable water column
+         (hard-capped at 40 % in code), phase speed multiplier, Gerstner
+         sharpness Q (0 = pure sines) and mesh quality (0 low / 1 auto LOD
+         with hysteresis / 2 fine). The rest of the wave model is internal. -->
+    <entry name="AtlantisWaveAmplitude" type="Int">
+      <default>0</default>
+      <min>0</min>
+      <max>30</max>
+    </entry>
+    <entry name="AtlantisWaveSpeed" type="Double">
+      <default>0.65</default>
+      <min>0.0</min>
+      <max>2.0</max>
+    </entry>
+    <entry name="AtlantisWaterQuality" type="Int">
+      <default>1</default>
+      <min>0</min>
+      <max>2</max>
+    </entry>
+    <!-- Breaching: seeded parabolic jumps out of the water (dolphin-style),
+         one fish at a time with a long cooldown. Rate 0 = never, 30 ~ one
+         event / 48 s, 100 ~ one / 20 s. Append-last. -->
+    <entry name="AtlantisBreachOn" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="AtlantisBreachRate" type="Int">
+      <default>70</default>
+      <min>0</min>
+      <max>100</max>
     </entry>
   </group>
 </kcfg>

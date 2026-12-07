@@ -109,14 +109,14 @@ TestCase {
     compare(C.floorEnabled(data.raw), data.expected, data.tag);
   }
 
-  // InteriorSource ships Model: a clean install paints the included
-  // example (ModelExample Fox); garbage answers the schema default too,
-  // and Off stays reachable as an explicit choice.
-  function test_interiorSource_default_is_model() {
-    compare(C.DEFAULT_INTERIOR_SOURCE, C.InteriorSource.Model);
-    compare(C.interiorSource(null), C.InteriorSource.Model);
-    compare(C.interiorSource(undefined), C.InteriorSource.Model);
-    compare(C.interiorSource("garbage"), C.InteriorSource.Model);
+  // InteriorSource ships Atlantis: a clean install paints the aquarium.
+  // Garbage answers the schema default too, and every other source stays
+  // reachable as an explicit choice.
+  function test_interiorSource_default_is_atlantis() {
+    compare(C.DEFAULT_INTERIOR_SOURCE, C.InteriorSource.Atlantis);
+    compare(C.interiorSource(null), C.InteriorSource.Atlantis);
+    compare(C.interiorSource(undefined), C.InteriorSource.Atlantis);
+    compare(C.interiorSource("garbage"), C.InteriorSource.Atlantis);
     compare(C.interiorSource(C.InteriorSource.Off), C.InteriorSource.Off);
   }
 
@@ -166,8 +166,10 @@ TestCase {
 
   // CubeFaceDisplacement ships 0: faces glued together (virgin-cube
   // parity). The schema side of the default is check-schema.py's contract.
-  function test_cubeFaceDisplacement_default_is_zero() {
-    compare(C.DEFAULT_CUBE_FACE_DISPLACEMENT, 0);
+  // Faces ship 10 px apart: a visible separation between desktops out of the
+  // box (0 was the virgin-cube look).
+  function test_cubeFaceDisplacement_default_is_ten() {
+    compare(C.DEFAULT_CUBE_FACE_DISPLACEMENT, 10);
   }
 
   // The floor-mirror cap copy fades with ONE composition (FloorMirror.qml):
