@@ -92,6 +92,18 @@ Node {
   // pool changes: the shipped pool sets attack "" everywhere, so the O(n^2)
   // proximity pass would scan every pair each frame for nothing.
   property bool poolAttacks: false
+  // One warning per activation when the model module is missing.
+  property bool modelWarned: false
+  // Fallback school: without assetimporter (assimp missing) no .glb loads. A
+  // low-poly fish built from Qt's own meshes keeps the aquarium alive with
+  // zero extra packages; the tail swings with the swim clock.
+  property real wigglePhase: 0
+  readonly property var fallbackPalette: ["#e8703a", "#f2b134", "#6cc7d6", "#c85fa0", "#8bc34a", "#d9534f", "#5b8dd6", "#b39ddb", "#7fbf7f"]
+  readonly property var fallbackMaterials: [fallbackMat0, fallbackMat1, fallbackMat2, fallbackMat3, fallbackMat4, fallbackMat5, fallbackMat6, fallbackMat7, fallbackMat8]
+  function fallbackMaterial(index) {
+    const slot = Math.abs(Math.floor(Number(index) || 0)) % aquarium.fallbackMaterials.length;
+    return aquarium.fallbackMaterials[slot];
+  }
   readonly property bool simulating: active && !following && fishState.length > 0
 
   onActiveChanged: active ? initFish() : clearFish()
@@ -461,9 +473,68 @@ Node {
         }
         onItemChanged: aquarium.register(index, fishRoot, fishModelLoader.item)
       }
+      // Zero-dependency fish: body, tail and eyes from the built-in meshes.
+      // The inverse scale cancels the delegate's non-uniform variant scale, so
+      // the numbers are plain pixels.
+      readonly property bool fallback: fishModelLoader.status === Loader.Error
+      readonly property real fbLength: aquarium.budget() * Atlantis.FISH_BODY_ASPECT * fishRoot.variant.height
+      readonly property real fbHeight: aquarium.budget() * fishRoot.variant.height
+      Node {
+        id: fallbackFish
+        visible: fishRoot.fallback && fishRoot.shown
+        scale: Qt.vector3d(1 / Math.max(0.01, Math.abs(fishRoot.scale.x)), 1, 1 / Math.max(0.01, Math.abs(fishRoot.scale.z)))
+        Model {
+          source: "#Sphere"
+          pickable: false
+          castsShadows: false
+          receivesShadows: false
+          scale: Qt.vector3d(fishRoot.fbLength / 100, fishRoot.fbHeight / 100, fishRoot.fbHeight * 0.30 / 100)
+          materials: aquarium.fallbackMaterial(index)
+        }
+        Node {
+          id: fallbackTail
+          position: Qt.vector3d(-fishRoot.fbLength * 0.56, 0, 0)
+          eulerRotation: Qt.vector3d(0, Math.sin(aquarium.wigglePhase * 9 + index * 1.7) * 26, 0)
+          Model {
+            source: "#Cone"
+            pickable: false
+            castsShadows: false
+            receivesShadows: false
+            scale: Qt.vector3d(fishRoot.fbHeight * 0.95 / 100, fishRoot.fbHeight * 0.60 / 100, fishRoot.fbHeight * 0.08 / 100)
+            eulerRotation: Qt.vector3d(0, 0, 90)
+            materials: aquarium.fallbackMaterial(index)
+          }
+        }
+        Repeater3D {
+          model: 2
+          delegate: Model {
+            required property int index
+            source: "#Sphere"
+            pickable: false
+            castsShadows: false
+            receivesShadows: false
+            readonly property real side: index === 0 ? 1 : -1
+            position: Qt.vector3d(fishRoot.fbLength * 0.34, fishRoot.fbHeight * 0.10, side * fishRoot.fbHeight * 0.15)
+            scale: Qt.vector3d(fishRoot.fbHeight * 0.12 / 100, fishRoot.fbHeight * 0.12 / 100, fishRoot.fbHeight * 0.12 / 100)
+            materials: fallbackEyeMaterial
+          }
+        }
+      }
       Component.onDestruction: aquarium.unregister(index, fishRoot)
     }
   }
+
+  // Shared fallback materials: nine body colours plus the eye.
+  PrincipledMaterial { id: fallbackMat0; baseColor: aquarium.fallbackPalette[0]; roughness: 0.55 }
+  PrincipledMaterial { id: fallbackMat1; baseColor: aquarium.fallbackPalette[1]; roughness: 0.55 }
+  PrincipledMaterial { id: fallbackMat2; baseColor: aquarium.fallbackPalette[2]; roughness: 0.55 }
+  PrincipledMaterial { id: fallbackMat3; baseColor: aquarium.fallbackPalette[3]; roughness: 0.55 }
+  PrincipledMaterial { id: fallbackMat4; baseColor: aquarium.fallbackPalette[4]; roughness: 0.55 }
+  PrincipledMaterial { id: fallbackMat5; baseColor: aquarium.fallbackPalette[5]; roughness: 0.55 }
+  PrincipledMaterial { id: fallbackMat6; baseColor: aquarium.fallbackPalette[6]; roughness: 0.55 }
+  PrincipledMaterial { id: fallbackMat7; baseColor: aquarium.fallbackPalette[7]; roughness: 0.55 }
+  PrincipledMaterial { id: fallbackMat8; baseColor: aquarium.fallbackPalette[8]; roughness: 0.55 }
+  PrincipledMaterial { id: fallbackEyeMaterial; baseColor: "#10141c"; roughness: 0.3 }
 
   // The clock owns dt: Interior.tickAll passes the elapsed time between swim
   // passes (rdt x swimEvery), so the headcount/LOD stride skips keep px/s
@@ -478,6 +549,7 @@ Node {
     const now = Date.now();
     const dt = Math.min(0.2, Math.max(0.001, Number.isFinite(dtIn) ? dtIn : 1 / 62.5));
     dtLast = dt;
+    aquarium.wigglePhase += dt;
     dtMax = Math.max(dtMax, dt);
     aquarium.simClock += dt;
     const simNow = aquarium.simClock;
@@ -786,6 +858,38 @@ Node {
           aquarium.register(index, mirrorRoot, mirrorModelLoader.item);
         }
         onItemChanged: aquarium.register(index, mirrorRoot, mirrorModelLoader.item)
+      }
+      // Same zero-dependency fish for the reflection: without it the mirror
+      // shows an empty tank while the leader swims.
+      readonly property var leaderFish: aquarium.followAquarium !== null && aquarium.followAquarium !== undefined && aquarium.followAquarium.fishState[index] !== undefined ? aquarium.followAquarium.fishState[index] : null
+      readonly property var variant: leaderFish !== null ? leaderFish.variant : ({ height: 1, width: 1, length: 1 })
+      readonly property bool fallback: mirrorModelLoader.status === Loader.Error
+      readonly property real fbLength: aquarium.budget() * Atlantis.FISH_BODY_ASPECT * variant.height
+      readonly property real fbHeight: aquarium.budget() * variant.height
+      Node {
+        visible: mirrorRoot.fallback
+        scale: Qt.vector3d(1 / Math.max(0.01, Math.abs(mirrorRoot.scale.x)), 1, 1 / Math.max(0.01, Math.abs(mirrorRoot.scale.z)))
+        Model {
+          source: "#Sphere"
+          pickable: false
+          castsShadows: false
+          receivesShadows: false
+          scale: Qt.vector3d(mirrorRoot.fbLength / 100, mirrorRoot.fbHeight / 100, mirrorRoot.fbHeight * 0.30 / 100)
+          materials: aquarium.fallbackMaterial(index)
+        }
+        Node {
+          position: Qt.vector3d(-mirrorRoot.fbLength * 0.56, 0, 0)
+          eulerRotation: Qt.vector3d(0, Math.sin(aquarium.wigglePhase * 9 + index * 1.7) * 26, 0)
+          Model {
+            source: "#Cone"
+            pickable: false
+            castsShadows: false
+            receivesShadows: false
+            scale: Qt.vector3d(mirrorRoot.fbHeight * 0.95 / 100, mirrorRoot.fbHeight * 0.60 / 100, mirrorRoot.fbHeight * 0.08 / 100)
+            eulerRotation: Qt.vector3d(0, 0, 90)
+            materials: aquarium.fallbackMaterial(index)
+          }
+        }
       }
       Component.onDestruction: aquarium.unregister(index, mirrorRoot)
     }
