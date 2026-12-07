@@ -73,6 +73,77 @@ msgid "Displacement and camera distance live here: they are shape geometry."
 msgstr "Versatz und Kameraabstand leben hier: sie sind die Geometrie der Form."
 
 #: package/contents/ui/config.ui
+msgid "Install and dependencies"
+msgstr "Installation und Abhängigkeiten"
+
+#: package/contents/ui/config.ui
+msgid "Required"
+msgstr "Erforderlich"
+
+#: package/contents/ui/config.ui
+msgid ""
+"KWin / Plasma 6.0 or newer (6.6+ recommended) and the QtQuick3D module of "
+"Qt 6."
+msgstr ""
+"KWin / Plasma 6.0 oder neuer (6.6+ empfohlen) und das QtQuick3D-Modul von "
+"Qt 6."
+
+#: package/contents/ui/config.ui
+msgid ""
+"assimp (listed by qt6-quick3d as optional): without it every .glb fails "
+"with Unsupported and the interior stays empty."
+msgstr ""
+"assimp (von qt6-quick3d als optional geführt): ohne es lädt kein .glb "
+"(Unsupported) und das Innere bleibt leer."
+
+#: package/contents/ui/config.ui
+msgid "Optional"
+msgstr "Optional"
+
+#: package/contents/ui/config.ui
+msgid ""
+"qt6-multimedia: 360-degree video background. Quick3D helpers: caps and "
+"torus preset. AssetUtils: bundled models. QtQuick.Shapes: radial gradient. "
+"A missing one hides only its feature."
+msgstr ""
+"qt6-multimedia: 360-Grad-Video. Quick3D-Helpers: Deckel und Torus-Preset. "
+"AssetUtils: mitgelieferte Modelle. QtQuick.Shapes: radialer Verlauf. Fehlt "
+"eines, verschwindet nur seine Funktion."
+
+#: package/contents/ui/config.ui
+msgid "GPU"
+msgstr "GPU"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Any GPU that QtQuick3D supports (Mesa on Intel/AMD, the NVIDIA driver on "
+"Wayland). Without a visual module the effect paints a flat background."
+msgstr ""
+"Jede GPU, die QtQuick3D unterstützt (Mesa auf Intel/AMD, der NVIDIA-Treiber"
+" unter Wayland). Ohne visuelles Modul malt der Effekt einen flachen "
+"Hintergrund."
+
+#: package/contents/ui/config.ui
+msgid "Animated models"
+msgstr "Animierte Modelle"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Animated models (.glb) animate out of the box; only YOUR own files need "
+"this once. Then log out and back in:"
+msgstr ""
+"Animierte Modelle (.glb) laufen ohne Einrichtung; nur EIGENE Dateien "
+"brauchen das einmal. Danach ab- und wieder anmelden:"
+
+#: package/contents/ui/config.ui
+msgid "Click the box, select all (Ctrl+A) and copy (Ctrl+C)."
+msgstr "In das Feld klicken, alles auswählen (Strg+A) und kopieren (Strg+C)."
+
+#: package/contents/ui/config.ui
+msgid "General"
+msgstr "Allgemein"
+
+#: package/contents/ui/config.ui
 msgid "Background"
 msgstr "Hintergrund"
 
@@ -1216,67 +1287,8 @@ msgstr ""
 "docs/ATTRIBUTIONS.md."
 
 #: package/contents/ui/config.ui
-msgid ""
-"Animated models (.glb) animate out of the box; only YOUR own files need "
-"this once. Then log out and back in:"
-msgstr ""
-"Animierte Modelle (.glb) laufen ohne Einrichtung; nur EIGENE Dateien "
-"brauchen das einmal. Danach ab- und wieder anmelden:"
-
-#: package/contents/ui/config.ui
-msgid "Click the box, select all (Ctrl+A) and copy (Ctrl+C)."
-msgstr "In das Feld klicken, alles auswählen (Strg+A) und kopieren (Strg+C)."
-
-#: package/contents/ui/config.ui
-msgid "Dependencies"
-msgstr "Abhängigkeiten"
-
-#: package/contents/ui/config.ui
-msgid "Required"
-msgstr "Erforderlich"
-
-#: package/contents/ui/config.ui
-msgid ""
-"KWin / Plasma 6.0 or newer (6.6+ recommended) and the QtQuick3D module of "
-"Qt 6."
-msgstr ""
-"KWin / Plasma 6.0 oder neuer (6.6+ empfohlen) und das QtQuick3D-Modul von "
-"Qt 6."
-
-#: package/contents/ui/config.ui
-msgid ""
-"assimp (listed by qt6-quick3d as optional): without it every .glb fails "
-"with Unsupported and the interior stays empty."
-msgstr ""
-"assimp (von qt6-quick3d als optional geführt): ohne es lädt kein .glb "
-"(Unsupported) und das Innere bleibt leer."
-
-#: package/contents/ui/config.ui
-msgid "Optional"
-msgstr "Optional"
-
-#: package/contents/ui/config.ui
-msgid ""
-"qt6-multimedia: 360-degree video background. Quick3D helpers: caps and "
-"torus preset. AssetUtils: bundled models. QtQuick.Shapes: radial gradient. "
-"A missing one hides only its feature."
-msgstr ""
-"qt6-multimedia: 360-Grad-Video. Quick3D-Helpers: Deckel und Torus-Preset. "
-"AssetUtils: mitgelieferte Modelle. QtQuick.Shapes: radialer Verlauf. Fehlt "
-"eines, verschwindet nur seine Funktion."
-
-#: package/contents/ui/config.ui
-msgid "GPU"
-msgstr "GPU"
-
-#: package/contents/ui/config.ui
-msgid ""
-"Any GPU that QtQuick3D supports (Mesa on Intel/AMD, the NVIDIA driver on "
-"Wayland). Without a visual module the effect paints a flat background."
-msgstr ""
-"Jede GPU, die QtQuick3D unterstützt (Mesa auf Intel/AMD, der NVIDIA-Treiber"
-" unter Wayland). Ohne visuelles Modul malt der Effekt einen flachen "
-"Hintergrund."
+msgid "Packages, commands and GPU notes: see the General tab."
+msgstr "Pakete, Befehle und GPU-Hinweise: siehe Tab Allgemein."
 
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"

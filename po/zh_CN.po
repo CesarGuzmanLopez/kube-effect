@@ -68,6 +68,67 @@ msgid "Displacement and camera distance live here: they are shape geometry."
 msgstr "位移和相机距离在这里：它们是形状的几何。"
 
 #: package/contents/ui/config.ui
+msgid "Install and dependencies"
+msgstr "安装与依赖"
+
+#: package/contents/ui/config.ui
+msgid "Required"
+msgstr "必需"
+
+#: package/contents/ui/config.ui
+msgid ""
+"KWin / Plasma 6.0 or newer (6.6+ recommended) and the QtQuick3D module of "
+"Qt 6."
+msgstr "KWin / Plasma 6.0 或更新版本（推荐 6.6+）以及 Qt 6 的 QtQuick3D 模块。"
+
+#: package/contents/ui/config.ui
+msgid ""
+"assimp (listed by qt6-quick3d as optional): without it every .glb fails "
+"with Unsupported and the interior stays empty."
+msgstr "assimp（qt6-quick3d 列为可选）：缺少它时任何 .glb 都无法加载（Unsupported），内部保持空白。"
+
+#: package/contents/ui/config.ui
+msgid "Optional"
+msgstr "可选"
+
+#: package/contents/ui/config.ui
+msgid ""
+"qt6-multimedia: 360-degree video background. Quick3D helpers: caps and "
+"torus preset. AssetUtils: bundled models. QtQuick.Shapes: radial gradient. "
+"A missing one hides only its feature."
+msgstr ""
+"qt6-multimedia：360° 视频背景。Quick3D "
+"helpers：上下盖与圆环预设。AssetUtils：内置模型。QtQuick.Shapes：径向渐变。缺少某一项时只失去对应功能。"
+
+#: package/contents/ui/config.ui
+msgid "GPU"
+msgstr "GPU"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Any GPU that QtQuick3D supports (Mesa on Intel/AMD, the NVIDIA driver on "
+"Wayland). Without a visual module the effect paints a flat background."
+msgstr "QtQuick3D 支持的任何 GPU（Intel/AMD 用 Mesa，Wayland 上的 NVIDIA 驱动）。缺少视觉模块时效果只绘制纯色背景。"
+
+#: package/contents/ui/config.ui
+msgid "Animated models"
+msgstr "动画模型"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Animated models (.glb) animate out of the box; only YOUR own files need "
+"this once. Then log out and back in:"
+msgstr "动画模型（.glb）无需配置即可使用；只有你自己的文件需要执行一次。然后注销并重新登录："
+
+#: package/contents/ui/config.ui
+msgid "Click the box, select all (Ctrl+A) and copy (Ctrl+C)."
+msgstr "点击文本框，全选（Ctrl+A）后复制（Ctrl+C）。"
+
+#: package/contents/ui/config.ui
+msgid "General"
+msgstr "常规"
+
+#: package/contents/ui/config.ui
 msgid "Background"
 msgstr "背景"
 
@@ -1102,57 +1163,8 @@ msgid ""
 msgstr "内置资源为 CC0-1.0 或 CC BY 4.0；作者与来源见 docs/ATTRIBUTIONS.md。"
 
 #: package/contents/ui/config.ui
-msgid ""
-"Animated models (.glb) animate out of the box; only YOUR own files need "
-"this once. Then log out and back in:"
-msgstr "动画模型（.glb）无需配置即可使用；只有你自己的文件需要执行一次。然后注销并重新登录："
-
-#: package/contents/ui/config.ui
-msgid "Click the box, select all (Ctrl+A) and copy (Ctrl+C)."
-msgstr "点击文本框，全选（Ctrl+A）后复制（Ctrl+C）。"
-
-#: package/contents/ui/config.ui
-msgid "Dependencies"
-msgstr "依赖项"
-
-#: package/contents/ui/config.ui
-msgid "Required"
-msgstr "必需"
-
-#: package/contents/ui/config.ui
-msgid ""
-"KWin / Plasma 6.0 or newer (6.6+ recommended) and the QtQuick3D module of "
-"Qt 6."
-msgstr "KWin / Plasma 6.0 或更新版本（推荐 6.6+）以及 Qt 6 的 QtQuick3D 模块。"
-
-#: package/contents/ui/config.ui
-msgid ""
-"assimp (listed by qt6-quick3d as optional): without it every .glb fails "
-"with Unsupported and the interior stays empty."
-msgstr "assimp（qt6-quick3d 列为可选）：缺少它时任何 .glb 都无法加载（Unsupported），内部保持空白。"
-
-#: package/contents/ui/config.ui
-msgid "Optional"
-msgstr "可选"
-
-#: package/contents/ui/config.ui
-msgid ""
-"qt6-multimedia: 360-degree video background. Quick3D helpers: caps and "
-"torus preset. AssetUtils: bundled models. QtQuick.Shapes: radial gradient. "
-"A missing one hides only its feature."
-msgstr ""
-"qt6-multimedia：360° 视频背景。Quick3D "
-"helpers：上下盖与圆环预设。AssetUtils：内置模型。QtQuick.Shapes：径向渐变。缺少某一项时只失去对应功能。"
-
-#: package/contents/ui/config.ui
-msgid "GPU"
-msgstr "GPU"
-
-#: package/contents/ui/config.ui
-msgid ""
-"Any GPU that QtQuick3D supports (Mesa on Intel/AMD, the NVIDIA driver on "
-"Wayland). Without a visual module the effect paints a flat background."
-msgstr "QtQuick3D 支持的任何 GPU（Intel/AMD 用 Mesa，Wayland 上的 NVIDIA 驱动）。缺少视觉模块时效果只绘制纯色背景。"
+msgid "Packages, commands and GPU notes: see the General tab."
+msgstr "软件包、命令与 GPU 说明：见“常规”选项卡。"
 
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"

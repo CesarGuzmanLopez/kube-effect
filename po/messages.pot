@@ -53,6 +53,59 @@ msgid "Displacement and camera distance live here: they are shape geometry."
 msgstr ""
 
 #: package/contents/ui/config.ui
+msgid "Install and dependencies"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Required"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"KWin / Plasma 6.0 or newer (6.6+ recommended) and the QtQuick3D module of Qt 6."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"assimp (listed by qt6-quick3d as optional): without it every .glb fails with Unsupported and the interior stays empty."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Optional"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"qt6-multimedia: 360-degree video background. Quick3D helpers: caps and torus preset. AssetUtils: bundled models. QtQuick.Shapes: radial gradient. A missing one hides only its feature."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "GPU"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Any GPU that QtQuick3D supports (Mesa on Intel/AMD, the NVIDIA driver on Wayland). Without a visual module the effect paints a flat background."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Animated models"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Animated models (.glb) animate out of the box; only YOUR own files need this once. Then log out and back in:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Click the box, select all (Ctrl+A) and copy (Ctrl+C)."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "General"
+msgstr ""
+
+#: package/contents/ui/config.ui
 msgid "Background"
 msgstr ""
 
@@ -1019,48 +1072,7 @@ msgid ""
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid ""
-"Animated models (.glb) animate out of the box; only YOUR own files need this once. Then log out and back in:"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Click the box, select all (Ctrl+A) and copy (Ctrl+C)."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Dependencies"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Required"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"KWin / Plasma 6.0 or newer (6.6+ recommended) and the QtQuick3D module of Qt 6."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"assimp (listed by qt6-quick3d as optional): without it every .glb fails with Unsupported and the interior stays empty."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Optional"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"qt6-multimedia: 360-degree video background. Quick3D helpers: caps and torus preset. AssetUtils: bundled models. QtQuick.Shapes: radial gradient. A missing one hides only its feature."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "GPU"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"Any GPU that QtQuick3D supports (Mesa on Intel/AMD, the NVIDIA driver on Wayland). Without a visual module the effect paints a flat background."
+msgid "Packages, commands and GPU notes: see the General tab."
 msgstr ""
 
 #: package/contents/ui/main.qml

@@ -123,7 +123,280 @@
                                     </property>
                                 </spacer>
                             </item>
+                            <item>
+                                <widget class="QGroupBox" name="advancedDepsGroup">
+                                    <property name="sizePolicy">
+                                        <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                            <horstretch>0</horstretch>
+                                            <verstretch>0</verstretch>
+                                        </sizepolicy>
+                                    </property>
+                                    <property name="title">
+                                        <string>Install and dependencies</string>
+                                    </property>
+                                    <layout class="QVBoxLayout" name="advancedDepsLayout">
+                                        <item>
+                                            <widget class="QLabel" name="depsRequiredTitle">
+                                                <property name="text">
+                                                    <string>Required</string>
+                                                </property>
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
+                                                </property>
+                                                <property name="wordWrap">
+                                                    <bool>true</bool>
+                                                </property>
+                                                <property name="styleSheet">
+                                                    <string notr="true">font-weight: bold;</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item>
+                                            <widget class="QLabel" name="depsBase">
+                                                <property name="text">
+                                                    <string>KWin / Plasma 6.0 or newer (6.6+ recommended) and the QtQuick3D module of Qt 6.</string>
+                                                </property>
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
+                                                </property>
+                                                <property name="wordWrap">
+                                                    <bool>true</bool>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item>
+                                            <widget class="QLabel" name="depsAssimp">
+                                                <property name="text">
+                                                    <string>assimp (listed by qt6-quick3d as optional): without it every .glb fails with Unsupported and the interior stays empty.</string>
+                                                </property>
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
+                                                </property>
+                                                <property name="wordWrap">
+                                                    <bool>true</bool>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item>
+                                            <widget class="QLabel" name="depsCmdArch">
+                                                <property name="text">
+                                                    <string notr="true">Arch:          sudo pacman -S qt6-quick3d assimp</string>
+                                                </property>
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
+                                                </property>
+                                                <property name="wordWrap">
+                                                    <bool>true</bool>
+                                                </property>
+                                                <property name="styleSheet">
+                                                    <string notr="true">font-family: monospace;</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item>
+                                            <widget class="QLabel" name="depsCmdFedora">
+                                                <property name="text">
+                                                    <string notr="true">Fedora:        sudo dnf install qt6-qtquick3d assimp</string>
+                                                </property>
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
+                                                </property>
+                                                <property name="wordWrap">
+                                                    <bool>true</bool>
+                                                </property>
+                                                <property name="styleSheet">
+                                                    <string notr="true">font-family: monospace;</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item>
+                                            <widget class="QLabel" name="depsCmdDebian">
+                                                <property name="text">
+                                                    <string notr="true">Debian/Ubuntu: sudo apt install qml6-module-qtquick3d libassimp5</string>
+                                                </property>
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
+                                                </property>
+                                                <property name="wordWrap">
+                                                    <bool>true</bool>
+                                                </property>
+                                                <property name="styleSheet">
+                                                    <string notr="true">font-family: monospace;</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item>
+                                            <widget class="QLabel" name="depsCmdSuse">
+                                                <property name="text">
+                                                    <string notr="true">openSUSE:      sudo zypper install qt6-quick3d libassimp5</string>
+                                                </property>
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
+                                                </property>
+                                                <property name="wordWrap">
+                                                    <bool>true</bool>
+                                                </property>
+                                                <property name="styleSheet">
+                                                    <string notr="true">font-family: monospace;</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item>
+                                            <widget class="QLabel" name="depsOptionalTitle">
+                                                <property name="text">
+                                                    <string>Optional</string>
+                                                </property>
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
+                                                </property>
+                                                <property name="wordWrap">
+                                                    <bool>true</bool>
+                                                </property>
+                                                <property name="styleSheet">
+                                                    <string notr="true">font-weight: bold;</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item>
+                                            <widget class="QLabel" name="depsOptional">
+                                                <property name="text">
+                                                    <string>qt6-multimedia: 360-degree video background. Quick3D helpers: caps and torus preset. AssetUtils: bundled models. QtQuick.Shapes: radial gradient. A missing one hides only its feature.</string>
+                                                </property>
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
+                                                </property>
+                                                <property name="wordWrap">
+                                                    <bool>true</bool>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item>
+                                            <widget class="QLabel" name="depsGpuTitle">
+                                                <property name="text">
+                                                    <string>GPU</string>
+                                                </property>
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
+                                                </property>
+                                                <property name="wordWrap">
+                                                    <bool>true</bool>
+                                                </property>
+                                                <property name="styleSheet">
+                                                    <string notr="true">font-weight: bold;</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item>
+                                            <widget class="QLabel" name="depsGpu">
+                                                <property name="text">
+                                                    <string>Any GPU that QtQuick3D supports (Mesa on Intel/AMD, the NVIDIA driver on Wayland). Without a visual module the effect paints a flat background.</string>
+                                                </property>
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
+                                                </property>
+                                                <property name="wordWrap">
+                                                    <bool>true</bool>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                    </layout>
+                                </widget>
+                            </item>
+                            <item>
+                                <widget class="QGroupBox" name="modelsGroup">
+                                    <property name="title">
+                                        <string>Animated models</string>
+                                    </property>
+                                    <layout class="QVBoxLayout" name="modelsLayout">
+                                        <item>
+                                            <widget class="QLabel" name="envHint">
+                                                <property name="text">
+                                                    <string>Animated models (.glb) animate out of the box; only YOUR own files need this once. Then log out and back in:</string>
+                                                </property>
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
+                                                </property>
+                                                <property name="wordWrap">
+                                                    <bool>true</bool>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item>
+                                            <widget class="QPlainTextEdit" name="envCommand">
+                                                <property name="readOnly">
+                                                    <bool>true</bool>
+                                                </property>
+                                                <property name="plainText">
+                                                    <string notr="true">mkdir -p ~/.config/environment.d
+echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</string>
+                                                </property>
+                                                <property name="lineWrapMode">
+                                                    <enum>QPlainTextEdit::NoWrap</enum>
+                                                </property>
+                                                <property name="maximumHeight">
+                                                    <number>64</number>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item>
+                                            <widget class="QLabel" name="envCopyHint">
+                                                <property name="text">
+                                                    <string>Click the box, select all (Ctrl+A) and copy (Ctrl+C).</string>
+                                                </property>
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
+                                                </property>
+                                                <property name="wordWrap">
+                                                    <bool>true</bool>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                    </layout>
+                                </widget>
+                            </item>
                         </layout>
+                        <property name="title">
+                            <string>General</string>
+                        </property>
                     </widget>
                     <widget class="QWidget" name="tabBackground">
                         <attribute name="title">
@@ -3139,9 +3412,9 @@
                                             </widget>
                                         </item>
                                         <item>
-                                            <widget class="QLabel" name="envHint">
+                                            <widget class="QLabel" name="aboutPointer">
                                                 <property name="text">
-                                                    <string>Animated models (.glb) animate out of the box; only YOUR own files need this once. Then log out and back in:</string>
+                                                    <string>Packages, commands and GPU notes: see the General tab.</string>
                                                 </property>
                                                 <property name="sizePolicy">
                                                     <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -3152,251 +3425,6 @@
                                                 <property name="wordWrap">
                                                     <bool>true</bool>
                                                 </property>
-                                            </widget>
-                                        </item>
-                                        <item>
-                                            <widget class="QPlainTextEdit" name="envCommand">
-                                                <property name="readOnly">
-                                                    <bool>true</bool>
-                                                </property>
-                                                <property name="plainText">
-                                                    <string notr="true">mkdir -p ~/.config/environment.d
-echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</string>
-                                                </property>
-                                                <property name="lineWrapMode">
-                                                    <enum>QPlainTextEdit::NoWrap</enum>
-                                                </property>
-                                                <property name="maximumHeight">
-                                                    <number>64</number>
-                                                </property>
-                                            </widget>
-                                        </item>
-                                        <item>
-                                            <widget class="QLabel" name="envCopyHint">
-                                                <property name="text">
-                                                    <string>Click the box, select all (Ctrl+A) and copy (Ctrl+C).</string>
-                                                </property>
-                                                <property name="sizePolicy">
-                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                                                        <horstretch>0</horstretch>
-                                                        <verstretch>0</verstretch>
-                                                    </sizepolicy>
-                                                </property>
-                                                <property name="wordWrap">
-                                                    <bool>true</bool>
-                                                </property>
-                                            </widget>
-                                        </item>
-                                        <item>
-                                            <widget class="QGroupBox" name="advancedDepsGroup">
-                                                <property name="sizePolicy">
-                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                                                        <horstretch>0</horstretch>
-                                                        <verstretch>0</verstretch>
-                                                    </sizepolicy>
-                                                </property>
-                                                <property name="title">
-                                                    <string>Dependencies</string>
-                                                </property>
-                                                <layout class="QVBoxLayout" name="advancedDepsLayout">
-                                                    <item>
-                                                        <widget class="QLabel" name="depsRequiredTitle">
-                                                            <property name="text">
-                                                                <string>Required</string>
-                                                            </property>
-                                                            <property name="sizePolicy">
-                                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                                                                    <horstretch>0</horstretch>
-                                                                    <verstretch>0</verstretch>
-                                                                </sizepolicy>
-                                                            </property>
-                                                            <property name="wordWrap">
-                                                                <bool>true</bool>
-                                                            </property>
-                                                            <property name="styleSheet">
-                                                                <string notr="true">font-weight: bold;</string>
-                                                            </property>
-                                                        </widget>
-                                                    </item>
-                                                    <item>
-                                                        <widget class="QLabel" name="depsBase">
-                                                            <property name="text">
-                                                                <string>KWin / Plasma 6.0 or newer (6.6+ recommended) and the QtQuick3D module of Qt 6.</string>
-                                                            </property>
-                                                            <property name="sizePolicy">
-                                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                                                                    <horstretch>0</horstretch>
-                                                                    <verstretch>0</verstretch>
-                                                                </sizepolicy>
-                                                            </property>
-                                                            <property name="wordWrap">
-                                                                <bool>true</bool>
-                                                            </property>
-                                                        </widget>
-                                                    </item>
-                                                    <item>
-                                                        <widget class="QLabel" name="depsAssimp">
-                                                            <property name="text">
-                                                                <string>assimp (listed by qt6-quick3d as optional): without it every .glb fails with Unsupported and the interior stays empty.</string>
-                                                            </property>
-                                                            <property name="sizePolicy">
-                                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                                                                    <horstretch>0</horstretch>
-                                                                    <verstretch>0</verstretch>
-                                                                </sizepolicy>
-                                                            </property>
-                                                            <property name="wordWrap">
-                                                                <bool>true</bool>
-                                                            </property>
-                                                        </widget>
-                                                    </item>
-                                                    <item>
-                                                        <widget class="QLabel" name="depsCmdArch">
-                                                            <property name="text">
-                                                                <string notr="true">Arch:          sudo pacman -S qt6-quick3d assimp</string>
-                                                            </property>
-                                                            <property name="sizePolicy">
-                                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                                                                    <horstretch>0</horstretch>
-                                                                    <verstretch>0</verstretch>
-                                                                </sizepolicy>
-                                                            </property>
-                                                            <property name="wordWrap">
-                                                                <bool>true</bool>
-                                                            </property>
-                                                            <property name="styleSheet">
-                                                                <string notr="true">font-family: monospace;</string>
-                                                            </property>
-                                                        </widget>
-                                                    </item>
-                                                    <item>
-                                                        <widget class="QLabel" name="depsCmdFedora">
-                                                            <property name="text">
-                                                                <string notr="true">Fedora:        sudo dnf install qt6-qtquick3d assimp</string>
-                                                            </property>
-                                                            <property name="sizePolicy">
-                                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                                                                    <horstretch>0</horstretch>
-                                                                    <verstretch>0</verstretch>
-                                                                </sizepolicy>
-                                                            </property>
-                                                            <property name="wordWrap">
-                                                                <bool>true</bool>
-                                                            </property>
-                                                            <property name="styleSheet">
-                                                                <string notr="true">font-family: monospace;</string>
-                                                            </property>
-                                                        </widget>
-                                                    </item>
-                                                    <item>
-                                                        <widget class="QLabel" name="depsCmdDebian">
-                                                            <property name="text">
-                                                                <string notr="true">Debian/Ubuntu: sudo apt install qml6-module-qtquick3d libassimp5</string>
-                                                            </property>
-                                                            <property name="sizePolicy">
-                                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                                                                    <horstretch>0</horstretch>
-                                                                    <verstretch>0</verstretch>
-                                                                </sizepolicy>
-                                                            </property>
-                                                            <property name="wordWrap">
-                                                                <bool>true</bool>
-                                                            </property>
-                                                            <property name="styleSheet">
-                                                                <string notr="true">font-family: monospace;</string>
-                                                            </property>
-                                                        </widget>
-                                                    </item>
-                                                    <item>
-                                                        <widget class="QLabel" name="depsCmdSuse">
-                                                            <property name="text">
-                                                                <string notr="true">openSUSE:      sudo zypper install qt6-quick3d libassimp5</string>
-                                                            </property>
-                                                            <property name="sizePolicy">
-                                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                                                                    <horstretch>0</horstretch>
-                                                                    <verstretch>0</verstretch>
-                                                                </sizepolicy>
-                                                            </property>
-                                                            <property name="wordWrap">
-                                                                <bool>true</bool>
-                                                            </property>
-                                                            <property name="styleSheet">
-                                                                <string notr="true">font-family: monospace;</string>
-                                                            </property>
-                                                        </widget>
-                                                    </item>
-                                                    <item>
-                                                        <widget class="QLabel" name="depsOptionalTitle">
-                                                            <property name="text">
-                                                                <string>Optional</string>
-                                                            </property>
-                                                            <property name="sizePolicy">
-                                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                                                                    <horstretch>0</horstretch>
-                                                                    <verstretch>0</verstretch>
-                                                                </sizepolicy>
-                                                            </property>
-                                                            <property name="wordWrap">
-                                                                <bool>true</bool>
-                                                            </property>
-                                                            <property name="styleSheet">
-                                                                <string notr="true">font-weight: bold;</string>
-                                                            </property>
-                                                        </widget>
-                                                    </item>
-                                                    <item>
-                                                        <widget class="QLabel" name="depsOptional">
-                                                            <property name="text">
-                                                                <string>qt6-multimedia: 360-degree video background. Quick3D helpers: caps and torus preset. AssetUtils: bundled models. QtQuick.Shapes: radial gradient. A missing one hides only its feature.</string>
-                                                            </property>
-                                                            <property name="sizePolicy">
-                                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                                                                    <horstretch>0</horstretch>
-                                                                    <verstretch>0</verstretch>
-                                                                </sizepolicy>
-                                                            </property>
-                                                            <property name="wordWrap">
-                                                                <bool>true</bool>
-                                                            </property>
-                                                        </widget>
-                                                    </item>
-                                                    <item>
-                                                        <widget class="QLabel" name="depsGpuTitle">
-                                                            <property name="text">
-                                                                <string>GPU</string>
-                                                            </property>
-                                                            <property name="sizePolicy">
-                                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                                                                    <horstretch>0</horstretch>
-                                                                    <verstretch>0</verstretch>
-                                                                </sizepolicy>
-                                                            </property>
-                                                            <property name="wordWrap">
-                                                                <bool>true</bool>
-                                                            </property>
-                                                            <property name="styleSheet">
-                                                                <string notr="true">font-weight: bold;</string>
-                                                            </property>
-                                                        </widget>
-                                                    </item>
-                                                    <item>
-                                                        <widget class="QLabel" name="depsGpu">
-                                                            <property name="text">
-                                                                <string>Any GPU that QtQuick3D supports (Mesa on Intel/AMD, the NVIDIA driver on Wayland). Without a visual module the effect paints a flat background.</string>
-                                                            </property>
-                                                            <property name="sizePolicy">
-                                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                                                                    <horstretch>0</horstretch>
-                                                                    <verstretch>0</verstretch>
-                                                                </sizepolicy>
-                                                            </property>
-                                                            <property name="wordWrap">
-                                                                <bool>true</bool>
-                                                            </property>
-                                                        </widget>
-                                                    </item>
-                                                </layout>
                                             </widget>
                                         </item>
                                         <item>
