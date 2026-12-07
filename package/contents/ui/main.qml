@@ -67,17 +67,6 @@ KWinComponents.SceneEffect {
     onActivated: effect.toggle()
   }
 
-  // Second, independent action for the same toggle: Meta+C is the classic
-  // cube key and another effect or app can keep it even with the built-in
-  // Cube disabled, so a fallback that never collides is always available
-  // (System Settings → Shortcuts can rebind either one).
-  KWinComponents.ShortcutHandler {
-    name: "Kube Effect (Alternate)"
-    text: i18nd("kwin_effect_kube_effect", "Toggle Kube Effect (alternate shortcut)")
-    sequence: "Meta+Shift+C"
-    onActivated: effect.toggle()
-  }
-
   Timer {
     id: deactivateTimer
     interval: effect.animationDuration

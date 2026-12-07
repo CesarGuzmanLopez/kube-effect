@@ -92,10 +92,10 @@ en `po/`. Un cambio por vez, verificado antes de pasar al siguiente.
 
 Escena y sólido:
 
-- `main.qml` — SceneEffect raíz (KWin ScriptedEffect); monta la escena. Dos
-  `ShortcutHandler`: `Meta+C` (la tecla del cubo clásico, al que sustituye) y
-  `Meta+Shift+C` como respaldo que nunca colisiona; ambos reasignables por
-  separado en Preferencias → Atajos.
+- `main.qml` — SceneEffect raíz (KWin ScriptedEffect); monta la escena. UN
+  `ShortcutHandler` con `Meta+C` (la tecla del cubo clásico, al que sustituye),
+  reasignable en Preferencias → Atajos. `Meta+Shift+C` es SOLO el atajo por
+  defecto del arnés anidado (`KUBE_NESTED_SHORTCUT`), no del efecto.
 - `Cube.qml` — el sólido: N-gono/cilindro con huecos de ventana.
 - `CubeFace.qml` — una cara + su pila de capas de ventana.
 - `CapsPair.qml` — tapas superior e inferior, cada una con su

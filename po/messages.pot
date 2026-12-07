@@ -888,7 +888,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+C by default) or “Toggle Kube Effect (alternate shortcut)” (Meta+Shift+C by default)."
+"System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+C by default)."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -964,8 +964,4 @@ msgstr ""
 
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"
-msgstr ""
-
-#: package/contents/ui/main.qml
-msgid "Toggle Kube Effect (alternate shortcut)"
 msgstr ""
