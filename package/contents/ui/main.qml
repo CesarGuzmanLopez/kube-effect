@@ -67,6 +67,15 @@ KWinComponents.SceneEffect {
     onActivated: effect.toggle()
   }
 
+  // One frame (plus a little) between the state flip and the first painted
+  // frame: enough for the camera to sit at the close radius, short enough to
+  // read as "the desktop unfolds".
+  Timer {
+    id: showTimer
+    interval: 40
+    onTriggered: effect.visible = true
+  }
+
   Timer {
     id: deactivateTimer
     interval: effect.animationDuration
@@ -125,14 +134,19 @@ KWinComponents.SceneEffect {
       deactivateTimer.stop();
     }
     cursorScreenName = screenUnderCursorName();
-    visible = true;
+    // State first, window second: `activated` builds the SceneView and starts
+    // the camera at the close radius while the desktop still paints normally.
+    // Showing the view in the same frame instead exposed one frame of the
+    // bare hull (the wallpaper filling the screen) before the cube appeared.
     activated = true;
+    showTimer.restart();
   }
 
   function deactivate() {
     if (!activated) {
       return;
     }
+    showTimer.stop();
     activated = false;
     deactivateTimer.start();
   }
