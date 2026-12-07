@@ -1008,6 +1008,23 @@ const MAX_OVERLAP_PASSES = 6;
 function resolveOverlaps(pool, walls, bodies, radii, halfHeights) {
   const n = pool ? pool.length : 0;
   let fixed = 0;
+  // Per-fish scalars resolved ONCE per call: the pair loop and every
+  // containment pass would otherwise re-run finiteOr per fish, the hot cost
+  // of the pass.
+  const sep = new Array(n);
+  const bb = new Array(n);
+  const rr = new Array(n);
+  const hh = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const bi = bodies && bodies[i] !== undefined ? finiteOr(bodies[i]) : 0;
+    const b = bi === null ? 0 : bi;
+    const ri = radii && radii[i] !== undefined ? finiteOr(radii[i]) : null;
+    const hi = halfHeights && halfHeights[i] !== undefined ? finiteOr(halfHeights[i]) : null;
+    sep[i] = Math.max(MIN_DISTANCE, b * 1.4);
+    bb[i] = b;
+    rr[i] = ri === null ? undefined : ri;
+    hh[i] = hi === null ? undefined : hi;
+  }
   // Relaxation passes: pushing one pair apart can crowd a third fish. The
   // wall clamp runs INSIDE every pass (with each fish's own body margin): a
   // late clamp would press two already-separated fish back together along a
@@ -1028,9 +1045,7 @@ function resolveOverlaps(pool, walls, bodies, radii, halfHeights) {
         const dy = b.position.y - a.position.y;
         const dz = b.position.z - a.position.z;
         const d2 = dx * dx + dy * dy + dz * dz;
-        const bi = bodies && bodies[i] !== undefined ? finiteOr(bodies[i]) : 0;
-        const bj = bodies && bodies[j] !== undefined ? finiteOr(bodies[j]) : 0;
-        const minSep = Math.max(MIN_DISTANCE, (bi === null ? 0 : bi) * 1.4, (bj === null ? 0 : bj) * 1.4);
+        const minSep = Math.max(sep[i], sep[j]);
         if (!(d2 < minSep * minSep)) {
           continue;
         }
@@ -1060,11 +1075,8 @@ function resolveOverlaps(pool, walls, bodies, radii, halfHeights) {
     // Contain with the fish's own body margin: clamping with body 0 lets the
     // wall press two pushed fish back together.
     for (let i = 0; i < n; i++) {
-      const bi = bodies && bodies[i] !== undefined ? finiteOr(bodies[i]) : 0;
-      const ri = radii && radii[i] !== undefined ? finiteOr(radii[i]) : null;
-      const hi = halfHeights && halfHeights[i] !== undefined ? finiteOr(halfHeights[i]) : null;
       const fish = pool[i];
-      const contained = clampPosition(fish.position, walls, 0, bi === null ? 0 : bi, ri === null ? undefined : ri, hi === null ? undefined : hi);
+      const contained = clampPosition(fish.position, walls, 0, bb[i], rr[i], hh[i]);
       // A breaching fish keeps its own height: only x/z are contained.
       pool[i].position = fish.breach ? Qt.vector3d(contained.x, fish.position.y, contained.z) : contained;
     }
