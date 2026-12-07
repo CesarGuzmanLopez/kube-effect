@@ -6,7 +6,6 @@
 */
 
 import QtQuick
-import org.kde.kirigami as Kirigami
 import org.kde.kwin as KWinComponents
 
 import "edges.js" as Edges
@@ -20,7 +19,10 @@ KWinComponents.SceneEffect {
   id: effect
 
   property bool activated: false
-  readonly property int animationDuration: Kirigami.Units.longDuration
+  // Kirigami's long duration, INLINE: importing org.kde.kirigami in a
+  // compositor effect is a hard dependency a minimal Plasma install may not
+  // satisfy, and the open/close animation only needs this one number.
+  readonly property int animationDuration: 300
 
   // Output under the pointer AT ACTIVATION (CursorScreenOnly):
   // captured once per activation, not "wherever the pointer is now".
@@ -59,7 +61,20 @@ KWinComponents.SceneEffect {
   KWinComponents.ShortcutHandler {
     name: "Kube Effect"
     text: i18nd("kwin_effect_kube_effect", "Toggle Kube Effect")
-    sequence: "Meta+K"
+    // Meta+C, the same shortcut as KDE's classic cube: this effect replaces
+    // it, so the muscle memory keeps working.
+    sequence: "Meta+C"
+    onActivated: effect.toggle()
+  }
+
+  // Second, independent action for the same toggle: Meta+C is the classic
+  // cube key and another effect or app can keep it even with the built-in
+  // Cube disabled, so a fallback that never collides is always available
+  // (System Settings → Shortcuts can rebind either one).
+  KWinComponents.ShortcutHandler {
+    name: "Kube Effect (Alternate)"
+    text: i18nd("kwin_effect_kube_effect", "Toggle Kube Effect (alternate shortcut)")
+    sequence: "Meta+Shift+C"
     onActivated: effect.toggle()
   }
 

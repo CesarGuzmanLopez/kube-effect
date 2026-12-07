@@ -15,9 +15,9 @@
 # en él (konsole/dolphin/kate por defecto). Los plasmoids descargados no se
 # ven (XDG_DATA_HOME temporal), así que sus errores no ensucian la prueba.
 #
-# Dato para la prueba: dentro del anidado Meta+K NO llega (el KWin del host se
+# Dato para la prueba: dentro del anidado Meta+C NO llega (el KWin del host se
 # lo queda como atajo global). El arnés registra un atajo propio, por defecto
-# Meta+Shift+K (KUBE_NESTED_SHORTCUT=... para cambiarlo). Alternativa: el borde
+# Meta+Shift+C (KUBE_NESTED_SHORTCUT=... para cambiarlo). Alternativa: el borde
 # superior con el puntero capturado (Ctrl derecho captura/suelta).
 #
 # LOGS EN VIVO: al terminar de arrancar, el script se queda siguiendo lo que
@@ -26,7 +26,7 @@
 # --no-follow imprime el resumen y sale.
 #
 # NO saca capturas de pantalla. El usuario hace las pruebas DIRECTAMENTE en esa
-# ventana anidada: le da foco y pulsa Meta+K para abrir/cerrar el cubo.
+# ventana anidada: le da foco y pulsa Meta+C para abrir/cerrar el cubo.
 #
 # Aislamiento (nunca toca tu sesión):
 #   * bus D-Bus propio (dbus-run-session)
@@ -97,8 +97,8 @@ Variables de entorno:
                   host: copia el kwinrc completo del host y apaga los demás efectos
   KUBE_NESTED_KEEP_EFFECTS="blur,screenshot"
                   solo en modo host: conserva esos efectos
-  KUBE_NESTED_SHORTCUT="Meta+Shift+K"
-                  atajo con el que se abre el cubo DENTRO del anidado. Meta+K
+  KUBE_NESTED_SHORTCUT="Meta+Shift+C"
+                  atajo con el que se abre el cubo DENTRO del anidado. Meta+C
                   no sirve: el KWin del host lo tiene como atajo global y se lo
                   queda antes de que la ventana anidada reciba la tecla
   KUBE_NESTED_APPS="konsole dolphin kate"
@@ -449,17 +449,17 @@ fi
 kwriteconfig6 --file "$CFG/kwinrc" --group Plugins --key kube-effectEnabled true
 # 3b. Atajo del anidado. Con o sin captura de puntero, el teclado pasa ANTES por
 #     el compositor del host: si el host tiene kube-effect activo, su KWin tiene
-#     "[kwin] Kube Effect=Meta+K" registrado y se come la tecla, así que dentro
-#     del anidado no pasa nada. Si el host NO lo tiene activo, Meta+K está libre
+#     "[kwin] Kube Effect=Meta+C" registrado y se come la tecla, así que dentro
+#     del anidado no pasa nada. Si el host NO lo tiene activo, Meta+C está libre
 #     y es lo más cómodo. KUBE_NESTED_SHORTCUT manda siempre.
 HOST_KUBE_ON=$(kreadconfig6 --file "$HOME/.config/kwinrc" --group Plugins \
   --key kube-effectEnabled 2>/dev/null || true)
 if [ -n "${KUBE_NESTED_SHORTCUT:-}" ]; then
   NESTED_SHORTCUT="$KUBE_NESTED_SHORTCUT"
 elif [ "$HOST_KUBE_ON" = "true" ]; then
-  NESTED_SHORTCUT="Meta+Shift+K"
+  NESTED_SHORTCUT="Meta+Shift+C"
 else
-  NESTED_SHORTCUT="Meta+K"
+  NESTED_SHORTCUT="Meta+C"
 fi
 SAY "atajo del cubo en el anidado: $NESTED_SHORTCUT (host kube-effect=$HOST_KUBE_ON)"
 kwriteconfig6 --file "$CFG/kglobalshortcutsrc" --group kwin --key "Kube Effect" \
@@ -764,7 +764,7 @@ cat <<EOF
      (Este script NO toma capturas de pantalla.)
 
    1. Dale foco a la ventana del anidado (clic dentro).
-   2. Pulsa $NESTED_SHORTCUT para abrir / cerrar el cubo. Meta+K NO vale:
+   2. Pulsa $NESTED_SHORTCUT para abrir / cerrar el cubo. Meta+C NO vale:
       el compositor del host se queda ese atajo global y dentro del anidado
       nunca llega a KWin. No hay borde de activacion: el puntero virtual vive
       en la esquina superior izquierda y el borde dispararia solo.

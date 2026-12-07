@@ -142,7 +142,11 @@
       <max>100</max>
     </entry>
     <entry name="CursorScreenOnly" type="Bool">
-      <default>false</default>
+      <!-- Default TRUE: on a multi-monitor desktop the cube opens only on the
+           output under the pointer (the other outputs keep showing their
+           desktop), which is what people expect from the classic cube. Turn
+           it off to draw the cube on every output at once. -->
+      <default>true</default>
     </entry>
     <!-- DebugOverlay: on-screen diagnostic text. console.log and
              supportInformation never reach a visible place in this KWin,

@@ -22,27 +22,27 @@
 // The state object is plain data (rng is a closure with its own numeric
 // state): the same seed + index always yields the same schedule.
 
-const CLIP_MIN = 4.0;
-const CLIP_MAX = 11.0;
-const ATTACK_GAP_MIN = 15.0;
-const ATTACK_GAP_MAX = 20.0;
+const CLIP_MIN = 4;
+const CLIP_MAX = 11;
+const ATTACK_GAP_MIN = 15;
+const ATTACK_GAP_MAX = 20;
 const ATTACK_DURATION_MIN = 0.6;
-const ATTACK_DURATION_MAX = 1.0;
+const ATTACK_DURATION_MAX = 1;
 const ATTACK_RANGE_BODIES = 1.2;
 const ATTACK_CHANCE = 0.5;
 // Rest schedule: every 18-40 s a fish may drop to the sand for 4-8 s. The
 // gap is re-armed on every attempt (accepted or not), so a busy frame cannot
 // make rest attempts pile up.
-const REST_GAP_MIN = 18.0;
-const REST_GAP_MAX = 40.0;
-const REST_HOLD_MIN = 4.0;
-const REST_HOLD_MAX = 8.0;
+const REST_GAP_MIN = 18;
+const REST_GAP_MAX = 40;
+const REST_HOLD_MIN = 4;
+const REST_HOLD_MAX = 8;
 // Surge: independent of the cube, a fish sprints for a short seeded window
 // every 8-20 s (0.6-1.2 s) at 1.6-2.2x its cruise, then settles back. The
 // multiplier scales the speed only: heading, separation and containment never
 // read it.
-const SURGE_GAP_MIN = 8.0;
-const SURGE_GAP_MAX = 20.0;
+const SURGE_GAP_MIN = 8;
+const SURGE_GAP_MAX = 20;
 const SURGE_HOLD_MIN = 0.6;
 const SURGE_HOLD_MAX = 1.2;
 const SURGE_SPEED_MIN = 1.6;
@@ -104,22 +104,24 @@ function init(seed, index, clips, now) {
 
 // Is the next rest attempt due? A missing schedule is never due.
 function restDue(state, now) {
-  if (state === null || state === undefined || state.rest === null || state.rest === undefined) {
+  const rest = state?.rest;
+  if (rest === null || rest === undefined) {
     return false;
   }
   const t = Number.isFinite(now) ? now : 0;
-  return t >= state.rest.next;
+  return t >= rest.next;
 }
 
 // Consume the attempt: arm the next gap and draw the next hold. Runs even when
 // the caller could not start the rest, so attempts never queue up.
 // Is the next surge due? A missing schedule is never due.
 function surgeDue(state, now) {
-  if (state === null || state === undefined || state.surge === null || state.surge === undefined) {
+  const surge = state?.surge;
+  if (surge === null || surge === undefined) {
     return false;
   }
   const t = Number.isFinite(now) ? now : 0;
-  return t >= state.surge.next;
+  return t >= surge.next;
 }
 
 // Consume the surge: arm the next gap and draw the window and multiplier.
@@ -129,7 +131,7 @@ function surgeArmed(state, now, rng) {
     return;
   }
   const t = Number.isFinite(now) ? now : 0;
-  const draw = rng !== null && rng !== undefined && typeof rng.next === "function" ? rng.next : null;
+  const draw = typeof rng?.next === "function" ? rng.next : null;
   if (state.surge === null || state.surge === undefined) {
     state.surge = { next: t, hold: SURGE_HOLD_MIN, mult: SURGE_SPEED_MIN };
   }
@@ -172,7 +174,7 @@ function restArmed(state, now, rng) {
     return;
   }
   const t = Number.isFinite(now) ? now : 0;
-  const draw = rng !== null && rng !== undefined && typeof rng.next === "function" ? rng.next : null;
+  const draw = typeof rng?.next === "function" ? rng.next : null;
   if (state.rest === null || state.rest === undefined) {
     state.rest = { next: t, hold: REST_HOLD_MIN };
   }

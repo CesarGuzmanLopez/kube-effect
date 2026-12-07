@@ -19,13 +19,24 @@ TestCase {
     verify(Math.abs(Atlantis.spinSpeedDeg(identity, turn180, 200) - 900) < 1e-6);
     // Non-finite / zero / sub-millisecond intervals measure nothing.
     compare(Atlantis.spinSpeedDeg(identity, turn180, 0), 0);
-    // The SCREENVIEW path passes components, not quaternion objects: a QML
-    // value-type property can alias the live rotation, and the previous
+    // The SCREENVIEW path passes component objects, not quaternion objects:
+    // a QML value-type property can alias the live rotation, and the previous
     // sample then tracked the current one (every delta 0, the whole
-    // disturbance feature dead).
-    compare(Atlantis.spinSpeedDegFrom(1, 0, 0, 0, 1, 0, 0, 0, 16), 0);
-    verify(Math.abs(Atlantis.spinSpeedDegFrom(1, 0, 0, 0, 0, 1, 0, 0, 200) - 900) < 1e-6);
-    compare(Atlantis.spinSpeedDegFrom(1, 0, 0, 0, 0, 1, 0, 0, 0), 0);
+    // disturbance feature dead). Plain arrays are the same contract.
+    compare(Atlantis.spinSpeedDeg({
+      scalar: 1,
+      x: 0,
+      y: 0,
+      z: 0
+    }, {
+      scalar: 1,
+      x: 0,
+      y: 0,
+      z: 0
+    }, 16), 0);
+    verify(Math.abs(Atlantis.spinSpeedDeg([1, 0, 0, 0], [0, 1, 0, 0], 200) - 900) < 1e-6);
+    compare(Atlantis.spinSpeedDeg([1, 0, 0, 0], [0, 1, 0, 0], 0), 0);
+    compare(Atlantis.spinSpeedDeg({}, {}, 200), 0);
     compare(Atlantis.spinSpeedDeg(identity, turn180, 0.5), 0);
     compare(Atlantis.spinSpeedDeg(identity, turn180, NaN), 0);
     compare(Atlantis.spinSpeedDeg(null, turn180, 200), 0);

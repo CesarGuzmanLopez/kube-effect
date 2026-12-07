@@ -39,17 +39,32 @@ módulo nativo — y funciona solo en Wayland.
   perturbación solo aparece al girar el cubo rápido.
 - **Un espejo de suelo real** — una reflexión geométrica (copia volteada),
   exacta en cualquier ángulo, sin pases de postprocesado.
-- **Dibujo por pantalla** — dibuja solo la pantalla bajo el cursor
-  (`CursorScreenOnly`) y actívalo por borde de pantalla o con el atajo Meta+K.
+- **Dibujo por pantalla, activado de fábrica** — con varios monitores el cubo
+  se abre solo en la salida donde está el puntero y el resto conserva su
+  escritorio (`CursorScreenOnly`; desactívalo para dibujar en todas). Actívalo
+  por borde de pantalla o con un atajo: Meta+C (la misma tecla del cubo clásico
+  de KDE, al que este efecto sustituye) o Meta+Mayús+C, un respaldo que nunca
+  colisiona (el cubo integrado registra Meta+C; otro efecto o aplicación puede
+  quedarse con ella aunque el cubo esté desactivado). Cualquiera de los dos
+  atajos puede cambiarse en Preferencias del sistema → Atajos de teclado.
 
 ## Requisitos
 
-- Plasma / KWin 6.0+ en Wayland, 6.6+ recomendado.
-- El módulo `qt6-quick3d` (proporciona el módulo QML `QtQuick3D`).
+KWin / Plasma 6.0+ en Wayland (6.6+ recomendado). Los paquetes a instalar
+varían según la distribución:
 
-Los módulos opcionales degradan en su sitio: `QtQuick3D.Helpers`,
-`QtQuick3D.AssetUtils`, `QtQuick.Shapes` y `QtMultimedia` solo se usan
-para las funciones que aportan.
+| Distribución | Requerido | Opcional |
+|---|---|---|
+| Arch | `qt6-quick3d` (más la base `qt6-declarative`) | `qt6-multimedia` |
+| Fedora | `qt6-qtquick3d` (+ `qt6-qtdeclarative`) | `qt6-qtmultimedia` |
+| Debian / Ubuntu | `qml6-module-qtquick3d`, `qml6-module-qtquick3d-helpers`, `qml6-module-qtquick3d-assetutils`, `qml6-module-qtquick-shapes` (+ `qml6-module-qtquick`) | `qml6-module-qtmultimedia` |
+| openSUSE | `qt6-quick3d` (+ el paquete QML/imports de Qt6 para Qt Quick) | `qt6-multimedia-imports` |
+
+Los módulos opcionales o extra que falten nunca rompen el efecto: solo
+desactivan la función que los necesita. El efecto es exclusivo de KWin
+(Wayland), portable entre distribuciones, y necesita cualquier GPU compatible
+con QtQuick3D (Mesa en Intel/AMD, el controlador propietario de NVIDIA en
+Wayland).
 
 ## Instalación
 
@@ -61,7 +76,9 @@ para las funciones que aportan.
    kpackagetool6 --type KWin/Effect --install kube-effect-store.tar.gz
    ```
 
-3. Activa «Kube Effect» en la lista de efectos de escritorio y pulsa Meta+K.
+3. Activa «Kube Effect» en la lista de efectos de escritorio, desactiva el
+   efecto «Cube» integrado y pulsa Meta+C o Meta+Mayús+C (el respaldo que nunca
+   colisiona).
 
 **Modelos animados (configuración única).** El reproductor glTF interno lee el
 `.glb` con `XMLHttpRequest`, que Qt bloquea para `file://` salvo que
@@ -80,7 +97,7 @@ pt_BR.
 
 Nada que compilar. `scripts/verify.sh` ejecuta la batería completa — qmllint,
 qmlformat, xmllint, el contrato del esquema, la comprobación de paquete
-store-only, 376 tests e i18n. `scripts/build-release.sh` genera
+store-only, 379 tests e i18n. `scripts/build-release.sh` genera
 `dist/kube-effect-store.tar.gz` (con la carpeta `kube-effect/` dentro) y el
 flujo de GitHub publica ese tarball en la release `v<Version>` con un push a
 `main`.

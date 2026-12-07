@@ -39,17 +39,31 @@ and it runs on Wayland only.
   fast.
 - **A true floor mirror** — a geometric reflection (a flipped copy), exact at
   any angle, with no post-processing passes.
-- **Per-screen drawing** — draw only the screen under the cursor
-  (`CursorScreenOnly`), and activate by screen edge or the Meta+K shortcut.
+- **Per-screen drawing, on by default** — with several monitors the cube opens
+  only on the output under the pointer and the other outputs keep their
+  desktop (`CursorScreenOnly`; turn it off to draw on every output). Activate
+  by screen edge or a shortcut: Meta+C (the same key as KDE's classic cube,
+  which this effect replaces) or Meta+Shift+C, a fallback that never collides
+  (the built-in Cube registers Meta+C; another effect or app can keep it even
+  after the Cube is disabled). Either binding can be changed in System Settings
+  → Shortcuts.
 
 ## Requirements
 
-- Plasma / KWin 6.0+ on Wayland, 6.6+ recommended.
-- The `qt6-quick3d` module (provides the `QtQuick3D` QML module).
+KWin / Plasma 6.0+ on Wayland (6.6+ recommended). The packages to install
+vary by distribution:
 
-Optional modules degrade in place: `QtQuick3D.Helpers`,
-`QtQuick3D.AssetUtils`, `QtQuick.Shapes` and `QtMultimedia` are only used
-for the features they provide.
+| Distribution | Required | Optional |
+|---|---|---|
+| Arch | `qt6-quick3d` (plus the base `qt6-declarative`) | `qt6-multimedia` |
+| Fedora | `qt6-qtquick3d` (+ `qt6-qtdeclarative`) | `qt6-qtmultimedia` |
+| Debian / Ubuntu | `qml6-module-qtquick3d`, `qml6-module-qtquick3d-helpers`, `qml6-module-qtquick3d-assetutils`, `qml6-module-qtquick-shapes` (+ `qml6-module-qtquick`) | `qml6-module-qtmultimedia` |
+| openSUSE | `qt6-quick3d` (+ the Qt6 QML/imports package for Qt Quick) | `qt6-multimedia-imports` |
+
+Missing optional or extra modules never break the effect — they only disable
+the feature that needs them. The effect is KWin-only (Wayland), portable
+across distributions, and needs any GPU QtQuick3D supports (Mesa on
+Intel/AMD, the proprietary NVIDIA driver on Wayland).
 
 ## Install
 
@@ -61,7 +75,9 @@ for the features they provide.
    kpackagetool6 --type KWin/Effect --install kube-effect-store.tar.gz
    ```
 
-3. Enable "Kube Effect" in the Desktop Effects list and press Meta+K.
+3. Enable "Kube Effect" in the Desktop Effects list, turn off the built-in
+   "Cube" effect, and press Meta+C or Meta+Shift+C (the fallback that never
+   collides).
 
 **Animated models (one-time setup).** The in-effect glTF player reads the
 `.glb` through `XMLHttpRequest`, which Qt blocks for `file://` unless
@@ -77,7 +93,7 @@ Kube Effect), translated into 6 languages: es, fr, zh_CN, ja, de, pt_BR.
 ## Build & release
 
 Nothing to compile. `scripts/verify.sh` runs the whole battery — qmllint,
-qmlformat, xmllint, the schema contract, the store-only package check, 376
+qmlformat, xmllint, the schema contract, the store-only package check, 379
 tests and i18n. `scripts/build-release.sh` produces
 `dist/kube-effect-store.tar.gz` (with the `kube-effect/` package folder
 inside), and the GitHub workflow publishes that tarball to the release

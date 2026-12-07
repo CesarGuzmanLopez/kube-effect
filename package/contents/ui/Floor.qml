@@ -51,6 +51,7 @@ Model {
   // mat's radius. Polygon/sheet keep the #Rectangle.
   Loader {
     id: discLoader
+    // qmllint disable missing-property
     active: floor.floorOn && floor.solid.cylinderActive === true
     source: "CapMesh.qml"
     onLoaded: {
@@ -62,7 +63,7 @@ Model {
       item.useDisc = Qt.binding(() => true);
     }
   }
-  readonly property var discMesh: discLoader.status === Loader.Ready && discLoader.item !== null && discLoader.item !== undefined ? discLoader.item.mesh : null
+  readonly property var discMesh: discLoader.status === Loader.Ready && discLoader.item !== null && discLoader.item !== undefined ? discLoader.item.mesh : null // qmllint disable missing-property
   readonly property bool discFloor: solid.cylinderActive === true && floor.discMesh !== null // qmllint disable missing-property
   source: floor.discFloor ? "" : "#Rectangle"
   geometry: floor.discFloor ? floor.discMesh : null

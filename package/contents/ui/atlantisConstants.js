@@ -10,7 +10,7 @@
 
 // Clamped like schema ranges; garbage/null answers the schema default.
 const DEFAULT_ATLANTIS_FISH_COUNT = 6;
-const DEFAULT_ATLANTIS_FISH_SPEED = 1.0;
+const DEFAULT_ATLANTIS_FISH_SPEED = 1;
 const DEFAULT_ATLANTIS_WATER_LEVEL = 80;
 const DEFAULT_ATLANTIS_WATER_OPACITY = 45;
 const DEFAULT_ATLANTIS_SEED = 0;
@@ -31,31 +31,33 @@ const FISH_BODY_ASPECT = 2.4;
 const SPIN_THRESHOLD_DEG = 70;
 const SPIN_FULL_DEG = 260;
 
-// Angular speed (deg/s) between two camera quaternions sampled dtMs apart:
-// the delta is 2*acos(min(1, |dot|)). A non-finite, zero or sub-millisecond
-// interval answers 0 (too short to measure), and a non-finite dot too. Pure
-// and unit-tested; ScreenView feeds it the live camera quaternion.
-// Angular speed in deg/s between two orientations given as COMPONENTS. Taking
-// the numbers (not two quaternion objects) is deliberate: a QML value-type
-// property read can alias the live rotation, and the "previous" sample then
-// tracks the current value, making every delta zero.
-function spinSpeedDegFrom(ps, px, py, pz, cs, cx, cy, cz, dtMs) {
+// Angular speed (deg/s) between two camera orientations sampled dtMs apart:
+// the delta is 2*acos(min(1, |dot|)). An orientation is {scalar, x, y, z} or
+// the array [scalar, x, y, z]. Components (numbers) are deliberate: a QML
+// value-type property read can alias the live rotation, and the "previous"
+// sample then tracks the current value, making every delta zero. A
+// non-finite, zero or sub-millisecond interval answers 0 (too short to
+// measure), and a non-finite dot too. Pure and unit-tested; ScreenView feeds
+// it the live camera quaternion.
+function componentsOf(orientation) {
+  if (Array.isArray(orientation)) {
+    return orientation;
+  }
+  return [orientation.scalar, orientation.x, orientation.y, orientation.z];
+}
+
+function spinSpeedDeg(prev, cur, dtMs) {
   const ms = Number(dtMs);
-  if (!Number.isFinite(ms) || ms < 1) {
+  if (prev === null || prev === undefined || cur === null || cur === undefined || !Number.isFinite(ms) || ms < 1) {
     return 0;
   }
-  const dot = Math.min(1, Math.abs(ps * cs + px * cx + py * cy + pz * cz));
+  const a = componentsOf(prev);
+  const b = componentsOf(cur);
+  const dot = Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]));
   if (!Number.isFinite(dot)) {
     return 0;
   }
   return 2 * Math.acos(dot) * 180 / Math.PI / (ms / 1000);
-}
-
-function spinSpeedDeg(prev, cur, dtMs) {
-  if (prev === null || prev === undefined || cur === null || cur === undefined) {
-    return 0;
-  }
-  return spinSpeedDegFrom(prev.scalar, prev.x, prev.y, prev.z, cur.scalar, cur.x, cur.y, cur.z, dtMs);
 }
 
 function spinDisturbance(speedDeg) {
@@ -67,18 +69,10 @@ function spinDisturbance(speedDeg) {
   return Math.min(1, Math.max(0, t));
 }
 
-function clampInt(value, min, max, def) {
-  if (value === undefined || value === null) {
-    return def;
-  }
-  const n = Number(value);
-  if (!Number.isFinite(n) || n < min || n > max) {
-    return def;
-  }
-  return n;
-}
-
-function clampDouble(value, min, max, def) {
+// Range check shared by the integer and floating resolvers: KConfig hands
+// strings, so reject non-finite and out-of-range values (garbage -> default)
+// and hand the number back untouched.
+function clampNumber(value, min, max, def) {
   if (value === undefined || value === null) {
     return def;
   }
@@ -90,13 +84,13 @@ function clampDouble(value, min, max, def) {
 }
 
 function atlantisFishCount(value) {
-  return clampInt(value, 1, 40, DEFAULT_ATLANTIS_FISH_COUNT);
+  return clampNumber(value, 1, 40, DEFAULT_ATLANTIS_FISH_COUNT);
 }
 
 // Fish size: % of the interior height used as the contain-fit budget.
 // Small default keeps the school elegant inside the cube.
 function atlantisFishSize(value) {
-  return clampInt(value, 4, 60, DEFAULT_ATLANTIS_FISH_SIZE);
+  return clampNumber(value, 4, 60, DEFAULT_ATLANTIS_FISH_SIZE);
 }
 
 // Fish speed: the schema value 0..5 maps LINEARLY onto a multiplier
@@ -104,7 +98,7 @@ function atlantisFishSize(value) {
 // scales the whole school; each fish keeps its seeded cruise speed as the
 // variety source.
 function atlantisFishSpeed(value) {
-  const v = clampDouble(value, 0.0, 5.0, DEFAULT_ATLANTIS_FISH_SPEED);
+  const v = clampNumber(value, 0, 5, DEFAULT_ATLANTIS_FISH_SPEED);
   const pivot = DEFAULT_ATLANTIS_FISH_SPEED;
   if (v <= pivot) {
     const t = pivot > 0 ? v / pivot : 1;
@@ -116,11 +110,11 @@ function atlantisFishSpeed(value) {
 }
 
 function atlantisWaterLevel(value) {
-  return clampInt(value, 0, 100, DEFAULT_ATLANTIS_WATER_LEVEL);
+  return clampNumber(value, 0, 100, DEFAULT_ATLANTIS_WATER_LEVEL);
 }
 
 function atlantisWaterOpacity(value) {
-  return clampInt(value, 0, 100, DEFAULT_ATLANTIS_WATER_OPACITY);
+  return clampNumber(value, 0, 100, DEFAULT_ATLANTIS_WATER_OPACITY);
 }
 
 function atlantisFishOn(value) {
@@ -142,7 +136,7 @@ function atlantisBubblesOn(value) {
 // Seed for deterministic placement / wander / bubble emission: a new value
 // re-rolls the school and the pool (schema range, garbage -> default).
 function atlantisSeed(value) {
-  return clampInt(value, 0, 999999, DEFAULT_ATLANTIS_SEED);
+  return clampNumber(value, 0, 999999, DEFAULT_ATLANTIS_SEED);
 }
 
 // Wave knobs (KCM, append-last): height % of usable height, speed x,
@@ -152,15 +146,15 @@ const DEFAULT_ATLANTIS_WAVE_SPEED = 0.65;
 const DEFAULT_ATLANTIS_WATER_QUALITY = 1;
 
 function atlantisWaveAmplitude(value) {
-  return clampInt(value, 0, 30, DEFAULT_ATLANTIS_WAVE_AMPLITUDE);
+  return clampNumber(value, 0, 30, DEFAULT_ATLANTIS_WAVE_AMPLITUDE);
 }
 
 function atlantisWaveSpeed(value) {
-  return clampDouble(value, 0.0, 2.0, DEFAULT_ATLANTIS_WAVE_SPEED);
+  return clampNumber(value, 0, 2, DEFAULT_ATLANTIS_WAVE_SPEED);
 }
 
 function atlantisWaterQuality(value) {
-  return clampInt(value, 0, 2, DEFAULT_ATLANTIS_WATER_QUALITY);
+  return clampNumber(value, 0, 2, DEFAULT_ATLANTIS_WATER_QUALITY);
 }
 
 // Breaching: seeded parabolic jumps out of the water (one fish at a time).
@@ -172,7 +166,7 @@ function atlantisBreachOn(value) {
 }
 
 function atlantisBreachRate(value) {
-  return clampInt(value, 0, 100, DEFAULT_ATLANTIS_BREACH_RATE);
+  return clampNumber(value, 0, 100, DEFAULT_ATLANTIS_BREACH_RATE);
 }
 
 // Volume gate: the aquarium fills any closed solid with 3 OR MORE desktops

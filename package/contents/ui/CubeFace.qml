@@ -30,6 +30,10 @@ Node {
   // The face Model's own scale (see the node comment above); the Cube
   // delegate computes it.
   property vector3d faceScale: Qt.vector3d(1, 1, 1)
+  // Face-grab resolution LOD from Cube (1, 0.5 or 0.25): only the grab
+  // texture shrinks. The pickable face, the window-layer quads and the caps
+  // keep faceSize.
+  property real grabScale: 1
   // Face opacity, animated by ScreenView. The render pass is
   // EXPLICIT: PrincipledMaterial does not flag transparency from
   // baseColorMap, so alphaMode states the intent — Blend while turning
@@ -87,8 +91,9 @@ Node {
             screenName: faceRoot.screenName
             screenGeometry: faceRoot.screenGeometry
             windowModel: faceRoot.windowModel
-            width: faceRoot.faceSize.width
-            height: faceRoot.faceSize.height
+            width: faceRoot.faceSize.width * faceRoot.grabScale
+            height: faceRoot.faceSize.height * faceRoot.grabScale
+            grabScale: faceRoot.grabScale
             // Layer set from the layers' MODEL DATA: no feedback into
             // layeredIds, no binding cycle.
             layeredIds: faceLayers.layeredIds

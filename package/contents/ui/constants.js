@@ -354,6 +354,17 @@ const MIN_FACE_OPACITY = 0.1;
 // rotating (the same "moving" signal as the hull dim). Applied to the
 // material, not the geometry, so the cylinder mesh inherits it. Floor 0.1:
 // a fully invisible face cannot be clicked. Result in [0.1, 1].
+// Per-screen gate: with the flag on, only the output whose name matches the one
+// captured at activation draws; an empty capture (KWin without screenAt) falls
+// back to every output, never to none.
+function drawOnScreen(cursorScreenOnly, cursorScreenName, sceneScreenName) {
+  if (cursorScreenOnly !== true) {
+    return true;
+  }
+  const captured = typeof cursorScreenName === "string" ? cursorScreenName : "";
+  return captured === "" || captured === sceneScreenName;
+}
+
 function faceOpacity(restOpacity, rotationOpacity, rotating) {
   let value = finiteOr(rotating === true ? rotationOpacity : restOpacity);
   if (value === null) {

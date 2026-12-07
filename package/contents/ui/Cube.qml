@@ -25,6 +25,10 @@ Node {
   property real faceDisplacement: Constants.DEFAULT_CUBE_FACE_DISPLACEMENT
   // Face material opacity; ScreenView animates it with the turn.
   property real faceOpacity: 1
+  // Face-grab resolution LOD (1, 0.5 or 0.25), resolved by ScreenView from
+  // the camera distance. Only the grab texture shrinks: the pickable face,
+  // the window-layer quads and the caps keep faceSize.
+  property real grabScale: 1
   // Solid shape, resolved upstream by Constants.shape: >= 3 desktops
   // drum vs polygon; below 3 three-slot drum (Cylinder, empty slots show
   // the hull) vs flat sheet (Polygon).
@@ -378,6 +382,7 @@ Node {
     delegate: CubeFace {
       faceSize: cube.faceSize
       faceOpacity: cube.faceOpacity
+      grabScale: cube.grabScale
       screenName: cube.screenName
       screenGeometry: cube.screenGeometry
       windowModel: cube.windowModel

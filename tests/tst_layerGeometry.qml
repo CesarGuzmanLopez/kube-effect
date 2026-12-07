@@ -15,6 +15,29 @@ TestCase {
     compare(G.layerDepthOut(2, 10), 30.01);
     compare(G.plateDepth(), 2);
   }
+  function test_grab_scale_pixel_cap() {
+    // 4K face: the ratio says "full", the pixel cap says 2048/3840.
+    const capped = G.grabScale(1, 3840, 2160);
+    compare(Math.abs(capped - 2048 / 3840) < 1e-9, true);
+    // 1080p face: no cap, the ratio alone decides.
+    compare(G.grabScale(1, 1920, 1080), 1);
+    // Both at once: the SMALLER wins (the quarter step is already below the cap).
+    compare(G.grabScale(5, 3840, 2160), 0.25);
+    compare(G.grabScale(null, 800, 600), 1);
+    compare(G.grabScale(1, null, null), 1);
+  }
+
+  function test_grab_scale() {
+    compare(G.grabScale(0.6), 1);
+    compare(G.grabScale(1.99), 1);
+    compare(G.grabScale(2), 0.5);
+    compare(G.grabScale(3.99), 0.5);
+    compare(G.grabScale(4), 0.25);
+    compare(G.grabScale(8), 0.25);
+    compare(G.grabScale(NaN), 1);
+    compare(G.grabScale(null), 1);
+    compare(G.grabScale("3"), 0.5);
+  }
   function test_rectangles_and_uv_edges() {
     compare(G.visibleSubRect(100, 80, 100, 80), {
       x: 0,

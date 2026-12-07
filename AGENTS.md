@@ -92,7 +92,10 @@ en `po/`. Un cambio por vez, verificado antes de pasar al siguiente.
 
 Escena y sólido:
 
-- `main.qml` — SceneEffect raíz (KWin ScriptedEffect); monta la escena.
+- `main.qml` — SceneEffect raíz (KWin ScriptedEffect); monta la escena. Dos
+  `ShortcutHandler`: `Meta+C` (la tecla del cubo clásico, al que sustituye) y
+  `Meta+Shift+C` como respaldo que nunca colisiona; ambos reasignables por
+  separado en Preferencias → Atajos.
 - `Cube.qml` — el sólido: N-gono/cilindro con huecos de ventana.
 - `CubeFace.qml` — una cara + su pila de capas de ventana.
 - `CapsPair.qml` — tapas superior e inferior, cada una con su
@@ -476,8 +479,8 @@ lo cambia; el mínimo que el acuario Atlantis exige, >=3), una app por
 cara (`konsole dolphin kate`), plasmashell con panel y wallpaper direccional
 generado en línea. Aislamiento total (bus D-Bus propio, XDG_CONFIG_HOME y
 XDG_DATA_HOME temporales, socket Wayland propio, árbol `kube-effect-nested-$UID`
-en `${TMPDIR:-/tmp}`). Meta+K no llega (el host se lo queda): el arnés
-registra su propio atajo (por defecto `Meta+Shift+K`; `KUBE_NESTED_SHORTCUT`
+en `${TMPDIR:-/tmp}`). Meta+C no llega (el host se lo queda): el arnés
+registra su propio atajo (por defecto `Meta+Shift+C`; `KUBE_NESTED_SHORTCUT`
 lo cambia).
 
 Además:

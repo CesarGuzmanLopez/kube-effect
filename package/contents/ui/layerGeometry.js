@@ -171,6 +171,43 @@ function layerWithinLod(index, currentFaceIndex, faceCount, lod) {
   return dist <= Math.round(budget);
 }
 
+// Face-grab resolution LOD. Every face texture is a per-frame composite
+// (one WindowThumbnail per window) stretched over the face plane, so its cost
+// is the texel count and the drawn size shrinks with camera distance. The
+// ratio is camera distance / safeViewRadius. At 2 the face covers about half
+// the screen height on a 16:9 4K output (safeViewRadius is close to faceFit
+// for a square face), where a half-size grab is 1:1 with the pixels actually
+// drawn; at 4 the face covers about a quarter and a quarter-size grab is 1:1
+// again. Past those thresholds the grab stays larger than the screen, so the
+// distant state costs a fraction of the close state with no visible softness.
+// Only the texture shrinks: picking, window layers and caps keep faceSize.
+const GRAB_HALF_RATIO = 2;
+// Absolute ceiling of one face grab, in px (see grabScale).
+const GRAB_MAX_PX = 2048;
+const GRAB_QUARTER_RATIO = 4;
+
+function grabScale(viewRatio, faceWidth, faceHeight) {
+  const ratio = finiteOr(viewRatio);
+  let scale = 1;
+  if (ratio !== null) {
+    if (ratio >= GRAB_QUARTER_RATIO) {
+      scale = 0.25;
+    } else if (ratio >= GRAB_HALF_RATIO) {
+      scale = 0.5;
+    }
+  }
+  // Hard pixel cap, independent of the ratio: one RGBA8 grab is ~32 MiB at
+  // 4K, and a dual-4K desktop with several faces exhausts an integrated GPU.
+  // 2048 px keeps every face texture within a sane compositor budget.
+  const w = finiteOr(faceWidth);
+  const h = finiteOr(faceHeight);
+  const longest = Math.max(w === null ? 0 : w, h === null ? 0 : h);
+  if (longest > GRAB_MAX_PX) {
+    scale = Math.min(scale, GRAB_MAX_PX / longest);
+  }
+  return scale;
+}
+
 // ---------------------------------------------------------------------------
 // Calibration never calls grabToImage on a Texture.sourceItem in KWin.
 // Runtime geometry uses the visibleSubRect formula; probes provide test seams.

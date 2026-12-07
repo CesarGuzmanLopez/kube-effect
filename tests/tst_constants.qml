@@ -28,6 +28,18 @@ TestCase {
     verify(C.gradientFollows(1));
     verify(!C.gradientFollows(0));
   }
+  // Multi-monitor gate: the cube opens only on the output captured at
+  // activation; an empty capture (no screenAt) draws everywhere, and with the
+  // flag off every output draws.
+  function test_draw_on_screen() {
+    compare(C.drawOnScreen(false, "HDMI-1", "DP-1"), true);
+    compare(C.drawOnScreen(true, "HDMI-1", "HDMI-1"), true);
+    compare(C.drawOnScreen(true, "HDMI-1", "DP-1"), false);
+    compare(C.drawOnScreen(true, "", "DP-1"), true);
+    compare(C.drawOnScreen(true, null, "DP-1"), true);
+    compare(C.drawOnScreen(true, "HDMI-1", ""), false);
+  }
+
   function test_face_distance_and_azimuth_resolvers() {
     // Installation defaults: 0.75 at rest (25 % transparent, the static
     // desktop shows the interior through it) and 0.5 while turning.

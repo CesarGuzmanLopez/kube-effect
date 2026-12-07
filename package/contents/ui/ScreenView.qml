@@ -96,7 +96,7 @@ Item {
     return typeof name === "string" && name.length > 0 ? name : "";
   }
   readonly property bool cursorScreenOnly: effect.configuration.CursorScreenOnly === true
-  readonly property bool drawOnThisScreen: !root.cursorScreenOnly || effect.cursorScreenName === "" || root.sceneScreenName === effect.cursorScreenName
+  readonly property bool drawOnThisScreen: Constants.drawOnScreen(root.cursorScreenOnly, effect.cursorScreenName, root.sceneScreenName)
   visible: root.drawOnThisScreen
 
   // --- live camera state shared by hull, pile and HUD ---------------------
@@ -113,7 +113,7 @@ Item {
 
   // Previous sample of the camera quaternion + its wall time (ms): the pair
   // turns the rotation delta into an angular speed.
-  // Components, not a quaternion object: see spinSpeedDegFrom.
+  // Components, not a quaternion object: see spinSpeedDeg.
   property real spinPrevScalar: 1
   property real spinPrevX: 0
   property real spinPrevY: 0
@@ -124,7 +124,17 @@ Item {
     const q = cameraController.rotation;
     const dtMs = root.spinLastMs > 0 ? now - root.spinLastMs : 0;
     const elapsed = dtMs > 0 ? Math.max(1, dtMs) / 1000 : 0;
-    const speed = Atlantis.spinSpeedDegFrom(root.spinPrevScalar, root.spinPrevX, root.spinPrevY, root.spinPrevZ, q.scalar, q.x, q.y, q.z, dtMs);
+    const speed = Atlantis.spinSpeedDeg({
+      scalar: root.spinPrevScalar,
+      x: root.spinPrevX,
+      y: root.spinPrevY,
+      z: root.spinPrevZ
+    }, {
+      scalar: q.scalar,
+      x: q.x,
+      y: q.y,
+      z: q.z
+    }, dtMs);
     root.spinLastMs = now;
     root.spinPrevScalar = q.scalar;
     root.spinPrevX = q.x;
@@ -349,6 +359,10 @@ Item {
       // Aquarium LOD: camera distance in solid radii. The cube's own geometry
       // never reads it.
       interiorViewRatio: cameraController.radius / cube.safeViewRadius
+      // Face-grab LOD: the same distance ratio. The grab texture is stretched
+      // over the face plane, so a smaller capture only softens it; picking,
+      // window layers and caps keep faceSize.
+      grabScale: LayerGeometry.grabScale(cameraController.radius / cube.safeViewRadius, cube.faceSize.width, cube.faceSize.height)
       interiorDebugDump: effect.configuration.DebugOverlay === true
       floorEnabled: Constants.floorEnabled(effect.configuration.Floor)
       floorDistance: effect.configuration.FloorDistance
