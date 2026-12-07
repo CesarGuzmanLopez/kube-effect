@@ -34,14 +34,15 @@ Node {
   // texture shrinks. The pickable face, the window-layer quads and the caps
   // keep faceSize.
   property real grabScale: 1
-  // Face opacity, animated by ScreenView. The render pass is
-  // EXPLICIT: PrincipledMaterial does not flag transparency from
-  // baseColorMap, so alphaMode states the intent — Blend while turning
-  // (< 0.99, centroid sort), Mask at rest ONLY for curved faces (kept
-  // pixels write depth; below-cutoff pixels keep the alpha holes). Opaque
-  // would paint the holes BLACK. Polygon/sheet stay Blend at rest: Mask
-  // would hard-cut shadows/AA edges and snap semi-transparent windows
-  // solid. alphaCutoff pinned: Qt's default could move the hard edge.
+  // Face opacity, animated by ScreenView. The render pass is EXPLICIT:
+  // PrincipledMaterial does not flag transparency from baseColorMap, so
+  // alphaMode states the intent. At rest EVERY shape is Mask (kept pixels
+  // write depth, below-cutoff pixels keep the alpha holes): a Blend face
+  // never writes depth, so the transparent sort painted the interior (a
+  // fish near the face) OVER it even at opacity 1. While turning (< 0.99)
+  // it is Blend, painted after the opaque pass, so the interior can never
+  // land on top of it. Cost at rest: AA edges hard-cut and windows below
+  // the cutoff drop out. alphaCutoff pinned: Qt's default moves the edge.
   property real faceOpacity: 1
   // Shared arc mesh or null = flat rectangle; Qt requires an
   // empty source with custom geometry, hence the switch.
@@ -80,7 +81,7 @@ Node {
       PrincipledMaterial {
         cullMode: faceRoot.cullMode
         lighting: PrincipledMaterial.NoLighting
-        alphaMode: faceRoot.faceOpacity < 0.99 || faceRoot.cylinderMesh === null ? PrincipledMaterial.Blend : PrincipledMaterial.Mask
+        alphaMode: faceRoot.faceOpacity < 0.99 ? PrincipledMaterial.Blend : PrincipledMaterial.Mask
         alphaCutoff: 0.5
         opacity: faceRoot.faceOpacity
         baseColorMap: Texture {

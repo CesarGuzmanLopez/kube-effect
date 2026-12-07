@@ -108,7 +108,11 @@ Node {
           baseColor: Qt.rgba(1, 1, 1, mirror.strength * (faceMirror.haveFace ? faceMirror.faceNode.faceOpacity : 1))
           lighting: PrincipledMaterial.NoLighting
           cullMode: Material.NoCulling
-          alphaMode: PrincipledMaterial.Blend
+          // Same rule as the real face: at full strength the mirrored face
+          // writes depth (Mask), so the reflected interior can never be
+          // painted over it; only the fade uses Blend.
+          alphaMode: mirror.strength * (faceMirror.haveFace ? faceMirror.faceNode.faceOpacity : 1) >= 0.99 ? PrincipledMaterial.Mask : PrincipledMaterial.Blend
+          alphaCutoff: 0.5
         }
       }
       // (a2) Plate veil: the real face hides its grab holes behind a dark

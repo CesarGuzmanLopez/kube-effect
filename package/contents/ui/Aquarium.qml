@@ -554,7 +554,8 @@ Node {
     id: fishSpriteMat0
     lighting: PrincipledMaterial.NoLighting
     cullMode: Material.NoCulling
-    alphaMode: PrincipledMaterial.Blend
+    alphaMode: PrincipledMaterial.Mask
+    alphaCutoff: 0.1
     opacity: aquarium.mirrorStrength
     baseColorMap: fishSpriteTex0
   }
@@ -562,7 +563,8 @@ Node {
     id: fishSpriteMat1
     lighting: PrincipledMaterial.NoLighting
     cullMode: Material.NoCulling
-    alphaMode: PrincipledMaterial.Blend
+    alphaMode: PrincipledMaterial.Mask
+    alphaCutoff: 0.1
     opacity: aquarium.mirrorStrength
     baseColorMap: fishSpriteTex1
   }
@@ -570,7 +572,8 @@ Node {
     id: fishSpriteMat2
     lighting: PrincipledMaterial.NoLighting
     cullMode: Material.NoCulling
-    alphaMode: PrincipledMaterial.Blend
+    alphaMode: PrincipledMaterial.Mask
+    alphaCutoff: 0.1
     opacity: aquarium.mirrorStrength
     baseColorMap: fishSpriteTex2
   }

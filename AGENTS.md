@@ -588,8 +588,15 @@ Flujo: editar strings → `extract` → `msgmerge` sobre `po/*.po` → `build`
 
 ## Tests
 
-20 archivos `tests/tst_*.qml`, 225 funciones `test_*` (202 casos + 23
-proveedores `test_*_data`), 399 ejecuciones (data-driven).
+9 archivos `tests/tst_*.qml`, 23 funciones `test_*`, 58 ejecuciones: solo
+matemática y lógica real (normales y esquinas del sólido, contención y saltos,
+separación de 40 peces, parseo/muestreo glTF, arcos y tapas, profundidad de
+capas, contain-fit, bordes y olas). El resto de la suite anterior (constantes,
+defaults, tablas de enums, duplicados) se borró: el contrato de esquema ya lo
+valida `check-schema.py`. `tst_aquarium_soak.qml` corre 60 s con las paredes
+reales del acuario de fábrica y exige, en CADA tick, posición finita y cuerpo
+dentro del tanque (radio y altura, saltos incluidos): es el test que caza «no
+hay pez» y «el pez se sale».
 
 **Alcance real (leerlo antes de confiar en el verde):** la suite importa solo
 los `.js` puros de `package/`; NO ejecuta ningún componente QML, ni la
