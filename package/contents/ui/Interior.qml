@@ -533,6 +533,8 @@ Node {
     }
   }
   property bool imageWarned: false
+  // A corrected path must be able to warn again.
+  onImageChanged: interior.imageWarned = false
 
   Texture {
     id: imageTexture
