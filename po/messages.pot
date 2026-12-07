@@ -432,6 +432,10 @@ msgid "Aquarium (Atlantis)"
 msgstr ""
 
 #: package/contents/ui/config.ui
+msgid "Christmas snow globe"
+msgstr ""
+
+#: package/contents/ui/config.ui
 msgid "Off: no object inside the solid."
 msgstr ""
 
@@ -635,6 +639,52 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid "Bubbles:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Christmas snow globe: a decorated tree with a star, snowy pines, gifts, a snowman, a string of lights and a snow ground inside the cube."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Only with 3 or more desktops (polygon or cylinder); with 1-2 the snow globe stays hidden."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Trees and gifts"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Trees:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Gifts:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Snowman:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Santa Claus:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Snow and lights"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Snow density:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Lights:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Snow ground:"
 msgstr ""
 
 #: package/contents/ui/config.ui

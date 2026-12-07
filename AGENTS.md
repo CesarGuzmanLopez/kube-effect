@@ -50,6 +50,8 @@ en `po/`. Un cambio por vez, verificado antes de pasar al siguiente.
 - `contents/backgrounds/default-360.jpg` — panorama 360 incluido (2:1,
   2048×1024): fondo de instalación cuando `Background=Image` y `SkyBox`
   vacío (fallback runtime en `ScreenView.qml`).
+- `contents/backgrounds/snow-01.jpg` — textura de nieve (Poly Haven, CC0)
+  del suelo de la bola de nieve navideña.
 - `contents/backgrounds/sand-composite.jpg` — textura del suelo marino del
   acuario (`AtlantisSeabed.qml`); viaja por la regla store-only.
 - `contents/examples/` — 3 modelos de ejemplo seleccionables en el KCM
@@ -172,6 +174,16 @@ Acuario Atlantis (fuente `InteriorSource.Atlantis`):
   único de `Interior.tickAll` (no tiene Timer propio; un dt ausente se ignora).
   `burst(n)` relanza hasta n burbujas ociosas del MISMO pool (nunca crea nodos
   ni supera `poolSize`) desde la arena, con retardo corto y subida rápida.
+- `ChristmasScene.qml` — bola de nieve navideña (`InteriorSource.Christmas`):
+  árbol central decorado con estrella, pinos nevados, regalos, muñeco de
+  nieve y Papá Noel opcionales, guirnalda emisiva y suelo de nieve. Todo
+  estático (`playback:false`), colocación seeded de `christmasPlan.js`.
+- `Snowfall.qml` / `snowfall.js` — nieve que cae: pool FIJO de esferas sin luz
+  (hasta 80 al 100 % de densidad), física pura en `snowfall.js`, avanzada por el
+  reloj del acuario; `disturbance` acelera la ventisca (agitar el cubo) y los
+  copos posados alimentan una capa de nieve acumulada que se funde despacio.
+- `christmasConstants.js` / `christmasPlan.js` — tabla de props (`examples/xmas/`),
+  resolvers defensivos y plan seeded puro (sin escena) de la bola de nieve.
 - `AtlantisFlora.qml` — decoración estática declarativa (Repeater3D):
   hierba/rocas/corales apoyados en el suelo, `playback:false` (sin leer
   bytes, sin reloj, sin sway), reparto seeded por `atlantisFlora.js`.
@@ -316,6 +328,16 @@ proyecto aún no se publica.
 pinta UN solo built-in, el toro; el enum quedó reindexado a Off=0/Torus=1
 (índices guardados en kwinrc; proyecto sin publicar → remapeo libre).
 `constants.js` lo refleja en el mismo orden.
+
+Bola de nieve navideña (`InteriorSource.Christmas=5`, append-last, aparece
+bajo «Aquarium (Atlantis)» en el KCM): mismo gate de volumen que el acuario
+(`atlantisVolumeOk`), props CC0/CC-BY en `contents/examples/xmas/` (atribuciones
+en `docs/xmas-attributions.md`) y claves append-last `ChristmasTrees` (0..12,
+default 4: árbol central + pinos), `ChristmasGifts` (0..12, default 5),
+`ChristmasSnow` (0..100, default 60), `ChristmasSnowman` (true),
+`ChristmasSanta` (false), `ChristmasLights` (true), `ChristmasGround` (true) y
+`ChristmasSeed` (0..999999). El espejo recibe las mismas claves para no pintar
+un globo distinto al líder.
 
 Acuario Atlantis (`InteriorSource.Atlantis=4`, append-last): solo pinta con
 volumen cerrado — `Atlantis.atlantisVolumeOk(faceCount, isSheet)` exige

@@ -122,7 +122,8 @@ const InteriorSource = {
   Model: 1,
   Image: 2,
   Shape: 3,
-  Atlantis: 4
+  Atlantis: 4,
+  Christmas: 5
 };
 // InteriorSource ships Atlantis: a clean install paints the aquarium; Off
 // stays an explicit choice and Model paints the example or the manual file.
@@ -665,7 +666,7 @@ function capImageSource(value) {
 // Unknown/null -> the schema default (Model), the DEFAULT_* pattern: a
 // clean install paints the included example; Off is an explicit choice.
 function interiorSource(value) {
-  return pick(value, [InteriorSource.Off, InteriorSource.Model, InteriorSource.Image, InteriorSource.Shape, InteriorSource.Atlantis], DEFAULT_INTERIOR_SOURCE);
+  return pick(value, [InteriorSource.Off, InteriorSource.Model, InteriorSource.Image, InteriorSource.Shape, InteriorSource.Atlantis, InteriorSource.Christmas], DEFAULT_INTERIOR_SOURCE);
 }
 
 // Unknown/null -> the schema default (Fox), the DEFAULT_* pattern: a

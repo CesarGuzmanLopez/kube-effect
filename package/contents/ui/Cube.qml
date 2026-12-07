@@ -234,6 +234,15 @@ Node {
   property alias interiorAtlantisWaterQuality: interiorBlock.atlantisWaterQualityRaw
   property alias interiorAtlantisBreachOn: interiorBlock.atlantisBreachOnRaw
   property alias interiorAtlantisBreachRate: interiorBlock.atlantisBreachRateRaw
+  // Christmas snow globe raw values (resolved inside Interior.qml).
+  property alias interiorChristmasTrees: interiorBlock.christmasTreesRaw
+  property alias interiorChristmasGifts: interiorBlock.christmasGiftsRaw
+  property alias interiorChristmasSnow: interiorBlock.christmasSnowRaw
+  property alias interiorChristmasSnowman: interiorBlock.christmasSnowmanRaw
+  property alias interiorChristmasSanta: interiorBlock.christmasSantaRaw
+  property alias interiorChristmasLights: interiorBlock.christmasLightsRaw
+  property alias interiorChristmasGround: interiorBlock.christmasGroundRaw
+  property alias interiorChristmasSeed: interiorBlock.christmasSeedRaw
   // Screen gate for the interior clocks (ScreenView.drawOnThisScreen).
   property bool drawOnThisScreen: true
   property alias interiorScreenVisible: interiorBlock.screenVisible

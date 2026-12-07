@@ -1,0 +1,178 @@
+/*
+    SPDX-FileCopyrightText: 2026 Cesar Guzman
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+// Christmas snow globe (Fuente = Christmas): a decorated tree with a star, a
+// ring of snowy pines, gifts at its base, an optional snowman and Santa, a
+// string of lights and a snow ground. Every prop is a STATIC `InteriorModel`
+// (playback false: no clip, no byte read, no clock) and the layout comes from
+// the seeded plan in christmasPlan.js, so nothing here runs per frame.
+// Children of this Node share the solid's frame, so the floor mirror reflects
+// the whole scene without a second copy.
+
+import QtQuick
+import QtQuick3D
+
+import "atlantisConstants.js" as Atlantis
+import "christmasConstants.js" as Christmas
+import "christmasPlan.js" as Plan
+
+// qmllint: solid is Cube at runtime (declared Node); loader items are concrete
+// holders. The members read below hide behind those base types.
+// qmllint disable missing-property
+
+Node {
+  id: scene
+
+  required property Node solid
+  property bool active: false
+  property int seed: 0
+  property int trees: Christmas.DEFAULT_CHRISTMAS_TREES
+  property int gifts: Christmas.DEFAULT_CHRISTMAS_GIFTS
+  property bool snowmanOn: Christmas.DEFAULT_CHRISTMAS_SNOWMAN
+  property bool santaOn: Christmas.DEFAULT_CHRISTMAS_SANTA
+  property bool lightsOn: Christmas.DEFAULT_CHRISTMAS_LIGHTS
+  property bool groundOn: Christmas.DEFAULT_CHRISTMAS_GROUND
+  // Falling-snow density 0..100 and the fast-spin disturbance that shakes the
+  // globe (more and faster snow).
+  property int snowDensity: Christmas.DEFAULT_CHRISTMAS_SNOW
+  property real disturbance: 0
+  function snowTick(dt) {
+    snowFall.tick(dt);
+  }
+
+  readonly property real inradius: scene.solid.cylinderActive === true ? scene.solid.cylinderRadius : scene.solid.faceDistance
+  readonly property real halfY: scene.solid.faceSize.height / 2
+  // One plan per (seed, knobs, geometry) change; the delegates below read it
+  // instead of computing anything.
+  readonly property var plan: scene.active ? Plan.christmasPlan(scene.seed, scene.inradius, scene.halfY, scene.trees, scene.gifts, scene.snowmanOn, scene.santaOn) : null
+
+  // One prop: a Node at the plan position plus the static holder. The holder
+  // centres the fitted model on its origin, so a piece y is its CENTRE and the
+  // base lands on the floor within the fit tolerance.
+  Component {
+    id: propDelegate
+    Node {
+      id: propRoot
+      required property int index
+      required property var modelData
+      readonly property var piece: modelData
+      position: Qt.vector3d(propRoot.piece !== null ? propRoot.piece.x : 0, propRoot.piece !== null ? propRoot.piece.y : 0, propRoot.piece !== null ? propRoot.piece.z : 0)
+      eulerRotation: Qt.vector3d(0, propRoot.piece !== null ? propRoot.piece.az : 0, 0)
+      InteriorModel {
+        sceneParent: propRoot
+        modelFile: propRoot.piece !== null ? Qt.resolvedUrl("../" + propRoot.piece.path) : ""
+        playback: false
+        spinActive: false
+        fitHeight: propRoot.piece !== null ? propRoot.piece.height : 0
+        fitWidth: propRoot.piece !== null ? propRoot.piece.height * 1.6 : 0
+        fitDepth: propRoot.piece !== null ? propRoot.piece.height * 1.6 : 0
+      }
+    }
+  }
+
+  // Snow ground: the same silhouette mesh the seabed uses (disc on a cylinder,
+  // N-gon on a polygon) with the CC0 snow texture.
+  Loader {
+    id: groundMeshLoader
+    active: scene.active && scene.groundOn
+    source: "AtlantisWaterMesh.qml"
+    onLoaded: {
+      item.bindSolid(scene.solid);
+      item.relief = true;
+      item.reliefSeed = scene.seed;
+      item.segments = Qt.binding(() => Atlantis.CYLINDER_SEGMENTS);
+    }
+  }
+  readonly property var groundMesh: groundMeshLoader.status === Loader.Ready && groundMeshLoader.item !== null ? groundMeshLoader.item.mesh : null
+
+  Model {
+    visible: scene.active && scene.groundOn && scene.groundMesh !== null
+    geometry: scene.groundMesh
+    position: Qt.vector3d(0, -scene.halfY + 2, 0)
+    pickable: false
+    materials: PrincipledMaterial {
+      lighting: PrincipledMaterial.NoLighting
+      cullMode: Material.NoCulling
+      baseColorMap: Texture {
+        source: Qt.resolvedUrl("../" + Christmas.CHRISTMAS_PROPS.groundTexture)
+        scaleU: 2.5
+        scaleV: 2.5
+      }
+      roughness: 0.95
+    }
+  }
+
+  // The decorated tree, its star and the snowy pines. An explicit id: a
+  // bare `parent` is not a QML property of a 3D Node, and the holder would
+  // never be attached (the tree stayed invisible).
+  Node {
+    id: centralNode
+    visible: scene.active && scene.plan !== null
+    position: Qt.vector3d(scene.plan !== null ? scene.plan.central.x : 0, scene.plan !== null ? scene.plan.central.y : 0, scene.plan !== null ? scene.plan.central.z : 0)
+    eulerRotation: Qt.vector3d(0, scene.plan !== null ? scene.plan.central.az : 0, 0)
+    InteriorModel {
+      sceneParent: centralNode
+      modelFile: scene.plan !== null ? Qt.resolvedUrl("../" + scene.plan.central.path) : ""
+      playback: false
+      spinActive: false
+      fitHeight: scene.plan !== null ? scene.plan.central.height : 0
+      fitWidth: scene.plan !== null ? scene.plan.central.height * 0.9 : 0
+      fitDepth: scene.plan !== null ? scene.plan.central.height * 0.9 : 0
+    }
+  }
+  Repeater3D {
+    model: scene.active && scene.plan !== null ? scene.plan.pines : []
+    delegate: propDelegate
+  }
+  Repeater3D {
+    model: scene.active && scene.plan !== null ? scene.plan.gifts : []
+    delegate: propDelegate
+  }
+  Repeater3D {
+    model: scene.active && scene.plan !== null && scene.plan.snowman !== null ? [scene.plan.snowman] : []
+    delegate: propDelegate
+  }
+  Repeater3D {
+    model: scene.active && scene.plan !== null && scene.plan.santa !== null ? [scene.plan.santa] : []
+    delegate: propDelegate
+  }
+
+  // Falling snow: fixed pool, driven by the aquarium clock.
+  Snowfall {
+    id: snowFall
+    solid: scene.solid
+    active: scene.active
+    density: scene.snowDensity
+    disturbance: scene.disturbance
+    seed: scene.seed
+  }
+
+  // String of lights: a helix of unlit-emissive spheres around the central
+  // tree. Emissive, so no extra light node touches the rest of the scene.
+  Repeater3D {
+    model: scene.active && scene.plan !== null && scene.lightsOn ? 24 : 0
+    delegate: Model {
+      required property int index
+      source: "#Sphere"
+      pickable: false
+      readonly property real t: index / 24
+      scale: Qt.vector3d(0.05, 0.05, 0.05)
+      position: {
+        const p = scene.plan;
+        if (p === null) {
+          return Qt.vector3d(0, 0, 0);
+        }
+        const radius = p.inradius * 0.16;
+        const az = Math.PI * 4 * t;
+        return Qt.vector3d(Math.cos(az) * radius, p.floorY + p.central.height * (0.12 + 0.78 * t), Math.sin(az) * radius);
+      }
+      materials: PrincipledMaterial {
+        lighting: PrincipledMaterial.NoLighting
+        baseColor: index % 2 === 0 ? "#ffd66b" : "#ff6b6b"
+        emissiveFactor: Qt.vector3d(1.6, 1.4, 1.0)
+      }
+    }
+  }
+}

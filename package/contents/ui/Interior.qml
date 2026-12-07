@@ -29,6 +29,7 @@ import QtQuick3D
 
 import "constants.js" as Constants
 import "atlantisConstants.js" as Atlantis
+import "christmasConstants.js" as Christmas
 import "atlantisWater.js" as WaterDynamics
 
 // qmllint: solid is Cube and the loader items concrete holders at runtime;
@@ -107,6 +108,15 @@ Node {
   property var atlantisWaterQualityRaw: null
   property var atlantisBreachOnRaw: null
   property var atlantisBreachRateRaw: null
+  // Christmas snow globe raw kwinrc values (resolved defensively below).
+  property var christmasTreesRaw: null
+  property var christmasGiftsRaw: null
+  property var christmasSnowRaw: null
+  property var christmasSnowmanRaw: null
+  property var christmasSantaRaw: null
+  property var christmasLightsRaw: null
+  property var christmasGroundRaw: null
+  property var christmasSeedRaw: null
 
   // Exactly one source is active, chosen by InteriorSource: the KCM combo
   // and its stacked pages share these indexes; inactive sources keep their
@@ -177,6 +187,9 @@ Node {
   // Every child and the swim Timer gate on this flag, and the mirror copy
   // inherits it from its own solid (the same Cube).
   readonly property bool atlantisActive: sourceResolved === Constants.InteriorSource.Atlantis && Atlantis.atlantisVolumeOk(solid.faceCount, solid.isSheet)
+  // Christmas: the same closed-volume gate as the aquarium (the flat sheet
+  // keeps the virgin look, a 1-2 desktop drum paints nothing).
+  readonly property bool christmasActive: sourceResolved === Constants.InteriorSource.Christmas && Atlantis.atlantisVolumeOk(solid.faceCount, solid.isSheet)
   // Atlantis content is heavy: one RuntimeLoader per fish and per plant, each
   // parsing a .glb on the compositor's own thread (~270 ms per fish measured).
   // Building it when the shortcut fires blocked KWin for ~2.7 s, so the effect
@@ -196,7 +209,16 @@ Node {
     running: interior.atlantisWarm
     onTriggered: interior.atlantisReady = true
   }
-  readonly property bool interiorActive: modelActive || imageActive || presetActive || atlantisActive
+  readonly property bool interiorActive: modelActive || imageActive || presetActive || atlantisActive || christmasActive
+  // Christmas resolved knobs (defensive resolvers, garbage -> schema default).
+  readonly property int christmasTrees: Christmas.christmasTrees(christmasTreesRaw)
+  readonly property int christmasGifts: Christmas.christmasGifts(christmasGiftsRaw)
+  readonly property int christmasSnow: Christmas.christmasSnow(christmasSnowRaw)
+  readonly property bool christmasSnowman: Christmas.christmasSnowman(christmasSnowmanRaw)
+  readonly property bool christmasSanta: Christmas.christmasSanta(christmasSantaRaw)
+  readonly property bool christmasLights: Christmas.christmasLights(christmasLightsRaw)
+  readonly property bool christmasGround: Christmas.christmasGround(christmasGroundRaw)
+  readonly property int christmasSeed: Christmas.christmasSeed(christmasSeedRaw)
   // Atlantis resolved knobs (defensive resolvers, garbage -> schema default).
   readonly property bool atlantisFishOn: Atlantis.atlantisFishOn(atlantisFishOnRaw)
   readonly property int atlantisFishCount: Atlantis.atlantisFishCount(atlantisFishCountRaw)
@@ -615,6 +637,10 @@ Node {
     if (!interior.interiorActive || !interior.screenVisible || !interior.sceneActive || interior.clockPaused) {
       return false;
     }
+    // Christmas: the falling snow is per-frame work of its own.
+    if (interior.christmasActive) {
+      return true;
+    }
     if (aquarium.simulating) {
       return true;
     }
@@ -624,6 +650,24 @@ Node {
     const model = interior.modelLoaderItem;
     return model !== null && model.playback && model.pairCount > 0;
   }
+  // Christmas snow globe: static props + snow ground (no clock, no byte
+  // reads). Only created while the source is Christmas and the volume is
+  // closed, the same gate as the aquarium.
+  ChristmasScene {
+    id: christmasScene
+    solid: interior.solid
+    active: interior.christmasActive && interior.screenVisible
+    seed: interior.christmasSeed
+    trees: interior.christmasTrees
+    gifts: interior.christmasGifts
+    snowmanOn: interior.christmasSnowman
+    santaOn: interior.christmasSanta
+    lightsOn: interior.christmasLights
+    groundOn: interior.christmasGround
+    snowDensity: interior.christmasSnow
+    disturbance: interior.disturbance
+  }
+
   // ONE aquarium clock (16 ms): swim (62.5 Hz, 31 Hz above 12 fish), glTF
   // clips, bubbles (20 Hz) and water (30 Hz) share phases; hidden screens
   // freeze everything. The flora is static and owns no clock.
@@ -681,6 +725,9 @@ Node {
     }
     if (atlantisWater.waterOn && p % (waterEvery * stride) === 0) {
       atlantisWater.tickWater(rdt * waterEvery * stride);
+    }
+    if (interior.christmasActive) {
+      christmasScene.snowTick(rdt);
     }
   }
   // Periodic diagnostic dump (DebugOverlay): what the real session is doing.

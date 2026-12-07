@@ -128,7 +128,7 @@ pestaña.
 
 | Ajuste | Por defecto | Rango / opciones | Qué hace |
 |---|---|---|---|
-| Fuente (`InteriorSource`) | Aquarium (Atlantis) | Off, 3D model, 2D image, Built-in shape, Aquarium (Atlantis) | El único objeto dentro del cubo. |
+| Fuente (`InteriorSource`) | Aquarium (Atlantis) | Off, 3D model, 2D image, Built-in shape, Aquarium (Atlantis), Christmas snow globe | El único objeto dentro del cubo. |
 | Fuente del modelo (`ModelExample`) | Fox (.glb, animated) | Custom file (None), Melatonin (.glb), Clownfish (.glb), Fox (.glb, animated) | Un modelo de ejemplo incluido, o tu propio archivo. |
 | Modelo 3D (`ModelFile`) | — | archivo local | Ruta a tu propio modelo `.glb` / `.gltf` / `.obj`. |
 | Clip de animación (`ModelClip`) | 0 | 0 – 99 | Clip a reproducir de la animación del modelo (0 = primero). |
@@ -162,6 +162,14 @@ pestaña.
 | Lado del objeto (`InteriorSide`) | Auto | Auto, Behind, Front | Qué lado del objeto te mira. |
 | Orientar imagen 2D (`InteriorImageFacing`) | Billboard (always facing front) | Billboard (always facing front), Rigid (fixed plane) | Si la imagen 2D te mira siempre o queda fija. |
 | Azimut (`InteriorLightYaw`) | 20 | -180 – 180 | Dirección horizontal de la luz que ilumina formas y modelos. |
+| Árboles navideños (`ChristmasTrees`) | 4 | 0 – 12 | Árboles de la bola de nieve: el árbol central decorado con su estrella más esta cantidad de pinos nevados (0 = sin árbol). |
+| Regalos navideños (`ChristmasGifts`) | 5 | 0 – 12 | Regalos repartidos alrededor de la base del árbol central. |
+| Nieve navideña (`ChristmasSnow`) | 60 | 0 – 100 | Densidad de la nieve, en porcentaje. |
+| Muñeco de nieve (`ChristmasSnowman`) | on | on / off | Muestra un muñeco de nieve en el borde de la bola. |
+| Papá Noel (`ChristmasSanta`) | off | on / off | Muestra a Papá Noel en el borde de la bola. |
+| Luces navideñas (`ChristmasLights`) | on | on / off | Guirnalda de luces alrededor del árbol central. |
+| Suelo nevado (`ChristmasGround`) | on | on / off | Suelo de nieve bajo toda la escena. |
+| Semilla navideña (`ChristmasSeed`) | 0 | 0 – 999999 | Baraja la colocación de la bola; cámbiala para volver a sortear. |
 | Elevación (`InteriorLightPitch`) | -35 | -90 – 90 | Dirección vertical de la luz interior. |
 
 ### Reflexión (Reflection)

@@ -123,7 +123,7 @@ Effect*. Below is the complete reference, one table per tab.
 
 | Setting | Default | Range / choices | What it does |
 |---|---|---|---|
-| Source (`InteriorSource`) | Aquarium (Atlantis) | Off, 3D model, 2D image, Built-in shape, Aquarium (Atlantis) | The single object inside the cube. |
+| Source (`InteriorSource`) | Aquarium (Atlantis) | Off, 3D model, 2D image, Built-in shape, Aquarium (Atlantis), Christmas snow globe | The single object inside the cube. |
 | Model source (`ModelExample`) | Fox (.glb, animated) | Custom file (None), Melatonin (.glb), Clownfish (.glb), Fox (.glb, animated) | A bundled example model, or your own file. |
 | 3D model (`ModelFile`) | — | local file | Path to your own `.glb` / `.gltf` / `.obj` model. |
 | Animation clip (`ModelClip`) | 0 | 0 – 99 | Clip to play from the model's animation (0 = first). |
@@ -157,6 +157,14 @@ Effect*. Below is the complete reference, one table per tab.
 | Object side (`InteriorSide`) | Auto | Auto, Behind, Front | Which side of the object faces you. |
 | Orient 2D image (`InteriorImageFacing`) | Billboard (always facing front) | Billboard (always facing front), Rigid (fixed plane) | Whether the 2D image always faces you or stays fixed. |
 | Azimuth (`InteriorLightYaw`) | 20 | -180 – 180 | Horizontal direction of the light that shines on shapes and models. |
+| Christmas trees (`ChristmasTrees`) | 4 | 0 – 12 | Trees in the Christmas snow globe: the decorated central tree with its star plus this many snowy pines (0 = no tree at all). |
+| Christmas gifts (`ChristmasGifts`) | 5 | 0 – 12 | Gifts scattered around the base of the central tree. |
+| Christmas snow (`ChristmasSnow`) | 60 | 0 – 100 | Snow density, as a percentage. |
+| Christmas snowman (`ChristmasSnowman`) | on | on / off | Show a snowman on the rim of the snow globe. |
+| Christmas Santa (`ChristmasSanta`) | off | on / off | Show Santa Claus on the rim of the snow globe. |
+| Christmas lights (`ChristmasLights`) | on | on / off | String of lights around the central tree. |
+| Christmas ground (`ChristmasGround`) | on | on / off | Snow ground under the whole scene. |
+| Christmas seed (`ChristmasSeed`) | 0 | 0 – 999999 | Shuffles the globe layout; change it to re-roll the arrangement. |
 | Elevation (`InteriorLightPitch`) | -35 | -90 – 90 | Vertical direction of the interior light. |
 
 ### Reflection

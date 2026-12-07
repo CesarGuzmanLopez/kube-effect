@@ -524,6 +524,10 @@ msgid "Aquarium (Atlantis)"
 msgstr "水槽（Atlantis）"
 
 #: package/contents/ui/config.ui
+msgid "Christmas snow globe"
+msgstr "クリスマススノーグローブ"
+
+#: package/contents/ui/config.ui
 msgid "Off: no object inside the solid."
 msgstr "オフ: ソリッド内にオブジェクトなし。"
 
@@ -754,6 +758,58 @@ msgstr "海底："
 #: package/contents/ui/config.ui
 msgid "Bubbles:"
 msgstr "泡："
+
+#: package/contents/ui/config.ui
+msgid ""
+"Christmas snow globe: a decorated tree with a star, snowy pines, gifts, a "
+"snowman, a string of lights and a snow ground inside the cube."
+msgstr ""
+"クリスマススノーグローブ：立方体の中に、星付きの飾られたツリー、雪の積もった"
+"松、プレゼント、雪だるま、電飾、雪の地面。"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Only with 3 or more desktops (polygon or cylinder); with 1-2 the snow globe "
+"stays hidden."
+msgstr ""
+"3 つ以上のデスクトップ（多角形または円柱）でのみ表示。1〜2 ではスノーグローブ"
+"は表示されません。"
+
+#: package/contents/ui/config.ui
+msgid "Trees and gifts"
+msgstr "ツリーとプレゼント"
+
+#: package/contents/ui/config.ui
+msgid "Trees:"
+msgstr "ツリー："
+
+#: package/contents/ui/config.ui
+msgid "Gifts:"
+msgstr "プレゼント："
+
+#: package/contents/ui/config.ui
+msgid "Snowman:"
+msgstr "雪だるま："
+
+#: package/contents/ui/config.ui
+msgid "Santa Claus:"
+msgstr "サンタクロース："
+
+#: package/contents/ui/config.ui
+msgid "Snow and lights"
+msgstr "雪と光"
+
+#: package/contents/ui/config.ui
+msgid "Snow density:"
+msgstr "雪の密度："
+
+#: package/contents/ui/config.ui
+msgid "Lights:"
+msgstr "電飾："
+
+#: package/contents/ui/config.ui
+msgid "Snow ground:"
+msgstr "雪の地面："
 
 #: package/contents/ui/config.ui
 msgid "Object scale:"

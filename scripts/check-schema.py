@@ -53,6 +53,7 @@ CONSTANTS = ROOT / "package/contents/ui/constants.js"
 # read_scalar_constants must read BOTH or every DEFAULT_ATLANTIS_* is skipped
 # in silence and the schema gate validates nothing of the aquarium.
 ATLANTIS_CONSTANTS = ROOT / "package/contents/ui/atlantisConstants.js"
+CHRISTMAS_CONSTANTS = ROOT / "package/contents/ui/christmasConstants.js"
 # The WindowLayer* defaults live with their pure geometry helpers: read this
 # file too or every layer default is skipped in silence.
 LAYER_GEOMETRY = ROOT / "package/contents/ui/layerGeometry.js"
@@ -152,7 +153,7 @@ def read_scalar_constants(constants):
     defaults and the WindowLayer* defaults live in those modules, and skipping
     one used to make the check pass without validating any of its entries."""
     values = {}
-    for path in (CONSTANTS, ATLANTIS_CONSTANTS, LAYER_GEOMETRY):
+    for path in (CONSTANTS, ATLANTIS_CONSTANTS, CHRISTMAS_CONSTANTS, LAYER_GEOMETRY):
         source = path.read_text(encoding="utf-8")
         for match in JS_SCALAR.finditer(source):
             name, raw = match.groups()

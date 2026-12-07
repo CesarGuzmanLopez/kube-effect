@@ -528,6 +528,10 @@ msgid "Aquarium (Atlantis)"
 msgstr "Acuario (Atlantis)"
 
 #: package/contents/ui/config.ui
+msgid "Christmas snow globe"
+msgstr "Bola de nieve navideña"
+
+#: package/contents/ui/config.ui
 msgid "Off: no object inside the solid."
 msgstr "Apagado: sin objeto dentro del sólido."
 
@@ -767,6 +771,59 @@ msgstr "Suelo marino:"
 #: package/contents/ui/config.ui
 msgid "Bubbles:"
 msgstr "Burbujas:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Christmas snow globe: a decorated tree with a star, snowy pines, gifts, a "
+"snowman, a string of lights and a snow ground inside the cube."
+msgstr ""
+"Bola de nieve navideña: un árbol decorado con estrella, pinos nevados, "
+"regalos, un muñeco de nieve, una guirnalda de luces y un suelo nevado dentro "
+"del cubo."
+
+#: package/contents/ui/config.ui
+msgid ""
+"Only with 3 or more desktops (polygon or cylinder); with 1-2 the snow globe "
+"stays hidden."
+msgstr ""
+"Solo con 3 o más escritorios (polígono o cilindro); con 1-2 la bola de nieve "
+"queda oculta."
+
+#: package/contents/ui/config.ui
+msgid "Trees and gifts"
+msgstr "Árboles y regalos"
+
+#: package/contents/ui/config.ui
+msgid "Trees:"
+msgstr "Árboles:"
+
+#: package/contents/ui/config.ui
+msgid "Gifts:"
+msgstr "Regalos:"
+
+#: package/contents/ui/config.ui
+msgid "Snowman:"
+msgstr "Muñeco de nieve:"
+
+#: package/contents/ui/config.ui
+msgid "Santa Claus:"
+msgstr "Papá Noel:"
+
+#: package/contents/ui/config.ui
+msgid "Snow and lights"
+msgstr "Nieve y luces"
+
+#: package/contents/ui/config.ui
+msgid "Snow density:"
+msgstr "Densidad de nieve:"
+
+#: package/contents/ui/config.ui
+msgid "Lights:"
+msgstr "Luces:"
+
+#: package/contents/ui/config.ui
+msgid "Snow ground:"
+msgstr "Suelo nevado:"
 
 #: package/contents/ui/config.ui
 msgid "Object scale:"

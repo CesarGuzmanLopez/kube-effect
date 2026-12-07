@@ -653,6 +653,7 @@
                                                         <item><property name="text"><string>2D image (Image)</string></property></item>
                                                         <item><property name="text"><string>Built-in shape</string></property></item>
                                                         <item><property name="text"><string>Aquarium (Atlantis)</string></property></item>
+                                                        <item><property name="text"><string>Christmas snow globe</string></property></item>
                                                     </widget>
                                                 </item>
                                                 <item row="1" column="0" colspan="2">
@@ -853,6 +854,52 @@
                                                                             <item row="0" column="1"><widget class="QCheckBox" name="kcfg_AtlantisSeabedOn" /></item>
                                                                             <item row="2" column="0"><widget class="QLabel" name="atlantisBubblesOnLabel"><property name="text"><string>Bubbles:</string></property></widget></item>
                                                                             <item row="2" column="1"><widget class="QCheckBox" name="kcfg_AtlantisBubblesOn" /></item>
+                                                                        </layout>
+                                                                    </widget>
+                                                                </item>
+                                                            </layout>
+                                                        </widget>
+                                                        <widget class="QWidget" name="christmasPage">
+                                                            <layout class="QVBoxLayout" name="christmasPageLayout">
+                                                                <item>
+                                                                    <widget class="QLabel" name="christmasHint">
+                                                                        <property name="text"><string>Christmas snow globe: a decorated tree with a star, snowy pines, gifts, a snowman, a string of lights and a snow ground inside the cube.</string></property>
+                                                                        <property name="wordWrap"><bool>true</bool></property>
+                                                                    </widget>
+                                                                </item>
+                                                                <item>
+                                                                    <widget class="QLabel" name="christmasVolumeHint">
+                                                                        <property name="text"><string>Only with 3 or more desktops (polygon or cylinder); with 1-2 the snow globe stays hidden.</string></property>
+                                                                        <property name="wordWrap"><bool>true</bool></property>
+                                                                    </widget>
+                                                                </item>
+                                                                <item>
+                                                                    <widget class="QGroupBox" name="christmasPiecesGroup">
+                                                                        <property name="title"><string>Trees and gifts</string></property>
+                                                                        <layout class="QFormLayout" name="christmasPiecesForm">
+                                                                            <item row="0" column="0"><widget class="QLabel" name="christmasTreesLabel"><property name="text"><string>Trees:</string></property></widget></item>
+                                                                            <item row="0" column="1"><widget class="QSpinBox" name="kcfg_ChristmasTrees"><property name="minimum"><number>0</number></property><property name="maximum"><number>12</number></property></widget></item>
+                                                                            <item row="1" column="0"><widget class="QLabel" name="christmasGiftsLabel"><property name="text"><string>Gifts:</string></property></widget></item>
+                                                                            <item row="1" column="1"><widget class="QSpinBox" name="kcfg_ChristmasGifts"><property name="minimum"><number>0</number></property><property name="maximum"><number>12</number></property></widget></item>
+                                                                            <item row="2" column="0"><widget class="QLabel" name="christmasSnowmanLabel"><property name="text"><string>Snowman:</string></property></widget></item>
+                                                                            <item row="2" column="1"><widget class="QCheckBox" name="kcfg_ChristmasSnowman" /></item>
+                                                                            <item row="3" column="0"><widget class="QLabel" name="christmasSantaLabel"><property name="text"><string>Santa Claus:</string></property></widget></item>
+                                                                            <item row="3" column="1"><widget class="QCheckBox" name="kcfg_ChristmasSanta" /></item>
+                                                                        </layout>
+                                                                    </widget>
+                                                                </item>
+                                                                <item>
+                                                                    <widget class="QGroupBox" name="christmasWeatherGroup">
+                                                                        <property name="title"><string>Snow and lights</string></property>
+                                                                        <layout class="QFormLayout" name="christmasWeatherForm">
+                                                                            <item row="0" column="0"><widget class="QLabel" name="christmasSnowLabel"><property name="text"><string>Snow density:</string></property></widget></item>
+                                                                            <item row="0" column="1"><widget class="QSpinBox" name="kcfg_ChristmasSnow"><property name="minimum"><number>0</number></property><property name="maximum"><number>100</number></property><property name="suffix"><string>%</string></property></widget></item>
+                                                                            <item row="1" column="0"><widget class="QLabel" name="christmasLightsLabel"><property name="text"><string>Lights:</string></property></widget></item>
+                                                                            <item row="1" column="1"><widget class="QCheckBox" name="kcfg_ChristmasLights" /></item>
+                                                                            <item row="2" column="0"><widget class="QLabel" name="christmasGroundLabel"><property name="text"><string>Snow ground:</string></property></widget></item>
+                                                                            <item row="2" column="1"><widget class="QCheckBox" name="kcfg_ChristmasGround" /></item>
+                                                                            <item row="3" column="0"><widget class="QLabel" name="christmasSeedLabel"><property name="text"><string>Placement seed:</string></property></widget></item>
+                                                                            <item row="3" column="1"><widget class="QSpinBox" name="kcfg_ChristmasSeed"><property name="minimum"><number>0</number></property><property name="maximum"><number>999999</number></property></widget></item>
                                                                         </layout>
                                                                     </widget>
                                                                 </item>

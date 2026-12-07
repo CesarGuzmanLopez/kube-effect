@@ -300,5 +300,15 @@ Node {
     atlantisSeabedOnRaw: mirror.interiorSource.atlantisSeabedOnRaw
     atlantisBubblesOnRaw: mirror.interiorSource.atlantisBubblesOnRaw
     atlantisSeedRaw: mirror.interiorSource.atlantisSeedRaw
+    // Christmas keys: the mirror paints its own copy, so it must follow the
+    // leader's toggles instead of answering the schema defaults.
+    christmasTreesRaw: mirror.interiorSource.christmasTreesRaw
+    christmasGiftsRaw: mirror.interiorSource.christmasGiftsRaw
+    christmasSnowRaw: mirror.interiorSource.christmasSnowRaw
+    christmasSnowmanRaw: mirror.interiorSource.christmasSnowmanRaw
+    christmasSantaRaw: mirror.interiorSource.christmasSantaRaw
+    christmasLightsRaw: mirror.interiorSource.christmasLightsRaw
+    christmasGroundRaw: mirror.interiorSource.christmasGroundRaw
+    christmasSeedRaw: mirror.interiorSource.christmasSeedRaw
   }
 }

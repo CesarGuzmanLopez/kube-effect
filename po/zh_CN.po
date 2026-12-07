@@ -500,6 +500,10 @@ msgid "Aquarium (Atlantis)"
 msgstr "水族馆（Atlantis）"
 
 #: package/contents/ui/config.ui
+msgid "Christmas snow globe"
+msgstr "圣诞雪花球"
+
+#: package/contents/ui/config.ui
 msgid "Off: no object inside the solid."
 msgstr "关闭：实体内没有对象。"
 
@@ -722,6 +726,56 @@ msgstr "海床："
 #: package/contents/ui/config.ui
 msgid "Bubbles:"
 msgstr "气泡："
+
+#: package/contents/ui/config.ui
+msgid ""
+"Christmas snow globe: a decorated tree with a star, snowy pines, gifts, a "
+"snowman, a string of lights and a snow ground inside the cube."
+msgstr ""
+"圣诞雪花球：立方体内有带星星的装饰圣诞树、积雪的松树、礼物、雪人、彩灯串和雪"
+"地。"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Only with 3 or more desktops (polygon or cylinder); with 1-2 the snow globe "
+"stays hidden."
+msgstr "仅在 3 个或更多桌面时显示（多边形或圆柱体）；1–2 个桌面时雪花球隐藏。"
+
+#: package/contents/ui/config.ui
+msgid "Trees and gifts"
+msgstr "树木与礼物"
+
+#: package/contents/ui/config.ui
+msgid "Trees:"
+msgstr "树木："
+
+#: package/contents/ui/config.ui
+msgid "Gifts:"
+msgstr "礼物："
+
+#: package/contents/ui/config.ui
+msgid "Snowman:"
+msgstr "雪人："
+
+#: package/contents/ui/config.ui
+msgid "Santa Claus:"
+msgstr "圣诞老人："
+
+#: package/contents/ui/config.ui
+msgid "Snow and lights"
+msgstr "雪与灯光"
+
+#: package/contents/ui/config.ui
+msgid "Snow density:"
+msgstr "雪密度："
+
+#: package/contents/ui/config.ui
+msgid "Lights:"
+msgstr "灯光："
+
+#: package/contents/ui/config.ui
+msgid "Snow ground:"
+msgstr "雪地："
 
 #: package/contents/ui/config.ui
 msgid "Object scale:"

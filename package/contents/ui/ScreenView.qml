@@ -351,6 +351,14 @@ Item {
       interiorAtlantisWaterQuality: effect.configuration.AtlantisWaterQuality
       interiorAtlantisBreachOn: effect.configuration.AtlantisBreachOn
       interiorAtlantisBreachRate: effect.configuration.AtlantisBreachRate
+      interiorChristmasTrees: effect.configuration.ChristmasTrees
+      interiorChristmasGifts: effect.configuration.ChristmasGifts
+      interiorChristmasSnow: effect.configuration.ChristmasSnow
+      interiorChristmasSnowman: effect.configuration.ChristmasSnowman
+      interiorChristmasSanta: effect.configuration.ChristmasSanta
+      interiorChristmasLights: effect.configuration.ChristmasLights
+      interiorChristmasGround: effect.configuration.ChristmasGround
+      interiorChristmasSeed: effect.configuration.ChristmasSeed
       drawOnThisScreen: root.drawOnThisScreen
       interiorScreenVisible: root.drawOnThisScreen
       interiorSceneActive: effect.visible
