@@ -140,8 +140,16 @@ function step(state, dt, disturbance, inradius, top, floor, draw) {
       resting += 1;
     }
   }
-  return { landed: landed, resting: resting, shaken: shaken };
+  // Reused result object: step() runs at the clock rate and the caller reads
+  // it immediately, so a fresh literal per tick is pure garbage.
+  STEP_RESULT.landed = landed;
+  STEP_RESULT.resting = resting;
+  STEP_RESULT.shaken = shaken;
+  return STEP_RESULT;
 }
+
+// Reused by step(): the flake result, never handed to a later tick.
+const STEP_RESULT = { landed: 0, resting: 0, shaken: 0 };
 
 // Horizontal position with the sway applied; the caller writes it to the node.
 function swayX(f) {

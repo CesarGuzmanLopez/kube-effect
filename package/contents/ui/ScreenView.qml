@@ -122,22 +122,26 @@ Item {
   property real spinPrevY: 0
   property real spinPrevZ: 0
   property real spinLastMs: 0
+  // Reused pair for spinSpeedDeg: two literals per tick at 62.5 Hz is garbage
+  // the sampler does not need. Mutated in place, never handed out.
+  property var spinPrevScratch: ({ scalar: 1, x: 0, y: 0, z: 0 })
+  property var spinCurScratch: ({ scalar: 1, x: 0, y: 0, z: 0 })
   function sampleSpin() {
     const now = Date.now();
     const q = cameraController.rotation;
     const dtMs = root.spinLastMs > 0 ? now - root.spinLastMs : 0;
     const elapsed = dtMs > 0 ? Math.max(1, dtMs) / 1000 : 0;
-    const speed = Atlantis.spinSpeedDeg({
-      scalar: root.spinPrevScalar,
-      x: root.spinPrevX,
-      y: root.spinPrevY,
-      z: root.spinPrevZ
-    }, {
-      scalar: q.scalar,
-      x: q.x,
-      y: q.y,
-      z: q.z
-    }, dtMs);
+    const prev = root.spinPrevScratch;
+    prev.scalar = root.spinPrevScalar;
+    prev.x = root.spinPrevX;
+    prev.y = root.spinPrevY;
+    prev.z = root.spinPrevZ;
+    const cur = root.spinCurScratch;
+    cur.scalar = q.scalar;
+    cur.x = q.x;
+    cur.y = q.y;
+    cur.z = q.z;
+    const speed = Atlantis.spinSpeedDeg(prev, cur, dtMs);
     root.spinLastMs = now;
     root.spinPrevScalar = q.scalar;
     root.spinPrevX = q.x;
