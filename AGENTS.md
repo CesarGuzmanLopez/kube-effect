@@ -170,14 +170,14 @@ Acuario Atlantis (fuente `InteriorSource.Atlantis`):
   un pez de baja calidad no aparece en un tanque de alta; ambos usan el mismo
   sprite (`fishSpriteEuler` / `mirrorSpriteEuler` en el marco volteado). El
   líder pinta con `alphaMode: Mask` (pasada opaca: escribe y prueba
-  profundidad, así la cara de delante lo tapa de verdad); el espejo usa un
-  juego Blend aparte que se desvanece con `mirrorStrength` (un Mask se
-  apagaría de golpe al bajar la opacidad). La contención usa el circunradio
-  del quad del sprite (`lado * sqrt(2) / 2`): con media cara, la esquina se
-  salía de la cara al acercarse a una arista y el pez se veía sobre el
-  escritorio. Los saltos se contienen con esos MISMOS extents y el arco se
-  limita al aire bajo la tapa (`topY - alto`), así un pez nunca cruza el
-  cristal. `disturbance` (0..1) llega por
+  profundidad, así la cara de delante lo tapa de verdad); el espejo hereda
+  el material, se desvanece con `mirrorStrength` y **invierte el lado que
+  descarta** (`BackFace` ↔ `FrontFace`): el espejo es una escala negativa,
+  así que el winding va al revés; sin invertir se veía la cáscara de atrás
+  (pez hueco) y con `NoCulling` el interior. La copia del espejo corre un
+  escalón de LOD más grueso (`Interior.lodBias: 1`). Los saltos se contienen con los MISMOS
+  extents del cuerpo y el arco se limita al aire bajo la tapa
+  (`topY - alto`), así un pez nunca cruza el cristal. `disturbance` (0..1) llega por
   `ScreenView → Cube.interiorDisturbance → Interior.disturbance → Aquarium`:
   escala el cruise (`1 + 1.6d`), dispara saltos de pánico (`d * 0.35/s`), el
   oleaje crece con él y al cruzar 0.4 sale una ráfaga de burbujas. Cada pez surfea
@@ -195,9 +195,15 @@ Acuario Atlantis (fuente `InteriorSource.Atlantis`):
   inscrito (`apotema − margen`) y no los semiplanos de cada cara: ambos
   semiplanos admiten la esquina entre dos caras, donde las caras van
   separadas por `CubeFaceDisplacement` y dejan una costura; un pez aparcado
-  ahí se veía por la ranura, sobre el escritorio. En `LowQuality` no hay holder: radio y
-  media altura usan el lado del quad del sprite (`budget × FISH_BODY_ASPECT
-  × variant.height`), así ningún pez asoma por las paredes.
+  ahí se veía por la ranura, sobre el escritorio. El empuje de pared
+  (`wallRepulsion`) usa ESE MISMO círculo: cuando empujaba por distancia a
+  cara y la contención por círculo, en las diagonales el pez llegaba al
+  límite con `push = 0`, el clamp le anulaba el movimiento y se quedaba
+  pegado al cristal con su rumbo de salida («cardumen estático»).
+  En `LowQuality` no hay holder: se contiene el CUERPO visible (caja
+  `lado × alto`), no el quad transparente — `radio = 0.5·√(lado² +
+  alto²)`, `media altura = alto/2` — o el margen reserva una esfera 40 %
+  mayor y el cardumen se queda en el centro.
 - `AtlantisBubbles.qml` — pool fijo de 12 burbujas declarativo: una
   `Texture` + un `PrincipledMaterial` compartidos y un `Repeater3D`
   (`model: bubblesOn ? poolSize : 0`) cuyos delegates son `Node`s con un
@@ -588,15 +594,17 @@ Flujo: editar strings → `extract` → `msgmerge` sobre `po/*.po` → `build`
 
 ## Tests
 
-9 archivos `tests/tst_*.qml`, 23 funciones `test_*`, 58 ejecuciones: solo
+9 archivos `tests/tst_*.qml`, 24 funciones `test_*`, 59 ejecuciones: solo
 matemática y lógica real (normales y esquinas del sólido, contención y saltos,
 separación de 40 peces, parseo/muestreo glTF, arcos y tapas, profundidad de
 capas, contain-fit, bordes y olas). El resto de la suite anterior (constantes,
 defaults, tablas de enums, duplicados) se borró: el contrato de esquema ya lo
 valida `check-schema.py`. `tst_aquarium_soak.qml` corre 60 s con las paredes
 reales del acuario de fábrica y exige, en CADA tick, posición finita y cuerpo
-dentro del tanque (radio y altura, saltos incluidos): es el test que caza «no
-hay pez» y «el pez se sale».
+dentro del tanque (radio y altura, saltos incluidos); su segundo caso exige
+que el cardumen visite los cuatro cuadrantes y que ningún pez se quede más de
+10 s dentro de un disco de 16 px. Es el test que caza «no hay pez», «el pez se
+sale» y «el cardumen aparcado».
 
 **Alcance real (leerlo antes de confiar en el verde):** la suite importa solo
 los `.js` puros de `package/`; NO ejecuta ningún componente QML, ni la

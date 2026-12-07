@@ -289,7 +289,7 @@ Node {
     const md = fishModels[index];
     const ey = md !== null && md !== undefined && md.yExtent > 0 ? md.yExtent : 0;
     const vh = f.variant !== null && f.variant !== undefined && Number.isFinite(f.variant.height) && f.variant.height > 0 ? f.variant.height : 1;
-    const half = ey > 0 ? 0.5 * ey : budget() * Atlantis.FISH_BODY_ASPECT * vh * 0.70711;
+    const half = ey > 0 ? 0.5 * ey : budget() * vh * 0.5;
     const headroom = Math.max(10, walls.topY - walls.surfaceY - half);
     const usable = Math.max(10, Math.min(walls.surfaceY - walls.yMin, headroom));
     const b = Swim.startBreach(f, walls.surfaceY, usable, Swim.frandom);
@@ -626,18 +626,20 @@ Node {
       // solid at the walls. The glb path keeps the post-fit extents.
       const vh = fish.variant !== null && fish.variant !== undefined && Number.isFinite(fish.variant.height) && fish.variant.height > 0 ? fish.variant.height : 1;
       const spriteSide = budget * Atlantis.FISH_BODY_ASPECT * vh;
-      // The sprite is a camera-facing SQUARE quad: as the camera turns, its
-      // corners sweep a circle of half-diagonal (side * sqrt(2) / 2), and the
-      // art can reach that corner. Containing the half-side let a corner cross
-      // the face a fish was hugging (desktop wallpaper over the fish). The
-      // circumradius contains the whole quad at every camera angle.
-      const spriteRadius = spriteSide * 0.70711;
+      // Contain the VISIBLE body, not the transparent square around it: the
+      // art spans the quad width and one body height, so the body box is
+      // (side x budget) and its half diagonal is what a yawed fish sweeps.
+      // Using the quad circumradius reserved a sphere 40 % bigger and parked
+      // the school in the middle of the tank.
+      const bodyHeight = budget * vh;
+      const spriteRadius = 0.5 * Math.sqrt(spriteSide * spriteSide + bodyHeight * bodyHeight);
       // Horizontal bounding circle of the body as it is REALLY drawn: the
       // containment must clear the head and the tail, not just the centre of mass.
       const radius = ex > 0 && ez > 0 ? 0.5 * Math.sqrt(ex * ex + ez * ez) : spriteRadius;
-      // Vertical half extent: the species body height for a holder; the whole
-      // quad circumradius for the sprite, or its top corner leaves the cube.
-      const halfHeight = ey > 0 ? 0.5 * ey : spriteRadius;
+      // Vertical half extent: the species body height. The sprite art fills
+      // one body height of its taller quad, so its own half height is what
+      // must stay between the floor and the lid.
+      const halfHeight = ey > 0 ? 0.5 * ey : bodyHeight * 0.5;
       // Separation distance: the longest visible side (the body length), or
       // the sprite side while the holder has no bounds.
       const body = ex > 0 || ez > 0 || ey > 0 ? Math.max(ex, ey, ez) : spriteSide;

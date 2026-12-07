@@ -301,28 +301,22 @@ function wallRepulsion(fish, walls, body, out, radius) {
       pz = -Math.sign(z) * push;
     }
   } else {
-    const radial = walls.cylinder === true;
-    const outer = radial ? finiteOr(walls.radius) : finiteOr(walls.apothem);
+    // Polygon and drum steer on the SAME boundary the containment uses: the
+    // inscribed circle (apothem/radius - margin). Steering on the per-face
+    // distance left the diagonals uncovered: there the circle is far inside
+    // the faces, so a fish reached it with push 0, the clamp froze its
+    // position and it kept its outward heading for ever — the "frozen against
+    // the glass" fish. At a face centre both distances agree, so only the
+    // uncovered diagonals change.
+    const outer = finiteOr(walls.cylinder === true ? walls.radius : walls.apothem);
     const limit = outer - margin;
     if (limit > 0) {
       const band = outer * 0.15;
-      if (radial) {
-        const rho = Math.sqrt(x * x + z * z);
-        if (rho > limit - band && rho > 0) {
-          push = clamp((rho - (limit - band)) / band, 0, 1);
-          px = -x / rho * push;
-          pz = -z / rho * push;
-        }
-      } else {
-        for (const nn of Geometry.faceNormals(walls.sides, walls.azimuth0)) {
-          const d = x * nn.x + z * nn.z;
-          if (d > limit - band) {
-            const p = clamp((d - (limit - band)) / band, 0, 1);
-            px -= nn.x * p;
-            pz -= nn.z * p;
-            push = Math.max(push, p);
-          }
-        }
+      const rho = Math.sqrt(x * x + z * z);
+      if (rho > limit - band && rho > 0) {
+        push = clamp((rho - (limit - band)) / band, 0, 1);
+        px = -x / rho * push;
+        pz = -z / rho * push;
       }
     }
   }
