@@ -15,14 +15,14 @@ escritorios usan el fondo de Plasma `fondo-1.jpg`.
 
 | | |
 |---|---|
-| **01 · Polígono, acuario en alta calidad**<br>10 peces en tamaño 14, capas de ventana, espejo en el suelo, sin tapas<br>![Polígono con el acuario Atlantis](docs/screenshots/01-polygon-aquarium-hd.jpg) | **02 · Polígono, sin capas de ventana**<br>12 peces en tamaño 18, agua al 72%, cámara más cerca<br>![Polígono sin capas de ventana](docs/screenshots/02-polygon-aquarium-hd-nolayers.jpg) |
-| **03 · Cilindro**<br>Atlantis en alta calidad, 13 peces, capas de ventana<br>![Cilindro con el acuario Atlantis](docs/screenshots/03-cylinder-aquarium-hd.jpg) | **04 · Calidad baja**<br>Peces de sprite, sin .glb cargado<br>![Polígono en calidad baja](docs/screenshots/04-polygon-aquarium-low.jpg) |
+| **01 · Polígono, acuario en alta calidad**<br>12 peces en tamaño 22, sin capas de ventana, espejo en el suelo, sin tapas<br>![Polígono con el acuario Atlantis](docs/screenshots/01-polygon-aquarium-hd.jpg) | **02 · Polígono, cardumen denso**<br>16 peces en tamaño 26, agua al 72%, sin capas de ventana<br>![Polígono sin capas de ventana](docs/screenshots/02-polygon-aquarium-hd-nolayers.jpg) |
+| **03 · Cilindro**<br>Atlantis en alta calidad, 12 peces en tamaño 22, sin capas de ventana<br>![Cilindro con el acuario Atlantis](docs/screenshots/03-cylinder-aquarium-hd.jpg) | **04 · Calidad baja**<br>12 peces de sprite en tamaño 22, sin .glb cargado<br>![Polígono en calidad baja](docs/screenshots/04-polygon-aquarium-low.jpg) |
 | **05 · Bola de nieve, alta calidad**<br>5 árboles, 6 regalos, muñeco, Papá Noel, luces de persecución, nieve al 70%<br>![Bola de nieve navideña](docs/screenshots/05-christmas-hd.jpg) | **06 · Bola de nieve, calidad baja**<br>Árbol y Papá Noel procedurales, luces de parpadeo<br>![Bola de nieve en calidad baja](docs/screenshots/06-christmas-low.jpg) |
 | **07 · Bola de nieve con tapas**<br>Degradado azul y dorado en la tapa superior al 80%, capas de ventana<br>![Bola de nieve con tapa superior](docs/screenshots/07-christmas-hd-caps.jpg) | **08 · Sin interior, con tapas**<br>Degradados en ambas tapas, tapete del suelo al 30%<br>![Sólido con tapas y tapete](docs/screenshots/08-solid-caps.jpg) |
 | **09 · Preset de toro**<br>Toro cian, capas de ventana<br>![Toro interior](docs/screenshots/09-torus.jpg) | **10 · Zorro incluido**<br>Girando<br>![Modelo de zorro](docs/screenshots/10-fox-model.jpg) |
 | **11 · Pez payaso incluido**<br>Girando<br>![Modelo de pez payaso](docs/screenshots/11-clownfish-model.jpg) | **12 · Melatonina incluida**<br>Girando<br>![Modelo de melatonina](docs/screenshots/12-melatonin-model.jpg) |
 | **13 · Imagen 2D**<br>El JPG de estudio incluido, cartel<br>![Imagen 2D interior](docs/screenshots/13-image-2d.jpg) | **14 · Imagen en la tapa**<br>Tapa superior con la imagen de estudio, tapa inferior de color, tapete al 30%<br>![Imagen en la tapa superior](docs/screenshots/14-caps-image.jpg) |
-| **15 · Sin suelo**<br>Atlantis en alta calidad, reflejo del suelo apagado<br>![Acuario sin el suelo](docs/screenshots/15-no-floor.jpg) | **16 · Sin agua**<br>Atlantis en alta calidad sin agua ni burbujas, 18 peces, sin capas de ventana<br>![Acuario sin la capa de agua](docs/screenshots/16-no-water.jpg) |
+| **15 · Sin suelo**<br>Atlantis en alta calidad, reflejo del suelo apagado<br>![Acuario sin el suelo](docs/screenshots/15-no-floor.jpg) | **16 · Sin agua**<br>Atlantis en alta calidad sin agua ni burbujas, 16 peces en tamaño 26<br>![Acuario sin la capa de agua](docs/screenshots/16-no-water.jpg) |
 | **17 · 3 escritorios**<br>Prisma triangular, Atlantis en alta calidad<br>![Prisma triangular con el acuario](docs/screenshots/17-triangle-aquarium-hd.jpg) | **18 · 3 escritorios, bola de nieve**<br>Alta calidad<br>![Prisma triangular con la bola de nieve](docs/screenshots/18-triangle-christmas-hd.jpg) |
 | **19 · 2 escritorios**<br>Hoja plana; Atlantis necesita 3+ escritorios, así que queda oculto<br>![Hoja plana](docs/screenshots/19-sheet-aquarium.jpg) | **20 · Hoja plana con tapas**<br>Ambas tapas y el tapete del suelo<br>![Hoja plana con tapas](docs/screenshots/20-sheet-caps.jpg) |
 
@@ -63,13 +63,13 @@ Valores de fábrica:
 
 - Forma: Polígono. Fondo: Imagen con el HDRI EXR de estudio incluido como
   casco.
-- Interior: el acuario Atlantis en alta calidad, 10 peces en tamaño 14, agua,
-  suelo y burbujas activos.
-- Capas de ventana activas. Espejo del suelo activo con opacidad 0 e IOR 1.5.
-  Tapas apagadas.
-- Calidad baja apagada. Al activarla, el acuario y la bola pasan a sprites y
-  primitivas sin paquetes extra. `ModelExample` sigue en Fox; la fuente
-  activa es Atlantis.
+- Interior: el acuario Atlantis con calidad baja activada, así no necesita
+  nada instalado: 7 peces sprite en tamaño 9, agua, suelo y burbujas activos.
+- Capas de ventana activas, separación de 41 px y velo de 0.35. Espejo del
+  suelo activo con opacidad 0 e IOR 1.5. Tapas activas. Ratón invertido en
+  ambos ejes.
+- Calidad baja apagada carga los peces `.glb` incluidos y necesita assimp.
+  `ModelExample` sigue en Fox; la fuente activa es Atlantis.
 
 ## Tutoriales
 

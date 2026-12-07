@@ -475,7 +475,7 @@ de los README; `metadata.json` declara `CC0-1.0 AND CC-BY-4.0`.
 
 ## Verificación
 
-`scripts/verify.sh` (exit 0 = verde) ejecuta 11 checks:
+`scripts/verify.sh` (exit 0 = verde) ejecuta 12 checks:
 
 1. **qmllint** — cualquier `Error:` o exit≠0 falla. Warnings solo en las
    categorías admitidas
@@ -490,6 +490,13 @@ de los README; `metadata.json` declara `CC0-1.0 AND CC-BY-4.0`.
 4. **metadata.json** JSON válido.
 5. **check-schema.py** — el contrato de arriba, incluido que cada `<entry>`
    viva dentro de un `<group>`.
+5b. **hunt-free-vars.py** — análisis estático de los cuerpos JS de
+   `package/contents/ui/*.qml` y `*.js`: un identificador libre o un
+   `const`/`let` leído antes de su declaración en la misma función.
+   qmllint no modela el ámbito local de JS y la suite no ejecuta QML, así que
+   ambos casos SOLO fallan en runtime (ReferenceError) y dejan la escena en su
+   estado inicial con la batería en verde. El script corre sus tres casos
+   (`--self-test`) antes de mirar el árbol.
 6. **bash -n** `scripts/kwin-nested-test.sh`.
 7. **store-only** — `package/` solo QML/JS/XML/UI/JSON, salvo
    `contents/locale/**/*.mo`, los assets binarios (jpg/png/exr) bajo
@@ -525,6 +532,24 @@ scripts/verify.sh --fix      # aplica qmlformat
 Rutas de Qt sobrescribibles con `QT6_BIN` (default `/usr/lib/qt6/bin`) y
 `QML_IMPORT` (default `/usr/lib/qt6/qml`).
 
+### Regresiones de runtime ya vistas (y su guarda)
+
+Cinco formas de romper la escena sin que la batería se entere, todas
+ocurridas, todas con la suite en verde:
+
+| Forma | Síntoma | Guarda |
+|---|---|---|
+| Identificador libre en un cuerpo QML (`fish` sin declarar) | `ReferenceError` en cada tick; `step` aborta antes de escribir nodos y TODO queda en el origen | `hunt-free-vars.py` (free) |
+| `const` leída antes de su línea (TDZ) en la misma función | El mismo `ReferenceError`, pero solo el primer tick | `hunt-free-vars.py` (tdz) |
+| Fallback de extents con el quad del sprite en vez de la altura de la especie | La banda vertical se cierra y la escuela se apila en el centro | `tst_atlantis_swim.qml` + captura |
+| Default de tamaño (14 %) por encima de lo que el tanque admite con `FISH_BODY_ASPECT = 2.4` | Los cuerpos no caben, la relajación de solape los apila | tests de defaults + captura |
+| Default de enum cambiado sin actualizar los tests (p. ej. `ModelExample`) | 18 tests en rojo: el contrato de fábrica se rompe antes que la escena | la propia suite |
+
+Regla práctica: si tocas un cuerpo JS dentro de un `.qml`, un default o la
+contención, `verify.sh` Y una captura del anidado. El journal del compositor
+anidado es la fuente de verdad para `ReferenceError`/`TypeError`; se consulta
+con `journalctl --user _PID=$(cat /tmp/kube-effect-nested-$UID/nested.pid)`.
+
 ## i18n
 
 Fuente: inglés en `config.ui` + strings QML vía `i18nd`/`i18ndc`. Dominio
@@ -543,8 +568,20 @@ Flujo: editar strings → `extract` → `msgmerge` sobre `po/*.po` → `build`
 ## Tests
 
 20 archivos `tests/tst_*.qml`, 225 funciones `test_*` (202 casos + 23
-proveedores `test_*_data`), 398 ejecuciones (data-driven). Suite de lógica
-pura: importa los JS de `package/` sin KWin ni escena QtQuick3D. Cubre
+proveedores `test_*_data`), 399 ejecuciones (data-driven).
+
+**Alcance real (leerlo antes de confiar en el verde):** la suite importa solo
+los `.js` puros de `package/`; NO ejecuta ningún componente QML, ni la
+escena, ni un delegate, ni una escritura de nodo, ni un Timer, ni el API de
+KWin. Un `ReferenceError` dentro de una función QML, un binding roto, un
+`Repeater3D` con modelo vacío o un delegate que nunca se registra pasan la
+suite sin una sola línea roja: es exactamente lo que ocurrió en el 0.1
+enviado, con los 7 peces congelados en el origen y 399 tests en verde. Por
+eso el verde de los tests NO sustituye a `hunt-free-vars.py` (estático) ni a
+la verificación en el anidado con el journal del compositor, y ningún cambio
+que toque el render se commitea sin la prueba visual del usuario.
+
+Cubre
 resolvers defensivos de `constants.js` (incluidos los de cap —contenido,
 gradiente, fit, opacidad y fuente local—, que alimentan ambos lados),
 defaults de instalación y filtro local de la fuente de fondo
@@ -565,7 +602,9 @@ escala de velocidad por distancia y el caso de 40 peces sin solapes
 en área y predicados de contención (`tst_atlantis_geometry.qml`) y el
 disturbio por giro, el `surge` seeded y el descanso endurecido
 (`tst_atlantis_disturbance.qml`). No cubre
-funciones que requieren `effect`, escena o capturas de KWin.
+funciones que requieren `effect`, escena o capturas de KWin, y por diseño no
+puede: eso lo cubren `scripts/hunt-free-vars.py`, el arnés anidado y la
+prueba visual.
 
 ```sh
 /usr/lib/qt6/bin/qmltestrunner -input tests/ -import /usr/lib/qt6/qml
@@ -576,8 +615,8 @@ funciones que requieren `effect`, escena o capturas de KWin.
 `scripts/kwin-nested-test.sh` abre un KWin anidado (ventana 1600x900) como
 instalación limpia: kwinrc de fábrica, 3 escritorios virtuales (`KUBE_NESTED_DESKTOPS`
 lo cambia; el mínimo que el acuario Atlantis exige, >=3), una app por
-cara (`konsole dolphin kate`), plasmashell con panel y wallpaper direccional
-generado en línea. Aislamiento total (bus D-Bus propio, XDG_CONFIG_HOME y
+cara (`konsole dolphin kate`), plasmashell con panel. El wallpaper es el del
+sistema o `KUBE_NESTED_WALLPAPER=ruta`. Aislamiento total (bus D-Bus propio, XDG_CONFIG_HOME y
 XDG_DATA_HOME temporales, socket Wayland propio, árbol `kube-effect-nested-$UID`
 en `${TMPDIR:-/tmp}`). Meta+C no llega (el host se lo queda): el arnés
 registra su propio atajo (por defecto `Meta+Shift+C`; `KUBE_NESTED_SHORTCUT`
@@ -600,7 +639,7 @@ anidado arranca con los defaults de instalación del esquema
 antiguo).
 
 Flags: `--no-plasma`, `--no-apps`, `--all`, `--no-follow`,
-`--no-test-wallpaper`, `--help`. Env útiles:
+`KUBE_NESTED_WALLPAPER`, `--help`. Env útiles:
 `KUBE_NESTED_CONFIG=clean|host`, `KUBE_NESTED_APPS`,
 `KUBE_NESTED_LOG_RULES`, `KUBE_NESTED_INHERIT_EFFECT_SECTION=1`,
 `KUBE_NESTED_WAYLAND_DEBUG=1`, `KUBE_NESTED_KEEP_EFFECTS`,
@@ -649,6 +688,11 @@ CI en `.github/workflows/`:
 
 ## Pitfalls conocidos
 
+- **Un error JS en un cuerpo QML congela la escena en silencio**: QML
+  registra `ReferenceError` en el journal y sigue; el resto de la función no
+  corre (sin escrituras de nodo, sin poses), así que la escena se queda en su
+  estado inicial. qmllint no lo ve y la suite tampoco: `hunt-free-vars.py` es
+  el gate estático y el journal del anidado la prueba runtime.
 - **KWin cachea el QML del efecto por proceso compositor**: tras cambiar QML
   hay que reiniciar el anidado (o KWin); descargar y recargar el efecto no
   basta, el `main.qml` cacheado se queda (bug #514131).

@@ -14,14 +14,14 @@ KDE Plasma wallpaper `fondo-1.jpg`.
 
 | | |
 |---|---|
-| **01 · Polygon, aquarium in high quality**<br>10 fish at size 14, window layers, mirror floor, caps off<br>![Polygon with the Atlantis aquarium](docs/screenshots/01-polygon-aquarium-hd.jpg) | **02 · Polygon, no window layers**<br>12 fish at size 18, water at 72%, closer camera<br>![Polygon without window layers](docs/screenshots/02-polygon-aquarium-hd-nolayers.jpg) |
-| **03 · Cylinder shell**<br>Atlantis high quality, 13 fish, window layers<br>![Cylinder with the Atlantis aquarium](docs/screenshots/03-cylinder-aquarium-hd.jpg) | **04 · LowQuality**<br>Sprite fish, no .glb loaded<br>![Polygon in low quality](docs/screenshots/04-polygon-aquarium-low.jpg) |
+| **01 · Polygon, aquarium in high quality**<br>12 fish at size 22, no window layers, mirror floor, caps off<br>![Polygon with the Atlantis aquarium](docs/screenshots/01-polygon-aquarium-hd.jpg) | **02 · Polygon, dense school**<br>16 fish at size 26, water at 72%, no window layers<br>![Polygon without window layers](docs/screenshots/02-polygon-aquarium-hd-nolayers.jpg) |
+| **03 · Cylinder shell**<br>Atlantis high quality, 12 fish at size 22, no window layers<br>![Cylinder with the Atlantis aquarium](docs/screenshots/03-cylinder-aquarium-hd.jpg) | **04 · LowQuality**<br>12 sprite fish at size 22, no .glb loaded<br>![Polygon in low quality](docs/screenshots/04-polygon-aquarium-low.jpg) |
 | **05 · Snow globe, high quality**<br>5 trees, 6 gifts, snowman, Santa, chase lights, snow at 70%<br>![Christmas snow globe](docs/screenshots/05-christmas-hd.jpg) | **06 · Snow globe, LowQuality**<br>Procedural tree and Santa, blink lights<br>![Snow globe in low quality](docs/screenshots/06-christmas-low.jpg) |
 | **07 · Snow globe with caps**<br>Blue and gold top-cap gradient at 80%, window layers<br>![Snow globe with a top cap](docs/screenshots/07-christmas-hd-caps.jpg) | **08 · No interior, both caps**<br>Top and bottom cap gradients, floor mat at 30%<br>![Solid with caps and floor mat](docs/screenshots/08-solid-caps.jpg) |
 | **09 · Torus preset**<br>Cyan torus, window layers<br>![Torus interior](docs/screenshots/09-torus.jpg) | **10 · Bundled fox**<br>Spinning<br>![Fox model](docs/screenshots/10-fox-model.jpg) |
 | **11 · Bundled clownfish**<br>Spinning<br>![Clownfish model](docs/screenshots/11-clownfish-model.jpg) | **12 · Bundled melatonin**<br>Spinning<br>![Melatonin model](docs/screenshots/12-melatonin-model.jpg) |
 | **13 · 2D image**<br>The included studio JPG, billboard<br>![2D image interior](docs/screenshots/13-image-2d.jpg) | **14 · Cap image**<br>Top cap with the studio image, bottom cap colour, floor mat at 30%<br>![Top cap image](docs/screenshots/14-caps-image.jpg) |
-| **15 · No floor**<br>Atlantis high quality, floor reflection off<br>![Aquarium without the floor](docs/screenshots/15-no-floor.jpg) | **16 · No water**<br>Atlantis high quality without water or bubbles, 18 fish, no window layers<br>![Aquarium without the water layer](docs/screenshots/16-no-water.jpg) |
+| **15 · No floor**<br>Atlantis high quality, floor reflection off<br>![Aquarium without the floor](docs/screenshots/15-no-floor.jpg) | **16 · No water**<br>Atlantis high quality without water or bubbles, 16 fish at size 26<br>![Aquarium without the water layer](docs/screenshots/16-no-water.jpg) |
 | **17 · 3 desktops**<br>Triangular prism, Atlantis high quality<br>![Triangular prism with the aquarium](docs/screenshots/17-triangle-aquarium-hd.jpg) | **18 · 3 desktops, snow globe**<br>High quality<br>![Triangular prism with the snow globe](docs/screenshots/18-triangle-christmas-hd.jpg) |
 | **19 · 2 desktops**<br>Flat sheet; the Atlantis source needs 3+ desktops, so it stays hidden<br>![Flat sheet](docs/screenshots/19-sheet-aquarium.jpg) | **20 · Flat sheet with caps**<br>Both caps and the floor mat<br>![Flat sheet with caps](docs/screenshots/20-sheet-caps.jpg) |
 
@@ -62,12 +62,12 @@ Factory defaults:
 
 - Shape: Polygon. Background: Image with the included studio HDRI EXR as the
   hull.
-- Interior: the Atlantis aquarium in high quality, 10 fish at size 14, water,
-  seabed and bubbles on.
-- Window layers on. Mirror floor on at opacity 0 and IOR 1.5. Caps off.
-- LowQuality off. Turning it on swaps the aquarium and globe to sprites and
-  primitives with no extra packages. `ModelExample` stays at Fox; the active
-  source is Atlantis.
+- Interior: the Atlantis aquarium with LowQuality on, so it needs nothing
+  installed: 7 sprite fish at size 9, water, seabed and bubbles on.
+- Window layers on, 41 px gap and a 0.35 plate veil. Mirror floor on at
+  opacity 0 and IOR 1.5. Caps on. Mouse inverted on both axes.
+- LowQuality off loads the bundled `.glb` fish and needs assimp.
+  `ModelExample` stays at Fox; the active source is Atlantis.
 
 ## Tutorials
 

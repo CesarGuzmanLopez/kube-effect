@@ -72,7 +72,7 @@ uso: scripts/kwin-nested-test.sh [--no-plasma] [--no-apps]
   --all           plasmashell + ventanas (es el defecto)
   --no-follow     no sigue los logs: imprime el resumen y termina (el anidado
                   sigue vivo; se para con el 'kill' que imprime)
-  --no-test-wallpaper  sin wallpaper de prueba: plasmashell conserva el
+  (KUBE_NESTED_WALLPAPER=ruta)  usa una imagen concreta; por defecto el sistema
                   wallpaper por defecto de Plasma
   -h, --help      muestra esta ayuda
 
@@ -103,10 +103,10 @@ Variables de entorno:
                   queda antes de que la ventana anidada reciba la tecla
   KUBE_NESTED_APPS="konsole dolphin kate"
                   lista de ventanas a repartir entre los escritorios
-  KUBE_NESTED_WALLPAPER=test|system
+  KUBE_NESTED_WALLPAPER=system|ruta
                   test (defecto): wallpaper direccional generado en línea
                   (solo con plasmashell y KUBE_NESTED_CONFIG=clean)
-                  system: equivale a --no-test-wallpaper
+                  system: wallpaper del sistema (defecto); ruta: una imagen
 EOF
 }
 
@@ -123,7 +123,7 @@ OUTPUTS="${KUBE_NESTED_OUTPUTS:-1}"
 OUTPUT_FLAG=""
 [ "$OUTPUTS" -gt 1 ] 2>/dev/null && OUTPUT_FLAG="--output-count $OUTPUTS"
 # Empty until decided: --no-test-wallpaper forces 0; otherwise the
-# KUBE_NESTED_WALLPAPER env (default test) picks.
+# KUBE_NESTED_WALLPAPER env (default system) picks.
 TEST_WP=""
 for argument in "$@"; do
   case "$argument" in
@@ -159,7 +159,7 @@ for argument in "$@"; do
 done
 
 if [ -z "$TEST_WP" ]; then
-  case "${KUBE_NESTED_WALLPAPER:-test}" in
+  case "${KUBE_NESTED_WALLPAPER:-system}" in
   test)
     TEST_WP=1
     ;;

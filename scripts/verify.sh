@@ -86,6 +86,15 @@ python3 -c "import json;json.load(open('package/metadata.json'))" && note "metad
 # 5. contrato KCM: main.xml <-> config.ui <-> constants.js
 python3 scripts/check-schema.py || bad "check-schema"
 
+# 5b. cuerpos JS de QML y .js: un identificador libre o un const/let leído
+# antes de su declaración solo falla en RUNTIME (ReferenceError): qmllint no
+# modela el ámbito local de JS y la suite de tests no ejecuta QML, así que la
+# escena se queda en su estado inicial con todo en verde. El 0.1 enviado
+# nombraba 'fish' antes de su const y congeló cada pez en el origen. El script
+# prueba sus tres casos antes de mirar el árbol.
+python3 scripts/hunt-free-vars.py --self-test || bad "hunt-free-vars (self-test)"
+python3 scripts/hunt-free-vars.py || bad "hunt-free-vars"
+
 # 6. el arnés debe seguir siendo bash válido
 bash -n scripts/kwin-nested-test.sh && note "kwin-nested-test.sh: sintaxis OK" || bad "kwin-nested-test.sh"
 
