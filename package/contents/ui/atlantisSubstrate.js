@@ -55,7 +55,11 @@ function heightAt(x, z, radius, halfY, seed) {
 
 // Static displaced grid (cells x cells) over the square footprint, clipped
 // radially to the silhouette; normals recomputed ONCE from the heights.
-function substrateGeometry(radius, cells, halfY, seed, sides, azimuth0) {
+// useDisc: a CYLINDER's sand is a DISC. The polygon branch clamps to the
+// N-gon face planes (the drum's triangle/square silhouette); with useDisc the
+// clamp is radial, otherwise the seabed under a cylinder shows the polygon of
+// the desktop count instead of filling the drum.
+function substrateGeometry(radius, cells, halfY, seed, sides, azimuth0, useDisc) {
   const n = Math.max(4, Math.floor(finiteOr(cells) === null ? 24 : cells));
   const r = finiteOr(radius) === null || radius <= 0 ? 100 : radius;
   const positions = [];
@@ -69,9 +73,13 @@ function substrateGeometry(radius, cells, halfY, seed, sides, azimuth0) {
       const z = (j / n * 2 - 1) * r;
       const rho = Math.sqrt(x * x + z * z);
       const k = rho > r ? r / rho : 1;
-      const cp = Geometry.clampToWalls(x * k, z * k, { sides: sides, apothem: r * Math.cos(Math.PI / Math.max(3, sides || 4)), azimuth0: azimuth0 || 0 }, 0);
-      const px = cp.x;
-      const pz = cp.z;
+      let px = x * k;
+      let pz = z * k;
+      if (useDisc !== true) {
+        const cp = Geometry.clampToWalls(px, pz, { sides: sides, apothem: r * Math.cos(Math.PI / Math.max(3, sides || 4)), azimuth0: azimuth0 || 0 }, 0);
+        px = cp.x;
+        pz = cp.z;
+      }
       const y = heightAt(px, pz, r, halfY, seed);
       hs.push(y);
       positions.push(Qt.vector3d(px, y, pz));

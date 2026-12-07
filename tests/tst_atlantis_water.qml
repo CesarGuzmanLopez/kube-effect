@@ -105,6 +105,16 @@ TestCase {
     compare(Math.abs(a) <= 0.04 * 250 * 2, true);
     compare(Math.abs(Sub.heightAt(350, 0, 350, 250, 7)) < 1e-6, true);
     const g = Sub.substrateGeometry(350, 24, 250, 7, 4, 0);
+    // Cylinder: the sand fills a DISC (radial clamp). Without the flag the
+    // polygon branch leaves an inscribed triangle/square inside the drum,
+    // which is exactly what looked wrong under a circular solid.
+    const disc = Sub.substrateGeometry(350, 12, 250, 7, 3, 0, true);
+    let maxR = 0;
+    for (const p of disc.positions) {
+      maxR = Math.max(maxR, Math.sqrt(p.x * p.x + p.z * p.z));
+    }
+    verify(maxR <= 350 + 1e-3);
+    verify(maxR > 340);
     compare(g.positions.length, 25 * 25);
     compare(g.indexes.length, 24 * 24 * 6);
     for (const n of g.normals) {

@@ -51,7 +51,7 @@ Item {
   readonly property real diameter: useDisc ? radius * 2 : (sides >= 3 ? apothem / Math.cos(Math.PI / sides) * 2 : 0)
   readonly property var comp: WaterDynamics.waveComponents(diameter, waveAmp, waveSpeed)
 
-  readonly property var baseGeometry: relief ? Substrate.substrateGeometry(useDisc ? radius : apothem / Math.cos(Math.PI / Math.max(3, sides)), 24, halfHeight, reliefSeed, sides, 0) : WaterDynamics.waterGridGeometry(sides, apothem, radius, useDisc, rings, segments)
+  readonly property var baseGeometry: relief ? Substrate.substrateGeometry(useDisc ? radius : apothem / Math.cos(Math.PI / Math.max(3, sides)), 24, halfHeight, reliefSeed, sides, 0, useDisc) : WaterDynamics.waterGridGeometry(sides, apothem, radius, useDisc, rings, segments)
 
   property var pre: null
   property var posBuf: []
