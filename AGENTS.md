@@ -53,7 +53,7 @@ en `po/`. Un cambio por vez, verificado antes de pasar al siguiente.
   `<connections>` (sigue declarativo, sin lógica).
 - `contents/locale/<lang>/LC_MESSAGES/*.mo` — catálogos compilados (6 idiomas).
 - `contents/backgrounds/default-360.exr` — HDRI 360 incluido (2:1,
-  2048×1024, Poly Haven CC0): fondo de instalación por defecto cuando
+  1024×512, Poly Haven CC0): fondo de instalación por defecto cuando
   `Background=Image` y `SkyBox` vacío (`Constants.DEFAULT_PANORAMA_PATH`);
   `default-360.jpg` es el mismo HDRI tone-mapeado a 8 bits para previews.
   El EXR necesita el plugin de imagen de Qt (`qt6-imageformats`).
