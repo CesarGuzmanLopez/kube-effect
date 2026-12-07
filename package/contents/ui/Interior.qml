@@ -152,6 +152,7 @@ Node {
   onSourceResolvedChanged: {
     interior.checkEmptyModelSource();
     interior.checkAtlantisVolume();
+    interior.checkImageSource();
   }
   onAtlantisActiveChanged: interior.checkAtlantisVolume()
   Component.onCompleted: {
@@ -182,6 +183,20 @@ Node {
   }
   readonly property string imageSource: Constants.interiorImageSource(image)
   readonly property bool imageActive: sourceResolved === Constants.InteriorSource.Image && !modelActive && imageSource.length > 0
+  // Image selected with no usable file (empty field, relative path, remote
+  // URL): the cube stays empty and nothing else explains it.
+  property bool imageEmptyWarned: false
+  onImageSourceChanged: interior.checkImageSource()
+  function checkImageSource() {
+    if (interior.sourceResolved !== Constants.InteriorSource.Image || interior.imageSource.length > 0) {
+      interior.imageEmptyWarned = false;
+      return;
+    }
+    if (!interior.imageEmptyWarned) {
+      interior.imageEmptyWarned = true;
+      console.warn("kube-effect: InteriorSource=Image but InteriorImage is empty or not a local file; pick a PNG/JPG in the KCM (Interior -> 2D image)");
+    }
+  }
   readonly property int preset: sourceResolved === Constants.InteriorSource.Shape ? Constants.interiorObject(objectRaw) : Constants.InteriorObject.Off
   readonly property bool presetActive: preset !== Constants.InteriorObject.Off
   // Atlantis paints inside any closed solid with 3 OR MORE desktops (the
@@ -296,19 +311,25 @@ Node {
   // Image footprint: Contain in the fit height with the native aspect, never
   // wider than the volume. QtQuick3D's Texture exposes NO size properties, so
   // the aspect comes from a hidden QtQuick Image reader (an Item inside the
-  // Node, the Loader's own pattern: it never paints); undecoded keeps it
-  // hidden, never stretched from a guessed square.
+  // Node, the Loader's own pattern: it never paints).
+  //
+  // The size is the DECODED one (implicitWidth/Height). sourceSize is only the
+  // request made by the caller: with `sourceSize.width: 64` bound alone its
+  // height stays -1, so reading it back returned (0, 0) forever and the quad
+  // never appeared. While the probe loads, a 1x1 seed keeps the pivot visible.
   readonly property size imageFitSize: {
     if (!interior.imageActive) {
       return Qt.size(0, 0);
     }
-    if (imageReader.status !== Image.Ready) {
-      return Qt.size(0, 0);
+    let w = 1;
+    let h = 1;
+    if (imageReader.status === Image.Ready) {
+      w = imageReader.implicitWidth;
+      h = imageReader.implicitHeight;
     }
-    const w = imageReader.sourceSize.width;
-    const h = imageReader.sourceSize.height;
     if (w <= 0 || h <= 0) {
-      return Qt.size(0, 0);
+      w = 1;
+      h = 1;
     }
     let fitH = interior.fit;
     let fitW = fitH * w / h;

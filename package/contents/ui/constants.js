@@ -972,7 +972,17 @@ function modelSource(value) {
 
 // Interior 2D image: same filter as the background and the cap image.
 function interiorImageSource(value) {
-  return localSource(value, ["file", "image"]);
+  const source = localSource(value, ["file", "image"]);
+  // A percent-encoded path from a KCM picker ("/home/u/My%20photo.jpg") must
+  // reach QImage decoded; anything else passes untouched.
+  if (source.indexOf("%") >= 0) {
+    try {
+      return decodeURIComponent(source);
+    } catch (error) {
+      return source;
+    }
+  }
+  return source;
 }
 
 // Shared scheme filter. A bare path is kept only when absolute; ".." as a
