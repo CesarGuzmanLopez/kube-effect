@@ -525,16 +525,56 @@ Node {
   }
 
   // Shared fallback materials: nine body colours plus the eye.
-  PrincipledMaterial { id: fallbackMat0; baseColor: aquarium.fallbackPalette[0]; roughness: 0.55 }
-  PrincipledMaterial { id: fallbackMat1; baseColor: aquarium.fallbackPalette[1]; roughness: 0.55 }
-  PrincipledMaterial { id: fallbackMat2; baseColor: aquarium.fallbackPalette[2]; roughness: 0.55 }
-  PrincipledMaterial { id: fallbackMat3; baseColor: aquarium.fallbackPalette[3]; roughness: 0.55 }
-  PrincipledMaterial { id: fallbackMat4; baseColor: aquarium.fallbackPalette[4]; roughness: 0.55 }
-  PrincipledMaterial { id: fallbackMat5; baseColor: aquarium.fallbackPalette[5]; roughness: 0.55 }
-  PrincipledMaterial { id: fallbackMat6; baseColor: aquarium.fallbackPalette[6]; roughness: 0.55 }
-  PrincipledMaterial { id: fallbackMat7; baseColor: aquarium.fallbackPalette[7]; roughness: 0.55 }
-  PrincipledMaterial { id: fallbackMat8; baseColor: aquarium.fallbackPalette[8]; roughness: 0.55 }
-  PrincipledMaterial { id: fallbackEyeMaterial; baseColor: "#10141c"; roughness: 0.3 }
+  PrincipledMaterial {
+    id: fallbackMat0
+    baseColor: aquarium.fallbackPalette[0]
+    roughness: 0.55
+  }
+  PrincipledMaterial {
+    id: fallbackMat1
+    baseColor: aquarium.fallbackPalette[1]
+    roughness: 0.55
+  }
+  PrincipledMaterial {
+    id: fallbackMat2
+    baseColor: aquarium.fallbackPalette[2]
+    roughness: 0.55
+  }
+  PrincipledMaterial {
+    id: fallbackMat3
+    baseColor: aquarium.fallbackPalette[3]
+    roughness: 0.55
+  }
+  PrincipledMaterial {
+    id: fallbackMat4
+    baseColor: aquarium.fallbackPalette[4]
+    roughness: 0.55
+  }
+  PrincipledMaterial {
+    id: fallbackMat5
+    baseColor: aquarium.fallbackPalette[5]
+    roughness: 0.55
+  }
+  PrincipledMaterial {
+    id: fallbackMat6
+    baseColor: aquarium.fallbackPalette[6]
+    roughness: 0.55
+  }
+  PrincipledMaterial {
+    id: fallbackMat7
+    baseColor: aquarium.fallbackPalette[7]
+    roughness: 0.55
+  }
+  PrincipledMaterial {
+    id: fallbackMat8
+    baseColor: aquarium.fallbackPalette[8]
+    roughness: 0.55
+  }
+  PrincipledMaterial {
+    id: fallbackEyeMaterial
+    baseColor: "#10141c"
+    roughness: 0.3
+  }
 
   // The clock owns dt: Interior.tickAll passes the elapsed time between swim
   // passes (rdt x swimEvery), so the headcount/LOD stride skips keep px/s
@@ -862,7 +902,11 @@ Node {
       // Same zero-dependency fish for the reflection: without it the mirror
       // shows an empty tank while the leader swims.
       readonly property var leaderFish: aquarium.followAquarium !== null && aquarium.followAquarium !== undefined && aquarium.followAquarium.fishState[index] !== undefined ? aquarium.followAquarium.fishState[index] : null
-      readonly property var variant: leaderFish !== null ? leaderFish.variant : ({ height: 1, width: 1, length: 1 })
+      readonly property var variant: leaderFish !== null ? leaderFish.variant : ({
+          height: 1,
+          width: 1,
+          length: 1
+        })
       readonly property bool fallback: mirrorModelLoader.status === Loader.Error
       readonly property real fbLength: aquarium.budget() * Atlantis.FISH_BODY_ASPECT * variant.height
       readonly property real fbHeight: aquarium.budget() * variant.height
