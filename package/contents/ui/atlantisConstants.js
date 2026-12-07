@@ -118,19 +118,19 @@ function atlantisWaterOpacity(value) {
 }
 
 function atlantisFishOn(value) {
-  return value === true;
+  return value !== false;
 }
 
 function atlantisWaterOn(value) {
-  return value === true;
+  return value !== false;
 }
 
 function atlantisSeabedOn(value) {
-  return value === true;
+  return value !== false;
 }
 
 function atlantisBubblesOn(value) {
-  return value === true;
+  return value !== false;
 }
 
 // Seed for deterministic placement / wander / bubble emission: a new value
@@ -162,7 +162,7 @@ function atlantisWaterQuality(value) {
 const DEFAULT_ATLANTIS_BREACH_RATE = 70;
 
 function atlantisBreachOn(value) {
-  return value === true;
+  return value !== false;
 }
 
 function atlantisBreachRate(value) {

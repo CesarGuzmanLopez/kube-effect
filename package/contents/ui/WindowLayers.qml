@@ -164,7 +164,6 @@ Node {
   KWinComponents.WindowFilterModel {
     id: windowFilter
     activity: KWinComponents.Workspace.currentActivity // qmllint disable missing-property
-    // qmllint enable unresolved-type
     desktop: root.desktop
     screenName: root.screenName
     windowModel: root.windowModel

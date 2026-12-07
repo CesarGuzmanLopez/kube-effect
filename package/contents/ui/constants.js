@@ -60,8 +60,8 @@ const Shape = {
   Polygon: 0,
   Cylinder: 1
 };
-// CubeFaceDisplacement schema default: 0 = faces glued together
-// (virgin-cube parity); positive separates, negative overlaps.
+// CubeFaceDisplacement schema default: 10 px between faces; positive
+// separates them, negative overlaps, 0 glues them together.
 const DEFAULT_CUBE_FACE_DISPLACEMENT = 10;
 // Cap sides: each cap is configured by its own keys. The content tables
 // (0..3), gradient tables (0..2) and fit tables (0..2) share members and
@@ -246,9 +246,10 @@ function percent01(value, fallback) {
 }
 // --- background / shape resolvers -----------------------------------------
 
-// Unknown -> Color so a hand-edited kwinrc never leaves the hull unpainted.
+// Unknown -> Image, the schema default: a hand-edited kwinrc paints the
+// included panorama instead of a flat colour.
 function backgroundMode(value) {
-  return value === Background.Image || value === Background.Gradient || value === Background.Video ? value : Background.Color;
+  return Number.isInteger(value) && value >= Background.Color && value <= Background.Video ? value : Background.Image;
 }
 
 // Debug-overlay name: never "undefined" where a name belongs.
@@ -648,9 +649,8 @@ function capOpacity(value) {
   return percent01(value, DEFAULT_CAP_OPACITY);
 }
 
-// Content of either cap side (the tables share indexes 0..3): known values
-// pass; unknown (hand-edited kwinrc) -> Arrow, the schema default (the
-// backgroundMode pattern).
+// Content of either cap side (the tables share indexes 0..2): known values
+// pass; unknown -> Color, the schema default (the backgroundMode pattern).
 function capContent(value) {
   return pick(value, [CapTopContent.Color, CapTopContent.Gradient, CapTopContent.Image], DEFAULT_CAP_TOP_CONTENT);
 }
@@ -672,8 +672,8 @@ function capImageSource(value) {
 }
 // --- interior (file, presets/image/positioning) ------------
 
-// Unknown/null -> the schema default (Model), the DEFAULT_* pattern: a
-// clean install paints the included example; Off is an explicit choice.
+// Unknown/null -> the schema default (Atlantis), the DEFAULT_* pattern: a
+// clean install paints the aquarium; Off is an explicit choice.
 function interiorSource(value) {
   return pick(value, [InteriorSource.Off, InteriorSource.Model, InteriorSource.Image, InteriorSource.Shape, InteriorSource.Atlantis, InteriorSource.Christmas], DEFAULT_INTERIOR_SOURCE);
 }

@@ -95,7 +95,7 @@ Item {
     const name = screen.name;
     return typeof name === "string" && name.length > 0 ? name : "";
   }
-  readonly property bool cursorScreenOnly: effect.configuration.CursorScreenOnly === true
+  readonly property bool cursorScreenOnly: effect.configuration.CursorScreenOnly !== false
   readonly property bool drawOnThisScreen: Constants.drawOnScreen(root.cursorScreenOnly, effect.cursorScreenName, root.sceneScreenName)
   // Every output keeps its SceneView alive: the pointer screen paints the
   // whole cube, the others paint NOTHING (transparent) so their desktop keeps
@@ -312,7 +312,7 @@ Item {
       capBottomImageFit: effect.configuration.CapBottomImageFit
       capTopOpacity: effect.configuration.CapTopOpacity
       capBottomOpacity: effect.configuration.CapBottomOpacity
-      windowLayering: effect.configuration.WindowLayering === true
+      windowLayering: effect.configuration.WindowLayering !== false
       windowLayerGap: effect.configuration.WindowLayerGap
       windowLayerLodFaces: effect.configuration.WindowLayerLodFaces
       windowLayerPlateOpacity: effect.configuration.WindowLayerPlateOpacity

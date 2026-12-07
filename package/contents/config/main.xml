@@ -32,7 +32,9 @@
     <!-- Empty = the included 360 panorama (contents/backgrounds/
          default-360.jpg) while Background is Image; the KCM requester
          stays empty for it.-->
-    <entry name="SkyBox" type="Url"/>
+    <entry name="SkyBox" type="Url">
+      <default/>
+    </entry>
     <entry name="BackgroundVideo" type="Url">
       <!-- Background == Video only: a local clip (file:). It is painted
                  exactly like an image, so it reuses BackgroundImageLayout,

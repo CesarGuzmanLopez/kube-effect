@@ -130,12 +130,23 @@ TestCase {
     compare(C.backgroundMode(C.Background.Image), C.Background.Image);
   }
 
-  // The resolver's garbage fallback stays Color (a hand-edited kwinrc never
-  // leaves the hull unpainted); it is not the schema default.
-  function test_background_garbage_stays_color() {
-    compare(C.backgroundMode(null), C.Background.Color);
-    compare(C.backgroundMode("1"), C.Background.Color);
-    compare(C.backgroundMode(99), C.Background.Color);
+  // Every valid enum value survives: Color (0) is falsy but a real mode that
+  // paints a flat colour, not the included panorama.
+  function test_background_mode_keeps_valid_values() {
+    compare(C.backgroundMode(C.Background.Color), C.Background.Color);
+    compare(C.backgroundMode(C.Background.Image), C.Background.Image);
+    compare(C.backgroundMode(C.Background.Gradient), C.Background.Gradient);
+    compare(C.backgroundMode(C.Background.Video), C.Background.Video);
+    compare(C.backgroundMode(-1), C.Background.Image);
+    compare(C.backgroundMode(1.5), C.Background.Image);
+  }
+
+  // The resolver's garbage fallback is Image, the schema default: a
+  // hand-edited kwinrc paints the included panorama.
+  function test_background_garbage_uses_schema_default() {
+    compare(C.backgroundMode(null), C.Background.Image);
+    compare(C.backgroundMode("1"), C.Background.Image);
+    compare(C.backgroundMode(99), C.Background.Image);
   }
 
   function test_included_panorama_path() {

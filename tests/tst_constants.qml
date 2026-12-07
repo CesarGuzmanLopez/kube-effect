@@ -4,8 +4,12 @@ import "../package/contents/ui/constants.js" as C
 TestCase {
   name: "ConstantsResolvers"
   function test_background_and_gradient_resolvers() {
-    compare(C.backgroundMode(null), 0);
-    compare(C.backgroundMode("1"), 0);
+    compare(C.backgroundMode(null), C.Background.Image);
+    compare(C.backgroundMode("1"), C.Background.Image);
+    // Color (0) is valid: it must not fall back to the panorama.
+    compare(C.backgroundMode(C.Background.Color), C.Background.Color);
+    compare(C.backgroundMode(C.Background.Gradient), C.Background.Gradient);
+    compare(C.backgroundMode(C.Background.Video), C.Background.Video);
     compare(C.backgroundName(null), "Unknown");
     compare(C.shape(null), 0);
     compare(C.shapeName("1"), "Unknown");
@@ -209,7 +213,7 @@ TestCase {
   }
   function test_nan_undefined_and_empty_values_use_safe_contracts() {
     var nan = 0 / 0;
-    compare(C.backgroundMode(nan), 0);
+    compare(C.backgroundMode(nan), C.Background.Image);
     compare(C.shape(undefined), 0);
     compare(C.imageFit(""), 0);
     compare(C.gradientStopPosition(nan), 0.5);

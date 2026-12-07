@@ -52,13 +52,20 @@ TestCase {
     compare(Atlantis.atlantisWaterOpacity(null), Atlantis.DEFAULT_ATLANTIS_WATER_OPACITY);
   }
 
-  function test_atlantis_bools_default_false() {
+  function test_atlantis_bools_default_true() {
     compare(Atlantis.atlantisWaterOn(false), false);
-    compare(Atlantis.atlantisWaterOn(null), false);
+    compare(Atlantis.atlantisWaterOn(null), true);
+    compare(Atlantis.atlantisWaterOn(undefined), true);
     compare(Atlantis.atlantisWaterOn(true), true);
-    compare(Atlantis.atlantisFishOn(null), false);
-    compare(Atlantis.atlantisSeabedOn(null), false);
-    compare(Atlantis.atlantisBubblesOn(null), false);
+    compare(Atlantis.atlantisFishOn(null), true);
+    compare(Atlantis.atlantisFishOn(false), false);
+    compare(Atlantis.atlantisSeabedOn(null), true);
+    compare(Atlantis.atlantisSeabedOn(false), false);
+    compare(Atlantis.atlantisBubblesOn(null), true);
+    compare(Atlantis.atlantisBubblesOn(false), false);
+    compare(Atlantis.atlantisBreachOn(null), true);
+    compare(Atlantis.atlantisBreachOn(false), false);
+    compare(Atlantis.atlantisBreachOn(true), true);
   }
 
   function test_atlantis_fish_size_clamp() {
