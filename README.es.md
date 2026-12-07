@@ -65,9 +65,11 @@ Valores de fábrica:
   casco.
 - Interior: el acuario Atlantis con calidad baja activada, así no necesita
   nada instalado: 7 peces sprite en tamaño 9, agua, suelo y burbujas activos.
-- Capas de ventana activas, separación de 41 px y velo de 0.35. Espejo del
-  suelo activo con opacidad 0 e IOR 1.5. Tapas activas. Ratón invertido en
-  ambos ejes.
+- Capas de ventana 3D desactivadas. Caras totalmente opacas: sin fundido en
+  reposo ni al girar (`FaceOpacity`, `FaceRotationOpacity` y
+  `WindowLayerRotationOpacity` en 1). Espejo del suelo activo con opacidad 0
+  e IOR 1.5. Tapas activas. Ratón invertido en ambos ejes. El interior no
+  gira.
 - Calidad baja apagada carga los peces `.glb` incluidos y necesita assimp.
   `ModelExample` sigue en Fox; la fuente activa es Atlantis.
 

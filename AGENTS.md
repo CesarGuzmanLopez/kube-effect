@@ -446,7 +446,12 @@ Defaults de instalación (todo modificable desde el KCM): `Floor=true` con
 el HDRI incluido `contents/backgrounds/default-360.exr`
 (`Constants.DEFAULT_PANORAMA_PATH`, resuelto con `Qt.resolvedUrl` en
 `ScreenView.qml`; `backgroundMode()` responde Image para lo desconocido, el
-default del esquema); `CubeFaceDisplacement=10` (caras separadas 10 px),
+default del esquema); `CubeFaceDisplacement=10` (caras separadas 10 px);
+`WindowLayering=false` (capas 3D de ventana apagadas de fábrica, sin quads:
+el `WindowLayerGap=41` y el velo `WindowLayerPlateOpacity=0.35` solo aplican
+si se encienden); `FaceOpacity=1`, `FaceRotationOpacity=1` y
+`WindowLayerRotationOpacity=1` (caras opacas y sin fundido al girar);
+`InteriorSpin=false` (el interior no gira);
 `InteriorSource=Atlantis` (la pecera pinta de fábrica; con 1–2
 escritorios el gate de volumen la deja fuera y el interior queda como el
 cubo virgen) y `ModelExample=Fox` (el zorro texturizado y animado sigue

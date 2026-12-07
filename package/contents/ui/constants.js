@@ -358,8 +358,8 @@ function gradientFollows(mode) {
 }
 // --- face / layer opacity ---------------------------------------
 
-const DEFAULT_FACE_OPACITY = 0.75;
-const DEFAULT_FACE_ROTATION_OPACITY = 0.5;
+const DEFAULT_FACE_OPACITY = 1;
+const DEFAULT_FACE_ROTATION_OPACITY = 1;
 const MIN_FACE_OPACITY = 0.1;
 
 // Face material opacity: FaceOpacity at rest, FaceRotationOpacity while

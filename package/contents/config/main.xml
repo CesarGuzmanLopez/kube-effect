@@ -120,12 +120,12 @@
              inherit it. 0.1 floor: an invisible face cannot be picked or
              clicked.-->
     <entry name="FaceOpacity" type="Double">
-      <default>0.75</default>
+      <default>1</default>
       <min>0.1</min>
       <max>1</max>
     </entry>
     <entry name="FaceRotationOpacity" type="Double">
-      <default>0.5</default>
+      <default>1</default>
       <min>0.1</min>
       <max>1</max>
     </entry>
@@ -306,7 +306,7 @@
              valid plate alpha. WindowLayering defaults TRUE: the 3D window
              pile is part of the out-of-the-box look (the KCM turns it off).-->
     <entry name="WindowLayering" type="Bool">
-      <default>true</default>
+      <default>false</default>
     </entry>
     <entry name="WindowLayerGap" type="Int">
       <!-- Default 41 px: the pile floats a little off the face.
@@ -373,7 +373,7 @@
              solid AND depth-ordered while turning; with WindowLayering false
              the key is inert (no quads exist).-->
     <entry name="WindowLayerRotationOpacity" type="Double">
-      <default>0.5</default>
+      <default>1</default>
       <min>0</min>
       <max>1</max>
     </entry>
