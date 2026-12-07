@@ -18,8 +18,8 @@ function saneEdge(n) {
 // answer NaN and the shared filter drops them.
 function parseEdgeToken(part) {
   const text = part.trim();
-  if (!/^[0-9]+$/.test(text)) {
-    return NaN;
+  if (!/^\d+$/.test(text)) {
+    return Number.NaN;
   }
   return Number.parseInt(text, 10);
 }
