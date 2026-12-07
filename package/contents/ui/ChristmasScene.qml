@@ -191,7 +191,6 @@ Node {
     delegate: propDelegate
   }
 
-
   // Low quality: the seeded plan positions filled with Qt's own meshes. The
   // snow globe then needs no .glb and no assetimporter.
   Node {
@@ -199,6 +198,18 @@ Node {
 
     Node {
       position: Qt.vector3d(scene.plan !== null ? scene.plan.central.x : 0, 0, scene.plan !== null ? scene.plan.central.z : 0)
+      // Trunk under the cones: without it the tree floats on the first cone.
+      Model {
+        source: "#Cylinder"
+        pickable: false
+        castsShadows: false
+        receivesShadows: false
+        readonly property real h: scene.plan !== null ? scene.plan.central.height : 0
+        readonly property real trunk: h * 0.30
+        position: Qt.vector3d(0, scene.plan !== null ? scene.plan.floorY + trunk * 0.5 : 0, 0)
+        scale: Qt.vector3d(h * 0.075 / 100, trunk / 100, h * 0.075 / 100)
+        materials: simpleTrunkMaterial
+      }
       Repeater3D {
         model: 3
         delegate: Model {
@@ -209,7 +220,7 @@ Node {
           receivesShadows: false
           readonly property real h: scene.plan !== null ? scene.plan.central.height : 0
           readonly property real k: 1 - 0.24 * index
-          position: Qt.vector3d(0, scene.plan !== null ? scene.plan.central.y - h * 0.30 + h * 0.24 * index : 0, 0)
+          position: Qt.vector3d(0, scene.plan !== null ? scene.plan.central.y - h * 0.36 + h * 0.24 * index : 0, 0)
           scale: Qt.vector3d(h * 0.46 * k / 100, h * 0.55 / 100, h * 0.46 * k / 100)
           materials: simpleTreeMaterial
         }
@@ -228,15 +239,28 @@ Node {
 
     Repeater3D {
       model: scene.plan !== null ? scene.plan.pines : []
-      delegate: Model {
+      delegate: Node {
         required property var modelData
-        source: "#Cone"
-        pickable: false
-        castsShadows: false
-        receivesShadows: false
-        position: Qt.vector3d(modelData.x, modelData.y, modelData.z)
-        scale: Qt.vector3d(modelData.height * 0.42 / 100, modelData.height / 100, modelData.height * 0.42 / 100)
-        materials: simpleTreeMaterial
+        position: Qt.vector3d(modelData.x, 0, modelData.z)
+        Model {
+          source: "#Cylinder"
+          pickable: false
+          castsShadows: false
+          receivesShadows: false
+          readonly property real trunk: modelData.height * 0.40
+          position: Qt.vector3d(0, modelData.y - modelData.height * 0.5 + trunk * 0.5, 0)
+          scale: Qt.vector3d(modelData.height * 0.06 / 100, trunk / 100, modelData.height * 0.06 / 100)
+          materials: simpleTrunkMaterial
+        }
+        Model {
+          source: "#Cone"
+          pickable: false
+          castsShadows: false
+          receivesShadows: false
+          position: Qt.vector3d(0, modelData.y, 0)
+          scale: Qt.vector3d(modelData.height * 0.42 / 100, modelData.height / 100, modelData.height * 0.42 / 100)
+          materials: simpleTreeMaterial
+        }
       }
     }
 
@@ -284,10 +308,31 @@ Node {
     }
   }
 
-  PrincipledMaterial { id: simpleTreeMaterial; baseColor: "#2f7d3a"; roughness: 0.8 }
-  PrincipledMaterial { id: simpleGiftMaterial; baseColor: "#b8323a"; roughness: 0.6 }
-  PrincipledMaterial { id: simpleSnowMaterial; baseColor: "#f2f5f8"; roughness: 0.9 }
-  PrincipledMaterial { id: simpleStarMaterial; baseColor: "#ffd447"; roughness: 0.4 }
+  PrincipledMaterial {
+    id: simpleTreeMaterial
+    baseColor: "#2f7d3a"
+    roughness: 0.8
+  }
+  PrincipledMaterial {
+    id: simpleTrunkMaterial
+    baseColor: "#6b4a2f"
+    roughness: 0.9
+  }
+  PrincipledMaterial {
+    id: simpleGiftMaterial
+    baseColor: "#b8323a"
+    roughness: 0.6
+  }
+  PrincipledMaterial {
+    id: simpleSnowMaterial
+    baseColor: "#f2f5f8"
+    roughness: 0.9
+  }
+  PrincipledMaterial {
+    id: simpleStarMaterial
+    baseColor: "#ffd447"
+    roughness: 0.4
+  }
 
   // Falling snow: fixed pool, driven by the aquarium clock.
   Snowfall {

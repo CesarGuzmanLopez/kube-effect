@@ -487,41 +487,17 @@ Node {
         id: fallbackFish
         visible: fishRoot.fallback && fishRoot.shown
         scale: Qt.vector3d(1 / Math.max(0.01, Math.abs(fishRoot.scale.x)), 1, 1 / Math.max(0.01, Math.abs(fishRoot.scale.z)))
+        // 2D sprite: the quad always faces the camera, so the fish keeps its
+        // size and never turns edge-on. The low-poly body remains for the
+        // mirror, which cannot billboard per copy.
         Model {
-          source: "#Sphere"
+          source: "#Rectangle"
           pickable: false
           castsShadows: false
           receivesShadows: false
-          scale: Qt.vector3d(fishRoot.fbLength / 100, fishRoot.fbHeight / 100, fishRoot.fbHeight * 0.30 / 100)
-          materials: aquarium.fallbackMaterial(index)
-        }
-        Node {
-          id: fallbackTail
-          position: Qt.vector3d(-fishRoot.fbLength * 0.56, 0, 0)
-          eulerRotation: Qt.vector3d(0, Math.sin(aquarium.wigglePhase * 9 + index * 1.7) * 26, 0)
-          Model {
-            source: "#Cone"
-            pickable: false
-            castsShadows: false
-            receivesShadows: false
-            scale: Qt.vector3d(fishRoot.fbHeight * 0.95 / 100, fishRoot.fbHeight * 0.60 / 100, fishRoot.fbHeight * 0.08 / 100)
-            eulerRotation: Qt.vector3d(0, 0, 90)
-            materials: aquarium.fallbackMaterial(index)
-          }
-        }
-        Repeater3D {
-          model: 2
-          delegate: Model {
-            required property int index
-            source: "#Sphere"
-            pickable: false
-            castsShadows: false
-            receivesShadows: false
-            readonly property real side: index === 0 ? 1 : -1
-            position: Qt.vector3d(fishRoot.fbLength * 0.34, fishRoot.fbHeight * 0.10, side * fishRoot.fbHeight * 0.15)
-            scale: Qt.vector3d(fishRoot.fbHeight * 0.12 / 100, fishRoot.fbHeight * 0.12 / 100, fishRoot.fbHeight * 0.12 / 100)
-            materials: fallbackEyeMaterial
-          }
+          eulerRotation: aquarium.fishSpriteEuler
+          scale: Qt.vector3d(fishRoot.fbLength / 100, fishRoot.fbLength / 100, 1)
+          materials: aquarium.fishSpriteMaterial(index)
         }
       }
       // Register the NODE regardless of the model: the Boids writes the
@@ -577,6 +553,45 @@ Node {
     id: fallbackMat8
     baseColor: aquarium.fallbackPalette[8]
     roughness: 0.55
+  }
+  // 2D fallback fish: a camera-facing quad with the generated CC0 sprite.
+  // Three colour variants share three materials.
+  readonly property var fishSpriteEuler: {
+    const n = aquarium.solid.interiorCameraRotation.times(Qt.vector3d(0, 0, 1));
+    const yaw = Math.atan2(n.x, n.z) * 180 / Math.PI;
+    const pitch = -Math.asin(Math.max(-1, Math.min(1, n.y))) * 180 / Math.PI;
+    return Qt.vector3d(pitch, yaw, 0);
+  }
+  readonly property var fishSpriteMaterials: [fishSpriteMat0, fishSpriteMat1, fishSpriteMat2]
+  function fishSpriteMaterial(index) {
+    return aquarium.fishSpriteMaterials[Math.abs(Math.floor(Number(index) || 0)) % 3];
+  }
+  PrincipledMaterial {
+    id: fishSpriteMat0
+    lighting: PrincipledMaterial.NoLighting
+    cullMode: Material.NoCulling
+    alphaMode: PrincipledMaterial.Blend
+    baseColorMap: Texture {
+      source: Qt.resolvedUrl("../backgrounds/fish-1.png")
+    }
+  }
+  PrincipledMaterial {
+    id: fishSpriteMat1
+    lighting: PrincipledMaterial.NoLighting
+    cullMode: Material.NoCulling
+    alphaMode: PrincipledMaterial.Blend
+    baseColorMap: Texture {
+      source: Qt.resolvedUrl("../backgrounds/fish-2.png")
+    }
+  }
+  PrincipledMaterial {
+    id: fishSpriteMat2
+    lighting: PrincipledMaterial.NoLighting
+    cullMode: Material.NoCulling
+    alphaMode: PrincipledMaterial.Blend
+    baseColorMap: Texture {
+      source: Qt.resolvedUrl("../backgrounds/fish-3.png")
+    }
   }
   PrincipledMaterial {
     id: fallbackEyeMaterial
