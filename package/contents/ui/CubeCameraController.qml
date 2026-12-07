@@ -31,6 +31,10 @@ Item {
   // distance test against the state radius would stay stuck if a wheel zoom
   // interrupted the transition.
   property bool transitionInhibit: false
+  // True only for the initial snap: the open animation must START at the
+  // close radius, and a Behavior on the same frame would animate from the
+  // construction default instead (the "inverse zoom" the user saw).
+  property bool instantSnap: false
   onStateChanged: {
     root.transitionInhibit = true;
     inhibitTimer.restart();
@@ -86,6 +90,38 @@ Item {
 
   function distantRadius() {
     return solid.safeViewRadius * root.distanceFactor + faceFit(); // qmllint disable missing-property
+  }
+
+  // KWin builds the SceneView when the effect activates, so the FIRST state
+  // is applied at construction with no transition: the cube used to appear
+  // already at the distant view (the "inverse zoom" jump on open). Start from
+  // the close radius/pitch and flip to the live target one event loop later so
+  // the Behavior animates the real opening move.
+  Component.onCompleted: {
+    if (!effect.activated) {
+      return;
+    }
+    // The opening move must not read as a user spin: it would shake the
+    // aquarium and wave the water on every open (the state never changes at
+    // construction, so onStateChanged cannot cover it).
+    root.transitionInhibit = true;
+    inhibitTimer.restart();
+    root.instantSnap = true;
+    root.radius = root.closeRadius();
+    root.rotation = Quaternion.fromEulerAngles(0, root.targetAzimuth(), 0);
+    Qt.callLater(() => {
+      // Re-arm the Behaviors in their own tick: assigning the target in the
+      // same tick as `instantSnap = false` still reads the disabled flag and
+      // snaps.
+      root.instantSnap = false;
+      Qt.callLater(() => {
+        if (!effect.activated) {
+          return; // closed again before the first frame landed
+        }
+        root.radius = root.distantRadius();
+        root.rotation = Quaternion.fromEulerAngles(0, root.targetAzimuth(), 0).times(Quaternion.fromEulerAngles(-20, 0, 0));
+      });
+    });
   }
 
   // Re-apply the live state's yaw/radius after a shape change while the
@@ -259,7 +295,7 @@ Item {
   }
 
   Behavior on rotation {
-    enabled: !root.busy
+    enabled: !root.busy && !root.instantSnap
 
     QuaternionAnimation {
       id: rotationAnimation
@@ -270,6 +306,8 @@ Item {
   }
 
   Behavior on radius {
+    enabled: !root.instantSnap
+
     NumberAnimation {
       id: radiusAnimation
       duration: effect.animationDuration
