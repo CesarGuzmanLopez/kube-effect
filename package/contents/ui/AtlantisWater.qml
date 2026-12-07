@@ -58,11 +58,11 @@ Node {
   onAmpTotalChanged: atlantisWater.rebuildMesh()
   onDisturbanceChanged: atlantisWater.rebuildMesh()
   // The shake ADDS up to 1 % of the water column on top of the knob, so the
-  // swell grows even with the factory amplitude at 0.
+  // swell grows even with the factory amplitude at 0 (WaterDynamics.swellAmp
+  // owns the bucket table). The mesh keeps its static buffers: only the
+  // component table changes (AtlantisWaterMesh.retune).
   function rebuildMesh() {
-    const d = atlantisWater.disturbance;
-    const bucket = d > 0.85 ? 1 : d > 0.6 ? 0.5 : d > 0.4 ? 0.25 : 0;
-    atlantisWater.swellAmp = atlantisWater.ampTotal + atlantisWater.usableHeight * 0.01 * bucket;
+    atlantisWater.swellAmp = WaterDynamics.swellAmp(atlantisWater.ampTotal, atlantisWater.usableHeight, atlantisWater.disturbance);
   }
 
   readonly property real halfY: solid.faceSize.height / 2

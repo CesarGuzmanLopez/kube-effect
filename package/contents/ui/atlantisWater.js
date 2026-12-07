@@ -84,6 +84,26 @@ function waveAmplitudeBound(ampTotal) {
   return (a === null || a < 0 ? 0 : a) * 0.9;
 }
 
+// Fast-spin shake add-on, QUANTISED to four buckets (0 / 25 / 50 / 100 % of
+// 1 % of the water column). The mesh buffers do not rebuild per change, but
+// the component table is a fresh object and the swell should read as steps;
+// four buckets keep both costs bounded. Bucket 0 is also the falling edge,
+// so the amplitude returns exactly to the knob.
+function swellShake(usableHeight, disturbance) {
+  const u = finiteOr(usableHeight);
+  const d = finiteOr(disturbance);
+  const uh = u === null || u <= 0 ? 0 : u;
+  const dist = d === null || d <= 0 ? 0 : clamp(d, 0, 1);
+  const bucket = dist > 0.85 ? 1 : dist > 0.6 ? 0.5 : dist > 0.4 ? 0.25 : 0;
+  return uh * 0.01 * bucket;
+}
+
+// Total swell amplitude fed to the mesh: the knob plus the shake add-on.
+function swellAmp(base, usableHeight, disturbance) {
+  const b = finiteOr(base);
+  return (b === null || b < 0 ? 0 : b) + swellShake(usableHeight, disturbance);
+}
+
 function clampWaveY(y, bottomY, surfaceY, marginY) {
   const m = finiteOr(marginY) === null ? 0 : marginY;
   const lo = (finiteOr(bottomY) === null ? 0 : bottomY) + m;

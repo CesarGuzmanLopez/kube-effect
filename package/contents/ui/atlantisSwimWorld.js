@@ -70,25 +70,32 @@ function buildGrid(fishes, cellSize) {
   return { cell: cell, map: map };
 }
 
+// Scratch neighbour list: no behaviour needs a distance order (separation,
+// cohesion, alignment and the wall terms are order-independent sums), so the
+// list is neither sorted nor reallocated. It is cleared and refilled per
+// call; the caller must CONSUME it before the next gridNeighbors call (Boids
+// uses it within one fish's step, then calls no other grid query).
+let neighborScratch = [];
+
 function gridNeighbors(grid, position, radius) {
   const span = Math.max(1, Math.ceil(radius / grid.cell));
   const cx = Math.floor(position.x / grid.cell);
   const cy = Math.floor(position.y / grid.cell);
   const cz = Math.floor(position.z / grid.cell);
-  const out = [];
+  const out = neighborScratch;
+  out.length = 0;
   for (let dx = -span; dx <= span; dx++) {
     for (let dy = -span; dy <= span; dy++) {
       for (let dz = -span; dz <= span; dz++) {
         const bucket = grid.map[(cx + dx) + "|" + (cy + dy) + "|" + (cz + dz)];
         if (bucket !== undefined) {
-          for (const f of bucket) {
-            out.push(f);
+          for (let i = 0; i < bucket.length; i++) {
+            out.push(bucket[i]);
           }
         }
       }
     }
   }
-  out.sort((a, b) => a.index - b.index);
   return out;
 }
 

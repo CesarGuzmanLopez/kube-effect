@@ -36,6 +36,12 @@ const PERCEPTION_RADIUS = 140;
 const MIN_DISTANCE = 30;
 // rad/s by size class: small maneuverable, large calm.
 const TURN_RATE = [2.6, 2.2, 1.8];
+// Banking: a sharp turn rolls the body INTO the turn. The dead zone (deg/s)
+// keeps a straight swim level, the gain maps the yaw rate to degrees and the
+// limit keeps the roll readable; the species roll is composed on top.
+const BANK_DEAD_ZONE = 10;
+const BANK_GAIN = 0.25;
+const BANK_LIMIT = 18;
 // 1/s blend of the velocity toward the desired direction.
 const STEER_RATE = 3.5;
 // Behaviour weights (unit directions, so these are the only magnitudes).
@@ -120,6 +126,17 @@ function fishProportions(index, seed) {
     return s / 0x80000000;
   }
   return { height: 0.7 + 0.6 * draw(), width: 0.6 + 0.8 * draw(), length: 0.8 + 0.4 * draw() };
+}
+
+// Roll (deg) from a yaw rate (deg/s): zero inside the dead zone, gain-scaled
+// and clamped outside. Positive rate banks one way, negative the other; the
+// caller adds the species' own roll.
+function bankAngle(yawRateDeg) {
+  const r = finiteOr(yawRateDeg);
+  if (r === null || Math.abs(r) <= BANK_DEAD_ZONE) {
+    return 0;
+  }
+  return clamp(r * BANK_GAIN, -BANK_LIMIT, BANK_LIMIT);
 }
 
 // Heading (deg) -> node euler Y (deg) for the model's measured forward axis
@@ -388,9 +405,25 @@ function verticalEnvelope(fish, walls, body, out) {
 
 // ------------------------------------------------------------------ step ---
 
-function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLength, grid, dt, radius, halfHeight) {
-  const h = clamp(finiteOr(dt) === null ? 1 / 62.5 : dt, 0.001, 0.05);
+// Fill a caller-owned pose object: Aquarium.step reuses one per fish and
+// reads it in the same tick, so the integrator allocates no pose there.
+function poseInto(pose, fish, speed) {
+  pose.position = fish.position;
+  pose.velocity = fish.velocity;
+  pose.yaw = fish.yaw;
+  pose.pitch = fish.pitch;
+  pose.speed = speed;
+  return pose;
+}
+
+function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLength, grid, dt, radius, halfHeight, out) {
+  // 0.2 s matches the caller's authoritative clock (Interior passes the
+  // elapsed time between swim passes, 66-132 ms at 13+ fish / LOD 2): the old
+  // 50 ms clamp silently slowed those strides. The clamp only guards a
+  // suspended compositor.
+  const h = clamp(finiteOr(dt) === null ? 1 / 62.5 : dt, 0.001, 0.2);
   const ticks = h * 62.5;
+  const pose = out === null || out === undefined ? {} : out;
   const spd = finiteOr(speedMultiplier) === null ? 1 : speedMultiplier;
   const body = finiteOr(bodyLength) === null ? 0 : bodyLength;
   // Optional real extents: the horizontal radius drives the wall margin and
@@ -408,7 +441,7 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
     const surface = finiteOr(walls.surfaceY) === null ? 0 : walls.surfaceY;
     const top = finiteOr(walls.topY) === null ? surface + 200 : walls.topY;
     if (breachStep(fish, h, surface, top, walls, body)) {
-      return { position: fish.position, velocity: fish.velocity, yaw: fish.yaw, pitch: fish.pitch, speed: cruise };
+      return poseInto(pose, fish, cruise);
     }
   }
 
@@ -554,7 +587,7 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
   if (Math.abs(fish.position.y - preY) > 1e-6) {
     fish.velocity.y = 0;
   }
-  return { position: fish.position, velocity: fish.velocity, yaw: fish.yaw, pitch: fish.pitch, speed: cruise };
+  return poseInto(pose, fish, cruise);
 }
 
 // ----------------------------------------------------------------- rest ---
@@ -566,6 +599,9 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
 // Answers true while the rest owns the fish: the caller skips the Boids pass.
 const REST_ARRIVE = 6;
 const REST_SPEED_SHARE = 0.35;
+// Same authoritative-clock cap as step(): a stride tick can pass 66-132 ms,
+// and a 50 ms clamp made the descent and the hold take proportionally longer.
+const REST_DT_MAX = 0.2;
 
 function restStep(fish, rest, walls, halfHeight, dt) {
   if (fish === null || fish === undefined || rest === null || rest === undefined || walls === null || walls === undefined) {
@@ -586,7 +622,7 @@ function restStep(fish, rest, walls, halfHeight, dt) {
   if (px === null || py === null || pz === null || gx === null || gy === null || gz === null) {
     return false;
   }
-  const h = clamp(finiteOr(dt) === null ? 1 / 62.5 : dt, 0.001, 0.05);
+  const h = clamp(finiteOr(dt) === null ? 1 / 62.5 : dt, 0.001, REST_DT_MAX);
   const ticks = h * 62.5;
   // Aim at the reachable spot: a target outside the solid settles on the face
   // instead of pulling the body through it.

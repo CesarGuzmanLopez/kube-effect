@@ -100,8 +100,19 @@ Item {
 
   onBaseGeometryChanged: waterMeshHolder.rebuild()
   onWallsChanged: waterMeshHolder.rebuild()
-  onCompChanged: waterMeshHolder.rebuild()
+  onCompChanged: waterMeshHolder.retune()
   Component.onCompleted: waterMeshHolder.rebuild()
+
+  // Amplitude/speed-only change (the shake retunes waveAmp): xs/zs, the
+  // per-vertex dots and the wall attenuation are amplitude-independent, and
+  // the ProceduralMesh buffers stay valid, so a full rebuild would allocate
+  // for nothing. The next updateWaves samples the NEW component table. Only a
+  // pre-first-build state needs the full path.
+  function retune() {
+    if (waterMeshHolder.pre === null) {
+      waterMeshHolder.rebuild();
+    }
+  }
 
   // One water animation step: vertical swell only (no lateral deformation),
   // wall-attenuated, clamped inside the water column. Static for the seabed.

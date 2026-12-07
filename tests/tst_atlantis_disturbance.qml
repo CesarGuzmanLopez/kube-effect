@@ -3,11 +3,48 @@ import QtTest 1.0
 import "../package/contents/ui/atlantisBehavior.js" as Behavior
 import "../package/contents/ui/atlantisSwim.js" as Swim
 import "../package/contents/ui/atlantisConstants.js" as Atlantis
+import "../package/contents/ui/atlantisWater.js" as Water
 
 // Fast-spin disturbance gate, random surge schedule and the rest hardening
 // (sand-spot spacing, wake on shake/push). Pure JS, no QML timers.
 TestCase {
   name: "AtlantisDisturbance"
+
+  function test_spin_speed_from_quaternions() {
+    const identity = Qt.quaternion(1, 0, 0, 0);
+    // 180 deg about Y: scalar 0, y 1.
+    const turn180 = Qt.quaternion(0, 0, 1, 0);
+    compare(Atlantis.spinSpeedDeg(identity, identity, 200), 0);
+    // 180 deg in 200 ms is 900 deg/s.
+    verify(Math.abs(Atlantis.spinSpeedDeg(identity, turn180, 200) - 900) < 1e-6);
+    // Non-finite / zero / sub-millisecond intervals measure nothing.
+    compare(Atlantis.spinSpeedDeg(identity, turn180, 0), 0);
+    // The SCREENVIEW path passes components, not quaternion objects: a QML
+    // value-type property can alias the live rotation, and the previous
+    // sample then tracked the current one (every delta 0, the whole
+    // disturbance feature dead).
+    compare(Atlantis.spinSpeedDegFrom(1, 0, 0, 0, 1, 0, 0, 0, 16), 0);
+    verify(Math.abs(Atlantis.spinSpeedDegFrom(1, 0, 0, 0, 0, 1, 0, 0, 200) - 900) < 1e-6);
+    compare(Atlantis.spinSpeedDegFrom(1, 0, 0, 0, 0, 1, 0, 0, 0), 0);
+    compare(Atlantis.spinSpeedDeg(identity, turn180, 0.5), 0);
+    compare(Atlantis.spinSpeedDeg(identity, turn180, NaN), 0);
+    compare(Atlantis.spinSpeedDeg(null, turn180, 200), 0);
+  }
+
+  function test_swell_amp_buckets() {
+    const base = 10;
+    const usable = 1000;
+    // The knob alone at rest and on the falling edge (bucket 0).
+    compare(Water.swellAmp(base, usable, 0), base);
+    compare(Water.swellAmp(base, usable, 0.39), base);
+    compare(Water.swellAmp(base, usable, 0.4), base);
+    // 25 / 50 / 100 % of 1 % of the water column.
+    compare(Water.swellAmp(base, usable, 0.41), base + 2.5);
+    compare(Water.swellAmp(base, usable, 0.61), base + 5);
+    compare(Water.swellAmp(base, usable, 0.86), base + 10);
+    compare(Water.swellAmp(base, usable, 1.0), base + 10);
+    verify(Water.swellAmp(base, usable, 1.0) > Water.swellAmp(base, usable, 0.41));
+  }
 
   function test_spin_gate() {
     // Below the threshold the tank is untouched; the mapping is monotone and

@@ -43,12 +43,14 @@ en `po/`. Un cambio por vez, verificado antes de pasar al siguiente.
   (el `versionLabel` del KCM se contrasta contra él).
 - `contents/config/main.xml` — esquema KConfigXT: 92 entries, 22 enums.
 - `contents/ui/config.ui` — KCM genérico: 92 widgets `kcfg_*`, 214 celdas de
-  formulario, `<connections>` señal→slot, sin lógica propia.
+  formulario OCUPADAS (lo que imprime `check-schema.py`: cada item `<item
+  row=` con `colspan`/`rowspan` ocupa varias; hay 183 items fila),
+  `<connections>` señal→slot, sin lógica propia.
 - `contents/locale/<lang>/LC_MESSAGES/*.mo` — catálogos compilados (6 idiomas).
 - `contents/backgrounds/default-360.jpg` — panorama 360 incluido (2:1,
   2048×1024): fondo de instalación cuando `Background=Image` y `SkyBox`
   vacío (fallback runtime en `ScreenView.qml`).
-- `contents/backgrounds/sand-seabed.jpg` — textura del suelo marino del
+- `contents/backgrounds/sand-composite.jpg` — textura del suelo marino del
   acuario (`AtlantisSeabed.qml`); viaja por la regla store-only.
 - `contents/examples/` — 3 modelos de ejemplo seleccionables en el KCM
   (`ModelExample`): melatonina, pez payaso y zorro, un .glb binario por
@@ -144,8 +146,8 @@ Acuario Atlantis (fuente `InteriorSource.Atlantis`):
   `atlantisSwim.js`; nodos hijos del bloque (el espejo los voltea); seguidor
   espejo sin segundo Boids. `disturbance` (0..1) llega por
   `ScreenView → Cube.interiorDisturbance → Interior.disturbance → Aquarium`:
-  escala el cruise (`1 + 1.6d`), dispara saltos de pánico (`d * 0.35/s`) y,
-  al cruzar 0.4, crecen el oleaje y la ráfaga de burbujas. Cada pez surfea
+  escala el cruise (`1 + 1.6d`), dispara saltos de pánico (`d * 0.35/s`), el
+  oleaje crece con él y al cruzar 0.4 sale una ráfaga de burbujas. Cada pez surfea
   además un `surge` seeded (cada 8–20 s, 1.6–2.2x durante 0.6–1.2 s) y banca
   el cuerpo con la tasa de giro (roll ±18°, historial reseteado en cada
   salto). Un pez en descanso queda exento del no-solape, despierta con
@@ -172,8 +174,9 @@ Acuario Atlantis (fuente `InteriorSource.Atlantis`):
   bytes, sin reloj, sin sway), reparto seeded por `atlantisFlora.js`.
 - `AtlantisWater.qml` / `AtlantisSeabed.qml` — láminas de agua/suelo sobre
   la silueta de tapa (mesh tras Loader, `geometryCount`); degradan sin
-  Helpers. El agua recompone su amplitud con `rebuildMesh()` al cruzar el
-  gate de disturbio (0.4), así el oleaje crece con el giro rápido.
+  Helpers. El agua recompone su amplitud en CUATRO escalones con
+  `rebuildMesh()` según `disturbance` (sin rehacer los buffers del mesh:
+  `AtlantisWaterMesh.retune`), así el oleaje crece con el giro rápido.
 - `AtlantisWaterMesh.qml` — holder del mesh compartido (silueta de tapa vía
   `capGeometry.js`), reutilizado por agua y suelo.
 
@@ -311,7 +314,9 @@ pinta UN solo built-in, el toro; el enum quedó reindexado a Off=0/Torus=1
 
 Acuario Atlantis (`InteriorSource.Atlantis=4`, append-last): solo pinta con
 volumen cerrado — `Atlantis.atlantisVolumeOk(faceCount, isSheet)` exige
-`faceCount >= 3 && !isSheet` (solo la hoja 2D no pinta, paridad virgen).
+`faceCount >= 3 && !isSheet` (solo la hoja 2D no pinta, paridad virgen). El
+gate cuenta ESCRITORIOS: un cilindro de 2 escritorios (drum cerrado, isSheet
+false) tampoco pinta acuario.
 `AtlantisFishCount` Int 1..40 (default 6); `AtlantisFishSize` Int 4..60
 (default 9, % de la altura interior); `AtlantisFishSpeed` Double 0.0..5.0
 (default 1.0, escala real: `atlantisFishSpeed` la mapea por tramos, 0 →

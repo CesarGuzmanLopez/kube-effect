@@ -110,23 +110,29 @@ Item {
   // cameraController.turning is true, or opening on a non-zero azimuth would
   // panic the school.
   property real disturbance: 0
+
   // Previous sample of the camera quaternion + its wall time (ms): the pair
   // turns the rotation delta into an angular speed.
-  property quaternion spinLastRotation: Qt.quaternion(1, 0, 0, 0)
+  // Components, not a quaternion object: see spinSpeedDegFrom.
+  property real spinPrevScalar: 1
+  property real spinPrevX: 0
+  property real spinPrevY: 0
+  property real spinPrevZ: 0
   property real spinLastMs: 0
   function sampleSpin() {
     const now = Date.now();
     const q = cameraController.rotation;
-    const prev = root.spinLastRotation;
-    const elapsed = root.spinLastMs > 0 ? Math.max(1, now - root.spinLastMs) / 1000 : 0;
+    const dtMs = root.spinLastMs > 0 ? now - root.spinLastMs : 0;
+    const elapsed = dtMs > 0 ? Math.max(1, dtMs) / 1000 : 0;
+    const speed = Atlantis.spinSpeedDegFrom(root.spinPrevScalar, root.spinPrevX, root.spinPrevY, root.spinPrevZ, q.scalar, q.x, q.y, q.z, dtMs);
     root.spinLastMs = now;
-    root.spinLastRotation = q;
+    root.spinPrevScalar = q.scalar;
+    root.spinPrevX = q.x;
+    root.spinPrevY = q.y;
+    root.spinPrevZ = q.z;
     if (elapsed <= 0) {
       return;
     }
-    // Quaternion delta: 2*acos(min(1, |dot|)) radians over the elapsed time.
-    const dot = Math.min(1, Math.abs(q.scalar * prev.scalar + q.x * prev.x + q.y * prev.y + q.z * prev.z));
-    const speed = 2 * Math.acos(dot) * 180 / Math.PI / elapsed;
     const target = cameraController.turning ? Atlantis.spinDisturbance(speed) : 0;
     // The last quaternion/time are updated every tick; only the TARGET is
     // gated, so the decay always runs and a programmatic animation never

@@ -156,6 +156,12 @@ Node {
       interior.atlantisVolumeWarned = false;
       return;
     }
+    // faceCount 0 is the desktop model MID-SYNC, not "too few desktops": warning
+    // there fires on every load, before the rows populate, for an aquarium that
+    // is about to paint. Only a settled count below 3 is a real miss.
+    if (interior.solid.faceCount < 1) {
+      return;
+    }
     if (interior.sourceResolved === Constants.InteriorSource.Atlantis && !interior.isMirrorCopy && !interior.atlantisVolumeWarned) {
       interior.atlantisVolumeWarned = true;
       console.warn("kube-effect: Atlantis needs at least 3 desktops (polygon); nothing paints");
@@ -208,7 +214,11 @@ Node {
   readonly property bool atlantisBreachOn: Atlantis.atlantisBreachOn(atlantisBreachOnRaw)
   readonly property int atlantisBreachRate: Atlantis.atlantisBreachRate(atlantisBreachRateRaw)
   // Swell bound the fish ceiling reserves (same budget the sheet clamps to).
-  readonly property real waveAmpBound: WaterDynamics.waveAmplitudeBound(WaterDynamics.waveAmplitudeTotal(solid.faceSize.height * atlantisWaterLevel / 100, atlantisWaveAmplitude))
+  // The water column is the mesh's usable height, and the bound includes the
+  // FULL shake add-on (disturbance = 1): otherwise the crests reach the fish
+  // ceiling while the tank is shaken.
+  readonly property real atlantisWaveColumn: solid.faceSize.height * atlantisWaterLevel / 100
+  readonly property real waveAmpBound: WaterDynamics.waveAmplitudeBound(WaterDynamics.swellAmp(WaterDynamics.waveAmplitudeTotal(interior.atlantisWaveColumn, atlantisWaveAmplitude), interior.atlantisWaveColumn, 1))
   // Species pool (path + swim clip name per species, relative to contents/;
   // resolved in Aquarium as "../" + path): 9 species, the schema cap is 40.
   readonly property var atlantisFishPool: Atlantis.FISH_POOL

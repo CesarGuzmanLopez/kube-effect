@@ -325,7 +325,9 @@ TestCase {
     }
   }
 
-  // Grid == scan, exactly (index-ordered accumulation).
+  // Grid == scan: the behaviours are order-independent sums and the grid path
+  // no longer sorts its neighbour list, so the results differ by float
+  // summation order only (1e-6 tolerance, not exact equality).
   function test_grid_matches_full_scan() {
     function school() {
       Swim.setSeed(11);
@@ -345,11 +347,83 @@ TestCase {
       const grid = Swim.buildGrid(A, 200);
       const sa = Swim.step(A[i], A, walls, 0, 60, 1, 40, grid);
       const sb = Swim.step(B[i], B, walls, 0, 60, 1, 40);
-      compare(Math.abs(sa.position.x - sb.position.x) < 1e-9, true);
-      compare(Math.abs(sa.position.y - sb.position.y) < 1e-9, true);
-      compare(Math.abs(sa.position.z - sb.position.z) < 1e-9, true);
-      compare(Math.abs(sa.yaw - sb.yaw) < 1e-9, true);
+      compare(Math.abs(sa.position.x - sb.position.x) < 1e-6, true);
+      compare(Math.abs(sa.position.y - sb.position.y) < 1e-6, true);
+      compare(Math.abs(sa.position.z - sb.position.z) < 1e-6, true);
+      compare(Math.abs(sa.yaw - sb.yaw) < 1e-6, true);
     }
+  }
+
+  // The neighbour list is order-free and reuses one scratch array: assert the
+  // SET, not the order, and the scratch identity.
+  function test_grid_neighbors_direct() {
+    Swim.setSeed(21);
+    const a = new Swim.Fish(0, 1, 100, 100, 0, 60);
+    const b = new Swim.Fish(1, 2, 100, 100, 0, 60);
+    const c = new Swim.Fish(2, 3, 100, 100, 0, 60);
+    const far = new Swim.Fish(3, 4, 100, 100, 0, 60);
+    a.position = Qt.vector3d(0, 0, 0);
+    b.position = Qt.vector3d(50, 0, 0);
+    c.position = Qt.vector3d(0, 0, 50);
+    far.position = Qt.vector3d(500, 0, 0);
+    const grid = Swim.buildGrid([a, b, c, far], 100);
+    const got = Swim.gridNeighbors(grid, Qt.vector3d(0, 0, 0), 60);
+    const seen = [];
+    for (let i = 0; i < got.length; i++) {
+      seen.push(got[i].index);
+    }
+    seen.sort((x, y) => x - y);
+    compare(seen.join(","), "0,1,2");
+    // Scratch list: the same array comes back re-filled (consume before reuse).
+    verify(Swim.gridNeighbors(grid, Qt.vector3d(0, 0, 0), 60) === got);
+  }
+
+  function test_bank_angle() {
+    // Sign follows the turn; tiny rates stay level.
+    compare(Swim.bankAngle(30), 7.5);
+    compare(Swim.bankAngle(-30), -7.5);
+    compare(Swim.bankAngle(10), 0);
+    compare(Swim.bankAngle(-10), 0);
+    compare(Swim.bankAngle(0), 0);
+    // The clamp holds at +-18 deg.
+    compare(Swim.bankAngle(1000), 18);
+    compare(Swim.bankAngle(-1000), -18);
+    compare(Swim.bankAngle(NaN), 0);
+  }
+
+  // The stride clock passes 66-132 ms: the integrator must move the same
+  // px/s as the 16 ms tick (the old 50 ms clamp silently slowed it).
+  function test_step_stride_dt_keeps_px_s() {
+    const walls = {
+      halfX: 10000,
+      halfZ: 10000,
+      yMin: -2000,
+      yMax: 2000,
+      surfaceY: 2000
+    };
+
+    function distancePerSecond(dt) {
+      Swim.setSeed(3);
+      const f = new Swim.Fish(0, 3, 10000, 10000, 0, 60);
+      f.position = Qt.vector3d(0, 0, 0);
+      f.speed = 1;
+      f.velocity = Qt.vector3d(1, 0, 0);
+      f.yaw = 0;
+      f.pitch = 0;
+      // No wander, no anchor, no neighbours: the desired direction equals the
+      // current velocity, so the displacement is exactly speed x elapsed.
+      f.wf = [0, 0, 0];
+      f.wph = [0, 0, 0];
+      f.anchor = null;
+      const before = f.position.x;
+      Swim.step(f, [], walls, 0, 60, 1, 40, null, dt);
+      return (f.position.x - before) / dt;
+    }
+    const base = distancePerSecond(1 / 62.5);
+    verify(Math.abs(distancePerSecond(0.066) - base) < 1e-6);
+    verify(Math.abs(distancePerSecond(0.132) - base) < 1e-6);
+    // The reference speed is the 62.5 Hz tick: cruise 1 x 62.5 px/s.
+    verify(Math.abs(base - 62.5) < 1e-6);
   }
 
   // Breach (optional, off by default): parabola, apex, reentry, walls.

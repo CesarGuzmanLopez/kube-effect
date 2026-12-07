@@ -283,6 +283,11 @@ Node {
     atlantisWaterOnRaw: mirror.interiorSource.atlantisWaterOnRaw
     atlantisWaterLevelRaw: mirror.interiorSource.atlantisWaterLevelRaw
     atlantisWaterOpacityRaw: mirror.interiorSource.atlantisWaterOpacityRaw
+    atlantisWaveAmplitudeRaw: mirror.interiorSource.atlantisWaveAmplitudeRaw
+    atlantisWaveSpeedRaw: mirror.interiorSource.atlantisWaveSpeedRaw
+    atlantisWaterQualityRaw: mirror.interiorSource.atlantisWaterQualityRaw
+    atlantisBreachOnRaw: mirror.interiorSource.atlantisBreachOnRaw
+    atlantisBreachRateRaw: mirror.interiorSource.atlantisBreachRateRaw
     atlantisSeabedOnRaw: mirror.interiorSource.atlantisSeabedOnRaw
     atlantisBubblesOnRaw: mirror.interiorSource.atlantisBubblesOnRaw
     atlantisSeedRaw: mirror.interiorSource.atlantisSeedRaw

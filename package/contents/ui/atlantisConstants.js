@@ -31,6 +31,33 @@ const FISH_BODY_ASPECT = 2.4;
 const SPIN_THRESHOLD_DEG = 70;
 const SPIN_FULL_DEG = 260;
 
+// Angular speed (deg/s) between two camera quaternions sampled dtMs apart:
+// the delta is 2*acos(min(1, |dot|)). A non-finite, zero or sub-millisecond
+// interval answers 0 (too short to measure), and a non-finite dot too. Pure
+// and unit-tested; ScreenView feeds it the live camera quaternion.
+// Angular speed in deg/s between two orientations given as COMPONENTS. Taking
+// the numbers (not two quaternion objects) is deliberate: a QML value-type
+// property read can alias the live rotation, and the "previous" sample then
+// tracks the current value, making every delta zero.
+function spinSpeedDegFrom(ps, px, py, pz, cs, cx, cy, cz, dtMs) {
+  const ms = Number(dtMs);
+  if (!Number.isFinite(ms) || ms < 1) {
+    return 0;
+  }
+  const dot = Math.min(1, Math.abs(ps * cs + px * cx + py * cy + pz * cz));
+  if (!Number.isFinite(dot)) {
+    return 0;
+  }
+  return 2 * Math.acos(dot) * 180 / Math.PI / (ms / 1000);
+}
+
+function spinSpeedDeg(prev, cur, dtMs) {
+  if (prev === null || prev === undefined || cur === null || cur === undefined) {
+    return 0;
+  }
+  return spinSpeedDegFrom(prev.scalar, prev.x, prev.y, prev.z, cur.scalar, cur.x, cur.y, cur.z, dtMs);
+}
+
 function spinDisturbance(speedDeg) {
   const v = Number(speedDeg);
   if (!Number.isFinite(v) || v <= SPIN_THRESHOLD_DEG) {

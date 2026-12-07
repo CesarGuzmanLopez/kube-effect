@@ -59,6 +59,18 @@ Node {
   // are the SAME references, so a fishState slice would not re-evaluate their
   // motionGain binding. Replaced only when a rest starts or ends.
   property var fishGains: []
+  // Step scratch, allocated once per Aquarium and reused every tick: the
+  // Boids pass and the node write fill them in place instead of allocating a
+  // handful of arrays (plus one pose object per fish) at 15-30 Hz. Only the
+  // entries below the live fish count are read; the pose objects are consumed
+  // within the same tick (the node write runs before step returns).
+  property var scratchBodies: []
+  property var scratchLengths: []
+  property var scratchRadii: []
+  property var scratchHalfHeights: []
+  property var scratchLiveLengths: []
+  property var scratchEligible: []
+  property var scratchPoses: []
   // Simulation clock (seconds): seeded clip/attack schedules run over this
   // clock, independent of wall time.
   property real simClock: 0
@@ -142,13 +154,36 @@ Node {
     return walls;
   }
 
-  function inradius() {
-    const walls = volumeWalls();
+  // Inradius of an ALREADY-BUILT walls object: step() builds the walls once
+  // per tick, so it must not pay a second volumeWalls() through inradius().
+  function inradiusFrom(walls) {
     let r = walls.cylinder === true ? walls.radius : walls.apothem;
     if (!Number.isFinite(r) || r <= 0) {
       r = aquarium.solid.faceSize.width / 2;
     }
     return r;
+  }
+
+  function inradius() {
+    return aquarium.inradiusFrom(volumeWalls());
+  }
+
+  // Reused pose slot: one object per fish index, filled by Swim.step (or the
+  // rest branch) and read by the node write in the SAME tick. It is never
+  // handed to a later tick.
+  function poseFor(index) {
+    let pose = aquarium.scratchPoses[index];
+    if (pose === undefined) {
+      pose = {
+        position: null,
+        velocity: null,
+        yaw: 0,
+        pitch: 0,
+        speed: 0
+      };
+      aquarium.scratchPoses[index] = pose;
+    }
+    return pose;
   }
 
   function budget() {
@@ -176,7 +211,7 @@ Node {
     const rng = fish.behavior.rng;
     const half = Number.isFinite(halfHeight) ? halfHeight : aquarium.budget() * 0.5;
     const minSep = 2.4 * half * Atlantis.FISH_BODY_ASPECT;
-    const radius = aquarium.inradius();
+    const radius = aquarium.inradiusFrom(walls);
     let spot = null;
     for (let attempt = 0; attempt < 4 && spot === null; attempt++) {
       const az = 2 * Math.PI * rng.next();
@@ -450,12 +485,19 @@ Node {
     // Per-step constants: budget()/inradius() re-read the walls, so they are
     // hoisted out of the per-fish loops (the walls object is already built).
     const budget = aquarium.budget();
-    const inradius = aquarium.inradius();
+    const inradius = aquarium.inradiusFrom(walls);
     const boost = 1 + 1.6 * aquarium.disturbance;
-    const bodies = [];
-    const lengths = [];
-    const radii = [];
-    const halfHeights = [];
+    // Scratch arrays (see the properties): resized in place, never allocated
+    // per tick.
+    const bodies = aquarium.scratchBodies;
+    const lengths = aquarium.scratchLengths;
+    const radii = aquarium.scratchRadii;
+    const halfHeights = aquarium.scratchHalfHeights;
+    const count = fishState.length;
+    bodies.length = count;
+    lengths.length = count;
+    radii.length = count;
+    halfHeights.length = count;
     let maxBody = 0;
     for (let i = 0; i < fishState.length; i++) {
       // Collision and containment come from the REAL post-fit extents the
@@ -473,10 +515,10 @@ Node {
       // Separation distance: the longest visible side (the body length), or
       // the assumed box while the holder has no bounds.
       const body = ex > 0 || ez > 0 || ey > 0 ? Math.max(ex, ey, ez) : budget * Atlantis.FISH_BODY_ASPECT;
-      bodies.push(body);
-      lengths.push(body);
-      radii.push(radius);
-      halfHeights.push(halfHeight);
+      bodies[i] = body;
+      lengths[i] = body;
+      radii[i] = radius;
+      halfHeights[i] = halfHeight;
       maxBody = Math.max(maxBody, body);
     }
     // Crowd cap: a separation nobody can satisfy is worse than a smaller
@@ -493,7 +535,8 @@ Node {
       // water, so an ineligible species can no longer swallow the event (the
       // old retry loop re-armed the timer on its first call and attempts 2-4
       // returned -1).
-      const eligible = [];
+      const eligible = aquarium.scratchEligible;
+      eligible.length = 0;
       for (let i = 0; i < fishState.length; i++) {
         if (breachEligible(i, walls)) {
           eligible.push(i);
@@ -518,7 +561,7 @@ Node {
         }
       }
     }
-    const poses = [];
+    const poses = aquarium.scratchPoses;
     let clipChanged = false;
     for (let i = 0; i < fishState.length; i++) {
       const fish = fishState[i];
@@ -557,13 +600,12 @@ Node {
       if (fish.rest !== null && fish.rest !== undefined) {
         if (Swim.restStep(fish, fish.rest, walls, halfHeights[i], dt)) {
           const rv = fish.velocity;
-          poses.push({
-            position: fish.position,
-            velocity: rv,
-            yaw: fish.yaw,
-            pitch: fish.pitch,
-            speed: fish.rest.phase === "hold" ? 0 : Math.sqrt(rv.x * rv.x + rv.y * rv.y + rv.z * rv.z)
-          });
+          const restPose = aquarium.poseFor(i);
+          restPose.position = fish.position;
+          restPose.velocity = rv;
+          restPose.yaw = fish.yaw;
+          restPose.pitch = fish.pitch;
+          restPose.speed = fish.rest.phase === "hold" ? 0 : Math.sqrt(rv.x * rv.x + rv.y * rv.y + rv.z * rv.z);
           continue;
         }
         endRest(fish);
@@ -583,7 +625,7 @@ Node {
       const phaseMod = 1 + 0.22 * Math.sin(2 * Math.PI * (simNow / Math.max(4, fish.speedPeriod)) + fish.speedPhase);
       // Cruise x breathing x spin panic x surge: the multipliers only scale
       // the speed, never the heading or the containment.
-      const s = Swim.step(fish, fishState, walls, levelY, waterLevel, fishSpeed * phaseMod * boost * fish.surge, bodies[i], grid, dt, radii[i], halfHeights[i]);
+      const s = Swim.step(fish, fishState, walls, levelY, waterLevel, fishSpeed * phaseMod * boost * fish.surge, bodies[i], grid, dt, radii[i], halfHeights[i], aquarium.poseFor(i));
       if (wasBreaching && !fish.breach) {
         splash(fish.position.x, fish.position.z, walls.surfaceY);
         if (breachEntry !== undefined && breachEntry !== null && breachEntry.dur === 0) {
@@ -591,7 +633,6 @@ Node {
           breachEntry.dur = now / 1000 - breachT0;
         }
       }
-      poses.push(s);
       // A jump invalidates the yaw history: the landing must not bank the
       // body with the spike of the arc.
       if (wasBreaching || (fish.breach !== null && fish.breach !== undefined)) {
@@ -609,9 +650,10 @@ Node {
     // already integrated and de-overlapped, so a clip event never touches the
     // trajectories. Bodies fall back to the size budget before model bounds
     // are valid (so the 1.2-body range still means something).
-    const liveLengths = [];
-    for (let i = 0; i < fishState.length; i++) {
-      liveLengths.push(lengths[i] > 0 ? lengths[i] : budget * 2);
+    const liveLengths = aquarium.scratchLiveLengths;
+    liveLengths.length = count;
+    for (let i = 0; i < count; i++) {
+      liveLengths[i] = lengths[i] > 0 ? lengths[i] : budget * 2;
     }
     for (let i = 0; i < fishState.length; i++) {
       const fish = fishState[i];
@@ -707,7 +749,7 @@ Node {
       }
       fish.bankYaw = yawDeg;
       fish.bankReset = false;
-      const bank = Math.abs(yawRate) > 10 ? Math.max(-18, Math.min(18, yawRate * 0.25)) : 0;
+      const bank = Swim.bankAngle(yawRate);
       const yawQ = axisAngle(0, 1, 0, yawDeg);
       const pitchQ = axisAngle(1, 0, 0, pitchDeg);
       const rollQ = axisAngle(0, 0, 1, (entry.roll || 0) + bank);
