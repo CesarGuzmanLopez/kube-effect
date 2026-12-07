@@ -37,7 +37,7 @@ supports works (Mesa on Intel/AMD, proprietary NVIDIA on Wayland).
 ## What you get
 
 - Polygon, cylinder and flat-sheet solids, with independent top and bottom
-  caps (colour, gradient, image or arrow).
+  caps (colour, gradient or image).
 - 3D window layers, one flat quad per window, on by default.
 - Interiors: the Atlantis aquarium (9 species, water, seabed, flora, bubbles,
   breaches, a shake disturbance), the Christmas snow globe (decorated tree,
@@ -56,13 +56,15 @@ Shortcuts → KWin → Toggle Kube Effect* (Meta+C by default).
 
 ## Credits & licence
 
-GPL-2.0-or-later, © Cesar Gerardo Guzman Lopez.
+The code is **CC0-1.0** (public-domain dedication), © Cesar Gerardo Guzman
+Lopez: use it, change it and ship it, commercially or not, with no attribution
+required. The eight QML files that start from KDE's QML effect example keep
+Vlad Zahorodnii's copyright and the same CC0-1.0 grant.
 
-Bundled assets are CC0 or CC BY 4.0, downloaded from Poly Pizza and Poly
-Haven: models by Alex Safayan, Quaternius, jeremy, Chris Lee, J-Toastie, Matt
-Connors, CreativeTrio, ParfaitUwU, Jarlan Perez, MiniPoly and Jeff Larson
-(CC BY 4.0 unless marked CC0 — Quaternius, CreativeTrio); the snow texture is
-Poly Haven (CC0); the Vinish.dev clownfish and seahorse, the Vuena and tevy
-fish packs and the Khronos fox sample keep their own authors and licences
-(CC BY 4.0 / CC0). The snowflake sprite and the water caustics are original
-work (CC0).
+Bundled assets keep their own licences (CC0-1.0 or CC BY 4.0) and are credited
+in [docs/ATTRIBUTIONS.md](docs/ATTRIBUTIONS.md): Poly Pizza models by Alex
+Safayan, Quaternius, jeremy, Chris Lee, J-Toastie, Matt Connors, CreativeTrio,
+ParfaitUwU, Jarlan Perez, MiniPoly and Jeff Larson; the Poly Haven snow and
+sand textures (CC0); the Vinish.dev fish (CC BY 4.0); the Vuena and tevy packs
+(CC0); and the Khronos fox sample (CC BY 4.0). The snowflake sprite and the
+water caustics are original work (CC0).

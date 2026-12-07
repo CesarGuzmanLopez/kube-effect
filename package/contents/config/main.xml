@@ -680,11 +680,10 @@
       <min>0</min>
       <max>100</max>
     </entry>
-  </group>
 
     <!-- Christmas snow globe (InteriorSource.Christmas, append-last). Read
          only while that source is active; the props are the CC0/CC-BY models
-         under contents/examples/xmas/ (see its ATTRIBUTIONS.md). -->
+         under contents/examples/xmas/ (see docs/ATTRIBUTIONS.md). -->
     <entry name="ChristmasTrees" type="Int">
       <default>4</default>
       <min>0</min>
@@ -726,4 +725,5 @@
         <choice name="Twinkle"/>
       </choices>
     </entry>
+  </group>
 </kcfg>

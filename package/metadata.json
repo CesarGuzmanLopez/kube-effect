@@ -1,20 +1,28 @@
 {
  "KPackageStructure": "KWin/Effect",
  "KPlugin": {
- "Authors": [
- {
- "Name": "Cesar Gerardo Guzman Lopez"
- }
- ],
- "Category": "Window Management",
- "Description": "Arrange desktops in a virtual cube (KDE cube clone): polygon or cylinder shell, caps, window layers, decorative interior and a true mirror floor. Pure QML, nothing to compile.",
- "EnabledByDefault": false,
- "Icon": "preferences-system-windows",
- "Id": "kube-effect",
- "License": "GPL-2.0-or-later",
- "Name": "Kube Effect",
- "Version": "0.1",
- "Website": "https://github.com/CesarGuzmanLopez/kube-effect"
+  "Authors": [
+   {
+    "Email": "cesar.guzman@nciudad.com",
+    "Name": "Cesar Gerardo Guzman Lopez"
+   }
+  ],
+  "BugReportUrl": "https://github.com/CesarGuzmanLopez/kube-effect/issues",
+  "Category": "Window Management",
+  "Description": "Arrange desktops in a virtual cube (KDE cube clone): polygon or cylinder shell, caps, window layers, decorative interior and a true mirror floor. Pure QML, nothing to compile.",
+  "Description[de]": "Ordnet Desktops in einem virtuellen Würfel an (KDE-Würfel-Klon): Polygon- oder Zylinderschale, Deckel, Fensterebenen, dekoratives Inneres und ein echter Spiegelboden. Reines QML, nichts zu kompilieren.",
+  "Description[es]": "Organiza los escritorios en un cubo virtual (clon del cubo de KDE): carcasa de polígono o cilindro, tapas, capas de ventana, interior decorativo y un suelo espejo real. QML puro, nada que compilar.",
+  "Description[fr]": "Disposez les bureaux dans un cube virtuel (clone du cube de KDE) : coque en polygone ou cylindre, couvercles, calques de fenêtres, intérieur décoratif et un vrai sol miroir. QML pur, rien à compiler.",
+  "Description[ja]": "デスクトップを仮想立方体に並べます（KDE キューブのクローン）：多角形または円柱のシェル、キャップ、ウィンドウレイヤー、装飾的な内部、本物のミラー床。純粋な QML で、コンパイルは不要です。",
+  "Description[pt_BR]": "Organize as áreas de trabalho em um cubo virtual (clone do cubo do KDE): casca de polígono ou cilindro, tampas, camadas de janelas, interior decorativo e um piso espelhado de verdade. QML puro, nada para compilar.",
+  "Description[zh_CN]": "将桌面排列成立方体（KDE 立方体克隆）：多边形或圆柱外壳、上下盖、窗口层、装饰内部和真正的镜面地板。纯 QML，无需编译。",
+  "EnabledByDefault": false,
+  "Icon": "preferences-system-windows",
+  "Id": "kube-effect",
+  "License": "CC0-1.0 AND CC-BY-4.0",
+  "Name": "Kube Effect",
+  "Version": "0.1",
+  "Website": "https://github.com/CesarGuzmanLopez/kube-effect"
  },
  "X-KDE-Ordering": 60,
  "X-KDE-ConfigModule": "kcm_kwin4_genericscripted",

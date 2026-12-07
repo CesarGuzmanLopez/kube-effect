@@ -266,8 +266,11 @@ JS puro (sin imports de KWin ni escena):
 
 - `README.md` / `README.es.md` — presentación corta (una línea, galería de
   capturas, instalación, requisitos, lo que trae, créditos con las
-  atribuciones). `docs/` solo guarda `docs/screenshots/`: la referencia de
-  ajustes es el propio KCM y el contrato `check-schema.py`.
+  atribuciones). `docs/` guarda `docs/screenshots/` y
+  `docs/ATTRIBUTIONS.md` (tabla completa de cada asset externo); la
+  referencia de ajustes es el propio KCM y el contrato `check-schema.py`.
+- `LICENSES/` — solo los textos usados: `CC0-1.0.txt` y `CC-BY-4.0.txt`.
+  `REUSE.toml` anota copyright y licencia de cada fichero sin cabecera SPDX.
 - `scripts/verify.sh` — batería completa (ver Verificación). `--fix` aplica
   `qmlformat`.
 - `scripts/build-release.sh` — empaqueta el tarball de la KDE Store (ver
@@ -426,9 +429,22 @@ El acuario completo va de fábrica:
 la flora estática va con el mismo `AtlantisSeabedOn`); el gate de
 volumen sigue apagándolo con 1–2 escritorios.
 
+## Licencia
+
+Código, configuración, docs, capturas y texturas procedurales: **CC0-1.0**
+(dedicación al dominio público), © Cesar Guzman — uso comercial y
+redistribución sin atribución. Los 8 QML/JS derivados del ejemplo QML de KDE
+(`main.qml`, `ScreenView.qml`, `DesktopView.qml`, `Cube.qml`,
+`CubeFace.qml`, `CubeCameraController.qml`, `HullBackground.qml`,
+`constants.js`) conservan el copyright de Vlad Zahorodnii y siguen en
+CC0-1.0 (KDE publicó ese ejemplo como CC0 y luego MIT; el grant CC0 es
+irrevocable). Los assets externos conservan su licencia (CC0-1.0 o CC BY 4.0)
+y su atribución viaja en `REUSE.toml`, `docs/ATTRIBUTIONS.md` y los créditos
+de los README; `metadata.json` declara `CC0-1.0 AND CC-BY-4.0`.
+
 ## Verificación
 
-`scripts/verify.sh` (exit 0 = verde) ejecuta 9 checks:
+`scripts/verify.sh` (exit 0 = verde) ejecuta 10 checks:
 
 1. **qmllint** — cualquier `Error:` o exit≠0 falla. Warnings solo en las
    categorías admitidas
@@ -441,7 +457,8 @@ volumen sigue apagándolo con 1–2 escritorios.
    `.qmlformat.ini`). `--fix` lo aplica.
 3. **xmllint** `config.ui` y `main.xml`.
 4. **metadata.json** JSON válido.
-5. **check-schema.py** — el contrato de arriba.
+5. **check-schema.py** — el contrato de arriba, incluido que cada `<entry>`
+   viva dentro de un `<group>`.
 6. **bash -n** `scripts/kwin-nested-test.sh`.
 7. **store-only** — `package/` solo QML/JS/XML/UI/JSON, salvo
    `contents/locale/**/*.mo`, los assets binarios (jpg/png) bajo
@@ -455,6 +472,9 @@ volumen sigue apagándolo con 1–2 escritorios.
 9. **i18n** — los 6 `.mo` presentes, `msgfmt --check` sobre cada
    `po/<lang>.po` y catálogo COMPLETO (0 fuzzy, 0 untranslated vía
    `msgfmt --statistics`; las entradas obsoletas `#~` no cuentan).
+10. **REUSE** — `reuse lint` (o `uvx reuse`): todos los ficheros con
+    copyright y licencia y sin licencias sin usar. Las anotaciones viven en
+    `REUSE.toml`.
 
 Uso:
 

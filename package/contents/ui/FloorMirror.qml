@@ -1,6 +1,6 @@
 /*
     SPDX-FileCopyrightText: 2026 Cesar Guzman
-    SPDX-License-Identifier: GPL-2.0-or-later
+    SPDX-License-Identifier: CC0-1.0
 */
 
 // True mirror of the solid under a node scaled (1, -1, 1) at 2*planeY. The

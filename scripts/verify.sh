@@ -201,4 +201,23 @@ for lang in es fr zh_CN ja de pt_BR; do
 done
 [ "$i18n_ok" -eq 1 ] && note "i18n: 6 locales .mo presentes y al día, po compilan y completos (0 fuzzy, 0 untranslated)"
 
+# 10. REUSE: cada fichero del repo lleva copyright y licencia SPDX (los assets
+# binarios y los documentos sin cabecera se anotan en REUSE.toml). reuse lint
+# falla si falta una anotación o si un texto de licencia queda sin usar.
+if command -v reuse >/dev/null 2>&1; then
+  reuse_cmd=(reuse)
+elif command -v uvx >/dev/null 2>&1; then
+  reuse_cmd=(uvx --quiet reuse)
+else
+  reuse_cmd=()
+fi
+if [ "${#reuse_cmd[@]}" -eq 0 ]; then
+  bad "reuse: no instalado (pacman -S reuse, o uvx reuse)"
+elif reuse_out=$("${reuse_cmd[@]}" lint 2>&1); then
+  note "reuse: $(printf '%s\n' "$reuse_out" | grep -oE '[0-9]+ / [0-9]+' | head -1) ficheros con copyright y licencia"
+else
+  bad "reuse lint"
+  printf '%s\n' "$reuse_out" | tail -40
+fi
+
 exit "$fail"

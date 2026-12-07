@@ -1,6 +1,6 @@
 /*
     SPDX-FileCopyrightText: 2026 Cesar Guzman
-    SPDX-License-Identifier: GPL-2.0-or-later
+    SPDX-License-Identifier: CC0-1.0
 */
 
 // Semi-transparent mat under the solid: a #Rectangle turned -90 deg about X

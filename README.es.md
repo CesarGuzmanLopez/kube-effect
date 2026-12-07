@@ -58,13 +58,15 @@ Atajos → KWin → Toggle Kube Effect* (Meta+C por defecto).
 
 ## Créditos y licencia
 
-GPL-2.0-or-later, © Cesar Gerardo Guzman Lopez.
+El código es **CC0-1.0** (dedicación al dominio público), © Cesar Gerardo
+Guzman Lopez: úsalo, modifícalo y distribúyelo, comercial o no, sin necesidad
+de atribución. Los ocho archivos QML basados en el ejemplo de efecto QML de
+KDE conservan el copyright de Vlad Zahorodnii y la misma licencia CC0-1.0.
 
-Los assets incluidos son CC0 o CC BY 4.0, descargados de Poly Pizza y Poly
-Haven: modelos de Alex Safayan, Quaternius, jeremy, Chris Lee, J-Toastie, Matt
-Connors, CreativeTrio, ParfaitUwU, Jarlan Perez, MiniPoly y Jeff Larson
-(CC BY 4.0 salvo los marcados CC0 — Quaternius, CreativeTrio); la textura de
-nieve es de Poly Haven (CC0); el pez payaso y el caballito de mar de
-Vinish.dev, los packs de peces de Vuena y tevy y el zorro de ejemplo de
-Khronos conservan sus autores y licencias (CC BY 4.0 / CC0). El sprite del
-copo y las cáusticas del agua son trabajo propio (CC0).
+Los assets incluidos conservan sus licencias (CC0-1.0 o CC BY 4.0) y están
+acreditados en [docs/ATTRIBUTIONS.md](docs/ATTRIBUTIONS.md): modelos de Poly
+Pizza de Alex Safayan, Quaternius, jeremy, Chris Lee, J-Toastie, Matt Connors,
+CreativeTrio, ParfaitUwU, Jarlan Perez, MiniPoly y Jeff Larson; las texturas de
+nieve y arena de Poly Haven (CC0); los peces de Vinish.dev (CC BY 4.0); los
+packs de Vuena y tevy (CC0); y el zorro de ejemplo de Khronos (CC BY 4.0). El
+sprite del copo y las cáusticas del agua son trabajo propio (CC0).

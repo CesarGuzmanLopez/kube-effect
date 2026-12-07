@@ -1,6 +1,6 @@
 /*
     SPDX-FileCopyrightText: 2026 Cesar Guzman
-    SPDX-License-Identifier: GPL-2.0-or-later
+    SPDX-License-Identifier: CC0-1.0
 */
 
 // Falling snow of the Christmas snow globe. Pure JS: the state is plain

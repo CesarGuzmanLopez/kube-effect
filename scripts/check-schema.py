@@ -122,6 +122,17 @@ def read_schema():
     return entries, duplicates
 
 
+def check_group_nesting(problems):
+    """Every <entry> must sit inside a <group>.
+
+    kconfig_compiler rejects a stray entry at the root of <kcfg>, and the
+    generic KCM's KConfigLoader silently tolerates it, so an entry that drifts
+    out of its group breaks the schema without breaking the KCM."""
+    root = ET.parse(CONFIG).getroot()
+    for entry in root.findall(f"{KCFG}entry"):
+        problems.append(f"main.xml: entry '{entry.get('name')}' is outside any <group>")
+
+
 def read_constants():
     """Enum name -> [(member, index)], from the const tables in constants.js."""
     source = CONSTANTS.read_text(encoding="utf-8")
@@ -492,6 +503,7 @@ def main():
     constants = read_constants()
 
     problems = []
+    check_group_nesting(problems)
     check_schema_duplicates(schema_duplicates, problems)
     check_enums(entries, constants, problems)
     non_enum_defaults = check_non_enum_defaults(entries, constants, problems)

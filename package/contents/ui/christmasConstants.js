@@ -1,6 +1,6 @@
 /*
     SPDX-FileCopyrightText: 2026 Cesar Guzman
-    SPDX-License-Identifier: GPL-2.0-or-later
+    SPDX-License-Identifier: CC0-1.0
 */
 
 // Christmas snow-globe resolvers and the prop table (Fuente = Christmas:
