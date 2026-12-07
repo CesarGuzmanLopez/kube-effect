@@ -56,12 +56,25 @@ function spawnPoisson(walls, count, bodyLen, draw) {
   return pts;
 }
 
+// Cell key: ONE packed integer instead of an "x|y|z" string (three string
+// concatenations per fish per cell per tick). Each axis is biased by KEY_BIAS
+// cells and packed in KEY_DIM digits, so the key stays inside 2^30 and is a
+// canonical array index. An index beyond +-511 cells (>= 71 000 px from the
+// origin at the 140 px fallback cell) would alias: far outside any solid this
+// effect draws, and the fish containment never leaves the tank.
+const KEY_BIAS = 512;
+const KEY_DIM = 1024;
+
+function cellKey(ix, iy, iz) {
+  return (ix + KEY_BIAS) * KEY_DIM * KEY_DIM + (iy + KEY_BIAS) * KEY_DIM + (iz + KEY_BIAS);
+}
+
 function buildGrid(fishes, cellSize) {
   const cs = finiteOr(cellSize);
   const cell = cs === null || cs <= 0 ? FALLBACK_CELL : cs;
   const map = Object.create(null);
   for (const f of fishes) {
-    const key = Math.floor(f.position.x / cell) + "|" + Math.floor(f.position.y / cell) + "|" + Math.floor(f.position.z / cell);
+    const key = cellKey(Math.floor(f.position.x / cell), Math.floor(f.position.y / cell), Math.floor(f.position.z / cell));
     if (map[key] === undefined) {
       map[key] = [];
     }
@@ -87,7 +100,7 @@ function gridNeighbors(grid, position, radius) {
   for (let dx = -span; dx <= span; dx++) {
     for (let dy = -span; dy <= span; dy++) {
       for (let dz = -span; dz <= span; dz++) {
-        const bucket = grid.map[(cx + dx) + "|" + (cy + dy) + "|" + (cz + dz)];
+        const bucket = grid.map[cellKey(cx + dx, cy + dy, cz + dz)];
         if (bucket !== undefined) {
           for (let i = 0; i < bucket.length; i++) {
             out.push(bucket[i]);

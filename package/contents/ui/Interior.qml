@@ -605,6 +605,25 @@ Node {
     }
   }
 
+  // Animated work gate: the clock below exists ONLY while something actually
+  // moves (the aquarium school, the water swell, the bubble rise, or a file
+  // model with a live clip). A static torus, a still image or a model without
+  // a clip leaves the timer stopped, so the interior costs the compositor
+  // nothing per tick. The screen/effect/pause gates stay part of the
+  // predicate: a hidden output or a closed cube never ticks either.
+  readonly property bool animatedWork: {
+    if (!interior.interiorActive || !interior.screenVisible || !interior.sceneActive || interior.clockPaused) {
+      return false;
+    }
+    if (aquarium.simulating) {
+      return true;
+    }
+    if (atlantisBubbles.bubblesOn || atlantisWater.waterOn) {
+      return true;
+    }
+    const model = interior.modelLoaderItem;
+    return model !== null && model.playback && model.pairCount > 0;
+  }
   // ONE aquarium clock (16 ms): swim (62.5 Hz, 31 Hz above 12 fish), glTF
   // clips, bubbles (20 Hz) and water (30 Hz) share phases; hidden screens
   // freeze everything. The flora is static and owns no clock.
@@ -693,7 +712,7 @@ Node {
   Timer {
     id: aquariumClock
     interval: interior.clockInterval
-    running: interior.interiorActive && interior.screenVisible && interior.sceneActive && !interior.clockPaused
+    running: interior.animatedWork
     repeat: true
     onTriggered: interior.tickAll()
   }
