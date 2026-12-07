@@ -241,6 +241,8 @@ JS puro (sin imports de KWin ni escena):
 
 - `scripts/verify.sh` — batería completa (ver Verificación). `--fix` aplica
   `qmlformat`.
+- `scripts/build-release.sh` — empaqueta el tarball de la KDE Store (ver
+  Build & release).
 - `scripts/check-schema.py` — contrato `main.xml ↔ config.ui ↔ constants.js`.
 - `scripts/i18n.py` — `extract` regenera `po/messages.pot`; `build`
   compila `po/*.po` a `package/contents/locale/<lang>/LC_MESSAGES/*.mo`.
@@ -372,8 +374,8 @@ Defaults de instalación (todo modificable desde el KCM): `Floor=true` con
 `FloorDistance=120`; `Background=Image` con `SkyBox` vacío → el panorama
 incluido `contents/backgrounds/default-360.jpg`
 (`Constants.DEFAULT_PANORAMA_PATH`, resuelto con `Qt.resolvedUrl` en
-`ScreenView.qml`); `CubeFaceDisplacement=0` (caras pegadas, paridad cubo
-virgen), `InteriorSource=Atlantis` (la pecera pinta de fábrica; con 1–2
+`ScreenView.qml`); `CubeFaceDisplacement=10` (caras separadas 10 px),
+`InteriorSource=Atlantis` (la pecera pinta de fábrica; con 1–2
 escritorios el gate de volumen la deja fuera y el interior queda como el
 cubo virgen) y `ModelExample=Fox` (el zorro texturizado y animado sigue
 disponible en el KCM: `InteriorSource=Model` lo pinta, `ModelExample=None`
@@ -531,6 +533,21 @@ SONAR_TOKEN=$(<.sonar-token) sonar-scanner \
 
 `.sonar-token` y `.sonar-admin-pass` están gitignored; nunca imprimas el
 token.
+
+## Build & release
+
+Nada que compilar: el artefacto es `package/` y `scripts/build-release.sh` lo
+empaqueta en `dist/kube-effect-store.tar.gz` (una carpeta de primer nivel con
+el Id del paquete, `metadata.json` + `contents/` dentro, la convención de la
+KDE Store; ejecutarlo tras `verify.sh`; imprime entradas, tamaño y sha256).
+CI en `.github/workflows/`:
+
+- `verify.yml` — rama `dev` y PRs a `main`/`dev`: instala el stack Qt en un
+  contenedor archlinux y corre `scripts/verify.sh`. No publica nada.
+- `release.yml` — SOLO push a `main`: `verify.sh` → `build-release.sh` →
+  `softprops/action-gh-release@v2` adjunta el tarball a la release
+  `v<Version>` (nombre «Kube Effect <Version>», body con la vía de
+  instalación).
 
 ## Pitfalls conocidos
 
