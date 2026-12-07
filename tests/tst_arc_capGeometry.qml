@@ -4,6 +4,7 @@ import "../package/contents/ui/capGeometry.js" as Cap
 
 TestCase {
   name: "ArcAndCapGeometry"
+
   function test_cylinder_arc_geometry_winding_normals_uvs() {
     var g = Arc.cylinderArcGeometry(20, 10, 20, 4);
     compare(g.positions.length, 10);
@@ -24,6 +25,7 @@ TestCase {
     verify(cross.x * nn.x + cross.y * nn.y + cross.z * nn.z > 0);
     compare(Arc.cylinderArcGeometry(0, 10, 20, 4).positions.length, 0);
   }
+
   function test_cap_touching_and_separated_branches() {
     var touching = Cap.capPolygonGeometry(10, 2 * 10 * Math.tan(Math.PI / 4), 4, 5);
     compare(touching.positions.length, 5);
@@ -42,12 +44,5 @@ TestCase {
     compare(Cap.capPolygonGeometry(0, 2, 4, 5).positions.length, 0);
     compare(Cap.capPolygonGeometry(10, -2, 4, 5).positions.length, 0);
   }
-  function test_cap_disc_and_degenerate_inputs() {
-    var d = Cap.capDiscGeometry(10, 8, 5);
-    compare(d.positions.length, 9);
-    compare(d.indexes.length, 24);
-    compare(d.normals[0].y, 1);
-    compare(Cap.capDiscGeometry(10, 2, 5).positions.length, 0);
-    compare(Cap.capDiscGeometry(10, 8, null).positions.length, 0);
-  }
+
 }

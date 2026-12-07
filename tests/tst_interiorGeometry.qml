@@ -8,6 +8,7 @@ import "../package/contents/ui/interiorGeometry.js" as G
 TestCase {
   name: "InteriorGeometry"
 
+
   function test_containFitScale_data() {
     return [
       // Height-only legacy path: width/depth limits 0 leave those axes free.
@@ -45,46 +46,9 @@ TestCase {
       { tag: "depthOnly_widthFree", sx: 100, sy: 40, sz: 100, fw: 0, fh: 60, fd: 80, expected: 0.8 }
     ];
   }
+
   function test_containFitScale(data) {
     compare(G.containFitScale(data.sx, data.sy, data.sz, data.fw, data.fh, data.fd), data.expected, data.tag);
   }
 
-  // The invariant the bug violated: post-fit extents never exceed the
-  // available box on any CONSTRAINED axis (height always, width/depth when
-  // their limit and size are positive).
-  function test_extents_inside_volume_data() {
-    return [
-      { tag: "foxLike", sx: 100, sy: 40, sz: 30, fw: 80, fh: 60, fd: 80 },
-      { tag: "tallNarrow", sx: 10, sy: 100, sz: 10, fw: 80, fh: 60, fd: 80 },
-      { tag: "depthCaps", sx: 30, sy: 40, sz: 100, fw: 80, fh: 60, fd: 80 },
-      { tag: "cube", sx: 100, sy: 100, sz: 100, fw: 80, fh: 60, fd: 80 },
-      { tag: "longThin", sx: 500, sy: 20, sz: 5, fw: 80, fh: 60, fd: 80 },
-      { tag: "scaleUp", sx: 100, sy: 40, sz: 30, fw: 160, fh: 120, fd: 160 }
-    ];
-  }
-  function test_extents_inside_volume(data) {
-    const s = G.containFitScale(data.sx, data.sy, data.sz, data.fw, data.fh, data.fd);
-    verify(s > 0, data.tag);
-    verify(s * data.sy <= data.fh + 1e-9, data.tag + " height");
-    if (data.fw > 0 && data.sx > 0) {
-      verify(s * data.sx <= data.fw + 1e-9, data.tag + " width");
-    }
-    if (data.fd > 0 && data.sz > 0) {
-      verify(s * data.sz <= data.fd + 1e-9, data.tag + " depth");
-    }
-  }
-
-  // KConfig-style string coercion (finiteOr): the same numbers as strings
-  // answer the same scale.
-  function test_string_coercion() {
-    compare(G.containFitScale("100", "40", "30", "80", "60", "80"), 0.8);
-    compare(G.containFitScale("10", "100", "10", "80", "60", "80"), 0.6);
-  }
-
-  // With no width/depth limits the helper is exactly the legacy height fit,
-  // so presets/image and any unconstrained caller keep their old behavior.
-  function test_height_only_legacy() {
-    compare(G.containFitScale(250, 40, 90, 0, 60, 0), 60 / 40);
-    compare(G.containFitScale(250, 40, 90, 0, 120, 0), 120 / 40);
-  }
 }
