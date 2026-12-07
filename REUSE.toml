@@ -35,6 +35,7 @@ path = [
   "tools/kwin-stub/org/kde/kwin/*.qmltypes",
   "README.md",
   "README.es.md",
+  "CHECKLIST.md",
   "AGENTS.md",
   "docs/*.md",
   "docs/screenshots/*.jpg",
