@@ -62,7 +62,7 @@ const Shape = {
 };
 // CubeFaceDisplacement schema default: 0 = faces glued together
 // (virgin-cube parity); positive separates, negative overlaps.
-const DEFAULT_CUBE_FACE_DISPLACEMENT = 0;
+const DEFAULT_CUBE_FACE_DISPLACEMENT = 10;
 // Cap sides: each cap is configured by its own keys. The content tables
 // (0..3), gradient tables (0..2) and fit tables (0..2) share members and
 // indexes across sides; check-schema mirrors every enum name in main.xml.
@@ -346,8 +346,8 @@ function gradientFollows(mode) {
 }
 // --- face / layer opacity ---------------------------------------
 
-const DEFAULT_FACE_OPACITY = 1;
-const DEFAULT_FACE_ROTATION_OPACITY = 0.7;
+const DEFAULT_FACE_OPACITY = 0.9;
+const DEFAULT_FACE_ROTATION_OPACITY = 0.5;
 const MIN_FACE_OPACITY = 0.1;
 
 // Face material opacity: FaceOpacity at rest, FaceRotationOpacity while

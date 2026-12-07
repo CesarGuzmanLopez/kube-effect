@@ -78,7 +78,7 @@ const PLATE_OPACITY_DEFAULT = 0;
 // this as the rotation branch of Constants.faceOpacity(1, resolved, cubeMoving);
 // the 0.1 fade floor applies while rotating, same as the faces. Flag off makes the
 // whole key inert (no quads exist at all).
-const ROTATION_OPACITY_DEFAULT = 0.7;
+const ROTATION_OPACITY_DEFAULT = 0.5;
 
 function clamped(raw, minimum, maximum, fallback) {
   const value = finiteOr(raw);

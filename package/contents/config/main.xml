@@ -8,7 +8,7 @@
          separates the faces, negative overlaps them. In Cylinder it is
          the linear gap between arcs (negatives clamp to 0).-->
     <entry name="CubeFaceDisplacement" type="Double">
-      <default>0</default>
+      <default>10</default>
       <min>-500</min>
       <max>500</max>
     </entry>
@@ -118,12 +118,12 @@
              inherit it. 0.1 floor: an invisible face cannot be picked or
              clicked.-->
     <entry name="FaceOpacity" type="Double">
-      <default>1</default>
+      <default>0.9</default>
       <min>0.1</min>
       <max>1</max>
     </entry>
     <entry name="FaceRotationOpacity" type="Double">
-      <default>0.7</default>
+      <default>0.5</default>
       <min>0.1</min>
       <max>1</max>
     </entry>
@@ -306,7 +306,7 @@
              valid plate alpha. WindowLayering defaults FALSE: pixel parity
              with the virgin cube (the caps' opt-in pattern).-->
     <entry name="WindowLayering" type="Bool">
-      <default>false</default>
+      <default>true</default>
     </entry>
     <entry name="WindowLayerGap" type="Int">
       <!-- Default 30 px: the pile floats a little off the face.
@@ -373,7 +373,7 @@
              solid AND depth-ordered while turning; with WindowLayering false
              the key is inert (no quads exist).-->
     <entry name="WindowLayerRotationOpacity" type="Double">
-      <default>0.7</default>
+      <default>0.5</default>
       <min>0</min>
       <max>1</max>
     </entry>

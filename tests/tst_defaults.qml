@@ -166,8 +166,10 @@ TestCase {
 
   // CubeFaceDisplacement ships 0: faces glued together (virgin-cube
   // parity). The schema side of the default is check-schema.py's contract.
-  function test_cubeFaceDisplacement_default_is_zero() {
-    compare(C.DEFAULT_CUBE_FACE_DISPLACEMENT, 0);
+  // Faces ship 10 px apart: a visible separation between desktops out of the
+  // box (0 was the virgin-cube look).
+  function test_cubeFaceDisplacement_default_is_ten() {
+    compare(C.DEFAULT_CUBE_FACE_DISPLACEMENT, 10);
   }
 
   // The floor-mirror cap copy fades with ONE composition (FloorMirror.qml):
