@@ -125,7 +125,7 @@ function startBreach(fish, surfaceY, usableHeight, draw) {
   return fish.breach;
 }
 
-function breachStep(fish, dt, surfaceY, topY, walls, body) {
+function breachStep(fish, dt, surfaceY, topY, walls, body, radius, halfHeight) {
   const b = fish.breach;
   if (b === null || b === undefined) {
     return false;
@@ -135,10 +135,15 @@ function breachStep(fish, dt, surfaceY, topY, walls, body) {
   fish.position.y += b.vy * h;
   fish.position.x += fish.velocity.x * h * 62.5;
   fish.position.z += fish.velocity.z * h * 62.5;
-  const c = clampPosition(fish.position, walls, 0, body);
+  // The arc is contained with the SAME extents as the swim: a body that fits
+  // the tank on the horizontal plane also fits it at the apex, and the sprite
+  // quad (or the mesh) never crosses a side face or the top cap.
+  const c = clampPosition(fish.position, walls, 0, body, radius, halfHeight);
   fish.position.x = c.x;
   fish.position.z = c.z;
-  fish.position.y = Math.min(fish.position.y, topY);
+  const hh = finiteOr(halfHeight);
+  const ceiling = topY - (hh === null ? 0 : hh);
+  fish.position.y = Math.min(fish.position.y, ceiling);
   b.maxY = Math.max(b.maxY, fish.position.y);
   const sp = Math.sqrt(fish.velocity.x * fish.velocity.x + fish.velocity.z * fish.velocity.z) * 62.5 || 1;
   fish.pitch = -Math.asin(clamp(b.vy / Math.sqrt(sp * sp + b.vy * b.vy), -1, 1));

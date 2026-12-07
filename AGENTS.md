@@ -165,8 +165,16 @@ Acuario Atlantis (fuente `InteriorSource.Atlantis`):
   (RuntimeLoader Error, p. ej. sin assimp); el delegado espejo copia
   `leaderNode.fallback && leaderNode.shown` (nunca decide por su cuenta), así
   un pez de baja calidad no aparece en un tanque de alta; ambos usan el mismo
-  sprite (`fishSpriteEuler` / `mirrorSpriteEuler` en el marco volteado) y sus
-  materiales se desvanecen con `mirrorStrength`. `disturbance` (0..1) llega por
+  sprite (`fishSpriteEuler` / `mirrorSpriteEuler` en el marco volteado). El
+  líder pinta con `alphaMode: Mask` (pasada opaca: escribe y prueba
+  profundidad, así la cara de delante lo tapa de verdad); el espejo usa un
+  juego Blend aparte que se desvanece con `mirrorStrength` (un Mask se
+  apagaría de golpe al bajar la opacidad). La contención usa el circunradio
+  del quad del sprite (`lado * sqrt(2) / 2`): con media cara, la esquina se
+  salía de la cara al acercarse a una arista y el pez se veía sobre el
+  escritorio. Los saltos se contienen con esos MISMOS extents y el arco se
+  limita al aire bajo la tapa (`topY - alto`), así un pez nunca cruza el
+  cristal. `disturbance` (0..1) llega por
   `ScreenView → Cube.interiorDisturbance → Interior.disturbance → Aquarium`:
   escala el cruise (`1 + 1.6d`), dispara saltos de pánico (`d * 0.35/s`), el
   oleaje crece con él y al cruzar 0.4 sale una ráfaga de burbujas. Cada pez surfea

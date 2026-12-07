@@ -284,7 +284,15 @@ Node {
     if (!f) {
       return false;
     }
-    const b = Swim.startBreach(f, walls.surfaceY, walls.surfaceY - walls.yMin, Swim.frandom);
+    // A jump may only use the air under the lid: the arc is 10-20 % of that
+    // headroom, so the visible body never pokes through the top cap.
+    const md = fishModels[index];
+    const ey = md !== null && md !== undefined && md.yExtent > 0 ? md.yExtent : 0;
+    const vh = f.variant !== null && f.variant !== undefined && Number.isFinite(f.variant.height) && f.variant.height > 0 ? f.variant.height : 1;
+    const half = ey > 0 ? 0.5 * ey : budget() * Atlantis.FISH_BODY_ASPECT * vh * 0.70711;
+    const headroom = Math.max(10, walls.topY - walls.surfaceY - half);
+    const usable = Math.max(10, Math.min(walls.surfaceY - walls.yMin, headroom));
+    const b = Swim.startBreach(f, walls.surfaceY, usable, Swim.frandom);
     b.t0 = nowMs / 1000;
     // Keep the ENTRY, not an index: trimming the log would shift it.
     b.logEntry = {
@@ -521,41 +529,76 @@ Node {
     const pitch = Math.asin(Math.max(-1, Math.min(1, n.y))) * 180 / Math.PI;
     return Qt.vector3d(pitch, yaw, 0);
   }
+  // The school sprite is a solid picture: MASK (alpha test) puts it in the
+  // opaque pass, where it writes and tests depth. With BLEND it landed in the
+  // transparent pass and Qt's back-to-front sort painted it OVER the face it
+  // was hugging (a fish printed on the desktop wallpaper, at any opacity).
   readonly property var fishSpriteMaterials: [fishSpriteMat0, fishSpriteMat1, fishSpriteMat2]
   function fishSpriteMaterial(index) {
     return aquarium.fishSpriteMaterials[Math.abs(Math.floor(Number(index) || 0)) % 3];
   }
-  // Mirror fade: the copy's sprite dims with the floor; the leader keeps
-  // mirrorStrength 1, so nothing changes there.
+  // The reflection keeps BLEND: the floor fade is a real opacity, and a Mask
+  // material would pop the whole copy out at the cutoff.
+  readonly property var fishSpriteMirrorMaterials: [fishSpriteMirrorMat0, fishSpriteMirrorMat1, fishSpriteMirrorMat2]
+  function fishSpriteMirrorMaterial(index) {
+    return aquarium.fishSpriteMirrorMaterials[Math.abs(Math.floor(Number(index) || 0)) % 3];
+  }
+  Texture {
+    id: fishSpriteTex0
+    source: Qt.resolvedUrl("../backgrounds/fish-1.png")
+  }
+  Texture {
+    id: fishSpriteTex1
+    source: Qt.resolvedUrl("../backgrounds/fish-2.png")
+  }
+  Texture {
+    id: fishSpriteTex2
+    source: Qt.resolvedUrl("../backgrounds/fish-3.png")
+  }
   PrincipledMaterial {
     id: fishSpriteMat0
     lighting: PrincipledMaterial.NoLighting
     cullMode: Material.NoCulling
-    alphaMode: PrincipledMaterial.Blend
-    opacity: aquarium.mirrorStrength
-    baseColorMap: Texture {
-      source: Qt.resolvedUrl("../backgrounds/fish-1.png")
-    }
+    alphaMode: PrincipledMaterial.Mask
+    baseColorMap: fishSpriteTex0
   }
   PrincipledMaterial {
     id: fishSpriteMat1
     lighting: PrincipledMaterial.NoLighting
     cullMode: Material.NoCulling
-    alphaMode: PrincipledMaterial.Blend
-    opacity: aquarium.mirrorStrength
-    baseColorMap: Texture {
-      source: Qt.resolvedUrl("../backgrounds/fish-2.png")
-    }
+    alphaMode: PrincipledMaterial.Mask
+    baseColorMap: fishSpriteTex1
   }
   PrincipledMaterial {
     id: fishSpriteMat2
     lighting: PrincipledMaterial.NoLighting
     cullMode: Material.NoCulling
+    alphaMode: PrincipledMaterial.Mask
+    baseColorMap: fishSpriteTex2
+  }
+  PrincipledMaterial {
+    id: fishSpriteMirrorMat0
+    lighting: PrincipledMaterial.NoLighting
+    cullMode: Material.NoCulling
     alphaMode: PrincipledMaterial.Blend
     opacity: aquarium.mirrorStrength
-    baseColorMap: Texture {
-      source: Qt.resolvedUrl("../backgrounds/fish-3.png")
-    }
+    baseColorMap: fishSpriteTex0
+  }
+  PrincipledMaterial {
+    id: fishSpriteMirrorMat1
+    lighting: PrincipledMaterial.NoLighting
+    cullMode: Material.NoCulling
+    alphaMode: PrincipledMaterial.Blend
+    opacity: aquarium.mirrorStrength
+    baseColorMap: fishSpriteTex1
+  }
+  PrincipledMaterial {
+    id: fishSpriteMirrorMat2
+    lighting: PrincipledMaterial.NoLighting
+    cullMode: Material.NoCulling
+    alphaMode: PrincipledMaterial.Blend
+    opacity: aquarium.mirrorStrength
+    baseColorMap: fishSpriteTex2
   }
 
   // The clock owns dt: Interior.tickAll passes the elapsed time between swim
@@ -606,13 +649,18 @@ Node {
       // solid at the walls. The glb path keeps the post-fit extents.
       const vh = fish.variant !== null && fish.variant !== undefined && Number.isFinite(fish.variant.height) && fish.variant.height > 0 ? fish.variant.height : 1;
       const spriteSide = budget * Atlantis.FISH_BODY_ASPECT * vh;
+      // The sprite is a camera-facing SQUARE quad: as the camera turns, its
+      // corners sweep a circle of half-diagonal (side * sqrt(2) / 2), and the
+      // art can reach that corner. Containing the half-side let a corner cross
+      // the face a fish was hugging (desktop wallpaper over the fish). The
+      // circumradius contains the whole quad at every camera angle.
+      const spriteRadius = spriteSide * 0.70711;
       // Horizontal bounding circle of the body as it is REALLY drawn: the
       // containment must clear the head and the tail, not just the centre of mass.
-      const radius = ex > 0 && ez > 0 ? 0.5 * Math.sqrt(ex * ex + ez * ez) : spriteSide * 0.5;
-      // Vertical half extent: the species body height. The sprite art is a
-      // wide fish with transparent top and bottom, so its square quad would
-      // overstate the height and press the band the fish may swim in.
-      const halfHeight = ey > 0 ? 0.5 * ey : budget * vh * 0.5;
+      const radius = ex > 0 && ez > 0 ? 0.5 * Math.sqrt(ex * ex + ez * ez) : spriteRadius;
+      // Vertical half extent: the species body height for a holder; the whole
+      // quad circumradius for the sprite, or its top corner leaves the cube.
+      const halfHeight = ey > 0 ? 0.5 * ey : spriteRadius;
       // Separation distance: the longest visible side (the body length), or
       // the sprite side while the holder has no bounds.
       const body = ex > 0 || ez > 0 || ey > 0 ? Math.max(ex, ey, ez) : spriteSide;
@@ -929,7 +977,7 @@ Node {
           receivesShadows: false
           eulerRotation: aquarium.mirrorSpriteEuler
           scale: Qt.vector3d(mirrorRoot.fbLength / 100, mirrorRoot.fbLength / 100, 1)
-          materials: aquarium.fishSpriteMaterial(index)
+          materials: aquarium.fishSpriteMirrorMaterial(index)
         }
       }
       Component.onCompleted: aquarium.register(index, mirrorRoot, mirrorModelLoader.item)

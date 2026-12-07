@@ -433,7 +433,7 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
   if (fish.breach !== null && fish.breach !== undefined) {
     const surface = finiteOr(walls.surfaceY) === null ? 0 : walls.surfaceY;
     const top = finiteOr(walls.topY) === null ? surface + 200 : walls.topY;
-    if (breachStep(fish, h, surface, top, walls, body)) {
+    if (breachStep(fish, h, surface, top, walls, body, rad, halfHeight)) {
       return poseInto(pose, fish, cruise);
     }
   }
@@ -846,7 +846,7 @@ function spawnPoisson(a, b, c, d, e, f, g) { return World.spawnPoisson(a, b, c, 
 function buildGrid(a, b, c, d, e, f, g) { return World.buildGrid(a, b, c, d, e, f, g); }
 function gridNeighbors(a, b, c, d, e, f, g) { return World.gridNeighbors(a, b, c, d, e, f, g); }
 function startBreach(a, b, c, d, e, f, g) { return World.startBreach(a, b, c, d, e, f, g); }
-function breachStep(a, b, c, d, e, f, g) { return World.breachStep(a, b, c, d, e, f, g); }
+function breachStep(a, b, c, d, e, f, g, h) { return World.breachStep(a, b, c, d, e, f, g, h); }
 function breachSchedulerTick(a, b, c, d, e, f, g) { return World.breachSchedulerTick(a, b, c, d, e, f, g); }
 function splashPick(a, b, c, d, e, f, g) { return World.splashPick(a, b, c, d, e, f, g); }
 function bubbleTop(a, b) { return World.bubbleTop(a, b); }
