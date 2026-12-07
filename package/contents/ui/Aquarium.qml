@@ -918,10 +918,12 @@ Node {
       readonly property var leaderModel: aquarium.followAquarium !== null && aquarium.followAquarium !== undefined && aquarium.followAquarium.fishModels[index] !== undefined ? aquarium.followAquarium.fishModels[index] : null
       position: leaderNode !== null ? leaderNode.position : Qt.vector3d(0, 0, 0)
       rotation: leaderNode !== null ? leaderNode.rotation : Qt.quaternion(1, 0, 0, 0)
-      // Mirror the body on the floor plane: Y flips, X and Z keep the
-      // heading. The parent mirror node already moves the copy below the
-      // floor; this is the orientation the model itself needs.
-      scale: leaderNode !== null ? Qt.vector3d(leaderNode.scale.x, -leaderNode.scale.y, leaderNode.scale.z) : Qt.vector3d(1, 1, 1)
+      // The whole mirrored Interior already hangs under FloorMirror's node
+      // (scale 1, -1, 1 at 2 * planeY): that flip IS the reflection. A second
+      // Y flip here cancelled it and the reflected school swam upright. Copy
+      // the leader's scale verbatim: the body ends upside down, showing the
+      // belly the way a floor mirror must.
+      scale: leaderNode !== null ? leaderNode.scale : Qt.vector3d(1, 1, 1)
       // Same isolation as the leader school: one Loader per reflected fish.
       // Its own file is parsed ONLY while the leader draws a real model: a
       // .glb copy is never loaded to sit hidden behind a leader fallback.

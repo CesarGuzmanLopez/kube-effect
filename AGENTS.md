@@ -160,7 +160,10 @@ Acuario Atlantis (fuente `InteriorSource.Atlantis`):
 - `Aquarium.qml` — cardumen de N `InteriorModel` (.glb animados, clip
   pedido POR NOMBRE y rotado por `atlantisBehavior.js`) movidos por
   `atlantisSwim.js`; nodos hijos del bloque (el espejo los voltea); seguidor
-  espejo sin segundo Boids. El delegado líder cae al sprite cuando
+  espejo sin segundo Boids: el espejo NO añade su propio volteo, porque el
+  bloque reflejado ya cuelga del nodo (1, -1, 1) de `FloorMirror` (un segundo
+  -1 en el delegate lo cancelaba y los peces reflejados nadaban derechos). El
+  delegado líder cae al sprite cuando
   `LowQuality`, el Loader falla (`Loader.Error`) o `InteriorModel.modelFailed`
   (RuntimeLoader Error, p. ej. sin assimp); el delegado espejo copia
   `leaderNode.fallback && leaderNode.shown` (nunca decide por su cuenta), así
