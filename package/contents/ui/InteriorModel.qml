@@ -791,6 +791,18 @@ Item {
           if (mat.lighting !== undefined) {
             mat.lighting = PrincipledMaterial.NoLighting;
           }
+          // The mirror is a negative parent scale, so every triangle winds
+          // the other way: the copy must cull the OPPOSITE face. Culling
+          // nothing showed the far side through the faded copy (hollow fish);
+          // keeping back-face culling hid the outer surface (flat species
+          // looked inside-out). Inverting the side keeps exactly one shell.
+          if (holder.mirrorCopy && mat.cullMode !== undefined) {
+            if (mat.cullMode === Material.BackFaceCulling) {
+              mat.cullMode = Material.FrontFaceCulling;
+            } else if (mat.cullMode === Material.FrontFaceCulling) {
+              mat.cullMode = Material.BackFaceCulling;
+            }
+          }
           count++;
         }
       }

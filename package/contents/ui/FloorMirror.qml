@@ -277,7 +277,11 @@ Node {
     // pool and sheets stay frozen (and it still paid their loaders).
     // Far states stop the COPY's clock: its water/bubbles simulation is pure
     // duplication and at that distance it reads as a frozen sheet either way.
-    sceneActive: mirror.interiorOn && mirror.interiorSource.sceneActive && mirror.interiorSource.detailLevel < 2
+    // The reflection runs one LOD step coarser than the leader: the copy is
+    // faded and under the floor, so the halved cadence never shows, while the
+    // tank you look at keeps its full rate.
+    lodBias: 1
+    sceneActive: mirror.interiorOn && mirror.interiorSource.sceneActive && interiorMirror.detailLevel < 2
     viewRatio: mirror.interiorSource.viewRatio
     // The copy mirrors the leader's shake value: it never computes its own.
     disturbance: mirror.interiorSource.disturbance

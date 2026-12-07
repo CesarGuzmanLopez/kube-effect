@@ -78,7 +78,11 @@ Node {
   // AQUARIUM's LOD keys on it: the cube itself (faces, caps, hull) is never
   // reduced, only the per-frame interior work and its reflection.
   property real viewRatio: 1
-  readonly property int detailLevel: interior.viewRatio <= 2.5 ? 0 : interior.viewRatio <= 6 ? 1 : 2
+  // Extra LOD step, used by the floor reflection: the mirrored copy can pay
+  // a coarser cadence without the leader (the object you actually look at)
+  // losing detail.
+  property int lodBias: 0
+  readonly property int detailLevel: Math.min(2, (interior.viewRatio <= 2.5 ? 0 : interior.viewRatio <= 6 ? 1 : 2) + interior.lodBias)
   // Fast-spin disturbance 0..1 (ScreenView -> Cube -> here): the aquarium
   // boosts its cruise, panics into jumps and shakes the water/bubbles. A
   // slow drag never reaches the gate (atlantisConstants.spinDisturbance).

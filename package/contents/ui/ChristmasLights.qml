@@ -75,13 +75,28 @@ Node {
   property real phase: 0
   // One entry per bulb, 0/1; the delegates read their own slot.
   property var lit: []
+  // Reused scratch: the pattern is rebuilt every tick, but the array (and the
+  // 64 material bindings that read it) only change when a bulb actually
+  // flips. A steady garland used to allocate a new array and invalidate every
+  // bulb 62 times a second.
+  property var litScratch: []
 
   function refresh() {
-    const out = [];
-    for (let i = 0; i < garland.bulbCount; ++i) {
-      out.push(Lights.bulbLit(i, garland.bulbCount, garland.phase, garland.mode) ? 1 : 0);
+    const out = garland.litScratch;
+    let changed = out.length !== garland.bulbCount;
+    if (changed) {
+      out.length = garland.bulbCount;
     }
-    garland.lit = out;
+    for (let i = 0; i < garland.bulbCount; ++i) {
+      const value = Lights.bulbLit(i, garland.bulbCount, garland.phase, garland.mode) ? 1 : 0;
+      if (out[i] !== value) {
+        out[i] = value;
+        changed = true;
+      }
+    }
+    if (changed) {
+      garland.lit = out.slice();
+    }
   }
 
   onActiveChanged: garland.refresh()
