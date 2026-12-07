@@ -91,21 +91,21 @@ bash -n scripts/kwin-nested-test.sh && note "kwin-nested-test.sh: sintaxis OK" |
 
 # 7. el paquete no contiene nada que no sea QML/JS/config/metadata, salvo los
 # catálogos compilados del KCM en contents/locale/<lang>/LC_MESSAGES/*.mo, los
-# assets binarios (jpg/png) bajo contents/backgrounds/ (el panorama incluido)
+# assets binarios (jpg/png/exr) bajo contents/backgrounds/ (el panorama incluido)
 # y los modelos de ejemplo (glb/gltf/obj/bin/mtl/png) bajo contents/examples/.
-extra=$(find package -type f ! -path 'package/contents/locale/*' ! -path 'package/contents/backgrounds/*.jpg' ! -path 'package/contents/backgrounds/*.png' ! -path 'package/contents/examples/*.glb' ! -path 'package/contents/examples/*.gltf' ! -path 'package/contents/examples/*.obj' ! -path 'package/contents/examples/*.bin' ! -path 'package/contents/examples/*.mtl' ! -path 'package/contents/examples/*.png' ! -name '*.qml' ! -name '*.js' ! -name '*.xml' ! -name '*.ui' ! -name '*.json' | head)
+extra=$(find package -type f ! -path 'package/contents/locale/*' ! -path 'package/contents/backgrounds/*.jpg' ! -path 'package/contents/backgrounds/*.png' ! -path 'package/contents/backgrounds/*.exr' ! -path 'package/contents/examples/*.glb' ! -path 'package/contents/examples/*.gltf' ! -path 'package/contents/examples/*.obj' ! -path 'package/contents/examples/*.bin' ! -path 'package/contents/examples/*.mtl' ! -path 'package/contents/examples/*.png' ! -name '*.qml' ! -name '*.js' ! -name '*.xml' ! -name '*.ui' ! -name '*.json' | head)
 stray=$(find package/contents/locale -type f ! -name '*.mo' 2>/dev/null | head)
 if [ -n "$extra" ]; then
   bad "ficheros fuera del contrato store-only: $extra"
 elif [ -n "$stray" ]; then
   bad "locale: ficheros que no son .mo: $stray"
 else
-  note "paquete: solo QML/JS/config/metadata (+locale .mo, +backgrounds jpg/png, +examples glb/gltf/obj/bin/mtl/png)"
+  note "paquete: solo QML/JS/config/metadata (+locale .mo, +backgrounds jpg/png/exr, +examples glb/gltf/obj/bin/mtl/png)"
 fi
 
 # 7b. los assets incluidos deben viajar: el panorama por defecto y cada
 # ruta de EXAMPLE_PATHS (constants.js es la fuente única de la tabla).
-test -s package/contents/backgrounds/default-360.jpg || bad "backgrounds: falta o vacío package/contents/backgrounds/default-360.jpg"
+test -s package/contents/backgrounds/default-360.exr || bad "backgrounds: falta o vacío package/contents/backgrounds/default-360.exr"
 example_list=$(python3 -c '
 import re
 src = open("package/contents/ui/constants.js", encoding="utf-8").read()

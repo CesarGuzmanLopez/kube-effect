@@ -105,10 +105,13 @@ path = "package/contents/examples/fox.*"
 SPDX-FileCopyrightText = "Khronos Group Inc."
 SPDX-License-Identifier = "CC-BY-4.0"
 
-# Included 360 panorama: CC-BY 4.0 as declared by the project owner; generic
-# attribution (the panorama source name has no retrievable author).
+# Included 360 background: the EXR is the runtime default; the JPG is the
+# same HDRI tone-mapped to 8-bit for previews and fallbacks.
 [[annotations]]
-path = "package/contents/backgrounds/default-360.jpg"
+path = [
+  "package/contents/backgrounds/default-360.exr",
+  "package/contents/backgrounds/default-360.jpg",
+]
 SPDX-FileCopyrightText = "Photo Studio Loft Hall HDRI, Poly Haven"
 SPDX-License-Identifier = "CC0-1.0"
 

@@ -239,7 +239,7 @@ Node {
   readonly property int christmasSeed: Christmas.christmasSeed(christmasSeedRaw)
   readonly property int christmasLightMode: Christmas.christmasLightMode(christmasLightModeRaw)
   // Atlantis resolved knobs (defensive resolvers, garbage -> schema default).
-  readonly property bool lowQuality: interior.lowQualityRaw !== false
+  readonly property bool lowQuality: interior.lowQualityRaw === true
   readonly property bool atlantisFishOn: Atlantis.atlantisFishOn(atlantisFishOnRaw)
   readonly property int atlantisFishCount: Atlantis.atlantisFishCount(atlantisFishCountRaw)
   readonly property int atlantisFishSize: Atlantis.atlantisFishSize(atlantisFishSizeRaw)

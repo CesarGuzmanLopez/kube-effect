@@ -97,9 +97,10 @@ const CapBottomImageFit = {
   Stretch: 2
 };
 // Per-side schema defaults (Color / LinearVertical / Cover on both sides).
-// Simple shapes instead of the bundled models: the factory default, so a
-// fresh install needs no extra packages.
-const DEFAULT_LOW_QUALITY = true;
+// Simple shapes instead of the bundled models. The factory default paints
+// the bundled .glb models (assimp required); LowQuality is the no-dependency
+// escape hatch.
+const DEFAULT_LOW_QUALITY = false;
 const DEFAULT_CAP_TOP_CONTENT = CapTopContent.Color;
 const DEFAULT_CAP_BOTTOM_CONTENT = CapBottomContent.Color;
 const DEFAULT_CAP_TOP_GRADIENT_TYPE = CapTopGradientType.LinearVertical;
@@ -945,11 +946,11 @@ function floorReflectInterior(raw) {
 }
 // --- source filters ---------------------------------------------------------
 
-// Included 360 panorama (contents/backgrounds/default-360.jpg), relative to
+// Included 360 HDRI (contents/backgrounds/default-360.exr), relative to
 // the installed ui directory: Image mode with an empty SkyBox paints it, so
 // a fresh install wraps the scene without picking a file. ScreenView.qml
 // resolves it with Qt.resolvedUrl.
-const DEFAULT_PANORAMA_PATH = "../backgrounds/default-360.jpg";
+const DEFAULT_PANORAMA_PATH = "../backgrounds/default-360.exr";
 
 // Background image: local resources only (file:/image: schemes, bare
 // absolute paths kept): the compositor must not fetch anything on

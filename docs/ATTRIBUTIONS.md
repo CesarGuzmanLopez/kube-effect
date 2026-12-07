@@ -44,7 +44,8 @@ used meshopt + KTX2) and are tinted per species in `atlantisFlora.js`.
 
 | File | Author | Licence | Source |
 |---|---|---|---|
-| `default-360.jpg` | provided by the project owner | CC BY 4.0 | — |
+| `default-360.exr` | Poly Haven — "Photo Studio Loft Hall" HDRI | CC0 1.0 | https://polyhaven.com/a/photo_studio_loft_hall |
+| `default-360.jpg` | same HDRI, tone-mapped by the project owner | CC0 1.0 | https://polyhaven.com/a/photo_studio_loft_hall |
 | `snow-01.jpg` | Poly Haven — "Snow 01" | CC0 1.0 | https://polyhaven.com/a/snow_01 |
 | `sand-composite.jpg` | Poly Haven, recombined by the project owner | CC0 1.0 | https://polyhaven.com |
 | `snow-flake.png` | Cesar Gerardo Guzman Lopez (original) | CC0 1.0 | — |

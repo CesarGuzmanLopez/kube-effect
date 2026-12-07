@@ -150,7 +150,7 @@ TestCase {
   }
 
   function test_included_panorama_path() {
-    compare(C.DEFAULT_PANORAMA_PATH, "../backgrounds/default-360.jpg");
+    compare(C.DEFAULT_PANORAMA_PATH, "../backgrounds/default-360.exr");
   }
 
   // Local-only filter behind the fallback: an empty answer in Image mode is

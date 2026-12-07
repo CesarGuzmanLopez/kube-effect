@@ -9,7 +9,7 @@ en `po/`. Un cambio por vez, verificado antes de pasar al siguiente.
 
 ## Reglas
 
-- Solo QML/JS en `package/`, más los assets binarios (jpg/png) de
+- Solo QML/JS en `package/`, más los assets binarios (jpg/png/exr) de
   `contents/backgrounds/` y los modelos de ejemplo (glb/gltf/obj/bin/mtl/png)
   de `contents/examples/`. Nada de C++, CMake ni pasos de build: cubo,
   cilindro, tapas, capas de ventana, interior y suelo espejo se logran en
@@ -52,9 +52,13 @@ en `po/`. Un cambio por vez, verificado antes de pasar al siguiente.
   suelo, capas de ventana, dim, breach, patrón de luces) se ocultan con él vía
   `<connections>` (sigue declarativo, sin lógica).
 - `contents/locale/<lang>/LC_MESSAGES/*.mo` — catálogos compilados (6 idiomas).
-- `contents/backgrounds/default-360.jpg` — panorama 360 incluido (2:1,
-  2048×1024): fondo de instalación cuando `Background=Image` y `SkyBox`
-  vacío (fallback runtime en `ScreenView.qml`).
+- `contents/backgrounds/default-360.exr` — HDRI 360 incluido (2:1,
+  2048×1024, Poly Haven CC0): fondo de instalación por defecto cuando
+  `Background=Image` y `SkyBox` vacío (`Constants.DEFAULT_PANORAMA_PATH`);
+  `default-360.jpg` es el mismo HDRI tone-mapeado a 8 bits para previews.
+  El EXR necesita el plugin de imagen de Qt (`qt6-imageformats`).
+- `contents/backgrounds/default-360.jpg` — el mismo HDRI tone-mapeado a
+  8 bits; preview de la documentación, no el fondo runtime.
 - `contents/backgrounds/snow-01.jpg` — textura de nieve (Poly Haven, CC0)
   del suelo de la bola de nieve navideña.
 - `contents/backgrounds/snow-flake.png` — sprite del copo (cristal de seis
@@ -437,7 +441,7 @@ enum: Color/Gradient/Image, contrato stack).
 Defaults de instalación (todo modificable desde el KCM): `Floor=true` con
 `FloorOpacity=0` (espejo puro, sin tapete), `FloorSize=150`,
 `FloorDistance=120`; `Background=Image` con `SkyBox` vacío (`<default/>`) →
-el panorama incluido `contents/backgrounds/default-360.jpg`
+el HDRI incluido `contents/backgrounds/default-360.exr`
 (`Constants.DEFAULT_PANORAMA_PATH`, resuelto con `Qt.resolvedUrl` en
 `ScreenView.qml`; `backgroundMode()` responde Image para lo desconocido, el
 default del esquema); `CubeFaceDisplacement=10` (caras separadas 10 px),
@@ -486,7 +490,7 @@ de los README; `metadata.json` declara `CC0-1.0 AND CC-BY-4.0`.
    viva dentro de un `<group>`.
 6. **bash -n** `scripts/kwin-nested-test.sh`.
 7. **store-only** — `package/` solo QML/JS/XML/UI/JSON, salvo
-   `contents/locale/**/*.mo`, los assets binarios (jpg/png) bajo
+   `contents/locale/**/*.mo`, los assets binarios (jpg/png/exr) bajo
    `contents/backgrounds/` y los modelos de ejemplo
    (glb/gltf/obj/bin/mtl/png) bajo `contents/examples/`; nada más.
    `7b` exige que viajen el panorama por defecto y cada `EXAMPLE_PATHS` de

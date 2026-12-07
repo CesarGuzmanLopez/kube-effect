@@ -612,7 +612,7 @@
       <default>true</default>
     </entry>
     <entry name="AtlantisFishCount" type="Int">
-      <default>7</default>
+      <default>10</default>
       <min>1</min>
       <max>40</max>
     </entry>
@@ -641,7 +641,7 @@
       <default>true</default>
     </entry>
     <entry name="AtlantisFishSize" type="Int">
-      <default>9</default>
+      <default>14</default>
       <min>4</min>
       <max>60</max>
     </entry>
@@ -730,7 +730,7 @@
     <!-- Low quality: simple shapes instead of the bundled .glb meshes, so the
              effect needs nothing installed (no assimp, no assetimporter). -->
     <entry name="LowQuality" type="Bool">
-      <default>true</default>
+      <default>false</default>
     </entry>
   </group>
 </kcfg>
