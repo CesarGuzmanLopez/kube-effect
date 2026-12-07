@@ -121,7 +121,7 @@ Node {
     delegate: Node {
       id: bubbleRoot
       required property int index
-      eulerRotation: atlantisBubbles.billboardEuler()
+      eulerRotation: atlantisBubbles.billboardEuler
       visible: false
       Model {
         source: "#Rectangle"
@@ -155,7 +155,10 @@ Node {
   // Billboard pose: the quad normal rides the camera quaternion (the image
   // Billboard pattern); a round sprite makes the in-plane spin irrelevant,
   // so euler yaw/pitch from the normal is enough (and mirror-compensable).
-  function billboardEuler() {
+  // Computed ONCE per camera/mirror change: this readonly binding is the one
+  // evaluation, and every delegate below binds this value instead of
+  // re-deriving the euler per bubble on every camera step.
+  readonly property vector3d billboardEuler: {
     const n = atlantisBubbles.solid.interiorCameraRotation.times(Qt.vector3d(0, 0, 1));   // qmllint disable missing-property
     const v = atlantisBubbles.mirrorCopy ? Qt.vector3d(n.x, -n.y, n.z) : n;
     const yaw = Math.atan2(v.x, v.z) * 180 / Math.PI;

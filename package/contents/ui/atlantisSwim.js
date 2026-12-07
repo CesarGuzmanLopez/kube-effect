@@ -165,40 +165,55 @@ function add(a, b, w) {
   a.z += b.z * w;
 }
 
-// Same-species group statistics: mean cruise speed and mean heading. Feeds
-// the formation mode (school members travel together at one speed).
-function schoolStats(fish, pool) {
-  let n = 0;
-  let speed = 0;
-  let vx = 0;
-  let vz = 0;
-  for (const o of pool) {
-    if (o.index === fish.index || o.species !== fish.species) {
-      continue;
-    }
-    speed += o.speed;
-    vx += o.velocity.x;
-    vz += o.velocity.z;
-    n++;
-  }
-  if (n === 0) {
-    return { n: 0, speed: fish.speed, heading: null };
-  }
-  const u = unit(vx, 0, vz);
-  const empty = u.x === 0 && u.z === 0;
-  return { n: n, speed: speed / n, heading: empty ? null : u };
-}
+// One pool scan fills EVERY neighbour accumulator. The old step walked the
+// pool four times (school stats, separation, alignment, cohesion) and repeated
+// the cohesion walk only to renormalise it for the schooling boost; all four
+// are order-independent sums over the same list, so they share one loop. The
+// scratch record is module-level and reset per call, so a per-fish step
+// allocates no per-term vector (unit() built one object per neighbour).
+const scan = {
+  sx: 0,
+  sy: 0,
+  sz: 0,
+  crowd: 0,
+  ax: 0,
+  ay: 0,
+  az: 0,
+  weight: 0,
+  cx: 0,
+  cy: 0,
+  cz: 0,
+  count: 0,
+  species: 0,
+  speedSum: 0,
+  vxSum: 0,
+  vzSum: 0
+};
 
-// ------------------------------------------------------------- behaviours ---
-
-// Separation: away from every neighbour closer than minDist, weight by how
-// crowded the fish is. Returns the crowd factor for the caller.
-function separation(fish, pool, minDist, out) {
-  let sx = 0;
-  let sy = 0;
-  let sz = 0;
-  let crowd = 0;
-  for (const o of pool) {
+// Accumulate, in one pass over the POOL (grid neighbours or the whole school):
+// the separation push below minDist, the school statistics of the same species
+// (mean cruise speed + mean heading), the distance-weighted alignment inside
+// reach, and the raw centroid every other fish contributes to cohesion.
+function scanNeighbors(fish, pool, minDist, reach) {
+  scan.sx = 0;
+  scan.sy = 0;
+  scan.sz = 0;
+  scan.crowd = 0;
+  scan.ax = 0;
+  scan.ay = 0;
+  scan.az = 0;
+  scan.weight = 0;
+  scan.cx = 0;
+  scan.cy = 0;
+  scan.cz = 0;
+  scan.count = 0;
+  scan.species = 0;
+  scan.speedSum = 0;
+  scan.vxSum = 0;
+  scan.vzSum = 0;
+  const min2 = minDist * minDist;
+  for (let k = 0; k < pool.length; k++) {
+    const o = pool[k];
     if (o.index === fish.index) {
       continue;
     }
@@ -206,85 +221,63 @@ function separation(fish, pool, minDist, out) {
     const dy = fish.position.y - o.position.y;
     const dz = fish.position.z - o.position.z;
     const d2 = dx * dx + dy * dy + dz * dz;
-    if (d2 >= minDist * minDist) {
-      continue;
-    }
     const d = Math.sqrt(d2);
-    const w = (minDist - d) / minDist;
-    const u = unit(dx, dy, dz);
-    sx += u.x * w;
-    sy += u.y * w;
-    sz += u.z * w;
-    crowd += w;
+    // Separation: away from every neighbour closer than minDist, weighted by
+    // how crowded the fish is (d == 0 has no direction and only crowds).
+    if (d2 < min2) {
+      const w = (minDist - d) / minDist;
+      if (d > 1e-9) {
+        scan.sx += dx / d * w;
+        scan.sy += dy / d * w;
+        scan.sz += dz / d * w;
+      }
+      scan.crowd += w;
+    }
+    // Alignment: the neighbour's velocity, weighted by distance.
+    if (d <= reach) {
+      const w = 1 - d / reach;
+      scan.ax += o.velocity.x * w;
+      scan.ay += o.velocity.y * w;
+      scan.az += o.velocity.z * w;
+      scan.weight += w;
+    }
+    scan.cx += o.position.x;
+    scan.cy += o.position.y;
+    scan.cz += o.position.z;
+    scan.count++;
+    if (o.species === fish.species) {
+      scan.species++;
+      scan.speedSum += o.speed;
+      scan.vxSum += o.velocity.x;
+      scan.vzSum += o.velocity.z;
+    }
   }
-  const c = clamp(crowd, 0, 1);
-  add(out, unit(sx, sy, sz), SEP_WEIGHT * c);
-  return c;
 }
 
-// Alignment: steer the heading toward the average velocity of the NEARBY
-// neighbours, weighted by distance. Averaging over the whole pool (the old
-// form) pulled every fish toward one shared heading, so a six-fish tank
-// converged and then turned as a single body.
+// add(out, unit(x, y, z), weight) without the temporary vector.
+function addNormalized(out, x, y, z, weight) {
+  const len = Math.sqrt(x * x + y * y + z * z);
+  if (!(len > 1e-9)) {
+    return;
+  }
+  out.x += x / len * weight;
+  out.y += y / len * weight;
+  out.z += z / len * weight;
+}
+
+// ------------------------------------------------------------- behaviours ---
+
+// Single-term helper (the school alignment rule on its own, unit-tested): the
+// step() pass runs the same scan, so both read the same sums. minDist 0 turns
+// the separation arm off; the heading is local, never the whole pool, which
+// would make every fish share one rumbo and turn together.
 function alignment(fish, pool, out, perception) {
   const p = finiteOr(perception);
   const reach = p === null || p <= 0 ? 1e9 : p;
-  let ax = 0;
-  let ay = 0;
-  let az = 0;
-  let n = 0;
-  for (const o of pool) {
-    if (o.index === fish.index) {
-      continue;
-    }
-    const dx = o.position.x - fish.position.x;
-    const dy = o.position.y - fish.position.y;
-    const dz = o.position.z - fish.position.z;
-    const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    if (d > reach) {
-      continue;
-    }
-    const w = 1 - d / reach;
-    ax += o.velocity.x * w;
-    ay += o.velocity.y * w;
-    az += o.velocity.z * w;
-    n += w;
+  scanNeighbors(fish, pool, 0, reach);
+  if (scan.weight > 0) {
+    addNormalized(out, scan.ax, scan.ay, scan.az, ALI_WEIGHT);
   }
-  if (!(n > 0)) {
-    return;
-  }
-  add(out, unit(ax, ay, az), ALI_WEIGHT);
-}
-
-// Cohesion: a nudge toward the centroid ONLY when the school is sparse
-// (beyond COH_DEAD_ZONE body lengths), so neighbours never collapse.
-function cohesion(fish, pool, body, perception, out) {
-  let cx = 0;
-  let cy = 0;
-  let cz = 0;
-  let n = 0;
-  for (const o of pool) {
-    if (o.index === fish.index) {
-      continue;
-    }
-    cx += o.position.x;
-    cy += o.position.y;
-    cz += o.position.z;
-    n++;
-  }
-  if (n === 0) {
-    return;
-  }
-  cx = cx / n - fish.position.x;
-  cy = cy / n - fish.position.y;
-  cz = cz / n - fish.position.z;
-  const d = Math.sqrt(cx * cx + cy * cy + cz * cz);
-  const dead = COH_DEAD_ZONE * Math.max(1, body);
-  if (d <= dead) {
-    return;
-  }
-  const w = clamp((d - dead) / Math.max(1, perception - dead), 0, 1);
-  add(out, unit(cx, cy, cz), COH_WEIGHT * w);
 }
 
 // Wall repulsion inside a 15 % band of the limit (box / N-gon / drum).
@@ -445,30 +438,47 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
     }
   }
 
-  // 1. Neighbours.
+  // 1. Neighbours: ONE pool scan fills every accumulator below.
   const pool = grid ? gridNeighbors(grid, fish.position, perception) : (others === null || others === undefined ? [] : others);
+  scanNeighbors(fish, pool, minDist, perception);
 
   // 2. Weighted behaviours -> one desired direction.
   const dir = { x: 0, y: 0, z: 0 };
-  const crowd = separation(fish, pool, minDist, dir);
+  // Separation: away from every close neighbour, scaled by the crowd factor.
+  const crowd = clamp(scan.crowd, 0, 1);
+  addNormalized(dir, scan.sx, scan.sy, scan.sz, SEP_WEIGHT * crowd);
   // School mode: with more than SCHOOL_MIN_FISH swimming, members of the
   // same species share speed and heading (formation) and group tighter,
   // instead of ten independent fish drifting apart.
   const total = others !== null && others !== undefined ? others.length : 0;
   const schooling = total > SCHOOL_MIN_FISH;
-  const stats = schooling ? schoolStats(fish, pool) : null;
-  if (stats !== null && stats.n > 0 && stats.heading !== null) {
-    add(dir, stats.heading, ALI_WEIGHT * SCHOOL_ALIGN_BOOST);
+  if (schooling && scan.species > 0 && (scan.vxSum !== 0 || scan.vzSum !== 0)) {
+    const heading = Math.sqrt(scan.vxSum * scan.vxSum + scan.vzSum * scan.vzSum);
+    dir.x += scan.vxSum / heading * ALI_WEIGHT * SCHOOL_ALIGN_BOOST;
+    dir.z += scan.vzSum / heading * ALI_WEIGHT * SCHOOL_ALIGN_BOOST;
     const blend = 1 - Math.exp(-SCHOOL_SPEED_BLEND * h);
-    fish.speed += (stats.speed - fish.speed) * blend;
+    fish.speed += (scan.speedSum / scan.species - fish.speed) * blend;
   }
-  alignment(fish, pool, dir, perception);
-  if (crowd < 0.5) {
-    cohesion(fish, pool, body, perception, dir);
-    if (schooling) {
-      const extra = { x: 0, y: 0, z: 0 };
-      cohesion(fish, pool, body, perception, extra);
-      add(dir, unit(extra.x, extra.y, extra.z), COH_WEIGHT * (SCHOOL_COH_BOOST - 1));
+  // Alignment: the weighted heading of the neighbours inside perception.
+  if (scan.weight > 0) {
+    addNormalized(dir, scan.ax, scan.ay, scan.az, ALI_WEIGHT);
+  }
+  // Cohesion: a nudge toward the centroid ONLY when the school is sparse
+  // (beyond COH_DEAD_ZONE body lengths), so neighbours never collapse.
+  if (crowd < 0.5 && scan.count > 0) {
+    const cx = scan.cx / scan.count - fish.position.x;
+    const cy = scan.cy / scan.count - fish.position.y;
+    const cz = scan.cz / scan.count - fish.position.z;
+    const d = Math.sqrt(cx * cx + cy * cy + cz * cz);
+    const dead = COH_DEAD_ZONE * Math.max(1, body);
+    if (d > dead) {
+      const w = clamp((d - dead) / Math.max(1, perception - dead), 0, 1);
+      addNormalized(dir, cx, cy, cz, COH_WEIGHT * w);
+      // The schooling boost adds the SAME direction again (the old code walked
+      // the pool a second time only to renormalise it back).
+      if (schooling) {
+        addNormalized(dir, cx, cy, cz, COH_WEIGHT * (SCHOOL_COH_BOOST - 1));
+      }
     }
   }
   // Personal territory: pull back toward the fish's own anchor once it

@@ -53,6 +53,9 @@ CONSTANTS = ROOT / "package/contents/ui/constants.js"
 # read_scalar_constants must read BOTH or every DEFAULT_ATLANTIS_* is skipped
 # in silence and the schema gate validates nothing of the aquarium.
 ATLANTIS_CONSTANTS = ROOT / "package/contents/ui/atlantisConstants.js"
+# The WindowLayer* defaults live with their pure geometry helpers: read this
+# file too or every layer default is skipped in silence.
+LAYER_GEOMETRY = ROOT / "package/contents/ui/layerGeometry.js"
 METADATA = ROOT / "package/metadata.json"
 
 KCFG = "{http://www.kde.org/standards/kcfg/1.0}"
@@ -79,11 +82,18 @@ WIDGET_CLASSES = {
 }
 
 # Most value defaults use either DEFAULT_<ENTRY> or <ENTRY>_DEFAULT. These
-# aliases cover the intentionally shorter names used by constants.js.
+# aliases cover the intentionally shorter names used by constants.js and the
+# window-layer geometry module (GAP_DEFAULT, SHADOW_DEFAULT, ...): without them
+# those entries were silently skipped instead of validated.
 DEFAULT_CONSTANT_ALIASES = {
     "BackgroundGradientStop": "DEFAULT_GRADIENT_STOP",
     "DimWhileRotatingAmount": "DEFAULT_DIM_AMOUNT",
     "FloorIOR": "FLOOR_IOR_DEFAULT",
+    "WindowLayerGap": "GAP_DEFAULT",
+    "WindowLayerLodFaces": "LOD_FACES_DEFAULT",
+    "WindowLayerPlateOpacity": "PLATE_OPACITY_DEFAULT",
+    "WindowLayerRotationOpacity": "ROTATION_OPACITY_DEFAULT",
+    "WindowLayerShadow": "SHADOW_DEFAULT",
 }
 
 
@@ -138,11 +148,11 @@ def _parse_scalar(raw, constants):
 def read_scalar_constants(constants):
     """Scalar constant name -> value, resolving enum-member references.
 
-    Reads constants.js AND atlantisConstants.js: the Atlantis defaults live in
-    the second file, and skipping it used to make the check pass without
-    validating any of them."""
+    Reads constants.js, atlantisConstants.js AND layerGeometry.js: the Atlantis
+    defaults and the WindowLayer* defaults live in those modules, and skipping
+    one used to make the check pass without validating any of its entries."""
     values = {}
-    for path in (CONSTANTS, ATLANTIS_CONSTANTS):
+    for path in (CONSTANTS, ATLANTIS_CONSTANTS, LAYER_GEOMETRY):
         source = path.read_text(encoding="utf-8")
         for match in JS_SCALAR.finditer(source):
             name, raw = match.groups()
