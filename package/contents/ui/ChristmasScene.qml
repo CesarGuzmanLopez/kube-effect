@@ -11,16 +11,18 @@
 // Children of this Node share the solid's frame, so the floor mirror reflects
 // the whole scene without a second copy.
 
+// qmllint: solid is Cube at runtime (declared Node); loader items are concrete
+// holders. The members read below hide behind those base types.
+// qmllint disable missing-property
+
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick3D
 
 import "atlantisConstants.js" as Atlantis
 import "christmasConstants.js" as Christmas
 import "christmasPlan.js" as Plan
-
-// qmllint: solid is Cube at runtime (declared Node); loader items are concrete
-// holders. The members read below hide behind those base types.
-// qmllint disable missing-property
 
 Node {
   id: scene
@@ -245,6 +247,7 @@ Node {
     Repeater3D {
       model: scene.plan !== null ? scene.plan.pines : []
       delegate: Node {
+        id: pineRoot
         required property var modelData
         position: Qt.vector3d(modelData.x, 0, modelData.z)
         Model {
@@ -252,9 +255,9 @@ Node {
           pickable: false
           castsShadows: false
           receivesShadows: false
-          readonly property real trunk: modelData.height * 0.40
-          position: Qt.vector3d(0, modelData.y - modelData.height * 0.5 + trunk * 0.5, 0)
-          scale: Qt.vector3d(modelData.height * 0.06 / 100, trunk / 100, modelData.height * 0.06 / 100)
+          readonly property real trunk: pineRoot.modelData.height * 0.40
+          position: Qt.vector3d(0, pineRoot.modelData.y - pineRoot.modelData.height * 0.5 + trunk * 0.5, 0)
+          scale: Qt.vector3d(pineRoot.modelData.height * 0.06 / 100, trunk / 100, pineRoot.modelData.height * 0.06 / 100)
           materials: simpleTrunkMaterial
         }
         Model {
@@ -262,8 +265,8 @@ Node {
           pickable: false
           castsShadows: false
           receivesShadows: false
-          position: Qt.vector3d(0, modelData.y, 0)
-          scale: Qt.vector3d(modelData.height * 0.42 / 100, modelData.height / 100, modelData.height * 0.42 / 100)
+          position: Qt.vector3d(0, pineRoot.modelData.y, 0)
+          scale: Qt.vector3d(pineRoot.modelData.height * 0.42 / 100, pineRoot.modelData.height / 100, pineRoot.modelData.height * 0.42 / 100)
           materials: simpleTreeMaterial
         }
       }
@@ -287,6 +290,7 @@ Node {
     Repeater3D {
       model: scene.plan !== null && scene.plan.snowman !== null ? [scene.plan.snowman] : []
       delegate: Node {
+        id: snowmanRoot
         required property var modelData
         position: Qt.vector3d(modelData.x, modelData.y, modelData.z)
         Model {
@@ -294,7 +298,7 @@ Node {
           pickable: false
           castsShadows: false
           receivesShadows: false
-          readonly property real h: modelData.height
+          readonly property real h: snowmanRoot.modelData.height
           position: Qt.vector3d(0, -h * 0.22, 0)
           scale: Qt.vector3d(h * 0.42 / 100, h * 0.42 / 100, h * 0.42 / 100)
           materials: simpleSnowMaterial
@@ -304,7 +308,7 @@ Node {
           pickable: false
           castsShadows: false
           receivesShadows: false
-          readonly property real h: modelData.height
+          readonly property real h: snowmanRoot.modelData.height
           position: Qt.vector3d(0, h * 0.20, 0)
           scale: Qt.vector3d(h * 0.28 / 100, h * 0.28 / 100, h * 0.28 / 100)
           materials: simpleSnowMaterial
@@ -320,6 +324,7 @@ Node {
     Repeater3D {
       model: scene.plan !== null && scene.plan.santa !== null ? [scene.plan.santa] : []
       delegate: Node {
+        id: santaRoot
         required property var modelData
         readonly property real h: modelData.height
         position: Qt.vector3d(modelData.x, modelData.y, modelData.z)
@@ -329,8 +334,8 @@ Node {
           pickable: false
           castsShadows: false
           receivesShadows: false
-          position: Qt.vector3d(0, -h * 0.225, 0)
-          scale: Qt.vector3d(h * 0.36 / 100, h * 0.55 / 100, h * 0.36 / 100)
+          position: Qt.vector3d(0, -santaRoot.h * 0.225, 0)
+          scale: Qt.vector3d(santaRoot.h * 0.36 / 100, santaRoot.h * 0.55 / 100, santaRoot.h * 0.36 / 100)
           materials: simpleSantaMaterial
         }
         Model {
@@ -338,8 +343,8 @@ Node {
           pickable: false
           castsShadows: false
           receivesShadows: false
-          position: Qt.vector3d(0, -h * 0.10, 0)
-          scale: Qt.vector3d(h * 0.11 / 100, h * 0.05 / 100, h * 0.11 / 100)
+          position: Qt.vector3d(0, -santaRoot.h * 0.10, 0)
+          scale: Qt.vector3d(santaRoot.h * 0.11 / 100, santaRoot.h * 0.05 / 100, santaRoot.h * 0.11 / 100)
           materials: simpleBeltMaterial
         }
         Model {
@@ -347,8 +352,8 @@ Node {
           pickable: false
           castsShadows: false
           receivesShadows: false
-          position: Qt.vector3d(0, h * 0.13, 0)
-          scale: Qt.vector3d(h * 0.17 / 100, h * 0.17 / 100, h * 0.17 / 100)
+          position: Qt.vector3d(0, santaRoot.h * 0.13, 0)
+          scale: Qt.vector3d(santaRoot.h * 0.17 / 100, santaRoot.h * 0.17 / 100, santaRoot.h * 0.17 / 100)
           materials: simpleSnowMaterial
         }
         Model {
@@ -356,8 +361,8 @@ Node {
           pickable: false
           castsShadows: false
           receivesShadows: false
-          position: Qt.vector3d(0, h * 0.23, 0)
-          scale: Qt.vector3d(h * 0.19 / 100, h * 0.16 / 100, h * 0.19 / 100)
+          position: Qt.vector3d(0, santaRoot.h * 0.23, 0)
+          scale: Qt.vector3d(santaRoot.h * 0.19 / 100, santaRoot.h * 0.16 / 100, santaRoot.h * 0.19 / 100)
           materials: simpleSantaMaterial
         }
         Model {
@@ -365,8 +370,8 @@ Node {
           pickable: false
           castsShadows: false
           receivesShadows: false
-          position: Qt.vector3d(0, h * 0.32, 0)
-          scale: Qt.vector3d(h * 0.06 / 100, h * 0.06 / 100, h * 0.06 / 100)
+          position: Qt.vector3d(0, santaRoot.h * 0.32, 0)
+          scale: Qt.vector3d(santaRoot.h * 0.06 / 100, santaRoot.h * 0.06 / 100, santaRoot.h * 0.06 / 100)
           materials: simpleSnowMaterial
         }
       }

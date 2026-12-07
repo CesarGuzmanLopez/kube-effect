@@ -22,6 +22,8 @@
 // simulated by atlantisSwim.js; the delegates only display it.
 // Sections: properties | data | school | step | mirror | breach.
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick3D
 
@@ -424,7 +426,7 @@ Node {
       // compositor block the stagger exists to avoid.
       property bool shown: false
       Timer {
-        interval: index * 120
+        interval: fishRoot.index * 120
         running: aquarium.active
         onTriggered: fishRoot.shown = true
       }
@@ -459,18 +461,18 @@ Node {
           // clip and the gain while the fish swims.
           item.sceneParent = Qt.binding(() => fishRoot);
           item.modelFile = Qt.binding(() => fishRoot.shown && fishRoot.entry !== null ? Qt.resolvedUrl("../" + fishRoot.entry.path) : "");
-          item.clipName = Qt.binding(() => aquarium.clipNames[index] !== undefined ? aquarium.clipNames[index] : (fishRoot.entry !== null && fishRoot.entry.clips !== undefined && fishRoot.entry.clips.length > 0 ? fishRoot.entry.clips[0] : ""));
-          item.motionGain = Qt.binding(() => aquarium.fishGains[index] !== undefined ? aquarium.fishGains[index] : 1);
+          item.clipName = Qt.binding(() => aquarium.clipNames[fishRoot.index] !== undefined ? aquarium.clipNames[fishRoot.index] : (fishRoot.entry !== null && fishRoot.entry.clips !== undefined && fishRoot.entry.clips.length > 0 ? fishRoot.entry.clips[0] : ""));
+          item.motionGain = Qt.binding(() => aquarium.fishGains[fishRoot.index] !== undefined ? aquarium.fishGains[fishRoot.index] : 1);
           item.playback = Qt.binding(() => fishRoot.entry !== null ? fishRoot.entry.static !== true : false);
           item.fitHeight = Qt.binding(() => aquarium.budget() * fishRoot.variant.height);
           item.fitWidth = Qt.binding(() => aquarium.budget() * Atlantis.FISH_BODY_ASPECT * fishRoot.variant.height);
           item.fitDepth = Qt.binding(() => aquarium.budget() * Atlantis.FISH_BODY_ASPECT * fishRoot.variant.height);
           item.spinActive = Qt.binding(() => false);
           item.mirrorCopy = Qt.binding(() => false);
-          item.phaseOffset = Qt.binding(() => aquarium.fishState.length > 0 ? index / aquarium.fishState.length : 0);
-          aquarium.register(index, fishRoot, fishModelLoader.item);
+          item.phaseOffset = Qt.binding(() => aquarium.fishState.length > 0 ? fishRoot.index / aquarium.fishState.length : 0);
+          aquarium.register(fishRoot.index, fishRoot, fishModelLoader.item);
         }
-        onItemChanged: aquarium.register(index, fishRoot, fishModelLoader.item)
+        onItemChanged: aquarium.register(fishRoot.index, fishRoot, fishModelLoader.item)
       }
       // Zero-dependency fish: a camera-facing sprite quad from the built-in
       // meshes, the same picture the reflection draws. The inverse scale
@@ -495,13 +497,13 @@ Node {
           receivesShadows: false
           eulerRotation: aquarium.fishSpriteEuler
           scale: Qt.vector3d(fishRoot.fbLength / 100, fishRoot.fbLength / 100, 1)
-          materials: aquarium.fishSpriteMaterial(index)
+          materials: aquarium.fishSpriteMaterial(fishRoot.index)
         }
       }
       // Register the NODE regardless of the model: the Boids writes the
       // position into it, and with LowQuality the loader never loads (so its
       // callbacks never run) — without this every fish sat at the centre.
-      Component.onCompleted: aquarium.register(index, fishRoot, fishModelLoader.item)
+      Component.onCompleted: aquarium.register(fishRoot.index, fishRoot, fishModelLoader.item)
       Component.onDestruction: aquarium.unregister(index, fishRoot)
     }
   }
@@ -921,9 +923,9 @@ Node {
           item.fitWidth = Qt.binding(() => mirrorRoot.leaderModel !== null ? mirrorRoot.leaderModel.fitWidth : 0);
           item.fitDepth = Qt.binding(() => mirrorRoot.leaderModel !== null ? mirrorRoot.leaderModel.fitDepth : 0);
           item.spinActive = Qt.binding(() => false);
-          aquarium.register(index, mirrorRoot, mirrorModelLoader.item);
+          aquarium.register(mirrorRoot.index, mirrorRoot, mirrorModelLoader.item);
         }
-        onItemChanged: aquarium.register(index, mirrorRoot, mirrorModelLoader.item)
+        onItemChanged: aquarium.register(mirrorRoot.index, mirrorRoot, mirrorModelLoader.item)
       }
       // Same zero-dependency fish for the reflection: without it the mirror
       // shows an empty tank while the leader swims.
@@ -959,7 +961,7 @@ Node {
           receivesShadows: false
           eulerRotation: aquarium.mirrorSpriteEuler
           scale: Qt.vector3d(mirrorRoot.fbLength / 100, mirrorRoot.fbLength / 100, 1)
-          materials: aquarium.fishSpriteMaterial(index)
+          materials: aquarium.fishSpriteMaterial(mirrorRoot.index)
         }
       }
       Component.onCompleted: aquarium.register(index, mirrorRoot, mirrorModelLoader.item)

@@ -23,15 +23,17 @@
 // the next tick; the panic burst relaunches idle bubbles from the sand like a
 // normal rise, only faster and together (never a jet).
 
+// qmllint: solid is Cube at runtime but declared as Node; the pool delegates
+// are generic Nodes. Silence per-site unknowns.
+// qmllint disable missing-property
+
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick3D
 
 import "atlantisGeometry.js" as Geometry
 import "atlantisSwim.js" as GeometrySplash
-
-// qmllint: solid is Cube at runtime but declared as Node; the pool delegates
-// are generic Nodes. Silence per-site unknowns.
-// qmllint disable missing-property
 
 Node {
   id: atlantisBubbles

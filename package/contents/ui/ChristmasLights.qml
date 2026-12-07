@@ -14,14 +14,16 @@
 // animation), and every free string-light GLB found packs 1-3 MB of cable
 // geometry that a few cylinders draw for free.
 
+// qmllint: solid is Cube at runtime (declared Node).
+// qmllint disable missing-property
+
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick3D
 
 import "atlantisGeometry.js" as Geometry
 import "lights.js" as Lights
-
-// qmllint: solid is Cube at runtime (declared Node).
-// qmllint disable missing-property
 
 Node {
   id: garland

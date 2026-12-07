@@ -11,13 +11,15 @@
 // makes the globe look shaken; landed flakes feed a thin snow cap on the
 // ground that grows while the snow falls and melts back slowly.
 
+// qmllint: solid is Cube at runtime (declared Node).
+// qmllint disable missing-property
+
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick3D
 
 import "snowfall.js" as Snow
-
-// qmllint: solid is Cube at runtime (declared Node).
-// qmllint disable missing-property
 
 Node {
   id: snow

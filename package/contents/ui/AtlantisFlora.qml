@@ -23,14 +23,16 @@
 // bush1/flower/mushroom are deliberately absent: bush1 reads as a terrestrial
 // tree and the remaining pieces belong to the removed sway round.
 
+// qmllint: solid is Cube at runtime; the declared Node base hides its
+// geometry members (the flora pattern).
+// qmllint disable missing-property
+
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick3D
 
 import "atlantisFlora.js" as Flora
-
-// qmllint: solid is Cube at runtime; the declared Node base hides its
-// geometry members (the flora pattern).
-// qmllint disable missing-property
 
 Node {
   id: atlantisFlora
@@ -92,7 +94,7 @@ Node {
       // remaining loads in one frame, the block the stagger exists to avoid.
       property bool shown: false
       Timer {
-        interval: index * 80
+        interval: pieceRoot.index * 80
         running: atlantisFlora.floraOn
         onTriggered: pieceRoot.shown = true
       }

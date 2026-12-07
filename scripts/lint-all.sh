@@ -6,7 +6,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 
 QML=/usr/lib/qt6/bin/qmllint
-ALLOWED='unqualified|import|unused-imports|id-shadows-member|property-override|unresolved-type'
+ALLOWED='import|unused-imports|id-shadows-member|property-override|unresolved-type'
 fail=0
 
 echo "== QML / JS (qmllint, -I tools/kwin-stub) =="

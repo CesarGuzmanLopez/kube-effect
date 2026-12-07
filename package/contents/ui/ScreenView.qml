@@ -124,8 +124,18 @@ Item {
   property real spinLastMs: 0
   // Reused pair for spinSpeedDeg: two literals per tick at 62.5 Hz is garbage
   // the sampler does not need. Mutated in place, never handed out.
-  property var spinPrevScratch: ({ scalar: 1, x: 0, y: 0, z: 0 })
-  property var spinCurScratch: ({ scalar: 1, x: 0, y: 0, z: 0 })
+  property var spinPrevScratch: ({
+      scalar: 1,
+      x: 0,
+      y: 0,
+      z: 0
+    })
+  property var spinCurScratch: ({
+      scalar: 1,
+      x: 0,
+      y: 0,
+      z: 0
+    })
   function sampleSpin() {
     const now = Date.now();
     const q = cameraController.rotation;

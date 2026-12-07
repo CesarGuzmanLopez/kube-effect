@@ -512,11 +512,14 @@ de los README; `metadata.json` declara `CC0-1.0 AND CC-BY-4.0`.
 
 1. **qmllint** — cualquier `Error:` o exit≠0 falla. Warnings solo en las
    categorías admitidas
-   `ALLOWED='unqualified import unused-imports id-shadows-member property-override unresolved-type'`.
-   `missing-property`/`incompatible-type` NO se admiten: el ruido de
-   runtime (delegates dinámicos, sólidos Node-typed, singletons de KWin,
-   splat scalar→vector3d) se silencia con `qmllint disable` en el sitio o por
-   fichero, así que un nuevo unknown-property falla la batería.
+   `ALLOWED='import unused-imports id-shadows-member property-override unresolved-type'`.
+   `unqualified` NO se admite: cada delegate corre bajo
+   `pragma ComponentBehavior: Bound` con los ids externos cualificados, así
+   que un nuevo lookup implícito de contexto (el diagnóstico más ruidoso del
+   LSP) falla la batería. `missing-property`/`incompatible-type` tampoco: el
+   ruido de runtime (delegates dinámicos, sólidos Node-typed, singletons de
+   KWin, splat scalar→vector3d) se silencia con `qmllint disable` en el sitio
+   o por fichero, así que un nuevo unknown-property falla la batería.
 2. **qmlformat** — el árbol debe estar formateado (IndentWidth=2,
    `.qmlformat.ini`). `--fix` lo aplica.
 3. **xmllint** `config.ui` y `main.xml`.

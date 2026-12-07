@@ -6,13 +6,15 @@ cd "$(dirname "$0")/.." || exit 1
 
 QT6_BIN=${QT6_BIN:-/usr/lib/qt6/bin}
 QML_IMPORT=${QML_IMPORT:-/usr/lib/qt6/qml}
-# Expected warning categories for any QML KWin effect: context lookups
-# (effect, modelData, i18nd), KWin types without qmltypes and Loader patterns.
-# missing-property/incompatible-type are NOT admitted: the runtime noise
-# (dynamic delegates, Node-typed solid, KWin singletons, scalar->vector3d
-# splat) is silenced with qmllint disable comments at the site or per file,
-# so a NEW unknown-property assignment fails the battery.
-ALLOWED='unqualified import unused-imports id-shadows-member property-override unresolved-type'
+# Expected warning categories for any QML KWin effect: KWin types without
+# qmltypes, unused imports and Loader patterns. unqualified is NOT admitted:
+# every delegate now runs under "pragma ComponentBehavior: Bound" and its outer
+# ids are qualified, so a new implicit context lookup (the LSP's loudest
+# diagnostic) fails the battery. missing-property/incompatible-type are NOT
+# admitted either: the runtime noise (dynamic delegates, Node-typed solid, KWin
+# singletons, scalar->vector3d splat) is silenced with qmllint disable comments
+# at the site or per file.
+ALLOWED='import unused-imports id-shadows-member property-override unresolved-type'
 
 fail=0
 note() { printf '%s\n' "$*"; }
