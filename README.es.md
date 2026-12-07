@@ -91,7 +91,7 @@ el driver de NVIDIA en Wayland).
 - Refleja el sólido en un suelo geométrico, dibuja en una pantalla cada vez y
   baja el detalle con la distancia en el cardumen, el reflejo y las capas de
   ventana.
-- Expone 101 ajustes, traducidos a 6 idiomas (es, fr, zh_CN, ja, de, pt_BR).
+- Expone 102 ajustes, traducidos a 6 idiomas (es, fr, zh_CN, ja, de, pt_BR).
 
 ## Ajustes
 

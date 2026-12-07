@@ -89,7 +89,7 @@ the NVIDIA driver on Wayland).
 - Mirrors the solid on a geometric floor, draws on one screen at a time, and
   drops detail with distance for the school, the reflection and the window
   layers.
-- Exposes 101 settings, translated into 6 languages (es, fr, zh_CN, ja, de,
+- Exposes 102 settings, translated into 6 languages (es, fr, zh_CN, ja, de,
   pt_BR).
 
 ## Settings

@@ -41,11 +41,16 @@ en `po/`. Un cambio por vez, verificado antes de pasar al siguiente.
   `X-KDE-ConfigModule=kcm_kwin4_genericscripted`, `X-KWin-Border-Activate`,
   `X-KWin-Config-TranslationDomain=kwin_effect_kube_effect`, `KPlugin.Version`
   (el `versionLabel` del KCM se contrasta contra él).
-- `contents/config/main.xml` — esquema KConfigXT: 101 entries, 23 enums.
-- `contents/ui/config.ui` — KCM genérico: 101 widgets `kcfg_*`, 228 celdas de
-  formulario OCUPADAS (lo que imprime `check-schema.py`: cada item `<item
-  row=` con `colspan`/`rowspan` ocupa varias),
-  `<connections>` señal→slot, sin lógica propia.
+- `contents/config/main.xml` — esquema KConfigXT: 102 entries, 23 enums.
+- `contents/ui/config.ui` — KCM genérico: 102 widgets `kcfg_*`, 150 celdas de
+  QFormLayout (lo que imprime `check-schema.py`; las páginas de escena y los
+  degradados van en QGridLayout), `<connections>` señal→slot, sin lógica
+  propia. 6 pestañas: General (Shape, Geometry, Quality, Activation, Keyboard
+  shortcut), Background, Appearance (faces, caps, floor/reflection), Windows,
+  Interior, Advanced (dim, screen, diagnostics, install/dependencies, animated
+  models env command, About). Los campos que dependen de un switch (tapas,
+  suelo, capas de ventana, dim, breach, patrón de luces) se ocultan con él vía
+  `<connections>` (sigue declarativo, sin lógica).
 - `contents/locale/<lang>/LC_MESSAGES/*.mo` — catálogos compilados (6 idiomas).
 - `contents/backgrounds/default-360.jpg` — panorama 360 incluido (2:1,
   2048×1024): fondo de instalación cuando `Background=Image` y `SkyBox`
@@ -151,7 +156,13 @@ Acuario Atlantis (fuente `InteriorSource.Atlantis`):
 - `Aquarium.qml` — cardumen de N `InteriorModel` (.glb animados, clip
   pedido POR NOMBRE y rotado por `atlantisBehavior.js`) movidos por
   `atlantisSwim.js`; nodos hijos del bloque (el espejo los voltea); seguidor
-  espejo sin segundo Boids. `disturbance` (0..1) llega por
+  espejo sin segundo Boids. El delegado líder cae al sprite cuando
+  `LowQuality`, el Loader falla (`Loader.Error`) o `InteriorModel.modelFailed`
+  (RuntimeLoader Error, p. ej. sin assimp); el delegado espejo copia
+  `leaderNode.fallback && leaderNode.shown` (nunca decide por su cuenta), así
+  un pez de baja calidad no aparece en un tanque de alta; ambos usan el mismo
+  sprite (`fishSpriteEuler` / `mirrorSpriteEuler` en el marco volteado) y sus
+  materiales se desvanecen con `mirrorStrength`. `disturbance` (0..1) llega por
   `ScreenView → Cube.interiorDisturbance → Interior.disturbance → Aquarium`:
   escala el cruise (`1 + 1.6d`), dispara saltos de pánico (`d * 0.35/s`), el
   oleaje crece con él y al cruzar 0.4 sale una ráfaga de burbujas. Cada pez surfea
@@ -178,8 +189,10 @@ Acuario Atlantis (fuente `InteriorSource.Atlantis`):
   ni supera `poolSize`) desde la arena, con retardo corto y subida rápida.
 - `ChristmasScene.qml` — bola de nieve navideña (`InteriorSource.Christmas`):
   árbol central decorado con estrella, pinos nevados, regalos, muñeco de
-  nieve y Papá Noel opcionales, luces y suelo de nieve. Todo estático
-  (`playback:false`), colocación seeded de `christmasPlan.js`. Recibe
+  nieve y Papá Noel opcionales, luces y suelo de nieve. El bloque de baja
+  calidad incluye un Papá Noel procedural (cuerpo cónico, cinturón, cabeza,
+  gorro, pompón). Todo estático (`playback:false`), colocación seeded de
+  `christmasPlan.js`. Recibe
   `mirrorCopy`/`mirrorStrength`: el suelo, los props, la nieve y las luces
   del reflejo llevan la fuerza del espejo, así el suelo reflejado es una
   lámina translúcida y no un bloque sólido (la esfera real queda opaca).
@@ -285,8 +298,9 @@ JS puro (sin imports de KWin ni escena):
 - `scripts/gen-model-bytes.py` — reescribe `contents/ui/modelBytes.js`
   (base64 de los clips de los .glb incluidos). `verify.sh` falla si está
   viejo y `build-release.sh` lo regenera antes de empaquetar.
-- `scripts/i18n.py` — `extract` regenera `po/messages.pot`; `build`
-  compila `po/*.po` a `package/contents/locale/<lang>/LC_MESSAGES/*.mo`.
+- `scripts/i18n.py` — `extract [--output FILE]` regenera `po/messages.pot`
+  (o el archivo dado); `build` compila `po/*.po` a
+  `package/contents/locale/<lang>/LC_MESSAGES/*.mo`.
 - `scripts/kwin-nested-test.sh` — KWin anidado para la prueba visual.
 - `tools/kwin-stub/` — typeinfo de `org.kde.kwin` solo para lint/LSP.
 - `tests/` — suite qmltestrunner (lógica pura).
@@ -422,10 +436,11 @@ enum: Color/Gradient/Image, contrato stack).
 
 Defaults de instalación (todo modificable desde el KCM): `Floor=true` con
 `FloorOpacity=0` (espejo puro, sin tapete), `FloorSize=150`,
-`FloorDistance=120`; `Background=Image` con `SkyBox` vacío → el panorama
-incluido `contents/backgrounds/default-360.jpg`
+`FloorDistance=120`; `Background=Image` con `SkyBox` vacío (`<default/>`) →
+el panorama incluido `contents/backgrounds/default-360.jpg`
 (`Constants.DEFAULT_PANORAMA_PATH`, resuelto con `Qt.resolvedUrl` en
-`ScreenView.qml`); `CubeFaceDisplacement=10` (caras separadas 10 px),
+`ScreenView.qml`; `backgroundMode()` responde Image para lo desconocido, el
+default del esquema); `CubeFaceDisplacement=10` (caras separadas 10 px),
 `InteriorSource=Atlantis` (la pecera pinta de fábrica; con 1–2
 escritorios el gate de volumen la deja fuera y el interior queda como el
 cubo virgen) y `ModelExample=Fox` (el zorro texturizado y animado sigue
@@ -435,8 +450,9 @@ vuelve al `ModelFile` manual y `InteriorSource=Off` vacía el interior);
 puro: el contain-fit sigue gobernando y el multiplicador se aplica encima).
 El acuario completo va de fábrica:
 `AtlantisFishOn/WaterOn/SeabedOn/BubblesOn=true` (no existe `AtlantisFloraOn`:
-la flora estática va con el mismo `AtlantisSeabedOn`); el gate de
-volumen sigue apagándolo con 1–2 escritorios.
+la flora estática va con el mismo `AtlantisSeabedOn`); los bools de Atlantis
+resuelven null como true (`!== false`), igual que `CursorScreenOnly` y
+`WindowLayering`; el gate de volumen sigue apagándolo con 1–2 escritorios.
 
 ## Licencia
 
@@ -474,13 +490,17 @@ de los README; `metadata.json` declara `CC0-1.0 AND CC-BY-4.0`.
    `contents/backgrounds/` y los modelos de ejemplo
    (glb/gltf/obj/bin/mtl/png) bajo `contents/examples/`; nada más.
    `7b` exige que viajen el panorama por defecto y cada `EXAMPLE_PATHS` de
-   `constants.js`; `7c` que viajen los assets del acuario (cada
-   `FISH_POOL[].path`, `GRASS_PATHS`/`ROCK_PATHS`/`CORAL_PATHS` de
-   `atlantisFlora.js` y las texturas de agua/suelo).
+   `constants.js`; `7c` que viajen los assets del acuario y la bola de nieve
+   (cada `FISH_POOL[].path`, `GRASS_PATHS`/`ROCK_PATHS`/`CORAL_PATHS` de
+   `atlantisFlora.js`, las texturas de agua/suelo y cada ruta de
+   `CHRISTMAS_PROPS` en `christmasConstants.js`).
 8. **tests** — `qmltestrunner -input tests/ -import /usr/lib/qt6/qml`.
 9. **i18n** — los 6 `.mo` presentes, `msgfmt --check` sobre cada
    `po/<lang>.po` y catálogo COMPLETO (0 fuzzy, 0 untranslated vía
-   `msgfmt --statistics`; las entradas obsoletas `#~` no cuentan).
+   `msgfmt --statistics`; las entradas obsoletas `#~` no cuentan). Además
+   regenera un pot fresco (`scripts/i18n.py extract --output FILE`) y corre
+   `msgcmp` por locale: un po que nunca pasó `msgmerge` tras un cambio de
+   string falla aunque `msgfmt` reporte 0 untranslated.
 9b. **modelBytes.js** — `scripts/gen-model-bytes.py` lo regenera y se
     compara: si el árbol cambia un `.glb`, el fichero queda viejo y la
     batería falla. Las mismas dos reglas que los `.mo` (se genera, no se
@@ -652,7 +672,7 @@ CI en `.github/workflows/`:
   bloqueado salvo
   `QML_XHR_ALLOW_FILE_READ=1` en el entorno del proceso (KWin no lo pone y
   QML no puede; un KPackage es solo datos, sin hooks de instalación). El KCM
-  muestra el comando copiable en *Advanced → About* (`envCommand`). Setup único del usuario:
+  muestra el comando copiable en *Advanced → Animated models* (`envCommand`). Setup único del usuario:
   `~/.config/environment.d/kube-effect.conf` con esa variable + re-login;
   sin él, modelo estático y warn una vez en el journal. Es una relajación
   opt-in de lectura local para TODO el QML de la sesión.

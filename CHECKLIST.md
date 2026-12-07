@@ -75,10 +75,13 @@ Marca `[x]` cuando pase; si falla, anota el síntoma y el journal.
 
 ## KCM
 
-- [ ] Primera pestaña **General**: Geometry + Calidad + Instalación y dependencias + Modelos animados.
-- [ ] Los comandos de Arch/Fedora/Debian/openSUSE se pueden seleccionar y copiar.
-- [ ] **About**: versión, autor, enlace, licencias y puntero a General.
-- [ ] Cambiar idioma (es/fr/de/pt_BR/zh_CN/ja) traduce la pestaña.
+- [ ] 6 pestañas: **General** (Shape, Geometry, Quality, Activation, Keyboard shortcut), **Background**, **Appearance** (faces, caps, floor/reflection), **Windows**, **Interior**, **Advanced** (dim, screen, diagnostics, install/dependencies, animated models env command, About).
+- [ ] Los comandos de Arch/Fedora/Debian/openSUSE se pueden seleccionar y copiar (en **Advanced → Install and dependencies**).
+- [ ] **About**: versión, autor, enlace y licencias (en **Advanced**).
+- [ ] Cambiar idioma (es/fr/de/pt_BR/zh_CN/ja) traduce la pestaña y los nuevos hints (sin mezclar idiomas).
+- [ ] Los campos de tapas, suelo, capas, dim, breach y patrón de luces se ocultan al apagar su switch.
+- [ ] El reflejo muestra lo mismo que el tanque en `LowQuality` (sprite, nunca `.glb`).
+- [ ] Papá Noel aparece en `LowQuality`.
 
 ## Diagnóstico
 
