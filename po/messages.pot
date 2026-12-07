@@ -58,56 +58,51 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"On, the aquarium and the snow globe draw simple shapes and need no extra packages. Off, they load the bundled .glb models, which need assimp (optional dependency of qt6-quick3d); a model you pick yourself also needs QML_XHR_ALLOW_FILE_READ=1."
+"On, the aquarium and the snow globe use simple shapes with nothing to install. Off, they load the bundled .glb models and need assimp (optional for qt6-quick3d)."
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Install and dependencies"
+msgid "Activation"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Required"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"KWin / Plasma 6.0 or newer (6.6+ recommended) and the QtQuick3D module of Qt 6."
+msgid "Edges (pointer), e.g. 1,7:"
 msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"assimp (listed by qt6-quick3d as optional): without it every .glb fails with Unsupported and the interior stays empty."
+"Edge numbers 1-8 separated by COMMAS (e.g. 1,7 = top and top-left). 1=Top 2=TopRight 3=Right 4=BottomRight 5=Bottom 6=BottomLeft 7=Left 8=TopLeft."
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Optional"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"qt6-multimedia: 360-degree video background. Quick3D helpers: caps and torus preset. AssetUtils: bundled models. QtQuick.Shapes: radial gradient. A missing one hides only its feature."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "GPU"
+msgid "Edges (touch), e.g. 5:"
 msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Any GPU that QtQuick3D supports (Mesa on Intel/AMD, the NVIDIA driver on Wayland). Without a visual module the effect paints a flat background."
+"Same as “Edges (pointer)”, but triggered by a touch (e.g. 5 = bottom edge)."
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Animated models"
+msgid "Invert mouse X axis"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Invert mouse Y axis"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Keyboard shortcut"
 msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"The bundled models carry their animation data. Only a model you pick needs this once, then log out and back in:"
+"System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+C by default)."
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Select the command and press Ctrl+C."
+msgid ""
+"The built-in Cube effect uses Meta+C too. Turn it off under System Settings → Desktop Effects → Cube."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -148,7 +143,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Equirect wraps the scene (360); Flat paints a layer with the fit below. Rotation only applies to Equirect. Empty = the included 360 panorama."
+"Equirect wraps the scene; Flat uses the fit below. Rotation needs Equirect."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -246,11 +241,6 @@ msgid "Rotate with the center (360 only)"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid ""
-"With Equirect and rotation, the image or video wraps the scene; without rotation or in Flat, a flat layer with the fit."
-msgstr ""
-
-#: package/contents/ui/config.ui
 msgid "Appearance"
 msgstr ""
 
@@ -271,8 +261,7 @@ msgid "Fade (ms):"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid ""
-"While rotating, the faces fade to the rotation opacity and return when it stops. Does not affect the background dimming (Advanced)."
+msgid "Fade while rotating; the background dimming is separate (Advanced)."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -289,7 +278,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Each cap is configured in its own group below. They close the solid at the top and bottom; on the 2D sheet they disable themselves."
+"Caps close the solid at the top and bottom. The flat sheet turns them off."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -355,6 +344,70 @@ msgid ""
 msgstr ""
 
 #: package/contents/ui/config.ui
+msgid "Floor and reflection"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Floor under the cube with reflection"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Semi-transparent fixed mat under the base of the solid. The reflection is a geometric copy of the cube (a real mirror at any angle) that reuses the captures already made. Off = zero plane, zero mirror nodes (identical virgin cube)."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Distance to the floor:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "px"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Floor size:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Floor opacity:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Floor color:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Reflection strength (IOR):"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"1 = no reflection, 2 = medium, 3 = full mirror (linear Fresnel approximation of the mirror copy)."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Reflect the layered windows"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Also reflects the window layers. Cost: zero extra captures (they share the already captured textures); only extra mirror nodes while the floor is on."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Reflect the interior object"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Also reflects the interior object. The 3D model is loaded a second time while the floor is visible (the image and the shapes do not duplicate captures)."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Camera below the plane: the floor and the mirror hide themselves."
+msgstr ""
+
+#: package/contents/ui/config.ui
 msgid "Windows"
 msgstr ""
 
@@ -378,10 +431,6 @@ msgstr ""
 #: package/contents/ui/config.ui
 msgid ""
 "Depth separation between consecutive layers, outward from the face. If the whole stack does not fit within the hard cap of 150 px the step is shared out (the outermost layer lands exactly at the cap); 0 = all layers at +ε, parity with the flat cube."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "px"
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -416,8 +465,7 @@ msgid ""
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid ""
-"The capture carries the window shadow inside the item: the crop cuts that band so the visible body fills the layer. 0 = no crop."
+msgid "Crops the window shadow from the capture. 0 = no crop."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -477,6 +525,27 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid "Christmas snow globe"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Object scale:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Multiplier of the auto-fit (60 % of the interior height). Applies to the model, the image and the shape."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "×"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Self rotation (12 s/turn)"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Rotates the active object: model, image or shape."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -585,13 +654,11 @@ msgid "Shape color:"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid ""
-"Atlantis aquarium: fish school, water, seabed, flora and bubbles inside the cube."
+msgid "Atlantis aquarium: fish school, water, seabed and bubbles."
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid ""
-"Only with 3 or more desktops (polygon or cylinder); with 1-2 the aquarium stays hidden."
+msgid "Needs 3+ desktops; with 1–2 it stays hidden."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -607,11 +674,11 @@ msgid "Number of fish:"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Swim speed:"
+msgid "Fish size (%):"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Fish size (%):"
+msgid "Swim speed:"
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -686,13 +753,7 @@ msgid "Bubbles:"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid ""
-"Christmas snow globe: a decorated tree with a star, snowy pines, gifts, a snowman, a string of lights and a snow ground inside the cube."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"Only with 3 or more desktops (polygon or cylinder); with 1-2 the snow globe stays hidden."
+msgid "Christmas snow globe: tree, gifts, snowman, Santa and lights."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -724,10 +785,6 @@ msgid "Snow density:"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Lights:"
-msgstr ""
-
-#: package/contents/ui/config.ui
 msgid "Light pattern:"
 msgstr ""
 
@@ -748,28 +805,11 @@ msgid "Twinkle"
 msgstr ""
 
 #: package/contents/ui/config.ui
+msgid "Lights:"
+msgstr ""
+
+#: package/contents/ui/config.ui
 msgid "Snow ground:"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Object scale:"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"Multiplier of the auto-fit (60 % of the interior height). Applies to the model, the image and the shape."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "×"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Self rotation (12 s/turn)"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Rotates the active object: model, image or shape."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -873,8 +913,7 @@ msgid "Rigid (fixed plane)"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid ""
-"Anchors: caps ±H/2 and interior wall. Signed offset: in % up to ±100 (wall), in px up to ±500."
+msgid "Anchors: caps and interior wall. Offset in % (wall) or px."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -894,120 +933,7 @@ msgid "Elevation:"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid ""
-"Where the light shines from. Only affects shapes and models (the faces and the image are not lit)."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Reflection"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Floor and reflection"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Floor under the cube with reflection"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"Semi-transparent fixed mat under the base of the solid. The reflection is a geometric copy of the cube (a real mirror at any angle) that reuses the captures already made. Off = zero plane, zero mirror nodes (identical virgin cube)."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Distance to the floor:"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Floor size:"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Floor opacity:"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Floor color:"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Reflection strength (IOR):"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"1 = no reflection, 2 = medium, 3 = full mirror (linear Fresnel approximation of the mirror copy)."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Reflect the layered windows"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"Also reflects the window layers. Cost: zero extra captures (they share the already captured textures); only extra mirror nodes while the floor is on."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Reflect the interior object"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"Also reflects the interior object. The 3D model is loaded a second time while the floor is visible (the image and the shapes do not duplicate captures)."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Camera below the plane: the floor and the mirror hide themselves."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Input"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Activation"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Edges (pointer), e.g. 1,7:"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"Edge numbers 1-8 separated by COMMAS (e.g. 1,7 = top and top-left). 1=Top 2=TopRight 3=Right 4=BottomRight 5=Bottom 6=BottomLeft 7=Left 8=TopLeft."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Edges (touch), e.g. 5:"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"Same as “Edges (pointer)”, but triggered by a touch (e.g. 5 = bottom edge)."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Invert mouse X axis"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Invert mouse Y axis"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Keyboard shortcut"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+C by default)."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"The built-in Cube effect registers the same Meta+C shortcut: turn it off in System Settings → Desktop Effects → Cube, otherwise only one of the two effects keeps the key."
+msgid "Light direction. Only shapes and models are lit."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -1023,8 +949,7 @@ msgid "Dim the background while rotating"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid ""
-"Darkens the cube background while you rotate it so the windows stand out; on release it returns to normal."
+msgid "Darkens the background while you rotate."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -1040,8 +965,7 @@ msgid "Show the cube only on the screen where the pointer is"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid ""
-"If you move the pointer after opening it, the cube stays on the screen where you opened it until next time."
+msgid "The cube stays on the screen where you opened it."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -1053,8 +977,40 @@ msgid "Show the internal state on screen"
 msgstr ""
 
 #: package/contents/ui/config.ui
+msgid "Shows the effect state on screen."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Install and dependencies"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "KWin 6.0+ (6.6+ recommended) and QtQuick3D."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "assimp, optional for qt6-quick3d: needed for .glb models."
+msgstr ""
+
+#: package/contents/ui/config.ui
 msgid ""
-"Shows the internal state of the effect on screen (angles, background, video) to diagnose problems."
+"Optional: qt6-multimedia (360° video), Quick3D Helpers (caps, torus), AssetUtils (models), QtQuick.Shapes (radial gradient)."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Any GPU QtQuick3D supports."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Animated models"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Only a model you pick needs this once, then log out and back in:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Select the command and press Ctrl+C."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -1068,16 +1024,11 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Licence: CC0-1.0 (public domain dedication) for the effect; bundled assets keep their own licence."
+"Licence: CC0-1.0 (public domain). Bundled assets keep their own licence."
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid ""
-"Bundled assets are CC0-1.0 or CC BY 4.0; authors and sources travel in docs/ATTRIBUTIONS.md."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Packages, commands and GPU notes: see the General tab."
+msgid "Bundled assets: CC0-1.0 or CC BY 4.0; see docs/ATTRIBUTIONS.md."
 msgstr ""
 
 #: package/contents/ui/main.qml
