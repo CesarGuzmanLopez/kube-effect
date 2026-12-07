@@ -431,26 +431,36 @@ Node {
       // fins stop matching the clip. Skinned fish get one uniform factor.
       readonly property bool skinned: entry !== null && entry.skinned === true
       scale: skinned ? Qt.vector3d(variant.height, variant.height, variant.height) : Qt.vector3d(variant.length, 1, variant.width)
-      InteriorModel {
-        id: fishModel
-        sceneParent: fishRoot
-        modelFile: fishRoot.shown && fishRoot.entry !== null ? Qt.resolvedUrl("../" + fishRoot.entry.path) : ""
-        // Live per-fish clip: the array is replaced only when a fish CHANGES
-        // clip, so the holder rebuilds at the event and its own clock keeps
-        // running between changes. Fallback = the species resting clip.
-        clipName: aquarium.clipNames[index] !== undefined ? aquarium.clipNames[index] : (fishRoot.entry !== null && fishRoot.entry.clips !== undefined && fishRoot.entry.clips.length > 0 ? fishRoot.entry.clips[0] : "")
-        // Per-index gain: the fish object itself is a stable reference.
-        motionGain: aquarium.fishGains[index] !== undefined ? aquarium.fishGains[index] : 1
-        playback: fishRoot.entry !== null ? fishRoot.entry.static !== true : false
-        fitHeight: aquarium.budget() * fishRoot.variant.height
-        fitWidth: aquarium.budget() * Atlantis.FISH_BODY_ASPECT * fishRoot.variant.height
-        fitDepth: aquarium.budget() * Atlantis.FISH_BODY_ASPECT * fishRoot.variant.height
-        spinActive: false
-        mirrorCopy: false
-        // Spread the clip phase across the school: no two fish flap in sync.
-        phaseOffset: aquarium.fishState.length > 0 ? index / aquarium.fishState.length : 0
+      // ISOLATION: InteriorModel.qml imports QtQuick3D.AssetUtils. Behind a
+      // Loader a missing module ends ONLY this loader; the cube, the caps,
+      // the Hull and the HUD keep painting (no 3D fish, one warning).
+      Loader {
+        id: fishModelLoader
+        source: "InteriorModel.qml"
+        onStatusChanged: {
+          if (status === Loader.Error && !aquarium.modelWarned) {
+            aquarium.modelWarned = true;
+            console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils missing?); the fish stay hidden");
+          }
+        }
+        onLoaded: {
+          // Bindings, not assignments: the KCM and the schedule change the
+          // clip and the gain while the fish swims.
+          item.sceneParent = Qt.binding(() => fishRoot);
+          item.modelFile = Qt.binding(() => fishRoot.shown && fishRoot.entry !== null ? Qt.resolvedUrl("../" + fishRoot.entry.path) : "");
+          item.clipName = Qt.binding(() => aquarium.clipNames[index] !== undefined ? aquarium.clipNames[index] : (fishRoot.entry !== null && fishRoot.entry.clips !== undefined && fishRoot.entry.clips.length > 0 ? fishRoot.entry.clips[0] : ""));
+          item.motionGain = Qt.binding(() => aquarium.fishGains[index] !== undefined ? aquarium.fishGains[index] : 1);
+          item.playback = Qt.binding(() => fishRoot.entry !== null ? fishRoot.entry.static !== true : false);
+          item.fitHeight = Qt.binding(() => aquarium.budget() * fishRoot.variant.height);
+          item.fitWidth = Qt.binding(() => aquarium.budget() * Atlantis.FISH_BODY_ASPECT * fishRoot.variant.height);
+          item.fitDepth = Qt.binding(() => aquarium.budget() * Atlantis.FISH_BODY_ASPECT * fishRoot.variant.height);
+          item.spinActive = Qt.binding(() => false);
+          item.mirrorCopy = Qt.binding(() => false);
+          item.phaseOffset = Qt.binding(() => aquarium.fishState.length > 0 ? index / aquarium.fishState.length : 0);
+          aquarium.register(index, fishRoot, fishModelLoader.item);
+        }
+        onItemChanged: aquarium.register(index, fishRoot, fishModelLoader.item)
       }
-      Component.onCompleted: aquarium.register(index, fishRoot, fishModel)
       Component.onDestruction: aquarium.unregister(index, fishRoot)
     }
   }
@@ -759,19 +769,24 @@ Node {
       position: leaderNode !== null ? leaderNode.position : Qt.vector3d(0, 0, 0)
       rotation: leaderNode !== null ? leaderNode.rotation : Qt.quaternion(1, 0, 0, 0)
       scale: leaderNode !== null ? leaderNode.scale : Qt.vector3d(1, 1, 1)
-      InteriorModel {
-        id: mirrorModel
-        sceneParent: mirrorRoot
-        modelFile: mirrorRoot.leaderModel !== null && mirrorRoot.leaderModel !== undefined ? mirrorRoot.leaderModel.modelFile : ""
-        playback: false
-        mirrorCopy: true
-        mirrorStrength: aquarium !== undefined && aquarium !== null ? aquarium.mirrorStrength : 1
-        fitHeight: mirrorRoot.leaderModel !== null ? mirrorRoot.leaderModel.fitHeight : 0
-        fitWidth: mirrorRoot.leaderModel !== null ? mirrorRoot.leaderModel.fitWidth : 0
-        fitDepth: mirrorRoot.leaderModel !== null ? mirrorRoot.leaderModel.fitDepth : 0
-        spinActive: false
+      // Same isolation as the leader school: one Loader per reflected fish.
+      Loader {
+        id: mirrorModelLoader
+        source: "InteriorModel.qml"
+        onLoaded: {
+          item.sceneParent = Qt.binding(() => mirrorRoot);
+          item.modelFile = Qt.binding(() => mirrorRoot.leaderModel !== null && mirrorRoot.leaderModel !== undefined ? mirrorRoot.leaderModel.modelFile : "");
+          item.playback = Qt.binding(() => false);
+          item.mirrorCopy = Qt.binding(() => true);
+          item.mirrorStrength = Qt.binding(() => aquarium !== undefined && aquarium !== null ? aquarium.mirrorStrength : 1);
+          item.fitHeight = Qt.binding(() => mirrorRoot.leaderModel !== null ? mirrorRoot.leaderModel.fitHeight : 0);
+          item.fitWidth = Qt.binding(() => mirrorRoot.leaderModel !== null ? mirrorRoot.leaderModel.fitWidth : 0);
+          item.fitDepth = Qt.binding(() => mirrorRoot.leaderModel !== null ? mirrorRoot.leaderModel.fitDepth : 0);
+          item.spinActive = Qt.binding(() => false);
+          aquarium.register(index, mirrorRoot, mirrorModelLoader.item);
+        }
+        onItemChanged: aquarium.register(index, mirrorRoot, mirrorModelLoader.item)
       }
-      Component.onCompleted: aquarium.register(index, mirrorRoot, mirrorModel)
       Component.onDestruction: aquarium.unregister(index, mirrorRoot)
     }
   }

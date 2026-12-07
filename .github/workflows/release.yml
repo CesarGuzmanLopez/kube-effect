@@ -15,7 +15,7 @@ jobs:
     container: archlinux:latest
     steps:
       - name: install the Qt stack
-        run: pacman -Syu --noconfirm --needed git bash python qt6-declarative qt6-quick3d qt6-multimedia kf6-kirigami libxml2 gettext reuse
+        run: pacman -Syu --noconfirm --needed git bash python qt6-declarative qt6-quick3d qt6-multimedia libxml2 gettext reuse
       - uses: actions/checkout@v4
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: scripts/verify.sh

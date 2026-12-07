@@ -79,18 +79,30 @@ Node {
       // components), so the vertical offset lives on this pivot Node.
       Node {
         id: propPivot
-        position: Qt.vector3d(0, propModel.yExtent > 0 ? propModel.yExtent / 2 : (propRoot.piece !== null ? propRoot.piece.height / 2 : 0), 0)
-        InteriorModel {
-          id: propModel
-          sceneParent: propPivot
-          modelFile: propRoot.piece !== null ? Qt.resolvedUrl("../" + propRoot.piece.path) : ""
-          playback: false
-          spinActive: false
-          fitHeight: propRoot.piece !== null ? propRoot.piece.height : 0
-          fitWidth: propRoot.piece !== null ? propRoot.piece.height * 1.6 : 0
-          fitDepth: propRoot.piece !== null ? propRoot.piece.height * 1.6 : 0
-          mirrorCopy: scene.mirrorCopy
-          mirrorStrength: scene.fade
+        position: Qt.vector3d(0, propModelLoader.item !== null && propModelLoader.item.yExtent > 0 ? propModelLoader.item.yExtent / 2 : (propRoot.piece !== null ? propRoot.piece.height / 2 : 0), 0)
+        // ISOLATION: InteriorModel.qml imports QtQuick3D.AssetUtils. Behind a
+        // Loader a missing module ends ONLY the props; the snow ground, the
+        // lights, the snowfall and the cube keep painting.
+        Loader {
+          id: propModelLoader
+          source: "InteriorModel.qml"
+          onStatusChanged: {
+            if (status === Loader.Error && !scene.modelWarned) {
+              scene.modelWarned = true;
+              console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils missing?); the snow-globe props stay hidden");
+            }
+          }
+          onLoaded: {
+            item.sceneParent = Qt.binding(() => propPivot);
+            item.modelFile = Qt.binding(() => propRoot.piece !== null ? Qt.resolvedUrl("../" + propRoot.piece.path) : "");
+            item.playback = Qt.binding(() => false);
+            item.spinActive = Qt.binding(() => false);
+            item.fitHeight = Qt.binding(() => propRoot.piece !== null ? propRoot.piece.height : 0);
+            item.fitWidth = Qt.binding(() => propRoot.piece !== null ? propRoot.piece.height * 1.6 : 0);
+            item.fitDepth = Qt.binding(() => propRoot.piece !== null ? propRoot.piece.height * 1.6 : 0);
+            item.mirrorCopy = Qt.binding(() => scene.mirrorCopy);
+            item.mirrorStrength = Qt.binding(() => scene.fade);
+          }
         }
       }
     }
@@ -144,16 +156,19 @@ Node {
     eulerRotation: Qt.vector3d(0, scene.plan !== null ? scene.plan.central.az : 0, 0)
     Node {
       id: centralPivot
-      position: Qt.vector3d(0, centralModel.yExtent > 0 ? centralModel.yExtent / 2 : (scene.plan !== null ? scene.plan.central.height / 2 : 0), 0)
-      InteriorModel {
-        id: centralModel
-        sceneParent: centralPivot
-        modelFile: scene.plan !== null ? Qt.resolvedUrl("../" + scene.plan.central.path) : ""
-        playback: false
-        spinActive: false
-        fitHeight: scene.plan !== null ? scene.plan.central.height : 0
-        fitWidth: scene.plan !== null ? scene.plan.central.height * 0.9 : 0
-        fitDepth: scene.plan !== null ? scene.plan.central.height * 0.9 : 0
+      position: Qt.vector3d(0, centralModelLoader.item !== null && centralModelLoader.item.yExtent > 0 ? centralModelLoader.item.yExtent / 2 : (scene.plan !== null ? scene.plan.central.height / 2 : 0), 0)
+      Loader {
+        id: centralModelLoader
+        source: "InteriorModel.qml"
+        onLoaded: {
+          item.sceneParent = Qt.binding(() => centralPivot);
+          item.modelFile = Qt.binding(() => scene.plan !== null ? Qt.resolvedUrl("../" + scene.plan.central.path) : "");
+          item.playback = Qt.binding(() => false);
+          item.spinActive = Qt.binding(() => false);
+          item.fitHeight = Qt.binding(() => scene.plan !== null ? scene.plan.central.height : 0);
+          item.fitWidth = Qt.binding(() => scene.plan !== null ? scene.plan.central.height * 0.9 : 0);
+          item.fitDepth = Qt.binding(() => scene.plan !== null ? scene.plan.central.height * 0.9 : 0);
+        }
       }
     }
   }

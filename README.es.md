@@ -20,8 +20,10 @@ QtQuick3D. Nada que compilar, sin módulo nativo, solo Wayland.
 2. Instálalo desde *Preferencias del sistema → Efectos de escritorio →
    Instalar desde archivo*, o
    `kpackagetool6 --type KWin/Effect --install kube-effect.tar.gz`.
-3. Activa «Kube Effect» y desactiva el «Cube» integrado (usa el mismo atajo).
-   Pulsa **Meta+C**.
+3. Activa «Kube Effect» y desactiva el «Cube» integrado. Pulsa **Meta+C**.
+
+> **Los dos efectos registran Meta+C.** Si dejas activo el Cube integrado,
+> KWin da la tecla a uno solo; el KCM muestra el mismo aviso en *Avanzado*.
 
 Para modelos `.glb` animados añade `QML_XHR_ALLOW_FILE_READ=1` en
 `~/.config/environment.d/kube-effect.conf` y vuelve a iniciar sesión; sin
@@ -29,10 +31,33 @@ ella los modelos cargan pero se quedan en su pose de reposo.
 
 ## Requisitos
 
-KWin / Plasma 6.0+ en Wayland (6.6+ recomendado) y el módulo QtQuick3D de Qt 6
-(`qt6-quick3d` en Arch, `qt6-qtquick3d` en Fedora,
-`qml6-module-qtquick3d` en Debian/Ubuntu, `qt6-quick3d` en openSUSE).
-`qt6-multimedia` es opcional (fondo de vídeo 360°). Sirve cualquier GPU que
+KWin / Plasma 6.0+ en Wayland (6.6+ recomendado) y el módulo QtQuick3D de Qt 6.
+Todas las distribuciones lo traen, con otro nombre:
+
+| Distribución | Necesario | Opcional |
+|---|---|---|
+| Arch / Manjaro | `qt6-quick3d` (+ `qt6-declarative`) | `qt6-multimedia` |
+| KDE Neon | `qml6-module-qtquick3d` (+ `qml6-module-qtquick`) | `qml6-module-qtmultimedia` |
+| Debian 13+ / Ubuntu 24.04+ | `qml6-module-qtquick3d`, `qml6-module-qtquick3d-helpers`, `qml6-module-qtquick3d-assetutils`, `qml6-module-qtquick-shapes` | `qml6-module-qtmultimedia` |
+| Fedora 41+ | `qt6-qtquick3d` | `qt6-qtmultimedia` |
+| openSUSE | `qt6-quick3d` | `qt6-multimedia-imports` |
+
+Instálalos con tu gestor de paquetes (*Descubrir* o *GNOME Software* muestran
+los mismos nombres), o:
+
+```sh
+sudo pacman -S qt6-quick3d qt6-declarative qt6-multimedia      # Arch
+sudo apt install qml6-module-qtquick3d qml6-module-qtquick3d-helpers \
+     qml6-module-qtquick3d-assetutils qml6-module-qtquick-shapes \
+     qml6-module-qtmultimedia                                  # Neon / Debian / Ubuntu
+sudo dnf install qt6-qtquick3d qt6-qtmultimedia                # Fedora
+```
+
+Qué cuesta un módulo que falte: `qt6-multimedia` solo desactiva el fondo de
+vídeo 360°; los helpers de Quick3D solo las tapas y el preset de toro;
+`assetutils` solo los peces y modelos incluidos; `qtquick-shapes` solo el
+degradado radial (pasa a lineal). El cubo, las capas de ventana, el acuario,
+la bola de nieve y el espejo siguen funcionando. Sirve cualquier GPU que
 QtQuick3D soporte (Mesa en Intel/AMD, el driver propietario de NVIDIA en
 Wayland).
 

@@ -16,8 +16,8 @@ jobs:
     steps:
       - name: install the Qt stack
         # qt6-multimedia: the optional 360 video module (its import must
-        # resolve or qmllint fails the battery); kf6-kirigami for the KCM.
-        run: pacman -Syu --noconfirm --needed git bash python qt6-declarative qt6-quick3d qt6-multimedia kf6-kirigami libxml2 gettext reuse
+        # resolve or qmllint fails the battery); for the KCM.
+        run: pacman -Syu --noconfirm --needed git bash python qt6-declarative qt6-quick3d qt6-multimedia libxml2 gettext reuse
       - uses: actions/checkout@v4
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: scripts/verify.sh

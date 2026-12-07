@@ -66,10 +66,11 @@ else
       dirty=1
       continue
     }
-    cmp -s "$tmp/o" "$f" || {
+    # sha256sum (coreutils) instead of cmp: diffutils is not in the CI image.
+    if [ "$(sha256sum "$tmp/o" | cut -d" " -f1)" != "$(sha256sum "$f" | cut -d" " -f1)" ]; then
       note "qmlformat: sin formatear: $f"
       dirty=1
-    }
+    fi
   done
   rm -rf "$tmp"
   [ "$dirty" -eq 0 ] && note "qmlformat: OK" || bad "qmlformat: ejecuta scripts/verify.sh --fix"
@@ -159,7 +160,9 @@ done <<<"$atlantis_list"
 
 # 8. lógica pura: suite qmltestrunner (tests/, fuera del paquete)
 tlog=$(mktemp "${TMPDIR:-/tmp}/kube-tests.XXXXXX")
-if "$QT6_BIN/qmltestrunner" -input tests/ -import "$QML_IMPORT" >"$tlog" 2>&1; then
+# offscreen: the suite is pure JS, but qmltestrunner still needs a platform
+# plugin, and a CI container has no display (aborts without this).
+if QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-offscreen}" "$QT6_BIN/qmltestrunner" -input tests/ -import "$QML_IMPORT" >"$tlog" 2>&1; then
   note "tests: $(grep -oE '[0-9]+ passed' "$tlog" | tail -1)"
 else
   bad "tests: qmltestrunner"
@@ -193,10 +196,11 @@ for lang in es fr zh_CN ja de pt_BR; do
     bad "i18n: po/$lang.po incompleto (${fuzzy:-0} fuzzy, ${untranslated:-0} untranslated)"
     i18n_ok=0
   fi
-  cmp -s "$tmpmo" "$mo" || {
+  # sha256sum (coreutils) instead of cmp: diffutils is not in the CI image.
+  if [ "$(sha256sum "$tmpmo" | cut -d" " -f1)" != "$(sha256sum "$mo" | cut -d" " -f1)" ]; then
     bad "i18n: $mo desactualizado (regenera: python3 scripts/i18n.py build)"
     i18n_ok=0
-  }
+  fi
   rm -f "$tmpmo"
 done
 [ "$i18n_ok" -eq 1 ] && note "i18n: 6 locales .mo presentes y al día, po compilan y completos (0 fuzzy, 0 untranslated)"
