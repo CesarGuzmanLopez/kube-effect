@@ -1228,7 +1228,7 @@
                                     <layout class="QVBoxLayout" name="shortcutLayout">
                                         <item>
                                             <widget class="QLabel" name="shortcutHint">
-                                                <property name="text"><string>System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+C by default) or “Toggle Kube Effect (alternate shortcut)” (Meta+Shift+C by default).</string></property>
+                                                <property name="text"><string>System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+C by default).</string></property>
                                                 <property name="wordWrap"><bool>true</bool></property>
                                             </widget>
                                         </item>

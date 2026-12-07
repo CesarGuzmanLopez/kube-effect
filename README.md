@@ -29,8 +29,7 @@ compile, no native module — and it runs on Wayland only.
    ```
 
 3. Enable "Kube Effect" in the Desktop Effects list. Turn the built-in "Cube"
-   effect off — it registers the same Meta+C shortcut. Then press **Meta+C**,
-   or **Meta+Shift+C** (the fallback that never collides).
+   effect off — it registers the same Meta+C shortcut. Then press **Meta+C**.
 
 **Animated models (one-time setup).** The in-effect glTF player reads `.glb`
 files through `XMLHttpRequest`, which Qt blocks for `file://` unless
@@ -185,8 +184,7 @@ Effect*. Below is the complete reference, one table per tab.
 Edge numbers run clockwise from the top: 1 top, 2 top-right, 3 right,
 4 bottom-right, 5 bottom, 6 bottom-left, 7 left, 8 top-left. The shortcut is
 configured separately in *System Settings → Keyboard Shortcuts → KWin →
-Toggle Kube Effect* (Meta+C by default) or *Toggle Kube Effect (alternate
-shortcut)* (Meta+Shift+C by default).
+Toggle Kube Effect* (Meta+C by default).
 
 ### Advanced
 

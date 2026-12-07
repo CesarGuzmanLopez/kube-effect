@@ -31,7 +31,7 @@ compilar, sin módulo nativo — y funciona solo en Wayland.
 
 3. Activa «Kube Effect» en la lista de efectos de escritorio. Desactiva el
    efecto «Cube» integrado — registra el mismo atajo Meta+C. Luego pulsa
-   **Meta+C** o **Meta+Mayús+C** (el respaldo que nunca colisiona).
+   **Meta+C**.
 
 **Modelos animados (configuración única).** El reproductor glTF interno lee
 los `.glb` con `XMLHttpRequest`, que Qt bloquea para `file://` salvo que
@@ -190,8 +190,7 @@ Los números de borde corren en el sentido horario desde arriba: 1 arriba,
 2 arriba-derecha, 3 derecha, 4 abajo-derecha, 5 abajo, 6 abajo-izquierda,
 7 izquierda, 8 arriba-izquierda. El atajo se configura aparte en
 *Preferencias del sistema → Atajos de teclado → KWin → Alternar Kube Effect*
-(Meta+C por defecto) o *Alternar efecto Kube (atajo alternativo)*
-(Meta+Shift+C por defecto).
+(Meta+C por defecto).
 
 ### Avanzado (Advanced)
 
