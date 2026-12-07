@@ -346,7 +346,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"ABSOLUTE opacity of the window layers while the cube rotates (at rest they are always 1). Default 0.7, same as the face rotation opacity: the layers fade like the desktop. With 1.0 the windows stay solid while rotating too and keep their depth order (the outermost layer wins overlaps). With layers off this key does nothing: windows are pixels of the grab and share its transparency. The effective minimum is 0.1: a lower value is raised to 0.1 while rotating (the same floor as the faces)."
+"ABSOLUTE opacity of the window layers while the cube rotates (at rest they are always 1). Default 0.5, same as the face rotation opacity: the layers fade like the desktop. With 1.0 the windows stay solid while rotating too and keep their depth order (the outermost layer wins overlaps). With layers off this key does nothing: windows are pixels of the grab and share its transparency. The effective minimum is 0.1: a lower value is raised to 0.1 while rotating (the same floor as the faces)."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -391,7 +391,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Cost budget: layers are instantiated only on the N faces closest to the current desktop (distance by index; 0 = all). It does not change the appearance, only how many captures per frame are paid."
+"Cost budget: layers are instantiated only on the faces within N ring steps of the current desktop's face (0 = all; N=1 pays the current, left and right faces, up to 2N+1). It does not change the appearance, only how many captures per frame are paid."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -591,20 +591,20 @@ msgid "Enable water:"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Water level (%%):"
+msgid "Water level (%):"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Water opacity (%%):"
+msgid "Water opacity (%):"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Wave height (%%):"
+msgid "Wave height (%):"
 msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Swell height as %% of the water column; capped at 40 %% so crests never clash with the surface."
+"Swell height as % of the water column (mapped to 12 % of this value), hard-capped at 1 % of the water column so crests never clash with the surface."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -888,7 +888,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+C by default)."
+"System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+C by default) or “Toggle Kube Effect (alternate shortcut)” (Meta+Shift+C by default)."
 msgstr ""
 
 #: package/contents/ui/config.ui

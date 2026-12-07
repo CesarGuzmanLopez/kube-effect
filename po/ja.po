@@ -1,17 +1,7 @@
 # Japanese translations for kube-effect.
 # Source language: English. Domain: kwin_effect_kube_effect.
 msgid ""
-msgstr ""
-"Project-Id-Version: kube-effect\n"
-"Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-01 00:00+0000\n"
-"Last-Translator: kube-effect\n"
-"Language-Team: Japanese\n"
-"Language: ja\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=1; plural=0;\n"
+msgstr "Project-Id-Version: kube-effect\nReport-Msgid-Bugs-To: \nPO-Revision-Date: 2026-12-01 00:00+0000\nLast-Translator: kube-effect\nLanguage-Team: Japanese\nLanguage: ja\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=1; plural=0;\n"
 
 #: package/contents/ui/config.ui
 msgid "Kube Effect by Cesar Gerardo Guzman Lopez. If it is useful to you, please star the repository:"
@@ -334,8 +324,8 @@ msgid "Layer opacity while rotating:"
 msgstr "回転中のレイヤー不透明度:"
 
 #: package/contents/ui/config.ui
-msgid "ABSOLUTE opacity of the window layers while the cube rotates (at rest they are always 1). Default 0.7, same as the face rotation opacity: the layers fade like the desktop. With 1.0 the windows stay solid while rotating too and keep their depth order (the outermost layer wins overlaps). With layers off this key does nothing: windows are pixels of the grab and share its transparency. The effective minimum is 0.1: a lower value is raised to 0.1 while rotating (the same floor as the faces)."
-msgstr "キューブ回転中のウィンドウレイヤーの絶対不透明度（静止時は常に 1）。既定 0.7 は面の回転用不透明度と同じ: レイヤーはデスクトップのようにフェードします。1.0 では回転中もウィンドウは不透明のまま奥行き順を維持（最も外側のレイヤーが重なりで優先）。レイヤーオフではこのキーは何もしません: ウィンドウはグラブのピクセルであり、その透明度を共有します。実効最小値は 0.1: それ未満の値は回転中に 0.1 へ引き上げられます（面と同じ下限）。"
+msgid "ABSOLUTE opacity of the window layers while the cube rotates (at rest they are always 1). Default 0.5, same as the face rotation opacity: the layers fade like the desktop. With 1.0 the windows stay solid while rotating too and keep their depth order (the outermost layer wins overlaps). With layers off this key does nothing: windows are pixels of the grab and share its transparency. The effective minimum is 0.1: a lower value is raised to 0.1 while rotating (the same floor as the faces)."
+msgstr "キューブ回転中のウィンドウレイヤーの絶対不透明度（静止時は常に 1）。既定値 0.5 は面の回転時不透明度と同じで、レイヤーはデスクトップのようにフェードします。1.0 にすると回転中もウィンドウは不透明のままで、奥行き順序も保たれます（最も外側のレイヤーが重なりを優先）。レイヤーが無効な場合このキーは無効です（ウィンドウはキャプチャのピクセルで、その透明度を共有します）。実効下限は 0.1 で、それ未満の値は回転時に 0.1 に引き上げられます（面と同じ下限）。"
 
 #: package/contents/ui/config.ui
 msgid "Layers: appearance"
@@ -374,8 +364,8 @@ msgid "Faces with layers (0 = all):"
 msgstr "レイヤーを持つ面 (0 = すべて):"
 
 #: package/contents/ui/config.ui
-msgid "Cost budget: layers are instantiated only on the N faces closest to the current desktop (distance by index; 0 = all). It does not change the appearance, only how many captures per frame are paid."
-msgstr "コスト予算: レイヤーは現在のデスクトップに最も近い N 面にのみインスタンス化されます（インデックスによる距離; 0 = すべて）。見た目は変えず、フレームあたりのキャプチャ数だけを変えます。"
+msgid "Cost budget: layers are instantiated only on the faces within N ring steps of the current desktop's face (0 = all; N=1 pays the current, left and right faces, up to 2N+1). It does not change the appearance, only how many captures per frame are paid."
+msgstr "コスト予算：レイヤーは現在のデスクトップの面から N リング以内の面にのみ生成されます（0 = すべて、N=1 では現在・左・右の 3 面、最大 2N+1）。外観は変わらず、毎フレームのキャプチャ数のみ変わります。"
 
 #: package/contents/ui/config.ui
 msgid "Interior"
@@ -566,20 +556,20 @@ msgid "Enable water:"
 msgstr "水を有効化："
 
 #: package/contents/ui/config.ui
-msgid "Water level (%%):"
-msgstr "水位（%%）："
+msgid "Water level (%):"
+msgstr "水位（%）："
 
 #: package/contents/ui/config.ui
-msgid "Water opacity (%%):"
-msgstr "水の不透明度（%%）："
+msgid "Water opacity (%):"
+msgstr "水の不透明度（%）："
 
 #: package/contents/ui/config.ui
-msgid "Wave height (%%):"
-msgstr "波の高さ（%%）:"
+msgid "Wave height (%):"
+msgstr "波の高さ（%）："
 
 #: package/contents/ui/config.ui
-msgid "Swell height as %% of the water column; capped at 40 %% so crests never clash with the surface."
-msgstr "水柱に対するうねりの高さ（%%）。波頂が水面と衝突しないよう 40 %% が上限。"
+msgid "Swell height as % of the water column (mapped to 12 % of this value), hard-capped at 1 % of the water column so crests never clash with the surface."
+msgstr "うねりの高さ（水柱に対する %、この値の 12% にマップ）、水柱の 1% を上限とし、波頭が水面に触れないようにします。"
 
 #: package/contents/ui/config.ui
 msgid "Wave speed:"
@@ -850,8 +840,8 @@ msgid "Keyboard shortcut"
 msgstr "キーボードショートカット"
 
 #: package/contents/ui/config.ui
-msgid "System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+C by default)."
-msgstr "システム設定 → キーボードショートカット → KWin → 「Toggle Kube Effect」(既定 Meta+C)。"
+msgid "System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+C by default) or “Toggle Kube Effect (alternate shortcut)” (Meta+Shift+C by default)."
+msgstr "システム設定 → キーボードショートカット → KWin →「Kube エフェクトの切り替え」（既定は Meta+C）または「Kube エフェクトの切り替え（代替ショートカット）」（既定は Meta+Shift+C）。"
 
 #: package/contents/ui/config.ui
 msgid "Advanced"

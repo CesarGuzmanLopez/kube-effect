@@ -70,13 +70,14 @@ Node {
       }
     }
   }
-  // Mirror fade: the shared material rides the floor strength.
+  // Mirror fade: the mirror-copy material rides the floor strength (the
+  // direct-view cutout stays fully opaque).
   property real mirrorStrength: 1
   // Mirror copy: the billboard normal is Y-flipped so the reflected sprite
   // still faces the camera through the (1,-1,1) flip.
   property bool mirrorCopy: false
 
-  // One texture + one material for the whole pool. Both decode only while the
+  // One texture, two materials for the whole pool. Both decode only while the
   // bubbles are on (an inactive block never loads the PNG).
   Texture {
     id: bubbleTexture
@@ -90,13 +91,26 @@ Node {
     // CENTRE, and a bubble near the water surface sits closer to the camera
     // than a face's centre, so Qt draws it AFTER the face and it appears
     // painted over the cube. The cutout pass writes depth and is drawn before
-    // the faces, which occlude it. The mirror copy keeps Blend so the floor
-    // strength can fade it.
-    alphaMode: atlantisBubbles.mirrorCopy ? PrincipledMaterial.Blend : PrincipledMaterial.Mask
+    // the faces, which occlude it. opacity stays 1: Qt treats any opacity < 1
+    // as translucent EVEN under Mask, which would rejoin the sorted Blend pass
+    // and lose the depth-writing cutout.
+    alphaMode: PrincipledMaterial.Mask
     // The sprite is a soft blob (12 % of the texture is above 0.5 alpha): a
     // 0.5 cutoff left a dot so small the bubbles read as gone. 0.18 keeps the
     // body of the sprite and stays a cutout (depth write, faces occlude it).
     alphaCutoff: 0.18
+    cullMode: Material.NoCulling
+    baseColorMap: bubbleTexture
+    opacity: 1
+  }
+
+  // Mirror copy material: its OWN Blend instance over the same texture (a
+  // shared object cannot fade per instance), alpha = the authored 0.9 times
+  // the live floor strength.
+  PrincipledMaterial {
+    id: bubbleMirrorMaterial
+    lighting: PrincipledMaterial.NoLighting
+    alphaMode: PrincipledMaterial.Blend
     cullMode: Material.NoCulling
     baseColorMap: bubbleTexture
     opacity: 0.9 * atlantisBubbles.mirrorStrength
@@ -113,7 +127,7 @@ Node {
         source: "#Rectangle"
         pickable: false
         scale: Qt.vector3d(atlantisBubbles.spriteScale, atlantisBubbles.spriteScale, 1)
-        materials: [bubbleMaterial]
+        materials: [atlantisBubbles.mirrorCopy ? bubbleMirrorMaterial : bubbleMaterial]
       }
       Component.onCompleted: atlantisBubbles.register(index, bubbleRoot)
       Component.onDestruction: atlantisBubbles.unregister(index, bubbleRoot)

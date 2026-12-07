@@ -168,17 +168,43 @@ function clipNames(parsed) {
 }
 
 // One parse per ASSET shared by every holder of that URL (original + mirror
-// + same-species fish): zero repeat reads/parses per activation.
+// + same-species fish): zero repeat reads/parses per activation. The cache is
+// a SMALL LRU: every entry pins its whole ArrayBuffer (JSON + BIN) for as long
+// as it lives, so cycling model files must not accumulate parses inside
+// kwin_wayland. A hit refreshes recency; storing past the cap drops the
+// oldest entry (re-reading it later costs one read + parse, never memory).
+const PARSE_CACHE_MAX = 4;
 const parseCache = Object.create(null);
+// Oldest -> newest key order of parseCache.
+const parseOrder = [];
 let readCount = 0;
 
 function cachedParse(url) {
-  const v = parseCache[String(url)];
-  return v === undefined ? null : v;
+  const key = String(url);
+  const v = parseCache[key];
+  if (v === undefined) {
+    return null;
+  }
+  const at = parseOrder.indexOf(key);
+  if (at >= 0) {
+    parseOrder.splice(at, 1);
+  }
+  parseOrder.push(key);
+  return v;
 }
 
 function storeParse(url, parsed) {
-  parseCache[String(url)] = parsed;
+  const key = String(url);
+  const at = parseOrder.indexOf(key);
+  if (at >= 0) {
+    parseOrder.splice(at, 1);
+  }
+  parseOrder.push(key);
+  parseCache[key] = parsed;
+  while (parseOrder.length > PARSE_CACHE_MAX) {
+    const oldest = parseOrder.shift();
+    delete parseCache[oldest];
+  }
 }
 
 // Read counter lives inside the library (QML cannot write library globals).

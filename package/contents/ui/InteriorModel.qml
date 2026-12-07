@@ -34,10 +34,10 @@ Item {
 
   // Scene node this model decorates (the Interior block).
   property Node sceneParent: null
-  // Root of the 3D subtree this model owns. The caller destroys it together
-  // with the model: a QtObject destroy does not cascade through the 3D
-  // parent chain, so without this the fish stays in the scene forever.
-  readonly property Node root3D: pivot
+  // Qt owns the loaded subtree: the RuntimeLoader is a QObject child of this
+  // holder, so destroying the holder destroys the pivot and its loader (the
+  // Object3D.parent link is only a scene-graph reference). No explicit
+  // teardown is needed.
   // Filtered local file (Constants.modelSource output).
   property url modelFile: ""
   // Target post-fit height in px: 60 % of the inner height times ModelScale.
@@ -387,8 +387,9 @@ Item {
   // (Re)build the active clip from the CACHED parse. Channels map onto the
   // loaded nodes by objectName (RuntimeLoader keeps the glTF node names);
   // unmapped channels drop. No pairs (static model, out-of-range clip,
-  // unsupported channels) = the Timer stays off and stopPlayback has already
-  // restored the authored rest pose.
+  // unsupported channels) = the Timer stays off. Every early return after
+  // the pair reset restores the authored rest pose, so an invalid clip can
+  // never freeze the last animated frame.
   function rebuild() {
     // Remember what the previous clip was writing: on a CLIP SWITCH the pose
     // must not snap to rest (that reads as a hitch every few seconds). Only
@@ -422,11 +423,15 @@ Item {
           console.warn("kube-effect: " + holder.modelFile + " carries no Swimming clip; the model stays static");
         }
       });
+      // Static pose contract: an unresolvable name restores the authored
+      // pose instead of leaving the previous clip's last frame stuck.
+      holder.restoreDropped([]);
       return;
     }
     holder.clipResolved = named;
     const clipData = Gltf.buildClip(holder.parsed, named < 0 ? 0 : named);
     if (clipData === null) {
+      holder.restoreDropped([]);
       return;
     }
     // Null-prototype map: a glTF node named "constructor"/"toString" must
@@ -474,10 +479,12 @@ Item {
       }
     }
     if (pairs.length === 0) {
+      holder.restoreDropped([]);
       return;
     }
-    // Snapshot the rest TRS BEFORE the first frame writes it (stopPlayback
-    // already restored everything a previous clip touched).
+    // Snapshot the rest TRS BEFORE the first frame writes it; bones the
+    // previous clip already animated keep their recorded rest entry, and
+    // restoreDropped below drops the ones the new clip does not cover.
     const rest = holder.restMap();
     for (const pair of pairs) {
       if (rest[pair.channel.name] === undefined) {

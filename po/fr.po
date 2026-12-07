@@ -1,17 +1,7 @@
 # French translations for kube-effect.
 # Source language: English. Domain: kwin_effect_kube_effect.
 msgid ""
-msgstr ""
-"Project-Id-Version: kube-effect\n"
-"Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-01 00:00+0000\n"
-"Last-Translator: kube-effect\n"
-"Language-Team: French\n"
-"Language: fr\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+msgstr "Project-Id-Version: kube-effect\nReport-Msgid-Bugs-To: \nPO-Revision-Date: 2026-12-01 00:00+0000\nLast-Translator: kube-effect\nLanguage-Team: French\nLanguage: fr\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #: package/contents/ui/config.ui
 msgid "Kube Effect by Cesar Gerardo Guzman Lopez. If it is useful to you, please star the repository:"
@@ -334,8 +324,8 @@ msgid "Layer opacity while rotating:"
 msgstr "Opacité des couches pendant la rotation :"
 
 #: package/contents/ui/config.ui
-msgid "ABSOLUTE opacity of the window layers while the cube rotates (at rest they are always 1). Default 0.7, same as the face rotation opacity: the layers fade like the desktop. With 1.0 the windows stay solid while rotating too and keep their depth order (the outermost layer wins overlaps). With layers off this key does nothing: windows are pixels of the grab and share its transparency. The effective minimum is 0.1: a lower value is raised to 0.1 while rotating (the same floor as the faces)."
-msgstr "Opacité ABSOLUE des fenêtres-couches pendant que le cube tourne (au repos elles valent toujours 1). Par défaut 0.7, comme l'opacité de rotation des faces : les couches fondent comme le bureau. Avec 1.0 les fenêtres restent solides pendant la rotation aussi et conservent l'ordre de profondeur (la couche la plus extérieure gagne les chevauchements). Avec les couches désactivées cette clé ne fait rien : les fenêtres sont des pixels de la capture du bureau et partagent sa transparence. Le minimum effectif est 0.1 : une valeur inférieure est remontée à 0.1 pendant la rotation (le même plancher que les faces)."
+msgid "ABSOLUTE opacity of the window layers while the cube rotates (at rest they are always 1). Default 0.5, same as the face rotation opacity: the layers fade like the desktop. With 1.0 the windows stay solid while rotating too and keep their depth order (the outermost layer wins overlaps). With layers off this key does nothing: windows are pixels of the grab and share its transparency. The effective minimum is 0.1: a lower value is raised to 0.1 while rotating (the same floor as the faces)."
+msgstr "Opacité ABSOLUE des couches de fenêtres pendant la rotation du cube (au repos elles valent toujours 1). Par défaut 0.5, comme l'opacité des faces en rotation : les couches s'estompent comme le bureau. Avec 1.0 les fenêtres restent opaques pendant la rotation et gardent leur ordre de profondeur (la couche la plus externe gagne les chevauchements). Couches désactivées, cette clé ne fait rien : les fenêtres sont des pixels de la capture et partagent sa transparence. Le minimum effectif est 0.1 : une valeur plus basse est relevée à 0.1 pendant la rotation (le même plancher que les faces)."
 
 #: package/contents/ui/config.ui
 msgid "Layers: appearance"
@@ -374,8 +364,8 @@ msgid "Faces with layers (0 = all):"
 msgstr "Faces avec couches (0 = toutes) :"
 
 #: package/contents/ui/config.ui
-msgid "Cost budget: layers are instantiated only on the N faces closest to the current desktop (distance by index; 0 = all). It does not change the appearance, only how many captures per frame are paid."
-msgstr "Budget de coût : les couches ne sont instanciées que sur les N faces les plus proches du bureau actuel (distance par index ; 0 = toutes). Ne change pas l'apparence, seulement le nombre de captures par frame payées."
+msgid "Cost budget: layers are instantiated only on the faces within N ring steps of the current desktop's face (0 = all; N=1 pays the current, left and right faces, up to 2N+1). It does not change the appearance, only how many captures per frame are paid."
+msgstr "Budget de coût : les couches ne sont instanciées que sur les faces situées à N anneaux de la face du bureau courant (0 = toutes ; N=1 paie la face courante, la gauche et la droite, jusqu'à 2N+1). Cela ne change pas l'apparence, seulement le nombre de captures par image."
 
 #: package/contents/ui/config.ui
 msgid "Interior"
@@ -566,20 +556,20 @@ msgid "Enable water:"
 msgstr "Activer l'eau :"
 
 #: package/contents/ui/config.ui
-msgid "Water level (%%):"
-msgstr "Niveau de l'eau (%%) :"
+msgid "Water level (%):"
+msgstr "Niveau de l'eau (%) :"
 
 #: package/contents/ui/config.ui
-msgid "Water opacity (%%):"
-msgstr "Opacité de l'eau (%%) :"
+msgid "Water opacity (%):"
+msgstr "Opacité de l'eau (%) :"
 
 #: package/contents/ui/config.ui
-msgid "Wave height (%%):"
-msgstr "Hauteur de vague (%%) :"
+msgid "Wave height (%):"
+msgstr "Hauteur des vagues (%) :"
 
 #: package/contents/ui/config.ui
-msgid "Swell height as %% of the water column; capped at 40 %% so crests never clash with the surface."
-msgstr "Hauteur de la houle en %% de la colonne d'eau ; plafonnée à 40 %% pour que les crêtes ne heurtent jamais la surface."
+msgid "Swell height as % of the water column (mapped to 12 % of this value), hard-capped at 1 % of the water column so crests never clash with the surface."
+msgstr "Hauteur de la houle en % de la colonne d'eau (mappée à 12 % de cette valeur), plafonnée à 1 % de la colonne pour que les crêtes ne touchent jamais la surface."
 
 #: package/contents/ui/config.ui
 msgid "Wave speed:"
@@ -850,8 +840,8 @@ msgid "Keyboard shortcut"
 msgstr "Raccourci clavier"
 
 #: package/contents/ui/config.ui
-msgid "System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+C by default)."
-msgstr "Configuration du système → Raccourcis clavier → KWin → « Toggle Kube Effect » (Meta+C par défaut)."
+msgid "System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+C by default) or “Toggle Kube Effect (alternate shortcut)” (Meta+Shift+C by default)."
+msgstr "Configuration du système → Raccourcis clavier → KWin → « Basculer l'effet Kube » (Meta+C par défaut) ou « Basculer l'effet Kube (raccourci alternatif) » (Meta+Shift+C par défaut)."
 
 #: package/contents/ui/config.ui
 msgid "Advanced"

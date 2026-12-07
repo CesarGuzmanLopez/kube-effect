@@ -282,6 +282,10 @@ Node {
     capsSource: capsPair
     interiorSource: interiorBlock
     mirrorOn: floorBlock.visible
+    // Hidden outputs build no mirror subtree (faces, caps, quads, the
+    // second Interior): the reflection is never paid on a screen that does
+    // not paint.
+    screenGate: cube.drawOnThisScreen
     planeY: floorBlock.planeY
     strength: floorBlock.strength
   }

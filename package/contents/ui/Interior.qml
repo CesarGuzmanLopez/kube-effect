@@ -382,7 +382,8 @@ Node {
   // centered instead of guessing.
   Loader {
     id: modelLoader
-    active: interior.modelActive
+    // Hidden outputs load no model (screenVisible follows ScreenView's gate).
+    active: interior.modelActive && interior.screenVisible
     source: "InteriorModel.qml"
     onLoaded: {
       item.sceneParent = Qt.binding(() => interior);
@@ -426,7 +427,8 @@ Node {
     // wrong node.
     Loader {
       id: torusLoader
-      active: interior.presetActive
+      // Hidden outputs load no Helpers geometry either.
+      active: interior.presetActive && interior.screenVisible
       source: "InteriorTorus.qml"
       // radius/tubeRadius keep the authored 40/10 defaults (100-unit span).
       onStatusChanged: {
@@ -463,7 +465,7 @@ Node {
   // (+Z at azimuth 0).
   Node {
     id: imagePivot
-    visible: interior.imageActive && interior.imageFitSize.width > 0
+    visible: interior.imageActive && interior.screenVisible && interior.imageFitSize.width > 0
     // Fixed forces the billboard off too: nothing in the subtree ever
     // tracks the camera.
     rotation: !interior.fixedFrame && interior.facingResolved === Constants.InteriorImageFacing.Billboard ? interior.solid.interiorCameraRotation : Qt.quaternion(1, 0, 0, 0)
@@ -490,14 +492,15 @@ Node {
   // InteriorSource never loads the stored file.
   Image {
     id: imageReader
-    source: interior.imageActive ? interior.imageSource : ""
+    // Hidden outputs decode nothing: the probe follows the screen gate.
+    source: interior.imageActive && interior.screenVisible ? interior.imageSource : ""
     sourceSize.width: 64
     visible: false
   }
 
   Texture {
     id: imageTexture
-    source: interior.imageActive ? interior.imageSource : ""
+    source: interior.imageActive && interior.screenVisible ? interior.imageSource : ""
   }
 
   PrincipledMaterial {

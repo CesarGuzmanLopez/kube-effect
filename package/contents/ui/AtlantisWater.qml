@@ -8,7 +8,7 @@
 // water level + TWO animated CC0 tiles (soft low-frequency swell + fine
 // specular glints) scrolling at distinct scales/directions via
 // Texture.positionU/V, plus a MINIMAL correct CPU swell (3 long sines,
-// effective amplitude <= 2 % of the column, wall-attenuated, no Gerstner).
+// effective amplitude <= 1 % of the column, wall-attenuated, no Gerstner).
 // Slosh tilt on turn stays (smooth, exact settle). No shaders, store-only.
 // QtQuick3D.Helpers stays isolated in AtlantisWaterMesh.qml behind the Loader.
 
@@ -32,8 +32,9 @@ Node {
   property real mirrorStrength: 1
   property bool screenVisible: true
 
-  // Wave knobs: height % of the column (mapped x0.15 internally, capped 2 %),
-  // phase speed multiplier, mesh quality (0 low / 1 auto LOD / 2 fine).
+  // Wave knobs: height % of the column (mapped x0.12 internally, hard-capped
+  // at 1 % of the column), phase speed multiplier, mesh quality
+  // (0 low / 1 auto LOD / 2 fine).
   property int waveAmplitudePct: 0
   // Fine specular layer strength (0 = single-layer variant).
   property real sparkleOpacity: 0.12

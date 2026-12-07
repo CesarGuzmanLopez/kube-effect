@@ -962,6 +962,34 @@ TestCase {
 
   // Name-based clip lookup: the aquarium asks for "Swim" without knowing
   // each file's clip order.
+  // Parse cache: bounded LRU (drop the oldest entry past the cap) so cycling
+  // model files never pins every parsed .glb for the session. The library
+  // cache is per-engine, hence the unique key prefix.
+  function test_parse_cache_lru_eviction() {
+    const cap = G.PARSE_CACHE_MAX;
+    verify(cap >= 1);
+    const base = "cache-test://skill/";
+    for (let i = 0; i <= cap; i++) {
+      G.storeParse(base + i, {
+        id: i
+      });
+    }
+    // The oldest entry fell out past the cap; the newest cap survive.
+    compare(G.cachedParse(base + "0"), null);
+    for (let j = 1; j <= cap; j++) {
+      compare(G.cachedParse(base + j).id, j);
+    }
+    // A hit refreshes recency: the next insert evicts the oldest UNTOUCHED
+    // entry (base+2), not the one just read.
+    compare(G.cachedParse(base + "1").id, 1);
+    G.storeParse(base + "new", {
+      id: "new"
+    });
+    compare(G.cachedParse(base + "2"), null);
+    compare(G.cachedParse(base + "1").id, 1);
+    compare(G.cachedParse(base + "new").id, "new");
+  }
+
   function test_clipIndexByName() {
     const parsed = {
       json: {

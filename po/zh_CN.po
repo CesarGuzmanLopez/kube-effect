@@ -1,17 +1,7 @@
 # Chinese (China) translations for kube-effect.
 # Source language: English. Domain: kwin_effect_kube_effect.
 msgid ""
-msgstr ""
-"Project-Id-Version: kube-effect\n"
-"Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-01 00:00+0000\n"
-"Last-Translator: kube-effect\n"
-"Language-Team: Chinese (China)\n"
-"Language: zh_CN\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=1; plural=0;\n"
+msgstr "Project-Id-Version: kube-effect\nReport-Msgid-Bugs-To: \nPO-Revision-Date: 2026-12-01 00:00+0000\nLast-Translator: kube-effect\nLanguage-Team: Chinese (China)\nLanguage: zh_CN\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=1; plural=0;\n"
 
 #: package/contents/ui/config.ui
 msgid "Kube Effect by Cesar Gerardo Guzman Lopez. If it is useful to you, please star the repository:"
@@ -334,8 +324,8 @@ msgid "Layer opacity while rotating:"
 msgstr "旋转时图层不透明度："
 
 #: package/contents/ui/config.ui
-msgid "ABSOLUTE opacity of the window layers while the cube rotates (at rest they are always 1). Default 0.7, same as the face rotation opacity: the layers fade like the desktop. With 1.0 the windows stay solid while rotating too and keep their depth order (the outermost layer wins overlaps). With layers off this key does nothing: windows are pixels of the grab and share its transparency. The effective minimum is 0.1: a lower value is raised to 0.1 while rotating (the same floor as the faces)."
-msgstr "立方体旋转时窗口图层的绝对不透明度（静止时始终为 1）。默认 0.7，与面的旋转不透明度相同：图层像桌面一样淡入淡出。1.0 时窗口旋转中也保持不透明，并保留深度顺序（最外层赢得重叠）。图层关闭时此键不起作用：窗口是桌面抓取的像素，共享其透明度。有效最小值为 0.1：更小的值在旋转时提升到 0.1（与面相同的下限）。"
+msgid "ABSOLUTE opacity of the window layers while the cube rotates (at rest they are always 1). Default 0.5, same as the face rotation opacity: the layers fade like the desktop. With 1.0 the windows stay solid while rotating too and keep their depth order (the outermost layer wins overlaps). With layers off this key does nothing: windows are pixels of the grab and share its transparency. The effective minimum is 0.1: a lower value is raised to 0.1 while rotating (the same floor as the faces)."
+msgstr "旋转立方体时窗口图层的绝对不透明度（静止时始终为 1）。默认 0.5，与旋转时的面不透明度相同：图层像桌面一样淡出。设为 1.0 时窗口在旋转时也保持不透明并保持深度顺序（最外层覆盖重叠）。关闭图层时此项无效：窗口是抓取纹理的像素，共享其透明度。有效下限为 0.1：更低的值在旋转时会被提升到 0.1（与面相同的下限）。"
 
 #: package/contents/ui/config.ui
 msgid "Layers: appearance"
@@ -374,8 +364,8 @@ msgid "Faces with layers (0 = all):"
 msgstr "带图层的面 (0 = 全部)："
 
 #: package/contents/ui/config.ui
-msgid "Cost budget: layers are instantiated only on the N faces closest to the current desktop (distance by index; 0 = all). It does not change the appearance, only how many captures per frame are paid."
-msgstr "开销预算：图层只在离当前桌面最近的 N 个面上实例化 (按索引的距离；0 = 全部)。不改变外观，只改变每帧支付的捕获数。"
+msgid "Cost budget: layers are instantiated only on the faces within N ring steps of the current desktop's face (0 = all; N=1 pays the current, left and right faces, up to 2N+1). It does not change the appearance, only how many captures per frame are paid."
+msgstr "开销预算：图层仅在距离当前桌面面 N 个环绕步之内的面上创建（0 = 全部；N=1 只支付当前、左、右三个面，最多 2N+1）。它不改变外观，只改变每帧支付的抓取次数。"
 
 #: package/contents/ui/config.ui
 msgid "Interior"
@@ -566,20 +556,20 @@ msgid "Enable water:"
 msgstr "启用水："
 
 #: package/contents/ui/config.ui
-msgid "Water level (%%):"
-msgstr "水位（%%）："
+msgid "Water level (%):"
+msgstr "水位（%）："
 
 #: package/contents/ui/config.ui
-msgid "Water opacity (%%):"
-msgstr "水不透明度（%%）："
+msgid "Water opacity (%):"
+msgstr "水体不透明度（%）："
 
 #: package/contents/ui/config.ui
-msgid "Wave height (%%):"
-msgstr "波高（%%）:"
+msgid "Wave height (%):"
+msgstr "波浪高度（%）："
 
 #: package/contents/ui/config.ui
-msgid "Swell height as %% of the water column; capped at 40 %% so crests never clash with the surface."
-msgstr "涌浪高度占水柱的 %%；上限 40 %%，波峰绝不会与水面冲突。"
+msgid "Swell height as % of the water column (mapped to 12 % of this value), hard-capped at 1 % of the water column so crests never clash with the surface."
+msgstr "涌浪高度占水柱的百分比（映射为该值的 12%），硬性上限为水柱的 1%，使波峰永远不会触及水面。"
 
 #: package/contents/ui/config.ui
 msgid "Wave speed:"
@@ -850,8 +840,8 @@ msgid "Keyboard shortcut"
 msgstr "键盘快捷键"
 
 #: package/contents/ui/config.ui
-msgid "System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+C by default)."
-msgstr "系统设置 → 键盘快捷键 → KWin → “Toggle Kube Effect” (默认 Meta+C)。"
+msgid "System Settings → Keyboard Shortcuts → KWin → “Toggle Kube Effect” (Meta+C by default) or “Toggle Kube Effect (alternate shortcut)” (Meta+Shift+C by default)."
+msgstr "系统设置 → 键盘快捷键 → KWin → “切换 Kube 效果”（默认 Meta+C）或“切换 Kube 效果（备用快捷键）”（默认 Meta+Shift+C）。"
 
 #: package/contents/ui/config.ui
 msgid "Advanced"

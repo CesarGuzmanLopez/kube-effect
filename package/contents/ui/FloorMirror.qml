@@ -39,7 +39,15 @@ Node {
   property bool reflectWindows: true
   property bool reflectInterior: true
 
+  // Floor gate (Floor.visible): the floor is on and has a non-zero strength.
   property bool mirrorOn: false
+  // Per-screen gate (Cube.drawOnThisScreen / ScreenView): a hidden output
+  // builds NO mirror subtree (faces, caps, window quads, interior copy), so
+  // the reflection never pays geometry or loaders on a screen that does not
+  // paint.
+  property bool screenGate: true
+  // Effective gate of every mirror child: both the floor and the screen.
+  readonly property bool mirrorActive: mirrorOn && screenGate
   // Live camera yaw for the reflection front-facing gate (ScreenView binds
   // it only while the mirror reflects: no decomposition otherwise).
   property real mirrorYaw: 0
@@ -52,18 +60,19 @@ Node {
   // Reflection live: the floor shows AND strength is non-zero (FloorIOR = 1
   // -> strength 0 -> "sin reflejo": quads/plate/interior hide; the hull copy
   // already fades to alpha 0). The mat itself still paints.
-  readonly property bool reflecting: mirrorOn && strength > 0.001
+  readonly property bool reflecting: mirrorActive && strength > 0.001
   readonly property bool interiorOn: reflecting && reflectInterior
 
-  visible: mirrorOn
+  visible: mirrorActive
   position: Qt.vector3d(0, 2 * planeY, 0)
   scale: Qt.vector3d(1, -1, 1)
   Repeater3D {
     // One delegate per face; created/destroyed only when the count changes.
-    // model 0 while the floor is off: zero nodes (the parity contract), and no
-    // delegate binding evaluates. facesSource is Node-typed (Cube at runtime).
+    // model 0 while the floor or the screen is off: zero nodes (the parity
+    // contract), and no delegate binding evaluates. facesSource is Node-typed
+    // (Cube at runtime).
     // qmllint disable missing-property unqualified
-    model: mirror.mirrorOn ? mirror.facesSource.faceCount : 0
+    model: mirror.mirrorActive ? mirror.facesSource.faceCount : 0
     delegate: Node {
       id: faceMirror
       required property int index

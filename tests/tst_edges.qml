@@ -25,6 +25,14 @@ TestCase {
     compare(E.parseEdges(null), []);
     compare(E.parseEdges(undefined), []);
   }
+  // The scalar path is whole-integer-only, exactly like the array path:
+  // parseInt used to read "3.5" and "3px" as 3.
+  function test_parse_scalar_whole_integers() {
+    compare(E.parseEdges("3.5"), []);
+    compare(E.parseEdges("3px"), []);
+    compare(E.parseEdges(" 3 "), [3]);
+    compare(E.parseEdges("3, 3.5, 5px, 7"), [3, 7]);
+  }
   function test_parse_discards_garbage() {
     compare(E.parseEdges("0,9,10,-1"), []);
     compare(E.parseEdges("abc,,"), []);
