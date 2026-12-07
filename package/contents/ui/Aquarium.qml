@@ -94,6 +94,9 @@ Node {
   property bool poolAttacks: false
   // One warning per activation when the model module is missing.
   property bool modelWarned: false
+  // Set once a holder's loader fails: the module really is missing (LowQuality
+  // off but no assetimporter). Only then may the mirror use the fallback.
+  property bool modelModuleMissing: false
   // Simple shapes, no .glb: the factory default (see LowQuality).
   property bool lowQuality: false
   // Fallback school: without assetimporter (assimp missing) no .glb loads. A
@@ -456,6 +459,7 @@ Node {
         onStatusChanged: {
           if (status === Loader.Error && !aquarium.modelWarned) {
             aquarium.modelWarned = true;
+            aquarium.modelModuleMissing = true;
             console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils missing?); the fish stay hidden");
           }
         }
@@ -937,11 +941,15 @@ Node {
       // `leaderModel` is still null, and that must not paint a fallback fish
       // next to a real one.
       readonly property var leaderModelNow: aquarium.followAquarium !== null && aquarium.followAquarium !== undefined && aquarium.followAquarium.fishModels[index] !== undefined ? aquarium.followAquarium.fishModels[index] : null
-      readonly property bool fallback: aquarium.lowQuality || leaderModelNow === null
+      // Fallback ONLY when the whole school is in low quality or the model
+      // module is missing. `leaderModelNow === null` also happens while the
+      // leader is still loading (the 120 ms stagger), and painting sprites
+      // then put low-quality fish in the reflection of a high-quality tank.
+      readonly property bool fallback: aquarium.lowQuality || aquarium.modelModuleMissing
       readonly property real fbLength: aquarium.budget() * Atlantis.FISH_BODY_ASPECT * variant.height
       readonly property real fbHeight: aquarium.budget() * variant.height
       Node {
-        visible: mirrorRoot.fallback
+        visible: mirrorRoot.fallback && mirrorRoot.leaderNode !== null
         scale: Qt.vector3d(1 / Math.max(0.01, Math.abs(mirrorRoot.scale.x)), 1, 1 / Math.max(0.01, Math.abs(mirrorRoot.scale.z)))
         Model {
           source: "#Sphere"
