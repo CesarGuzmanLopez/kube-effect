@@ -121,10 +121,12 @@ while IFS= read -r rel; do
   [ -f "package/contents/$rel" ] || bad "examples: falta package/contents/$rel (EXAMPLE_PATHS)"
 done <<<"$example_list"
 
-# 7c. los assets del acuario también viajan: cada FISH_POOL[].path, la flora
-# (GRASS_PATHS/ROCK_PATHS/CORAL_PATHS de atlantisFlora.js) y las texturas de
-# agua/suelo.
-atlantis_list=$(python3 -c '
+# 7c. los assets que la escena pinta también viajan: cada FISH_POOL[].path, la
+# flora (GRASS_PATHS/ROCK_PATHS/CORAL_PATHS de atlantisFlora.js), las texturas
+# de agua/suelo y cada ruta de CHRISTMAS_PROPS (christmasConstants.js es la
+# fuente única de la tabla). Una ruta con typo deja el prop invisible en
+# silencio: este gate es el que lo caza.
+asset_list=$(python3 -c '
 import re
 from pathlib import Path
 ui = Path("package/contents/ui")
@@ -148,15 +150,37 @@ for m in re.finditer(r"Qt\.resolvedUrl\(\"\.\./(backgrounds/[^\"]+)\"\)", (ui / 
     paths.append(m.group(1))
 for m in re.finditer(r"Qt\.resolvedUrl\(\"\.\./(backgrounds/[^\"]+)\"\)", (ui / "AtlantisSeabed.qml").read_text(encoding="utf-8")):
     paths.append(m.group(1))
+xmas_src = (ui / "christmasConstants.js").read_text(encoding="utf-8")
+m = re.search(r"const XMAS_DIR\s*=\s*" + chr(34) + r"([^" + chr(34) + r"]+)" + chr(34), xmas_src)
+assert m, "XMAS_DIR missing from christmasConstants.js"
+xmas_dir = m.group(1)
+m = re.search(r"const CHRISTMAS_PROPS\s*=\s*\{(.*?)\};", xmas_src, re.S)
+assert m, "CHRISTMAS_PROPS missing from christmasConstants.js"
+props = m.group(1)
+# Props style: XMAS_DIR + "file.glb" (directory prefix) or a plain relative
+# path for the shared assets (groundTexture).
+def prop_path(expr):
+    name = re.search(chr(34) + "([^" + chr(34) + "]+)" + chr(34), expr).group(1)
+    return xmas_dir + name if "XMAS_DIR" in expr else name
+for key in ("centralTree", "groundTexture"):
+    m = re.search(key + r":\s*([^,\n]+)", props)
+    assert m, f"CHRISTMAS_PROPS.{key} missing from christmasConstants.js"
+    paths.append(prop_path(m.group(1)))
+for key in ("snowyPines", "gifts", "snowmen", "santas"):
+    m = re.search(key + r":\s*\[(.*?)\]", props, re.S)
+    assert m, f"CHRISTMAS_PROPS.{key} missing from christmasConstants.js"
+    for item in m.group(1).split(","):
+        if item.strip():
+            paths.append(prop_path(item))
 print("\n".join(paths))
-') || bad "examples: no se pudieron leer las rutas Atlantis"
+') || bad "examples: no se pudieron leer las rutas de los assets"
 # Una lista vacía pasaba el check sin comparar nada: si una ruta deja de
 # resolverse como '../...', el inventario se queda mudo y el gate miente.
-[ -n "$atlantis_list" ] || bad "examples: la lista Atlantis salió VACÍA (¿cambió el formato de las rutas?)"
+[ -n "$asset_list" ] || bad "examples: la lista de assets salió VACÍA (¿cambió el formato de las rutas?)"
 while IFS= read -r rel; do
   [ -n "$rel" ] || continue
-  [ -f "package/contents/$rel" ] || bad "examples: falta package/contents/$rel (Atlantis)"
-done <<<"$atlantis_list"
+  [ -f "package/contents/$rel" ] || bad "examples: falta package/contents/$rel (Atlantis/Christmas)"
+done <<<"$asset_list"
 
 # 8. lógica pura: suite qmltestrunner (tests/, fuera del paquete)
 tlog=$(mktemp "${TMPDIR:-/tmp}/kube-tests.XXXXXX")
@@ -175,6 +199,24 @@ rm -f "$tlog"
 # ese po: un catálogo viejo o un .mo rancio compilan igual y dejan el KCM en
 # el idioma anterior. msgfmt --statistics no cuenta las obsoletas (#~).
 i18n_ok=1
+# A po that was never msgmerged after a string change still compiles and
+# reports 0 untranslated: compare each catalog against a FRESH template
+# generated from the current config.ui/QML (msgcmp).
+tmpot=$(mktemp "${TMPDIR:-/tmp}/kube-pot.XXXXXX")
+have_pot=1
+if ! python3 scripts/i18n.py extract --output "$tmpot" >/dev/null; then
+  bad "i18n: extract falló"
+  i18n_ok=0
+  have_pot=0
+fi
+# gettext is optional on a slim image: name the missing tool once instead of
+# one misleading "msgmerge pendiente" verdict per locale.
+have_msgcmp=1
+if ! command -v msgcmp >/dev/null 2>&1; then
+  bad "i18n: msgcmp no encontrado (gettext)"
+  have_msgcmp=0
+  i18n_ok=0
+fi
 for lang in es fr zh_CN ja de pt_BR; do
   mo="package/contents/locale/$lang/LC_MESSAGES/kwin_effect_kube_effect.mo"
   [ -s "$mo" ] || {
@@ -196,6 +238,10 @@ for lang in es fr zh_CN ja de pt_BR; do
     bad "i18n: po/$lang.po incompleto (${fuzzy:-0} fuzzy, ${untranslated:-0} untranslated)"
     i18n_ok=0
   fi
+  if [ "$have_pot" -eq 1 ] && [ "$have_msgcmp" -eq 1 ] && ! msgcmp "po/$lang.po" "$tmpot" >/dev/null 2>&1; then
+    bad "i18n: po/$lang.po no cubre los textos actuales (msgmerge pendiente)"
+    i18n_ok=0
+  fi
   # sha256sum (coreutils) instead of cmp: diffutils is not in the CI image.
   if [ "$(sha256sum "$tmpmo" | cut -d" " -f1)" != "$(sha256sum "$mo" | cut -d" " -f1)" ]; then
     bad "i18n: $mo desactualizado (regenera: python3 scripts/i18n.py build)"
@@ -203,6 +249,7 @@ for lang in es fr zh_CN ja de pt_BR; do
   fi
   rm -f "$tmpmo"
 done
+rm -f "$tmpot"
 [ "$i18n_ok" -eq 1 ] && note "i18n: 6 locales .mo presentes y al día, po compilan y completos (0 fuzzy, 0 untranslated)"
 
 # 9b. modelBytes.js: se GENERA de los .glb incluidos (solo canales de

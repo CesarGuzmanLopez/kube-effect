@@ -365,13 +365,16 @@ rm -f "/run/user/$RUN/$SOCK" "/run/user/$RUN/$SOCK.lock" "$ADDR"
 
 # 2. Instalar el efecto en la data aislada (para que el anidado lo encuentre,
 #    y solo él: el host no se entera de esta copia).
-if XDG_DATA_HOME="$DATA" kpackagetool6 --type KWin/Effect --upgrade "$(pwd)/package/" >/dev/null 2>&1; then
-  SAY "efecto instalado/actualizado en $DATA"
-elif XDG_DATA_HOME="$DATA" kpackagetool6 --type KWin/Effect --install "$(pwd)/package/" >/dev/null 2>&1; then
+# --upgrade can report success without writing the isolated tree and
+# --install refuses an existing package: remove first, install, then prove the
+# metadata landed where the nested compositor reads it.
+rm -rf "$DATA/kwin/effects/kube-effect"
+if XDG_DATA_HOME="$DATA" kpackagetool6 --type KWin/Effect --install "$(pwd)/package/" >/dev/null 2>&1; then
   SAY "efecto instalado en $DATA"
 else
   SAY "aviso: no pude instalar el efecto; usa 'kpackagetool6 --type KWin/Effect --install package/'"
 fi
+[ -f "$DATA/kwin/effects/kube-effect/metadata.json" ] || SAY "ERROR: el paquete no quedó instalado en $DATA"
 
 # 3. Config del anidado. KUBE_NESTED_CONFIG=clean (defecto) = FÁBRICA: no se
 #    copia tu kwinrc, así que el anidado se comporta como una instalación limpia

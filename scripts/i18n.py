@@ -13,10 +13,11 @@ Subcommands:
   extract  regenerate po/messages.pot from config.ui <string> elements plus the
            i18nd/i18ndc calls in package/contents/ui/*.qml (msgctxt only when a
            comment is present). notr="true" strings are skipped.
+           --output FILE writes that path instead (empty FILE is a usage error).
   build    compile every po/<lang>.po with msgfmt --check into
            package/contents/locale/<lang>/LC_MESSAGES/<domain>.mo (dirs created).
 
-Run: python3 scripts/i18n.py extract | build
+Run: python3 scripts/i18n.py extract [--output FILE] | build
 """
 
 import re
@@ -101,8 +102,8 @@ def collect():
     return entries
 
 
-def write_pot(entries):
-    PO_DIR.mkdir(parents=True, exist_ok=True)
+def write_pot(entries, target=POT):
+    target.parent.mkdir(parents=True, exist_ok=True)
     out = [
         "# Kube Effect translation template.",
         "# Source language: English. Domain: " + DOMAIN + ".",
@@ -124,14 +125,16 @@ def write_pot(entries):
         out.append(_po_string("msgid", text))
         out.append('msgstr ""')
         out.append("")
-    POT.write_text("\n".join(out), encoding="utf-8")
+    target.write_text("\n".join(out), encoding="utf-8")
     return len(entries)
 
 
-def extract():
+def extract(output=None):
     entries = collect()
-    count = write_pot(entries)
-    print(f"extract: {count} messages -> {POT.relative_to(ROOT)}")
+    target = Path(output) if output else POT
+    count = write_pot(entries, target)
+    shown = target.relative_to(ROOT) if target.is_relative_to(ROOT) else target
+    print(f"extract: {count} messages -> {shown}")
     return 0
 
 
@@ -163,10 +166,20 @@ def build():
 
 
 def main():
-    if len(sys.argv) != 2 or sys.argv[1] not in ("extract", "build"):
-        print("usage: scripts/i18n.py extract|build", file=sys.stderr)
+    args = sys.argv[1:]
+    if args[:1] == ["extract"]:
+        # An empty --output would resolve to Path(".") and try to write the
+        # template directory; treat it as a usage error.
+        if args[1:2] == ["--output"] and len(args) == 3 and args[2]:
+            return extract(args[2])
+        if len(args) == 1:
+            return extract()
+        print("usage: scripts/i18n.py extract [--output FILE] | build", file=sys.stderr)
         return 2
-    return extract() if sys.argv[1] == "extract" else build()
+    if args == ["build"]:
+        return build()
+    print("usage: scripts/i18n.py extract [--output FILE] | build", file=sys.stderr)
+    return 2
 
 
 if __name__ == "__main__":
