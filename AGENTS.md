@@ -52,6 +52,9 @@ en `po/`. Un cambio por vez, verificado antes de pasar al siguiente.
   vacío (fallback runtime en `ScreenView.qml`).
 - `contents/backgrounds/snow-01.jpg` — textura de nieve (Poly Haven, CC0)
   del suelo de la bola de nieve navideña.
+- `contents/backgrounds/snow-flake.png` — sprite del copo (cristal de seis
+  brazos, 96 px RGBA, CC0 propia) generado por `scripts/gen-snow-flake.py`;
+  es el billboard de cada copo.
 - `contents/backgrounds/sand-composite.jpg` — textura del suelo marino del
   acuario (`AtlantisSeabed.qml`); viaja por la regla store-only.
 - `contents/examples/` — 3 modelos de ejemplo seleccionables en el KCM
@@ -251,6 +254,7 @@ JS puro (sin imports de KWin ni escena):
 
 ### Herramientas
 
+- `scripts/gen-snow-flake.py` — genera el sprite del copo de nieve (CC0).
 - `scripts/verify.sh` — batería completa (ver Verificación). `--fix` aplica
   `qmlformat`.
 - `scripts/build-release.sh` — empaqueta el tarball de la KDE Store (ver

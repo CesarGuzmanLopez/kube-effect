@@ -4,17 +4,32 @@
 */
 
 // Falling snow of the Christmas snow globe. Pure JS: the state is plain
-// numbers and the QML delegates only read it, so the fall (and the shake
-// boost) is testable without a scene. A flake falls from `top` to `floor`
-// with a seeded horizontal sway; on landing it respawns at the top and the
-// caller adds it to the settled snow cap.
+// numbers and the QML delegates only read it, so the fall, the pile and the
+// shake are testable without a scene.
+//
+// Life of a flake: it falls from `top` with a seeded sway, LANDS on the floor
+// and RESTS there for a few seconds (that is the visible accumulation: the
+// pool itself is the pile), then respawns at the top. A fast cube spin
+// (`disturbance`) relaunches every resting flake with an upward impulse and
+// speeds the fall up: shaking the snow globe.
 
-// Pool ceiling at density 100 (each flake is a tiny unlit sphere).
-const MAX_FLAKES = 80;
+// Pool ceiling at density 100 (each flake is a small unlit sphere).
+const MAX_FLAKES = 120;
 // Schema default of ChristmasSnow (0..100).
 const DEFAULT_DENSITY = 60;
+// Below this disturbance the globe is calm; above it the pile is thrown back
+// into the air.
+const SHAKE_THRESHOLD = 0.4;
+// Generated six-arm crystal (scripts/gen-snow-flake.py, CC0), relative to
+// contents/.
+const SPRITE = "backgrounds/snow-flake.png";
 
 function finiteOr(value, def) {
+  // null/undefined answer the default: Number(null) is 0, which would turn a
+  // missing density into "no snow at all".
+  if (value === null || value === undefined) {
+    return def;
+  }
   const n = Number(value);
   return Number.isFinite(n) ? n : def;
 }
@@ -36,18 +51,29 @@ function lcg(seed) {
   };
 }
 
-// One flake at a seeded spot inside the footprint, somewhere between top and
-// floor so the first frames already show a flurry instead of an empty globe.
-function flakeAt(draw, inradius, top, floor) {
+// Seeded spot inside the footprint.
+function spot(draw, inradius) {
   const az = draw() * 2 * Math.PI;
   const radius = inradius * 0.92 * Math.sqrt(draw());
+  return { x: Math.cos(az) * radius, z: Math.sin(az) * radius };
+}
+
+// One flake in the air, somewhere between top and floor, so the first frames
+// already show a flurry instead of an empty globe.
+function flakeAt(draw, inradius, top, floor) {
+  const p = spot(draw, inradius);
   return {
-    x: Math.cos(az) * radius,
+    x: p.x,
     y: floor + (top - floor) * draw(),
-    z: Math.sin(az) * radius,
+    z: p.z,
     speed: 40 + 60 * draw(),
     phase: draw() * 2 * Math.PI,
-    amp: 4 + 10 * draw()
+    amp: 4 + 10 * draw(),
+    // Billboard size in units: a mix of small and larger crystals reads far
+    // more natural than one uniform size.
+    size: 16 + 14 * draw(),
+    rest: false,
+    restLeft: 0
   };
 }
 
@@ -60,31 +86,62 @@ function makeState(seed, count, inradius, top, floor) {
   return list;
 }
 
-// One tick: every flake falls, sways and respawns on landing. `disturbance`
-// (the fast cube spin) makes the whole flurry faster and wider, the "shake the
-// snow globe" effect. Answers how many flakes landed this tick.
+// Put a landed flake on the floor for a while (the pile) or send it back up.
+function relaunch(f, draw, inradius, top, floor) {
+  const p = spot(draw, inradius);
+  f.x = p.x;
+  f.z = p.z;
+  f.y = top;
+  f.speed = 40 + 60 * draw();
+  f.phase = draw() * 2 * Math.PI;
+  f.amp = 4 + 10 * draw();
+  f.size = 16 + 14 * draw();
+  f.rest = false;
+  f.restLeft = 0;
+}
+
+// One tick. Answers {landed, resting, shaken} so the caller can drive the
+// settled cap and know whether the pile was thrown back into the air.
 function step(state, dt, disturbance, inradius, top, floor, draw) {
   const h = clamp(finiteOr(dt, 0.016), 0.001, 0.2);
   const d = clamp(finiteOr(disturbance, 0), 0, 1);
   const speedK = 1 + 2.6 * d;
-  const respawn = typeof draw === "function" ? draw : null;
+  const drawFn = typeof draw === "function" ? draw : lcg(Date.now() & 0x7fffffff);
+  const shaken = d > SHAKE_THRESHOLD;
   let landed = 0;
+  let resting = 0;
   for (const f of state) {
+    if (f.rest) {
+      if (shaken) {
+        // The shake throws the pile back into the water column: an upward
+        // impulse from the floor, then the normal fall resumes.
+        relaunch(f, drawFn, inradius, top, floor);
+        f.y = floor + (top - floor) * (0.25 + 0.35 * drawFn());
+        continue;
+      }
+      f.restLeft -= h;
+      resting += 1;
+      if (f.restLeft <= 0) {
+        relaunch(f, drawFn, inradius, top, floor);
+      }
+      continue;
+    }
     f.phase += h * (2 + 3 * d);
     f.y -= f.speed * speedK * h;
+    // Shake wind: the flurry drifts sideways while the cube spins, the
+    // sideways motion of a shaken globe.
+    if (d > 0) {
+      f.x += d * 30 * h;
+    }
     if (f.y <= floor) {
+      f.y = floor + 2;
+      f.rest = true;
+      f.restLeft = 2 + 4 * drawFn();
       landed += 1;
-      const drawFn = respawn === null ? lcg(Date.now() & 0x7fffffff) : respawn;
-      const next = flakeAt(drawFn, inradius, top, floor);
-      f.x = next.x;
-      f.z = next.z;
-      f.y = top;
-      f.speed = next.speed;
-      f.phase = next.phase;
-      f.amp = next.amp;
+      resting += 1;
     }
   }
-  return landed;
+  return { landed: landed, resting: resting, shaken: shaken };
 }
 
 // Horizontal position with the sway applied; the caller writes it to the node.

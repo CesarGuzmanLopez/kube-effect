@@ -2,6 +2,7 @@ import QtQuick
 import QtTest 1.0
 import "../package/contents/ui/christmasConstants.js" as Christmas
 import "../package/contents/ui/christmasPlan.js" as Plan
+import "../package/contents/ui/snowfall.js" as Snow
 
 // Christmas snow globe: seeded plan and the defensive resolvers. Pure JS, no
 // scene: the plan answers plain numbers and the delegates only read them.
@@ -51,6 +52,81 @@ TestCase {
     compare(p.star, undefined);
     compare(p.central.x, 0);
     compare(p.central.z, 0);
+  }
+
+  function test_flake_count_follows_density() {
+    compare(Snow.flakeCount(0), 0);
+    compare(Snow.flakeCount(100), Snow.MAX_FLAKES);
+    compare(Snow.flakeCount(null), Snow.flakeCount(Snow.DEFAULT_DENSITY));
+    compare(Snow.flakeCount(150), Snow.MAX_FLAKES);
+  }
+
+  // The pile IS the accumulation: a landed flake rests on the floor and the
+  // caller reads the resting share as the settled cap.
+  function test_flakes_land_and_rest() {
+    const top = 400;
+    const floor = -400;
+    const st = Snow.makeState(5, 8, 300, top, floor);
+    compare(st.length, 8);
+    for (const f of st) {
+      f.y = floor + 1;
+      f.rest = false;
+    }
+    const r = Snow.step(st, 0.1, 0, 300, top, floor, Snow.lcg(9));
+    compare(r.landed, 8);
+    compare(r.resting, 8);
+    for (const f of st) {
+      compare(f.rest, true);
+      verify(Math.abs(f.y - (floor + 2)) < 1e-6);
+    }
+  }
+
+  // A fast spin (the shake) throws the resting pile back into the air.
+  function test_shake_relaunches_the_pile() {
+    const top = 400;
+    const floor = -400;
+    const st = Snow.makeState(6, 8, 300, top, floor);
+    for (const f of st) {
+      f.rest = true;
+      f.restLeft = 99;
+      f.y = floor + 2;
+    }
+    const calm = Snow.step(st, 0.05, 0.0, 300, top, floor, Snow.lcg(3));
+    compare(calm.resting, 8);
+    const shaken = Snow.step(st, 0.05, 1.0, 300, top, floor, Snow.lcg(3));
+    compare(shaken.shaken, true);
+    compare(shaken.resting, 0);
+    for (const f of st) {
+      compare(f.rest, false);
+      verify(f.y > floor + 2);
+    }
+  }
+
+  // Realistic flakes: a seeded size per crystal and a sideways wind that only
+  // appears while the cube is being shaken.
+  function test_flake_size_and_shake_wind() {
+    const st = Snow.makeState(12, 20, 300, 400, -400);
+    for (const f of st) {
+      verify(f.size >= 16 && f.size <= 30);
+    }
+    // Calm: the horizontal position only sways around the seeded x.
+    const calm = Snow.makeState(13, 4, 300, 400, -400);
+    const before = calm.map(f => f.x);
+    Snow.step(calm, 0.05, 0, 300, 400, -400, Snow.lcg(1));
+    for (let i = 0; i < calm.length; ++i) {
+      verify(Math.abs(calm[i].x - before[i]) < 1e-9);
+    }
+    // Shaken: every airborne flake drifts sideways.
+    const windy = Snow.makeState(13, 4, 300, 400, -400);
+    const x0 = windy.map(f => f.x);
+    Snow.step(windy, 0.05, 1, 300, 400, -400, Snow.lcg(1));
+    let moved = 0;
+    for (let i = 0; i < windy.length; ++i) {
+      if (windy[i].x > x0[i] + 1e-6) {
+        moved += 1;
+      }
+    }
+    verify(moved > 0);
   }
 
   function test_resolvers_clamp_and_default() {
