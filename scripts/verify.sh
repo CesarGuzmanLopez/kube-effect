@@ -205,6 +205,21 @@ for lang in es fr zh_CN ja de pt_BR; do
 done
 [ "$i18n_ok" -eq 1 ] && note "i18n: 6 locales .mo presentes y al día, po compilan y completos (0 fuzzy, 0 untranslated)"
 
+# 9b. modelBytes.js: se GENERA de los .glb incluidos (solo canales de
+# animación). Si el árbol cambia un modelo, este fichero queda viejo y los
+# peces cargarían clips que ya no existen: se regenera y se compara.
+before=$(sha256sum package/contents/ui/modelBytes.js | cut -d" " -f1)
+if python3 scripts/gen-model-bytes.py >/dev/null 2>&1; then
+  after=$(sha256sum package/contents/ui/modelBytes.js | cut -d" " -f1)
+  if [ "$before" != "$after" ]; then
+    bad "modelBytes.js estaba desactualizado y se regeneró: commitéalo"
+  else
+    note "modelBytes.js: al día ($(stat -c %s package/contents/ui/modelBytes.js) B)"
+  fi
+else
+  bad "modelBytes.js: scripts/gen-model-bytes.py falló"
+fi
+
 # 10. REUSE: cada fichero del repo lleva copyright y licencia SPDX (los assets
 # binarios y los documentos sin cabecera se anotan en REUSE.toml). reuse lint
 # falla si falta una anotación o si un texto de licencia queda sin usar.

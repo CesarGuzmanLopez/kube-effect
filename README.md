@@ -25,9 +25,10 @@ Nothing to compile, no native module, Wayland only.
 > gives the key to only one of them; the KCM shows the same warning under
 > *Advanced*.
 
-Animated `.glb` models (the bundled fish, the fox, any model you pick) are
-read with `XMLHttpRequest`, which Qt blocks for `file://` unless the session
-carries `QML_XHR_ALLOW_FILE_READ=1`. Run this once and log back in — the same
+The bundled models (the aquarium fish, the fox, the clownfish) animate out of
+the box: their animation data ships embedded in the package. A model **you**
+pick is read with `XMLHttpRequest`, which Qt blocks for `file://` unless the
+session carries `QML_XHR_ALLOW_FILE_READ=1`. Run this once and log back in — the same
 command is shown, ready to copy, in *Advanced → About*:
 
 ```sh

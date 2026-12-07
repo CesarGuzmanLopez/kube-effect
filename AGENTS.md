@@ -276,6 +276,9 @@ JS puro (sin imports de KWin ni escena):
 - `scripts/build-release.sh` — empaqueta el tarball de la KDE Store (ver
   Build & release).
 - `scripts/check-schema.py` — contrato `main.xml ↔ config.ui ↔ constants.js`.
+- `scripts/gen-model-bytes.py` — reescribe `contents/ui/modelBytes.js`
+  (base64 de los clips de los .glb incluidos). `verify.sh` falla si está
+  viejo y `build-release.sh` lo regenera antes de empaquetar.
 - `scripts/i18n.py` — `extract` regenera `po/messages.pot`; `build`
   compila `po/*.po` a `package/contents/locale/<lang>/LC_MESSAGES/*.mo`.
 - `scripts/kwin-nested-test.sh` — KWin anidado para la prueba visual.
@@ -626,8 +629,11 @@ CI en `.github/workflows/`:
 - **Categorías qmllint**: solo las de `ALLOWED`; el resto falla. Silenciar
   ruido de runtime con `qmllint disable` en el sitio, nunca añadiendo la
   categoría a `ALLOWED`.
-- **Gate de lectura XHR**: la animación glTF (y el nado del acuario) lee
-  el .glb con XMLHttpRequest a file://, bloqueado salvo
+- **Gate de lectura XHR**: los modelos INCLUIDOS no lo necesitan: sus clips
+  viajan en base64 en `modelBytes.js` (solo canales de animación: 3,63 MB de
+  glb -> 0,52 MB, 0,69 MB en base64) y `InteriorModel.startRead` los usa sin
+  XHR. Un modelo del USUARIO sí lee el .glb con XMLHttpRequest a file://,
+  bloqueado salvo
   `QML_XHR_ALLOW_FILE_READ=1` en el entorno del proceso (KWin no lo pone y
   QML no puede; un KPackage es solo datos, sin hooks de instalación). El KCM
   muestra el comando copiable en *Advanced → About* (`envCommand`). Setup único del usuario:

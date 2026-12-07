@@ -1019,7 +1019,8 @@ msgid ""
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Animated models (.glb) need this once; then log out and back in:"
+msgid ""
+"Animated models (.glb) animate out of the box; only YOUR own files need this once. Then log out and back in:"
 msgstr ""
 
 #: package/contents/ui/config.ui

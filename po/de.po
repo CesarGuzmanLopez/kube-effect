@@ -1216,10 +1216,12 @@ msgstr ""
 "docs/ATTRIBUTIONS.md."
 
 #: package/contents/ui/config.ui
-msgid "Animated models (.glb) need this once; then log out and back in:"
+msgid ""
+"Animated models (.glb) animate out of the box; only YOUR own files need "
+"this once. Then log out and back in:"
 msgstr ""
-"Animierte Modelle (.glb) brauchen das einmal; danach ab- und wieder "
-"anmelden:"
+"Animierte Modelle (.glb) laufen ohne Einrichtung; nur EIGENE Dateien "
+"brauchen das einmal. Danach ab- und wieder anmelden:"
 
 #: package/contents/ui/config.ui
 msgid "Dependencies"

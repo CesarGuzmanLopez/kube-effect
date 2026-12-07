@@ -3111,7 +3111,7 @@
                                         <item>
                                             <widget class="QLabel" name="envHint">
                                                 <property name="text">
-                                                    <string>Animated models (.glb) need this once; then log out and back in:</string>
+                                                    <string>Animated models (.glb) animate out of the box; only YOUR own files need this once. Then log out and back in:</string>
                                                 </property>
                                                 <property name="wordWrap">
                                                     <bool>true</bool>

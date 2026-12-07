@@ -32,6 +32,10 @@ VERSION="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["KPlu
   exit 1
 }
 
+# El base64 de los .glb se genera AQUÍ: lo que se publica siempre lleva los
+# clips al día aunque el árbol venga de un checkout viejo.
+python3 scripts/gen-model-bytes.py
+
 OUT="dist"
 TAR="$OUT/${PKG_ID}.tar.gz"
 STAGE="$OUT/$PKG_ID"

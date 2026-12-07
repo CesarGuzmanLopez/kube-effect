@@ -1113,8 +1113,10 @@ msgid ""
 msgstr "同梱アセットは CC0-1.0 または CC BY 4.0。作者と出典は docs/ATTRIBUTIONS.md に記載しています。"
 
 #: package/contents/ui/config.ui
-msgid "Animated models (.glb) need this once; then log out and back in:"
-msgstr "アニメーションモデル（.glb）には一度だけ必要です。実行後にログアウトして再ログインしてください:"
+msgid ""
+"Animated models (.glb) animate out of the box; only YOUR own files need "
+"this once. Then log out and back in:"
+msgstr "アニメーションモデル（.glb）は設定なしで動作します。自分のファイルのみ一度だけ必要です。実行後にログアウトして再ログインしてください:"
 
 #: package/contents/ui/config.ui
 msgid "Dependencies"

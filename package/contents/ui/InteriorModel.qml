@@ -23,6 +23,7 @@ import QtQuick3D
 import QtQuick3D.AssetUtils
 
 import "gltfAnimation.js" as Gltf
+import "modelBytes.js" as ModelBytes
 import "interiorGeometry.js" as InteriorGeometry
 
 Item {
@@ -284,6 +285,21 @@ Item {
       holder.applyMaterialFactors();
       holder.applyTint();
       return;
+    }
+    // Bundled models carry their ANIMATION chunks inside modelBytes.js: no
+    // XMLHttpRequest, so no QML_XHR_ALLOW_FILE_READ and they animate on any
+    // system out of the box. The mesh still comes from the .glb.
+    const embedded = ModelBytes.bytesFor(holder.modelFile);
+    if (embedded !== null) {
+      const parsedEmbedded = Gltf.parseGlb(embedded);
+      if (parsedEmbedded !== null) {
+        Gltf.storeParse(holder.modelFile, parsedEmbedded);
+        holder.parsed = parsedEmbedded;
+        holder.rebuild();
+        holder.applyMaterialFactors();
+        holder.applyTint();
+        return;
+      }
     }
     Gltf.noteRead();
     holder.discardRequest();

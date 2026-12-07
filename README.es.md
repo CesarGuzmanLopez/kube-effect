@@ -25,9 +25,10 @@ QtQuick3D. Nada que compilar, sin módulo nativo, solo Wayland.
 > **Los dos efectos registran Meta+C.** Si dejas activo el Cube integrado,
 > KWin da la tecla a uno solo; el KCM muestra el mismo aviso en *Avanzado*.
 
-Los modelos `.glb` animados (los peces incluidos, el zorro, cualquiera que
-elijas) se leen con `XMLHttpRequest`, que Qt bloquea para `file://` salvo que
-la sesión lleve `QML_XHR_ALLOW_FILE_READ=1`. Ejecuta esto una vez y vuelve a
+Los modelos incluidos (los peces del acuario, el zorro, el pez payaso) se
+animan sin configurar nada: sus datos de animación viajan embebidos en el
+paquete. Un modelo **tuyo** se lee con `XMLHttpRequest`, que Qt bloquea para
+`file://` salvo que la sesión lleve `QML_XHR_ALLOW_FILE_READ=1`. Ejecuta esto una vez y vuelve a
 iniciar sesión — el mismo comando aparece listo para copiar en
 *Avanzado → Acerca de*:
 
