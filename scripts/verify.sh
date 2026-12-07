@@ -220,6 +220,15 @@ else
   bad "modelBytes.js: scripts/gen-model-bytes.py falló"
 fi
 
+# 9c. assimp: qt6-quick3d lo lista como dependencia OPCIONAL y sin él Qt
+# rechaza TODO .glb (RuntimeLoader -> Unsupported). No es un fallo de la
+# batería: el efecto carga igual, solo se queda sin modelos.
+if command -v pacman >/dev/null 2>&1; then
+  if ! pacman -Qi assimp >/dev/null 2>&1; then
+    note "aviso: falta assimp (dependencia opcional de qt6-quick3d): los .glb no cargarán. sudo pacman -S assimp"
+  fi
+fi
+
 # 10. REUSE: cada fichero del repo lleva copyright y licencia SPDX (los assets
 # binarios y los documentos sin cabecera se anotan en REUSE.toml). reuse lint
 # falla si falta una anotación o si un texto de licencia queda sin usar.

@@ -3119,12 +3119,29 @@
                                             </widget>
                                         </item>
                                         <item>
-                                            <widget class="QLineEdit" name="envCommand">
+                                            <widget class="QPlainTextEdit" name="envCommand">
                                                 <property name="readOnly">
                                                     <bool>true</bool>
                                                 </property>
+                                                <property name="plainText">
+                                                    <string notr="true">mkdir -p ~/.config/environment.d
+echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</string>
+                                                </property>
+                                                <property name="lineWrapMode">
+                                                    <enum>QPlainTextEdit::NoWrap</enum>
+                                                </property>
+                                                <property name="maximumHeight">
+                                                    <number>64</number>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item>
+                                            <widget class="QLabel" name="envCopyHint">
                                                 <property name="text">
-                                                    <string notr="true">mkdir -p ~/.config/environment.d &amp;&amp; echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</string>
+                                                    <string>Click the box, select all (Ctrl+A) and copy (Ctrl+C).</string>
+                                                </property>
+                                                <property name="wordWrap">
+                                                    <bool>true</bool>
                                                 </property>
                                             </widget>
                                         </item>
@@ -3137,7 +3154,7 @@
                                                     <item>
                                                         <widget class="QLabel" name="advancedDepsRequired">
                                                             <property name="text">
-                                                                <string>Required: KWin / Plasma 6.0 or newer (6.6+ recommended) and the QtQuick3D module of Qt 6 (package qt6-quick3d). Both ship with a standard Plasma 6 installation.</string>
+                                                                <string>Required: KWin / Plasma 6.0 or newer (6.6+ recommended), the QtQuick3D module of Qt 6 (package qt6-quick3d) and assimp, its optional dependency: without assimp every .glb fails to load (Unsupported) and the interior stays empty. Install them with "sudo pacman -S qt6-quick3d assimp" on Arch (qt6-qtquick3d and assimp on Fedora, qml6-module-qtquick3d and libassimp on Debian/Ubuntu).</string>
                                                             </property>
                                                             <property name="wordWrap">
                                                                 <bool>true</bool>
@@ -3147,7 +3164,7 @@
                                                     <item>
                                                         <widget class="QLabel" name="advancedDepsOptional">
                                                             <property name="text">
-                                                                <string>Optional: the QtMultimedia module of Qt 6 (package qt6-multimedia) for the 360° video background; without it the effect falls back to the background colour. Some distributions ship the QtQuick3D helpers, AssetUtils and QtQuick.Shapes as separate QML packages; a missing one only disables the feature that needs it (the caps and the torus preset, the bundled flora, the radial gradient or the video) and everything else keeps working.</string>
+                                                                <string>Optional: the QtMultimedia module of Qt 6 (qt6-multimedia) for the 360-degree video background; without it the effect paints the background colour. Some distributions ship the Quick3D helpers, AssetUtils and QtQuick.Shapes as separate QML packages: a missing one hides only the caps and the torus preset, the bundled models, or turns the radial gradient into a linear one.</string>
                                                             </property>
                                                             <property name="wordWrap">
                                                                 <bool>true</bool>

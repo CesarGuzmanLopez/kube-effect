@@ -632,6 +632,11 @@ CI en `.github/workflows/`:
   responde pero no pasa nada, sin errores en el journal). Cárgalo en caliente:
   `qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect kube-effect`
   y comprueba con `isEffectLoaded`.
+- **assimp**: `qt6-quick3d` lo declara como dependencia OPCIONAL y sin él
+  Qt rechaza TODO .glb (`RuntimeLoader` -> `Unsupported`) y el interior
+  queda vacío. No basta el módulo Qt: `sudo pacman -S assimp` (Fedora:
+  `assimp`; Debian/Ubuntu: `libassimp`). `verify.sh` avisa si falta y
+  `InteriorModel` nombra la causa en el journal.
 - **Degradación QtQuick3D**: ProceduralMesh exige Qt 6.6+ (sin él, caras
   planas); TorusGeometry Qt 6.9+ (sin él, cubo built-in); RuntimeLoader para
   .glb/.gltf/.obj; APIs per-screen de KWin desde 6.7 con fallback a

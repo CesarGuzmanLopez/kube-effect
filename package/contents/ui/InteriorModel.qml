@@ -227,7 +227,15 @@ Item {
         holder.restPoses = Object.create(null);
         if (!holder.warned) {
           holder.warned = true;
-          console.warn("kube-effect: interior model failed (" + loader.errorString + "); the interior stays empty");
+          // "Unsupported" with every .glb failing at once is the assimp case:
+          // qt6-quick3d lists assimp as optional, and without it Qt's
+          // assetimporter rejects every model. Name the fix, not the symptom.
+          const reason = String(loader.errorString);
+          if (reason.indexOf("Unsupported") >= 0) {
+            console.warn("kube-effect: interior model failed (Unsupported): Qt cannot read any .glb. Install assimp (optional dependency of qt6-quick3d): sudo pacman -S assimp, then log in again. The interior stays empty until then.");
+          } else {
+            console.warn("kube-effect: interior model failed (" + reason + "); the interior stays empty");
+          }
         }
       }
       if (loader.status === RuntimeLoader.Success) {

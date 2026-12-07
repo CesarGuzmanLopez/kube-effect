@@ -44,26 +44,28 @@ El resto funciona igual.
 
 ## Requisitos
 
-KWin / Plasma 6.0 o superior en Wayland (6.6 o superior recomendado) y el
-módulo QtQuick3D de Qt 6. Cada distribución lo nombra distinto:
+KWin / Plasma 6.0 o superior en Wayland (6.6 o superior recomendado), el
+módulo QtQuick3D de Qt 6 y **assimp**. `qt6-quick3d` declara assimp como
+dependencia opcional, y sin ella Qt rechaza todo `.glb` con `Unsupported`:
+el interior se queda vacío. Cada distribución los nombra distinto:
 
 | Distribución | Necesario | Opcional |
 |---|---|---|
-| Arch / Manjaro | `qt6-quick3d` (+ `qt6-declarative`) | `qt6-multimedia` |
-| KDE Neon | `qml6-module-qtquick3d` (+ `qml6-module-qtquick`) | `qml6-module-qtmultimedia` |
-| Debian 13+ / Ubuntu 24.04+ | `qml6-module-qtquick3d`, `qml6-module-qtquick3d-helpers`, `qml6-module-qtquick3d-assetutils`, `qml6-module-qtquick-shapes` | `qml6-module-qtmultimedia` |
-| Fedora 41+ | `qt6-qtquick3d` | `qt6-qtmultimedia` |
-| openSUSE | `qt6-quick3d` | `qt6-multimedia-imports` |
+| Arch / Manjaro | `qt6-quick3d` (+ `qt6-declarative`) y `assimp` | `qt6-multimedia` |
+| KDE Neon | `qml6-module-qtquick3d` (+ `qml6-module-qtquick`) y `libassimp` | `qml6-module-qtmultimedia` |
+| Debian 13+ / Ubuntu 24.04+ | `qml6-module-qtquick3d`, `qml6-module-qtquick3d-helpers`, `qml6-module-qtquick3d-assetutils`, `qml6-module-qtquick-shapes`, `libassimp` | `qml6-module-qtmultimedia` |
+| Fedora 41+ | `qt6-qtquick3d` y `assimp` | `qt6-qtmultimedia` |
+| openSUSE | `qt6-quick3d` y `assimp` | `qt6-multimedia-imports` |
 
 Usa tu gestor de paquetes (*Descubrir* y *GNOME Software* listan los mismos
 nombres), o:
 
 ```sh
-sudo pacman -S qt6-quick3d qt6-declarative qt6-multimedia      # Arch
+sudo pacman -S qt6-quick3d qt6-declarative assimp qt6-multimedia   # Arch
 sudo apt install qml6-module-qtquick3d qml6-module-qtquick3d-helpers \
      qml6-module-qtquick3d-assetutils qml6-module-qtquick-shapes \
-     qml6-module-qtmultimedia                                  # Neon / Debian / Ubuntu
-sudo dnf install qt6-qtquick3d qt6-qtmultimedia                # Fedora
+     libassimp qml6-module-qtmultimedia                        # Neon / Debian / Ubuntu
+sudo dnf install qt6-qtquick3d assimp qt6-qtmultimedia          # Fedora
 ```
 
 Cada módulo que falte te cuesta una función. Sin `qt6-multimedia` no hay
