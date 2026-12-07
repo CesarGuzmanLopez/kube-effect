@@ -596,6 +596,7 @@ Node {
       // holder reports. The contain-fit box is the body (height x
       // height*FISH_BODY_ASPECT), so a species fills it and the extents cover
       // head and tail; until the first bounds exist the same box is assumed.
+      const fish = fishState[i];
       const md = fishModels[i];
       const ex = md !== null && md !== undefined && md.xExtent > 0 ? md.xExtent : 0;
       const ez = md !== null && md !== undefined && md.zExtent > 0 ? md.zExtent : 0;
@@ -608,7 +609,10 @@ Node {
       // Horizontal bounding circle of the body as it is REALLY drawn: the
       // containment must clear the head and the tail, not just the centre of mass.
       const radius = ex > 0 && ez > 0 ? 0.5 * Math.sqrt(ex * ex + ez * ez) : spriteSide * 0.5;
-      const halfHeight = ey > 0 ? 0.5 * ey : spriteSide * 0.5;
+      // Vertical half extent: the species body height. The sprite art is a
+      // wide fish with transparent top and bottom, so its square quad would
+      // overstate the height and press the band the fish may swim in.
+      const halfHeight = ey > 0 ? 0.5 * ey : budget * vh * 0.5;
       // Separation distance: the longest visible side (the body length), or
       // the sprite side while the holder has no bounds.
       const body = ex > 0 || ez > 0 || ey > 0 ? Math.max(ex, ey, ez) : spriteSide;
