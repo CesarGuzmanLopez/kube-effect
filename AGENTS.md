@@ -80,7 +80,7 @@ en `po/`. Un cambio por vez, verificado antes de pasar al siguiente.
   Vuena se le quitó el nodo LOD1 (Qt pinta todos los nodos de escena) y su
   albedo 2048 bajó a 512; las texturas tevy grandes se limitaron a 256
   (los peces se ven a ~100-200 px). Todos los archivos quedan < 600 KB.
-  `AtlantisFishCount` default 6, tope 40: con ≤9 especies distintas, por
+  `AtlantisFishCount` default 7, tope 40: con ≤9 especies distintas, por
   encima se reparten cíclicamente. La flora vuelve como decoración ESTÁTICA
   (hierba `grass1-3`, rocas `rock1-3` y corales CC0 de tevy
   brain/staghorn/table) sobre el suelo marino, sin sway ni reloj (ver el bug
@@ -364,7 +364,7 @@ volumen cerrado — `Atlantis.atlantisVolumeOk(faceCount, isSheet)` exige
 `faceCount >= 3 && !isSheet` (solo la hoja 2D no pinta, paridad virgen). El
 gate cuenta ESCRITORIOS: un cilindro de 2 escritorios (drum cerrado, isSheet
 false) tampoco pinta acuario.
-`AtlantisFishCount` Int 1..40 (default 6); `AtlantisFishSize` Int 4..60
+`AtlantisFishCount` Int 1..40 (default 7); `AtlantisFishSize` Int 4..60
 (default 9, % de la altura interior); `AtlantisFishSpeed` Double 0.0..5.0
 (default 1.0, escala real: `atlantisFishSpeed` la mapea por tramos, 0 →
 0.25x, 1 → 1x, 5 → 2.5x, monótona; `atlantisSwim.js` computa
@@ -629,7 +629,8 @@ CI en `.github/workflows/`:
 - **Gate de lectura XHR**: la animación glTF (y el nado del acuario) lee
   el .glb con XMLHttpRequest a file://, bloqueado salvo
   `QML_XHR_ALLOW_FILE_READ=1` en el entorno del proceso (KWin no lo pone y
-  QML no puede). Setup único del usuario:
+  QML no puede; un KPackage es solo datos, sin hooks de instalación). El KCM
+  muestra el comando copiable en *Advanced → About* (`envCommand`). Setup único del usuario:
   `~/.config/environment.d/kube-effect.conf` con esa variable + re-login;
   sin él, modelo estático y warn una vez en el journal. Es una relajación
   opt-in de lectura local para TODO el QML de la sesión.
@@ -649,8 +650,8 @@ CI en `.github/workflows/`:
 - **Espejo del acuario**: la copia reflejada NO simula un segundo cardumen —
   su `Aquarium` sigue los transforms del líder (pose estática en los holders,
   una sola simulación Boids, fase exacta).
-- **Tick del nado**: reloj único de `Interior` a 62,5 Hz (16 ms) con ≤6 peces
-  y 30 Hz (33 ms) con más de 6; por encima de 12 la pasada Boids se integra
+- **Tick del nado**: reloj único de `Interior` a 62,5 Hz (16 ms) con ≤7 peces
+  y 30 Hz (33 ms) con más de 7; por encima de 12 la pasada Boids se integra
   un tick sí y otro no (`swimEvery = fishCount > 12 ? 2 : 1`, ~15 Hz de
   movimiento) mientras los joints glTF siguen a 30 Hz. En LOD 2
   (`detailLevel >= 2`) el tick impar también se salta el bucle de clips

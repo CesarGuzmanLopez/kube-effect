@@ -1206,6 +1206,12 @@ msgstr ""
 "docs/ATTRIBUTIONS.md."
 
 #: package/contents/ui/config.ui
+msgid "Animated models (.glb) need this once; then log out and back in:"
+msgstr ""
+"Los modelos animados (.glb) necesitan esto una vez; luego cierra sesión y "
+"vuelve a entrar:"
+
+#: package/contents/ui/config.ui
 msgid "Dependencies"
 msgstr "Dependencias"
 

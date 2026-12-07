@@ -610,7 +610,7 @@
       <default>true</default>
     </entry>
     <entry name="AtlantisFishCount" type="Int">
-      <default>6</default>
+      <default>7</default>
       <min>1</min>
       <max>40</max>
     </entry>

@@ -1019,6 +1019,10 @@ msgid ""
 msgstr ""
 
 #: package/contents/ui/config.ui
+msgid "Animated models (.glb) need this once; then log out and back in:"
+msgstr ""
+
+#: package/contents/ui/config.ui
 msgid "Dependencies"
 msgstr ""
 

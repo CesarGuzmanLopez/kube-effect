@@ -684,7 +684,7 @@ Node {
   // every fish, and the compositor feels it long before the eye does.
   onAtlantisFishCountRawChanged: interior.updateClock()
   function updateClock() {
-    interior.clockInterval = Atlantis.atlantisFishCount(interior.atlantisFishCountRaw) > 6 ? 33 : 16;
+    interior.clockInterval = Atlantis.atlantisFishCount(interior.atlantisFishCountRaw) > 7 ? 33 : 16;
   }
   property bool clockPaused: false
   property bool debugDump: false

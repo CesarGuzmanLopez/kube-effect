@@ -9,7 +9,7 @@
 // constants.js stays under 1000 lines.
 
 // Clamped like schema ranges; garbage/null answers the schema default.
-const DEFAULT_ATLANTIS_FISH_COUNT = 6;
+const DEFAULT_ATLANTIS_FISH_COUNT = 7;
 const DEFAULT_ATLANTIS_FISH_SPEED = 1;
 const DEFAULT_ATLANTIS_WATER_LEVEL = 80;
 const DEFAULT_ATLANTIS_WATER_OPACITY = 45;

@@ -1102,6 +1102,10 @@ msgid ""
 msgstr "内置资源为 CC0-1.0 或 CC BY 4.0；作者与来源见 docs/ATTRIBUTIONS.md。"
 
 #: package/contents/ui/config.ui
+msgid "Animated models (.glb) need this once; then log out and back in:"
+msgstr "动画模型（.glb）需要执行一次，然后注销并重新登录："
+
+#: package/contents/ui/config.ui
 msgid "Dependencies"
 msgstr "依赖项"
 

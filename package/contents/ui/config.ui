@@ -3109,6 +3109,26 @@
                                             </widget>
                                         </item>
                                         <item>
+                                            <widget class="QLabel" name="envHint">
+                                                <property name="text">
+                                                    <string>Animated models (.glb) need this once; then log out and back in:</string>
+                                                </property>
+                                                <property name="wordWrap">
+                                                    <bool>true</bool>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item>
+                                            <widget class="QLineEdit" name="envCommand">
+                                                <property name="readOnly">
+                                                    <bool>true</bool>
+                                                </property>
+                                                <property name="text">
+                                                    <string notr="true">mkdir -p ~/.config/environment.d &amp;&amp; echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item>
                                             <widget class="QGroupBox" name="advancedDepsGroup">
                                                 <property name="title">
                                                     <string>Dependencies</string>
