@@ -343,6 +343,7 @@ Item {
       interiorColor: effect.configuration.InteriorColor
       interiorLightYaw: effect.configuration.InteriorLightYaw
       interiorLightPitch: effect.configuration.InteriorLightPitch
+      interiorLowQuality: effect.configuration.LowQuality
       interiorAtlantisFishOn: effect.configuration.AtlantisFishOn
       interiorAtlantisFishCount: effect.configuration.AtlantisFishCount
       interiorAtlantisFishSize: effect.configuration.AtlantisFishSize

@@ -42,6 +42,8 @@ Node {
   property int lightMode: 2
   // Mirror copy: the reflection is a faded picture, never a second solid
   // globe. floor/props take the fade; the leader (mirrorCopy false) is opaque.
+  // Simple shapes instead of the .glb props (LowQuality).
+  property bool lowQuality: false
   property bool mirrorCopy: false
   property real mirrorStrength: 1
   readonly property real fade: scene.mirrorCopy ? Math.max(0, Math.min(1, scene.mirrorStrength)) : 1
@@ -149,7 +151,7 @@ Node {
   // never be attached (the tree stayed invisible).
   Node {
     id: centralNode
-    visible: scene.active && scene.plan !== null
+    visible: scene.active && scene.plan !== null && !scene.lowQuality
     // Same BASE anchor as the props: the tree stands on the floor even when
     // the width or depth limit caps its fitted height.
     position: Qt.vector3d(scene.plan !== null ? scene.plan.central.x : 0, scene.plan !== null ? scene.plan.central.y - scene.plan.central.height / 2 : 0, scene.plan !== null ? scene.plan.central.z : 0)
@@ -173,21 +175,119 @@ Node {
     }
   }
   Repeater3D {
-    model: scene.active && scene.plan !== null ? scene.plan.pines : []
+    model: scene.active && scene.plan !== null && !scene.lowQuality ? scene.plan.pines : []
     delegate: propDelegate
   }
   Repeater3D {
-    model: scene.active && scene.plan !== null ? scene.plan.gifts : []
+    model: scene.active && scene.plan !== null && !scene.lowQuality ? scene.plan.gifts : []
     delegate: propDelegate
   }
   Repeater3D {
-    model: scene.active && scene.plan !== null && scene.plan.snowman !== null ? [scene.plan.snowman] : []
+    model: scene.active && scene.plan !== null && !scene.lowQuality && scene.plan.snowman !== null ? [scene.plan.snowman] : []
     delegate: propDelegate
   }
   Repeater3D {
-    model: scene.active && scene.plan !== null && scene.plan.santa !== null ? [scene.plan.santa] : []
+    model: scene.active && scene.plan !== null && !scene.lowQuality && scene.plan.santa !== null ? [scene.plan.santa] : []
     delegate: propDelegate
   }
+
+
+  // Low quality: the seeded plan positions filled with Qt's own meshes. The
+  // snow globe then needs no .glb and no assetimporter.
+  Node {
+    visible: scene.active && scene.lowQuality && scene.plan !== null
+
+    Node {
+      position: Qt.vector3d(scene.plan !== null ? scene.plan.central.x : 0, 0, scene.plan !== null ? scene.plan.central.z : 0)
+      Repeater3D {
+        model: 3
+        delegate: Model {
+          required property int index
+          source: "#Cone"
+          pickable: false
+          castsShadows: false
+          receivesShadows: false
+          readonly property real h: scene.plan !== null ? scene.plan.central.height : 0
+          readonly property real k: 1 - 0.24 * index
+          position: Qt.vector3d(0, scene.plan !== null ? scene.plan.central.y - h * 0.30 + h * 0.24 * index : 0, 0)
+          scale: Qt.vector3d(h * 0.46 * k / 100, h * 0.55 / 100, h * 0.46 * k / 100)
+          materials: simpleTreeMaterial
+        }
+      }
+      Model {
+        source: "#Cone"
+        pickable: false
+        castsShadows: false
+        receivesShadows: false
+        readonly property real h: scene.plan !== null ? scene.plan.central.height : 0
+        position: Qt.vector3d(0, scene.plan !== null ? scene.plan.central.y + h * 0.52 : 0, 0)
+        scale: Qt.vector3d(h * 0.10 / 100, h * 0.12 / 100, h * 0.10 / 100)
+        materials: simpleStarMaterial
+      }
+    }
+
+    Repeater3D {
+      model: scene.plan !== null ? scene.plan.pines : []
+      delegate: Model {
+        required property var modelData
+        source: "#Cone"
+        pickable: false
+        castsShadows: false
+        receivesShadows: false
+        position: Qt.vector3d(modelData.x, modelData.y, modelData.z)
+        scale: Qt.vector3d(modelData.height * 0.42 / 100, modelData.height / 100, modelData.height * 0.42 / 100)
+        materials: simpleTreeMaterial
+      }
+    }
+
+    Repeater3D {
+      model: scene.plan !== null ? scene.plan.gifts : []
+      delegate: Model {
+        required property var modelData
+        source: "#Cube"
+        pickable: false
+        castsShadows: false
+        receivesShadows: false
+        position: Qt.vector3d(modelData.x, modelData.y, modelData.z)
+        eulerRotation: Qt.vector3d(0, modelData.az, 0)
+        scale: Qt.vector3d(modelData.height * 0.7 / 100, modelData.height / 100, modelData.height * 0.7 / 100)
+        materials: simpleGiftMaterial
+      }
+    }
+
+    Repeater3D {
+      model: scene.plan !== null && scene.plan.snowman !== null ? [scene.plan.snowman] : []
+      delegate: Node {
+        required property var modelData
+        position: Qt.vector3d(modelData.x, modelData.y, modelData.z)
+        Model {
+          source: "#Sphere"
+          pickable: false
+          castsShadows: false
+          receivesShadows: false
+          readonly property real h: modelData.height
+          position: Qt.vector3d(0, -h * 0.22, 0)
+          scale: Qt.vector3d(h * 0.42 / 100, h * 0.42 / 100, h * 0.42 / 100)
+          materials: simpleSnowMaterial
+        }
+        Model {
+          source: "#Sphere"
+          pickable: false
+          castsShadows: false
+          receivesShadows: false
+          readonly property real h: modelData.height
+          position: Qt.vector3d(0, h * 0.20, 0)
+          scale: Qt.vector3d(h * 0.28 / 100, h * 0.28 / 100, h * 0.28 / 100)
+          materials: simpleSnowMaterial
+        }
+      }
+    }
+  }
+
+  PrincipledMaterial { id: simpleTreeMaterial; baseColor: "#2f7d3a"; roughness: 0.8 }
+  PrincipledMaterial { id: simpleGiftMaterial; baseColor: "#b8323a"; roughness: 0.6 }
+  PrincipledMaterial { id: simpleSnowMaterial; baseColor: "#f2f5f8"; roughness: 0.9 }
+  PrincipledMaterial { id: simpleStarMaterial; baseColor: "#ffd447"; roughness: 0.4 }
 
   // Falling snow: fixed pool, driven by the aquarium clock.
   Snowfall {

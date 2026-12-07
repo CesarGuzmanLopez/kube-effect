@@ -67,6 +67,26 @@ msgid "Camera distance:"
 msgstr "Distância da câmera:"
 
 #: package/contents/ui/config.ui
+msgid "Quality"
+msgstr "Qualidade"
+
+#: package/contents/ui/config.ui
+msgid "Low quality: simple shapes, nothing to install"
+msgstr "Qualidade baixa: formas simples, sem instalar nada"
+
+#: package/contents/ui/config.ui
+msgid ""
+"On, the aquarium and the snow globe draw simple shapes and need no extra "
+"packages. Off, they load the bundled .glb models, which need assimp "
+"(optional dependency of qt6-quick3d); a model you pick yourself also needs "
+"QML_XHR_ALLOW_FILE_READ=1."
+msgstr ""
+"Ativada, o aquário e a bola de neve desenham formas simples e não precisam "
+"de pacotes extras. Desativada, carregam os modelos .glb incluídos, que "
+"precisam do assimp (dependência opcional do qt6-quick3d); um modelo que "
+"você escolher também precisa de QML_XHR_ALLOW_FILE_READ=1."
+
+#: package/contents/ui/config.ui
 msgid "Install and dependencies"
 msgstr "Instalação e dependências"
 

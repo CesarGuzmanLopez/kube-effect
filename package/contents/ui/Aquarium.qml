@@ -94,6 +94,8 @@ Node {
   property bool poolAttacks: false
   // One warning per activation when the model module is missing.
   property bool modelWarned: false
+  // Simple shapes, no .glb: the factory default (see LowQuality).
+  property bool lowQuality: false
   // Fallback school: without assetimporter (assimp missing) no .glb loads. A
   // low-poly fish built from Qt's own meshes keeps the aquarium alive with
   // zero extra packages; the tail swings with the swim clock.
@@ -449,6 +451,8 @@ Node {
       Loader {
         id: fishModelLoader
         source: "InteriorModel.qml"
+        // Low quality never loads the mesh at all.
+        active: !aquarium.lowQuality
         onStatusChanged: {
           if (status === Loader.Error && !aquarium.modelWarned) {
             aquarium.modelWarned = true;
@@ -476,7 +480,7 @@ Node {
       // Zero-dependency fish: body, tail and eyes from the built-in meshes.
       // The inverse scale cancels the delegate's non-uniform variant scale, so
       // the numbers are plain pixels.
-      readonly property bool fallback: fishModelLoader.status === Loader.Error
+      readonly property bool fallback: aquarium.lowQuality || fishModelLoader.status === Loader.Error
       readonly property real fbLength: aquarium.budget() * Atlantis.FISH_BODY_ASPECT * fishRoot.variant.height
       readonly property real fbHeight: aquarium.budget() * fishRoot.variant.height
       Node {
@@ -885,6 +889,7 @@ Node {
       Loader {
         id: mirrorModelLoader
         source: "InteriorModel.qml"
+        active: !aquarium.lowQuality
         onLoaded: {
           item.sceneParent = Qt.binding(() => mirrorRoot);
           item.modelFile = Qt.binding(() => mirrorRoot.leaderModel !== null && mirrorRoot.leaderModel !== undefined ? mirrorRoot.leaderModel.modelFile : "");
@@ -907,7 +912,7 @@ Node {
           width: 1,
           length: 1
         })
-      readonly property bool fallback: mirrorModelLoader.status === Loader.Error
+      readonly property bool fallback: aquarium.lowQuality || mirrorModelLoader.status === Loader.Error
       readonly property real fbLength: aquarium.budget() * Atlantis.FISH_BODY_ASPECT * variant.height
       readonly property real fbHeight: aquarium.budget() * variant.height
       Node {

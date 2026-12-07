@@ -97,6 +97,9 @@ const CapBottomImageFit = {
   Stretch: 2
 };
 // Per-side schema defaults (Color / LinearVertical / Cover on both sides).
+// Simple shapes instead of the bundled models: the factory default, so a
+// fresh install needs no extra packages.
+const DEFAULT_LOW_QUALITY = true;
 const DEFAULT_CAP_TOP_CONTENT = CapTopContent.Color;
 const DEFAULT_CAP_BOTTOM_CONTENT = CapBottomContent.Color;
 const DEFAULT_CAP_TOP_GRADIENT_TYPE = CapTopGradientType.LinearVertical;

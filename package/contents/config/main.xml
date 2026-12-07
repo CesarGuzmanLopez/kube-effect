@@ -725,5 +725,10 @@
         <choice name="Twinkle"/>
       </choices>
     </entry>
+    <!-- Low quality: simple shapes instead of the bundled .glb meshes, so the
+             effect needs nothing installed (no assimp, no assetimporter). -->
+    <entry name="LowQuality" type="Bool">
+      <default>true</default>
+    </entry>
   </group>
 </kcfg>

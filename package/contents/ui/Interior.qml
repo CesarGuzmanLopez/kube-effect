@@ -93,6 +93,8 @@ Node {
   property var lightYawRaw: null
   property var lightPitchRaw: null
   // Atlantis aquarium raw kwinrc values (resolved defensively below).
+  // LowQuality: simple shapes instead of the bundled .glb meshes.
+  property var lowQualityRaw: null
   property var atlantisFishOnRaw: null
   property var atlantisFishCountRaw: null
   property var atlantisFishSizeRaw: null
@@ -222,6 +224,7 @@ Node {
   readonly property int christmasSeed: Christmas.christmasSeed(christmasSeedRaw)
   readonly property int christmasLightMode: Christmas.christmasLightMode(christmasLightModeRaw)
   // Atlantis resolved knobs (defensive resolvers, garbage -> schema default).
+  readonly property bool lowQuality: interior.lowQualityRaw !== false
   readonly property bool atlantisFishOn: Atlantis.atlantisFishOn(atlantisFishOnRaw)
   readonly property int atlantisFishCount: Atlantis.atlantisFishCount(atlantisFishCountRaw)
   readonly property int atlantisFishSize: Atlantis.atlantisFishSize(atlantisFishSizeRaw)
@@ -667,6 +670,7 @@ Node {
     lightsOn: interior.christmasLights
     groundOn: interior.christmasGround
     snowDensity: interior.christmasSnow
+    lowQuality: interior.lowQuality
     lightMode: interior.christmasLightMode
     disturbance: interior.disturbance
     mirrorCopy: interior.isMirrorCopy
