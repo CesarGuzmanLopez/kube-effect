@@ -523,7 +523,16 @@ Node {
     source: interior.imageActive && interior.screenVisible ? interior.imageSource : ""
     sourceSize.width: 64
     visible: false
+    // A 2D image that cannot be decoded leaves the cube empty with no clue;
+    // say so once per source instead.
+    onStatusChanged: {
+      if (status === Image.Error && interior.imageActive && !interior.imageWarned) {
+        interior.imageWarned = true;
+        console.warn("kube-effect: 2D interior image failed to decode (" + interior.imageSource + "); the interior stays empty. Check the path in the KCM");
+      }
+    }
   }
+  property bool imageWarned: false
 
   Texture {
     id: imageTexture
