@@ -108,8 +108,8 @@ SPDX-License-Identifier = "CC-BY-4.0"
 # attribution (the panorama source name has no retrievable author).
 [[annotations]]
 path = "package/contents/backgrounds/default-360.jpg"
-SPDX-FileCopyrightText = "panorama provided by the project owner"
-SPDX-License-Identifier = "CC-BY-4.0"
+SPDX-FileCopyrightText = "Photo Studio Loft Hall HDRI, Poly Haven"
+SPDX-License-Identifier = "CC0-1.0"
 
 # Christmas snow globe props (CC0 1.0).
 [[annotations]]
