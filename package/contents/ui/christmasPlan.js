@@ -50,7 +50,7 @@ function christmasPlan(seed, inradius, halfY, trees, gifts, snowman, santa) {
 
   // Central decorated tree: ~55 % of the interior height, always at the origin
   // so the star has a fixed place above it.
-  const centralHeight = full * 0.55;
+  const centralHeight = full * 0.68;
   const central = {
     path: Christmas.CHRISTMAS_PROPS.centralTree,
     x: 0,
@@ -69,7 +69,7 @@ function christmasPlan(seed, inradius, halfY, trees, gifts, snowman, santa) {
     const radius = r * (0.55 + 0.25 * draw());
     const az = i * step + (draw() - 0.5) * step * 0.5;
     const rad = az * Math.PI / 180;
-    const height = full * (0.22 + 0.20 * draw());
+    const height = full * (0.16 + 0.14 * draw());
     pines.push({
       path: Christmas.CHRISTMAS_PROPS.snowyPines[i % Christmas.CHRISTMAS_PROPS.snowyPines.length],
       x: Math.cos(rad) * radius,
@@ -86,7 +86,7 @@ function christmasPlan(seed, inradius, halfY, trees, gifts, snowman, santa) {
   for (let i = 0; i < nGifts; ++i) {
     const radius = r * (0.25 + 0.30 * draw());
     const az = draw() * 2 * Math.PI;
-    const height = full * (0.05 + 0.05 * draw());
+    const height = full * (0.06 + 0.06 * draw());
     giftList.push({
       path: Christmas.CHRISTMAS_PROPS.gifts[i % Christmas.CHRISTMAS_PROPS.gifts.length],
       x: Math.cos(az) * radius,

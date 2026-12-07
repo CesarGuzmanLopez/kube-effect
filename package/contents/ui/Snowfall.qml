@@ -40,6 +40,10 @@ Node {
   property var draw: null
   // Settled snow cap, 0..1: grows with the flakes that land, melts slowly.
   property real settled: 0
+  // Mirror copy fade (Interior.mirrorOpacity): the reflection of the snow is a
+  // faint picture, not a second opaque globe.
+  property real mirrorStrength: 1
+  readonly property real fade: Math.max(0, Math.min(1, snow.mirrorStrength))
 
   onActiveChanged: snow.rebuild()
   onSeedChanged: snow.rebuild()
@@ -143,7 +147,7 @@ Node {
     }
     // A touch over 1: the sprite is mostly thin arms, and at 10-20 px the
     // crystal needs density to read against a pale ground.
-    opacity: 0.95
+    opacity: 0.95 * snow.fade
   }
 
   // Settled snow cap: a thin sheet on the ground that fades in as flakes land
@@ -160,7 +164,7 @@ Node {
       lighting: PrincipledMaterial.NoLighting
       baseColor: "#eef4ff"
       alphaMode: PrincipledMaterial.Blend
-      opacity: 0.75 * snow.settled
+      opacity: 0.75 * snow.settled * snow.fade
     }
   }
 }

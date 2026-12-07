@@ -3,17 +3,21 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
-// Christmas lights: a garland (two poles, a sagging cable and its bulbs) plus
-// the string wound around the central tree. Bulbs blink with the pattern of
-// lights.js, driven by the aquarium clock; only TWO shared materials exist
-// (lit and dim), so a bulb just swaps the material and 40 bulbs cost nothing
-// per frame. The bulbs are procedural: no third-party model can switch its
-// emission on its own, and every free string-light GLB found is 1-3 MB of
-// cable geometry we can draw with two cylinders.
+// Christmas lights: garlands hung ALONG THE RIM of the solid (between adjacent
+// polygon corners, never across the middle where the tree stands) plus the
+// string wound around the central tree. Bulbs blink with the pattern of
+// lights.js, driven by the aquarium clock; only two shared materials exist PER
+// COLOUR (lit and dim), so 64 bulbs cost twelve materials.
+//
+// The bulbs are procedural on purpose: no third-party string-light model can
+// switch its emission on its own (emission is a material, not mesh
+// animation), and every free string-light GLB found packs 1-3 MB of cable
+// geometry that a few cylinders draw for free.
 
 import QtQuick
 import QtQuick3D
 
+import "atlantisGeometry.js" as Geometry
 import "lights.js" as Lights
 
 // qmllint: solid is Cube at runtime (declared Node).
@@ -26,17 +30,47 @@ Node {
   property bool active: false
   property int mode: Lights.MODE_DEFAULT
   property int seed: 0
-  // Bulbs: the helix around the tree plus the garland across the globe.
+  // Mirror copy fade: the reflected string glows faintly instead of lighting
+  // the whole reflection like the real one.
+  property real mirrorStrength: 1
+  readonly property real fade: Math.max(0, Math.min(1, garland.mirrorStrength))
+
   readonly property int helixBulbs: 40
   readonly property int garlandBulbs: 24
+  readonly property int cableSegments: 12
   readonly property int bulbCount: garland.helixBulbs + garland.garlandBulbs
   readonly property real inradius: garland.solid.cylinderActive === true ? garland.solid.cylinderRadius : garland.solid.faceDistance
   readonly property real halfY: garland.solid.faceSize.height / 2
   readonly property real floorY: -garland.halfY
-  // Garland geometry: two poles at +/- span along X, a cable sagging between.
-  readonly property real span: garland.inradius * 0.66
+  // Tree height budget: matches christmasPlan.js (68 % of the interior).
+  readonly property real treeHeight: 2 * garland.halfY * 0.68
   readonly property real poleHeight: garland.halfY * 0.62
-  readonly property real sag: garland.halfY * 0.10
+  readonly property real sag: garland.halfY * 0.12
+  // Corners of the solid: a polygon's vertices, or a fine ring around the
+  // drum (the drum has no corners, and a coarse chord would cross the tree).
+  readonly property var rimCorners: {
+    const solid = garland.solid;
+    if (solid.cylinderActive === true) {
+      const n = 8;
+      const r = Math.max(20, solid.cylinderRadius * garland.rimInset);
+      const out = [];
+      for (let i = 0; i < n; ++i) {
+        const a = 2 * Math.PI * i / n;
+        out.push({
+          x: Math.cos(a) * r,
+          z: Math.sin(a) * r
+        });
+      }
+      return out;
+    }
+    return Geometry.polygonCorners(solid.geometryCount, solid.faceDistance, solid.cylinderRadius, false, solid.faceAzimuth(0));
+  }
+  // Two garlands on a 3+ desktop polygon (opposite rims), one on a drum.
+  readonly property int rowCount: garland.rimCorners.length >= 4 ? 2 : garland.rimCorners.length >= 2 ? 1 : 0
+  // Pulled in from the wall so the poles stand inside the solid.
+  readonly property real rimInset: 0.90
+  readonly property int bulbsPerRow: Math.max(1, Math.round(garland.garlandBulbs / Math.max(1, garland.rowCount)))
+  readonly property int cablesPerRow: Math.max(1, Math.round(garland.cableSegments / Math.max(1, garland.rowCount)))
 
   property real phase: 0
   // One entry per bulb, 0/1; the delegates read their own slot.
@@ -54,65 +88,151 @@ Node {
   onModeChanged: garland.refresh()
   Component.onCompleted: garland.refresh()
 
-  // Clock tick: advance the pattern. The mode is read from the resolved key,
-  // so switching it in the KCM takes effect on the next tick.
+  // Clock tick: advance the pattern so switching modes in the KCM shows up.
   function tick(dt) {
     garland.phase += Math.max(0, Number.isFinite(dt) ? dt : 0);
     garland.refresh();
   }
 
-  // Bulb position along the helix around the central tree.
+  function bulbOn(index) {
+    return garland.lit.length > index && garland.lit[index] === 1;
+  }
+
+  function bulbPalette(index) {
+    return Lights.bulbPalette(index);
+  }
+
+  // Helix bulb around the central tree (scene coordinates).
   function helixPos(index) {
     const t = index / Math.max(1, garland.helixBulbs);
-    const radius = garland.inradius * 0.16;
-    const az = Math.PI * 4 * t;
-    return Qt.vector3d(Math.cos(az) * radius, garland.floorY + garland.halfY * 1.1 * (0.16 + 0.72 * t), Math.sin(az) * radius);
+    const radius = garland.inradius * 0.17;
+    const az = Math.PI * 5 * t;
+    return Qt.vector3d(Math.cos(az) * radius, garland.floorY + garland.treeHeight * (0.14 + 0.76 * t), Math.sin(az) * radius);
   }
 
-  // Bulb position along the garland cable (a catenary-ish sag in Z? the cable
-  // runs along X, so the sag is in Y).
-  function garlandPos(index) {
-    const t = index / Math.max(1, garland.garlandBulbs - 1);
-    const x = -garland.span + 2 * garland.span * t;
-    const y = garland.floorY + garland.poleHeight - garland.sag * Math.sin(Math.PI * t);
-    return Qt.vector3d(x, y, garland.inradius * 0.28);
-  }
-
-  // Poles + cable: three thin unlit cylinders, always present while active.
-  Repeater3D {
-    model: garland.active ? 3 : 0
-    delegate: Model {
-      required property int index
-      source: "#Cylinder"
-      pickable: false
-      castsShadows: false
-      receivesShadows: false
-      materials: poleMaterial
-      // 0/1: the two poles (height poleHeight), 2: the cable across.
-      readonly property real h: index === 2 ? garland.span * 2 : garland.poleHeight
-      scale: index === 2 ? Qt.vector3d(0.012, garland.span * 2 / 100, 0.012) : Qt.vector3d(0.012, garland.poleHeight / 100, 0.012)
-      eulerRotation: index === 2 ? Qt.vector3d(0, 0, 90) : Qt.vector3d(0, 0, 0)
-      position: index === 2 ? Qt.vector3d(0, garland.floorY + garland.poleHeight - garland.sag * 0.6, garland.inradius * 0.28) : Qt.vector3d(index === 0 ? -garland.span : garland.span, garland.floorY + garland.poleHeight / 2, garland.inradius * 0.28)
+  // One row spans two ADJACENT corners (the wall between them): a chord to
+  // the opposite corner would cut straight through the tree.
+  function rowCorner(row, which) {
+    const n = garland.rimCorners.length;
+    if (n < 2) {
+      return Qt.vector3d(0, 0, 0);
     }
+    const start = Math.floor(n * Math.max(0, Math.min(garland.rowCount - 1, row)) / Math.max(1, garland.rowCount));
+    const idx = (start + (which === 0 ? 0 : 1)) % n;
+    const c = garland.rimCorners[idx];
+    return Qt.vector3d(c.x * garland.rimInset, 0, c.z * garland.rimInset);
   }
 
-  // Bulbs: one shared lit material and one shared dim material, swapped per
-  // bulb. Nothing per-bulb is allocated besides the delegate itself.
+  // Row frame: centre at the chord midpoint, local +X along the chord.
+  function rowCenterX(row) {
+    const a = garland.rowCorner(row, 0);
+    const b = garland.rowCorner(row, 1);
+    return (a.x + b.x) / 2;
+  }
+  function rowCenterZ(row) {
+    const a = garland.rowCorner(row, 0);
+    const b = garland.rowCorner(row, 1);
+    return (a.z + b.z) / 2;
+  }
+  function rowHalfSpan(row) {
+    const a = garland.rowCorner(row, 0);
+    const b = garland.rowCorner(row, 1);
+    return Math.max(20, Math.hypot(b.x - a.x, b.z - a.z) / 2);
+  }
+  function rowYaw(row) {
+    const a = garland.rowCorner(row, 0);
+    const b = garland.rowCorner(row, 1);
+    // A Y rotation maps local +X to (cos, 0, -sin): yaw = -chord angle.
+    return -Math.atan2(b.z - a.z, b.x - a.x) * 180 / Math.PI;
+  }
+  function rowTop(row) {
+    return garland.floorY + garland.poleHeight;
+  }
+  // Local Y of the cable at fraction t (0..1 along the row).
+  function cableY(tt) {
+    return garland.rowTop(0) - garland.sag * Math.sin(Math.PI * tt);
+  }
+
+  // The helix: bulbs wound around the tree.
   Repeater3D {
-    model: garland.active ? garland.bulbCount : 0
+    model: garland.active ? garland.helixBulbs : 0
     delegate: Model {
       required property int index
       source: "#Sphere"
       pickable: false
       castsShadows: false
       receivesShadows: false
-      readonly property bool on: garland.lit.length > index && garland.lit[index] === 1
-      readonly property vector3d spot: index < garland.helixBulbs ? garland.helixPos(index) : garland.garlandPos(index - garland.helixBulbs)
-      position: spot
-      scale: Qt.vector3d(0.16, 0.16, 0.16)
-      // Seeded colour slot: six shared lit/dim pairs, no per-bulb material.
-      readonly property int palette: Lights.bulbPalette(index)
-      materials: on ? litMats[palette] : dimMats[palette]
+      position: garland.helixPos(index)
+      scale: Qt.vector3d(0.20, 0.20, 0.20)
+      readonly property int palette: garland.bulbPalette(index)
+      materials: garland.bulbOn(index) ? garland.litMats[palette] : garland.dimMats[palette]
+    }
+  }
+
+  // Garlands on the rim: one Node per row with its poles, cable and bulbs.
+  Repeater3D {
+    model: garland.active ? garland.rowCount : 0
+    delegate: Node {
+      id: rowRoot
+      required property int index
+      readonly property real half: garland.rowHalfSpan(rowRoot.index)
+      position: Qt.vector3d(garland.rowCenterX(rowRoot.index), 0, garland.rowCenterZ(rowRoot.index))
+      eulerRotation: Qt.vector3d(0, garland.rowYaw(rowRoot.index), 0)
+
+      // Two poles, from the floor up to the cable.
+      Repeater3D {
+        model: 2
+        delegate: Model {
+          required property int index
+          source: "#Cylinder"
+          pickable: false
+          castsShadows: false
+          receivesShadows: false
+          scale: Qt.vector3d(0.02, garland.poleHeight / 100, 0.02)
+          position: Qt.vector3d(index === 0 ? -rowRoot.half : rowRoot.half, garland.floorY + garland.poleHeight / 2, 0)
+          materials: poleMaterial
+        }
+      }
+
+      // Cable: short cylinders following the sag of the bulbs.
+      Repeater3D {
+        model: garland.cablesPerRow
+        delegate: Model {
+          required property int index
+          source: "#Cylinder"
+          pickable: false
+          castsShadows: false
+          receivesShadows: false
+          readonly property real seg: 2 * rowRoot.half / garland.cablesPerRow
+          readonly property real t0: index / garland.cablesPerRow
+          readonly property real t1: (index + 1) / garland.cablesPerRow
+          readonly property real y0: garland.cableY(t0)
+          readonly property real y1: garland.cableY(t1)
+          scale: Qt.vector3d(0.012, seg / 100, 0.012)
+          position: Qt.vector3d(-rowRoot.half + seg * (index + 0.5), (y0 + y1) / 2, 0)
+          // +Y cylinder to the segment direction: 90 deg about Z plus its slope.
+          eulerRotation: Qt.vector3d(0, 0, 90 + Math.atan2(y1 - y0, seg) * 180 / Math.PI)
+          materials: poleMaterial
+        }
+      }
+
+      // Bulbs hanging from the cable.
+      Repeater3D {
+        model: garland.bulbsPerRow
+        delegate: Model {
+          required property int index
+          source: "#Sphere"
+          pickable: false
+          castsShadows: false
+          receivesShadows: false
+          readonly property real tt: garland.bulbsPerRow <= 1 ? 0.5 : index / (garland.bulbsPerRow - 1)
+          readonly property int slot: garland.helixBulbs + rowRoot.index * garland.bulbsPerRow + index
+          position: Qt.vector3d(-rowRoot.half + 2 * rowRoot.half * tt, garland.cableY(tt) - 0.6, 0)
+          scale: Qt.vector3d(0.20, 0.20, 0.20)
+          readonly property int palette: garland.bulbPalette(slot)
+          materials: garland.bulbOn(slot) ? garland.litMats[palette] : garland.dimMats[palette]
+        }
+      }
     }
   }
 
@@ -125,69 +245,76 @@ Node {
     id: dim0
     lighting: PrincipledMaterial.NoLighting
     baseColor: "#8a8f96"
+    // A dim glow on purpose: an unlit bulb still reads as a light on the
+    // string, and the lit ones pop against it.
+    emissiveFactor: Qt.vector3d(0.5 * garland.fade, 0.5 * garland.fade, 0.45 * garland.fade)
   }
   PrincipledMaterial {
     id: dim1
     lighting: PrincipledMaterial.NoLighting
     baseColor: "#8a5b5b"
+    emissiveFactor: Qt.vector3d(0.45 * garland.fade, 0.12 * garland.fade, 0.12 * garland.fade)
   }
   PrincipledMaterial {
     id: dim2
     lighting: PrincipledMaterial.NoLighting
     baseColor: "#5b8a63"
+    emissiveFactor: Qt.vector3d(0.12 * garland.fade, 0.45 * garland.fade, 0.18 * garland.fade)
   }
   PrincipledMaterial {
     id: dim3
     lighting: PrincipledMaterial.NoLighting
     baseColor: "#5b6d8a"
+    emissiveFactor: Qt.vector3d(0.12 * garland.fade, 0.2 * garland.fade, 0.5 * garland.fade)
   }
   PrincipledMaterial {
     id: dim4
     lighting: PrincipledMaterial.NoLighting
     baseColor: "#8a7a52"
+    emissiveFactor: Qt.vector3d(0.45 * garland.fade, 0.32 * garland.fade, 0.1 * garland.fade)
   }
   PrincipledMaterial {
     id: dim5
     lighting: PrincipledMaterial.NoLighting
     baseColor: "#7a5b8a"
+    emissiveFactor: Qt.vector3d(0.3 * garland.fade, 0.12 * garland.fade, 0.45 * garland.fade)
   }
   PrincipledMaterial {
     id: lit0
     lighting: PrincipledMaterial.NoLighting
     baseColor: "#fff4cf"
-    emissiveFactor: Qt.vector3d(2.0, 1.8, 0.9)
+    emissiveFactor: Qt.vector3d(2 * garland.fade, 1.8 * garland.fade, 0.9 * garland.fade)
   }
   PrincipledMaterial {
     id: lit1
     lighting: PrincipledMaterial.NoLighting
     baseColor: "#ff5a5a"
-    emissiveFactor: Qt.vector3d(2.0, 0.35, 0.35)
+    emissiveFactor: Qt.vector3d(2 * garland.fade, 0.35 * garland.fade, 0.35 * garland.fade)
   }
   PrincipledMaterial {
     id: lit2
     lighting: PrincipledMaterial.NoLighting
     baseColor: "#5cff8a"
-    emissiveFactor: Qt.vector3d(0.4, 2.0, 0.6)
+    emissiveFactor: Qt.vector3d(0.4 * garland.fade, 2 * garland.fade, 0.6 * garland.fade)
   }
   PrincipledMaterial {
     id: lit3
     lighting: PrincipledMaterial.NoLighting
     baseColor: "#6aa8ff"
-    emissiveFactor: Qt.vector3d(0.4, 0.8, 2.0)
+    emissiveFactor: Qt.vector3d(0.4 * garland.fade, 0.8 * garland.fade, 2 * garland.fade)
   }
   PrincipledMaterial {
     id: lit4
     lighting: PrincipledMaterial.NoLighting
     baseColor: "#ffc861"
-    emissiveFactor: Qt.vector3d(2.0, 1.5, 0.4)
+    emissiveFactor: Qt.vector3d(2 * garland.fade, 1.5 * garland.fade, 0.4 * garland.fade)
   }
   PrincipledMaterial {
     id: lit5
     lighting: PrincipledMaterial.NoLighting
     baseColor: "#c98cff"
-    emissiveFactor: Qt.vector3d(1.3, 0.6, 2.0)
+    emissiveFactor: Qt.vector3d(1.3 * garland.fade, 0.6 * garland.fade, 2 * garland.fade)
   }
-
   PrincipledMaterial {
     id: poleMaterial
     lighting: PrincipledMaterial.NoLighting

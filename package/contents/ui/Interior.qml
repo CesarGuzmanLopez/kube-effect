@@ -669,6 +669,8 @@ Node {
     snowDensity: interior.christmasSnow
     lightMode: interior.christmasLightMode
     disturbance: interior.disturbance
+    mirrorCopy: interior.isMirrorCopy
+    mirrorStrength: interior.mirrorOpacity
   }
 
   // ONE aquarium clock (16 ms): swim (62.5 Hz, 31 Hz above 12 fish), glTF

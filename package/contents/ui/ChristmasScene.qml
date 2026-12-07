@@ -40,6 +40,11 @@ Node {
   property real disturbance: 0
   // ChristmasLightMode resolved (0 steady, 1 blink, 2 chase, 3 twinkle).
   property int lightMode: 2
+  // Mirror copy: the reflection is a faded picture, never a second solid
+  // globe. floor/props take the fade; the leader (mirrorCopy false) is opaque.
+  property bool mirrorCopy: false
+  property real mirrorStrength: 1
+  readonly property real fade: scene.mirrorCopy ? Math.max(0, Math.min(1, scene.mirrorStrength)) : 1
   function snowTick(dt) {
     snowFall.tick(dt);
   }
@@ -73,6 +78,8 @@ Node {
         fitHeight: propRoot.piece !== null ? propRoot.piece.height : 0
         fitWidth: propRoot.piece !== null ? propRoot.piece.height * 1.6 : 0
         fitDepth: propRoot.piece !== null ? propRoot.piece.height * 1.6 : 0
+        mirrorCopy: scene.mirrorCopy
+        mirrorStrength: scene.fade
       }
     }
   }
@@ -100,6 +107,10 @@ Node {
     materials: PrincipledMaterial {
       lighting: PrincipledMaterial.NoLighting
       cullMode: Material.NoCulling
+      // Opaque snow in the globe; a translucent sheet in the reflection, so
+      // the mirrored floor reads as a sheen instead of a solid slab.
+      alphaMode: scene.fade < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
+      opacity: scene.fade < 1 ? 0.25 + 0.45 * scene.fade : 1
       baseColorMap: Texture {
         source: Qt.resolvedUrl("../" + Christmas.CHRISTMAS_PROPS.groundTexture)
         scaleU: 2.5
@@ -152,6 +163,7 @@ Node {
     density: scene.snowDensity
     disturbance: scene.disturbance
     seed: scene.seed
+    mirrorStrength: scene.fade
   }
 
   // Lights: the string wound around the tree plus the garland across the
@@ -162,5 +174,6 @@ Node {
     active: scene.active && scene.lightsOn
     mode: scene.lightMode
     seed: scene.seed
+    mirrorStrength: scene.fade
   }
 }
