@@ -284,6 +284,9 @@ Node {
     colorRaw: mirror.interiorSource.colorRaw
     lightYawRaw: mirror.interiorSource.lightYawRaw
     lightPitchRaw: mirror.interiorSource.lightPitchRaw
+    // Quality is a leader decision: without this the copy answered the schema
+    // default (low quality) and painted sprite fish inside a high-quality tank.
+    lowQualityRaw: mirror.interiorSource.lowQualityRaw
     atlantisFishOnRaw: mirror.interiorSource.atlantisFishOnRaw
     atlantisFishCountRaw: mirror.interiorSource.atlantisFishCountRaw
     atlantisFishSizeRaw: mirror.interiorSource.atlantisFishSizeRaw
@@ -309,5 +312,6 @@ Node {
     christmasLightsRaw: mirror.interiorSource.christmasLightsRaw
     christmasGroundRaw: mirror.interiorSource.christmasGroundRaw
     christmasSeedRaw: mirror.interiorSource.christmasSeedRaw
+    christmasLightModeRaw: mirror.interiorSource.christmasLightModeRaw
   }
 }

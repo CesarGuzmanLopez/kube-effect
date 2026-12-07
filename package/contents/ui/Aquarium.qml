@@ -94,21 +94,9 @@ Node {
   property bool poolAttacks: false
   // One warning per activation when the model module is missing.
   property bool modelWarned: false
-  // Set once a holder's loader fails: the module really is missing (LowQuality
-  // off but no assetimporter). Only then may the mirror use the fallback.
-  property bool modelModuleMissing: false
-  // Simple shapes, no .glb: the factory default (see LowQuality).
+  // Simple shapes, no .glb: the factory default (see LowQuality). Both
+  // schools paint the sprite fish, so leader and reflection always agree.
   property bool lowQuality: false
-  // Fallback school: without assetimporter (assimp missing) no .glb loads. A
-  // low-poly fish built from Qt's own meshes keeps the aquarium alive with
-  // zero extra packages; the tail swings with the swim clock.
-  property real wigglePhase: 0
-  readonly property var fallbackPalette: ["#e8703a", "#f2b134", "#6cc7d6", "#c85fa0", "#8bc34a", "#d9534f", "#5b8dd6", "#b39ddb", "#7fbf7f"]
-  readonly property var fallbackMaterials: [fallbackMat0, fallbackMat1, fallbackMat2, fallbackMat3, fallbackMat4, fallbackMat5, fallbackMat6, fallbackMat7, fallbackMat8]
-  function fallbackMaterial(index) {
-    const slot = Math.abs(Math.floor(Number(index) || 0)) % aquarium.fallbackMaterials.length;
-    return aquarium.fallbackMaterials[slot];
-  }
   readonly property bool simulating: active && !following && fishState.length > 0
 
   onActiveChanged: active ? initFish() : clearFish()
@@ -459,8 +447,7 @@ Node {
         onStatusChanged: {
           if (status === Loader.Error && !aquarium.modelWarned) {
             aquarium.modelWarned = true;
-            aquarium.modelModuleMissing = true;
-            console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils missing?); the fish stay hidden");
+            console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils missing?); the school paints the sprite fish");
           }
         }
         onLoaded: {
@@ -481,19 +468,22 @@ Node {
         }
         onItemChanged: aquarium.register(index, fishRoot, fishModelLoader.item)
       }
-      // Zero-dependency fish: body, tail and eyes from the built-in meshes.
-      // The inverse scale cancels the delegate's non-uniform variant scale, so
-      // the numbers are plain pixels.
-      readonly property bool fallback: aquarium.lowQuality || fishModelLoader.status === Loader.Error
+      // Zero-dependency fish: a camera-facing sprite quad from the built-in
+      // meshes, the same picture the reflection draws. The inverse scale
+      // cancels the delegate's non-uniform variant scale, so the numbers are
+      // plain pixels. LowQuality never loads the holder at all; a holder that
+      // fails INSIDE (assimp missing, undecodable file) reaches
+      // RuntimeLoader.Error long after this QML Loader reached Ready, so its
+      // own modelFailed flag is what asks for the sprite.
+      readonly property bool fallback: aquarium.lowQuality || fishModelLoader.status === Loader.Error || (fishModelLoader.item !== null && fishModelLoader.item.modelFailed === true)
       readonly property real fbLength: aquarium.budget() * Atlantis.FISH_BODY_ASPECT * fishRoot.variant.height
-      readonly property real fbHeight: aquarium.budget() * fishRoot.variant.height
       Node {
         id: fallbackFish
         visible: fishRoot.fallback && fishRoot.shown
         scale: Qt.vector3d(1 / Math.max(0.01, Math.abs(fishRoot.scale.x)), 1, 1 / Math.max(0.01, Math.abs(fishRoot.scale.z)))
         // 2D sprite: the quad always faces the camera, so the fish keeps its
-        // size and never turns edge-on. The low-poly body remains for the
-        // mirror, which cannot billboard per copy.
+        // size and never turns edge-on. The reflection draws the same quad
+        // with mirrorSpriteEuler, so both schools show one picture.
         Model {
           source: "#Rectangle"
           pickable: false
@@ -512,52 +502,6 @@ Node {
     }
   }
 
-  // Shared fallback materials: nine body colours plus the eye.
-  PrincipledMaterial {
-    id: fallbackMat0
-    baseColor: aquarium.fallbackPalette[0]
-    roughness: 0.55
-  }
-  PrincipledMaterial {
-    id: fallbackMat1
-    baseColor: aquarium.fallbackPalette[1]
-    roughness: 0.55
-  }
-  PrincipledMaterial {
-    id: fallbackMat2
-    baseColor: aquarium.fallbackPalette[2]
-    roughness: 0.55
-  }
-  PrincipledMaterial {
-    id: fallbackMat3
-    baseColor: aquarium.fallbackPalette[3]
-    roughness: 0.55
-  }
-  PrincipledMaterial {
-    id: fallbackMat4
-    baseColor: aquarium.fallbackPalette[4]
-    roughness: 0.55
-  }
-  PrincipledMaterial {
-    id: fallbackMat5
-    baseColor: aquarium.fallbackPalette[5]
-    roughness: 0.55
-  }
-  PrincipledMaterial {
-    id: fallbackMat6
-    baseColor: aquarium.fallbackPalette[6]
-    roughness: 0.55
-  }
-  PrincipledMaterial {
-    id: fallbackMat7
-    baseColor: aquarium.fallbackPalette[7]
-    roughness: 0.55
-  }
-  PrincipledMaterial {
-    id: fallbackMat8
-    baseColor: aquarium.fallbackPalette[8]
-    roughness: 0.55
-  }
   // 2D fallback fish: a camera-facing quad with the generated CC0 sprite.
   // Three colour variants share three materials.
   readonly property var fishSpriteEuler: {
@@ -566,15 +510,29 @@ Node {
     const pitch = -Math.asin(Math.max(-1, Math.min(1, n.y))) * 180 / Math.PI;
     return Qt.vector3d(pitch, yaw, 0);
   }
+  // The reflection lives under the mirror node scaled (1, -1, 1), so a
+  // billboard built for the leader faces the wrong way there. The quad's
+  // normal is the parent flip times the local +Z: to keep it on the camera
+  // direction n the local pitch must be asin(n.y) (the leader's -asin(n.y)
+  // mirrored through the Y flip); the yaw is unchanged.
+  readonly property var mirrorSpriteEuler: {
+    const n = aquarium.solid.interiorCameraRotation.times(Qt.vector3d(0, 0, 1));
+    const yaw = Math.atan2(n.x, n.z) * 180 / Math.PI;
+    const pitch = Math.asin(Math.max(-1, Math.min(1, n.y))) * 180 / Math.PI;
+    return Qt.vector3d(pitch, yaw, 0);
+  }
   readonly property var fishSpriteMaterials: [fishSpriteMat0, fishSpriteMat1, fishSpriteMat2]
   function fishSpriteMaterial(index) {
     return aquarium.fishSpriteMaterials[Math.abs(Math.floor(Number(index) || 0)) % 3];
   }
+  // Mirror fade: the copy's sprite dims with the floor; the leader keeps
+  // mirrorStrength 1, so nothing changes there.
   PrincipledMaterial {
     id: fishSpriteMat0
     lighting: PrincipledMaterial.NoLighting
     cullMode: Material.NoCulling
     alphaMode: PrincipledMaterial.Blend
+    opacity: aquarium.mirrorStrength
     baseColorMap: Texture {
       source: Qt.resolvedUrl("../backgrounds/fish-1.png")
     }
@@ -584,6 +542,7 @@ Node {
     lighting: PrincipledMaterial.NoLighting
     cullMode: Material.NoCulling
     alphaMode: PrincipledMaterial.Blend
+    opacity: aquarium.mirrorStrength
     baseColorMap: Texture {
       source: Qt.resolvedUrl("../backgrounds/fish-2.png")
     }
@@ -593,14 +552,10 @@ Node {
     lighting: PrincipledMaterial.NoLighting
     cullMode: Material.NoCulling
     alphaMode: PrincipledMaterial.Blend
+    opacity: aquarium.mirrorStrength
     baseColorMap: Texture {
       source: Qt.resolvedUrl("../backgrounds/fish-3.png")
     }
-  }
-  PrincipledMaterial {
-    id: fallbackEyeMaterial
-    baseColor: "#10141c"
-    roughness: 0.3
   }
 
   // The clock owns dt: Interior.tickAll passes the elapsed time between swim
@@ -616,7 +571,6 @@ Node {
     const now = Date.now();
     const dt = Math.min(0.2, Math.max(0.001, Number.isFinite(dtIn) ? dtIn : 1 / 62.5));
     dtLast = dt;
-    aquarium.wigglePhase += dt;
     dtMax = Math.max(dtMax, dt);
     aquarium.simClock += dt;
     const simNow = aquarium.simClock;
@@ -909,10 +863,12 @@ Node {
       rotation: leaderNode !== null ? leaderNode.rotation : Qt.quaternion(1, 0, 0, 0)
       scale: leaderNode !== null ? leaderNode.scale : Qt.vector3d(1, 1, 1)
       // Same isolation as the leader school: one Loader per reflected fish.
+      // Its own file is parsed ONLY while the leader draws a real model: a
+      // .glb copy is never loaded to sit hidden behind a leader fallback.
       Loader {
         id: mirrorModelLoader
         source: "InteriorModel.qml"
-        active: !aquarium.lowQuality && mirrorRoot.leaderModelNow !== null
+        active: !aquarium.lowQuality && !mirrorRoot.fallback && mirrorRoot.leaderModelNow !== null
         onLoaded: {
           item.sceneParent = Qt.binding(() => mirrorRoot);
           item.modelFile = Qt.binding(() => mirrorRoot.leaderModel !== null && mirrorRoot.leaderModel !== undefined ? mirrorRoot.leaderModel.modelFile : "");
@@ -935,42 +891,33 @@ Node {
           width: 1,
           length: 1
         })
-      // The reflection must show the SAME thing as the leader: the low-poly
-      // fish only when the leader has no real model either (LowQuality, or the
-      // leader's loader failed). Its own loader can lag behind while
-      // `leaderModel` is still null, and that must not paint a fallback fish
-      // next to a real one.
+      // The reflection must show the SAME thing as the leader, never a
+      // stand-in the leader does not paint: it copies the leader delegate's
+      // OWN state instead of re-answering the quality knobs. shown false
+      // covers the 120 ms stagger (leader still loading, so nothing to
+      // reflect yet); fallback true covers LowQuality AND a holder that
+      // failed inside (assimp missing). Both are false while the leader
+      // draws a real .glb, which is what keeps sprite fish out of a
+      // high-quality tank.
       readonly property var leaderModelNow: aquarium.followAquarium !== null && aquarium.followAquarium !== undefined && aquarium.followAquarium.fishModels[index] !== undefined ? aquarium.followAquarium.fishModels[index] : null
-      // Fallback ONLY when the whole school is in low quality or the model
-      // module is missing. `leaderModelNow === null` also happens while the
-      // leader is still loading (the 120 ms stagger), and painting sprites
-      // then put low-quality fish in the reflection of a high-quality tank.
-      readonly property bool fallback: aquarium.lowQuality || aquarium.modelModuleMissing
+      readonly property bool fallback: leaderNode !== null && leaderNode.fallback === true && leaderNode.shown === true
+      // Same size as the leader quad: the contain-fit box is the body, so
+      // the sprite reads at the fish's visible height.
       readonly property real fbLength: aquarium.budget() * Atlantis.FISH_BODY_ASPECT * variant.height
-      readonly property real fbHeight: aquarium.budget() * variant.height
       Node {
-        visible: mirrorRoot.fallback && mirrorRoot.leaderNode !== null
+        visible: mirrorRoot.fallback
         scale: Qt.vector3d(1 / Math.max(0.01, Math.abs(mirrorRoot.scale.x)), 1, 1 / Math.max(0.01, Math.abs(mirrorRoot.scale.z)))
+        // The SAME camera-facing sprite as the leader, billboarded for the
+        // flipped frame (mirrorSpriteEuler) and faded with the floor through
+        // the shared sprite materials (aquarium.mirrorStrength).
         Model {
-          source: "#Sphere"
+          source: "#Rectangle"
           pickable: false
           castsShadows: false
           receivesShadows: false
-          scale: Qt.vector3d(mirrorRoot.fbLength / 100, mirrorRoot.fbHeight / 100, mirrorRoot.fbHeight * 0.30 / 100)
-          materials: aquarium.fallbackMaterial(index)
-        }
-        Node {
-          position: Qt.vector3d(-mirrorRoot.fbLength * 0.56, 0, 0)
-          eulerRotation: Qt.vector3d(0, Math.sin(aquarium.wigglePhase * 9 + index * 1.7) * 26, 0)
-          Model {
-            source: "#Cone"
-            pickable: false
-            castsShadows: false
-            receivesShadows: false
-            scale: Qt.vector3d(mirrorRoot.fbHeight * 0.95 / 100, mirrorRoot.fbHeight * 0.60 / 100, mirrorRoot.fbHeight * 0.08 / 100)
-            eulerRotation: Qt.vector3d(0, 0, 90)
-            materials: aquarium.fallbackMaterial(index)
-          }
+          eulerRotation: aquarium.mirrorSpriteEuler
+          scale: Qt.vector3d(mirrorRoot.fbLength / 100, mirrorRoot.fbLength / 100, 1)
+          materials: aquarium.fishSpriteMaterial(index)
         }
       }
       Component.onCompleted: aquarium.register(index, mirrorRoot, mirrorModelLoader.item)

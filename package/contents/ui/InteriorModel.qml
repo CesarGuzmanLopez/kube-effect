@@ -161,6 +161,12 @@ Item {
   readonly property vector3d boundsSize: Qt.vector3d(loader.bounds.maximum.x - loader.bounds.minimum.x, loader.bounds.maximum.y - loader.bounds.minimum.y, loader.bounds.maximum.z - loader.bounds.minimum.z)
   readonly property vector3d boundsCenter: Qt.vector3d((loader.bounds.maximum.x + loader.bounds.minimum.x) * 0.5, (loader.bounds.maximum.y + loader.bounds.minimum.y) * 0.5, (loader.bounds.maximum.z + loader.bounds.minimum.z) * 0.5)
   readonly property bool boundsValid: loader.status === RuntimeLoader.Success && boundsSize.y > 0 && holder.fitHeight > 0
+  // The holder failed INSIDE (assimp missing, undecodable file): the
+  // RuntimeLoader sits in Error and draws nothing, but this QML Loader reached
+  // Ready long before, so the caller cannot see it from its own status. The
+  // callers paint their own stand-in from this flag; the failure handler
+  // keeps the only journal line.
+  readonly property bool modelFailed: loader.status === RuntimeLoader.Error
   // Contain-fit on ALL three axes (interiorGeometry.js): the largest uniform
   // scale keeping the bounds inside the height budget AND the width/depth
   // limits, so a long model never overflows the inner volume.
