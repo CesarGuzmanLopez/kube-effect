@@ -26,3 +26,6 @@ secrets/
 .serena/
 
 .playwright-mcp/
+
+# msgmerge backups
+po/*.po~
