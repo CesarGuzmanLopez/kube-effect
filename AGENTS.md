@@ -449,8 +449,9 @@ el HDRI incluido `contents/backgrounds/default-360.exr`
 default del esquema); `CubeFaceDisplacement=10` (caras separadas 10 px);
 `WindowLayering=false` (capas 3D de ventana apagadas de fábrica, sin quads:
 el `WindowLayerGap=41` y el velo `WindowLayerPlateOpacity=0.35` solo aplican
-si se encienden); `FaceOpacity=1`, `FaceRotationOpacity=1` y
-`WindowLayerRotationOpacity=1` (caras opacas y sin fundido al girar);
+si se encienden); `FaceOpacity=1` (caras opacas en reposo),
+`FaceRotationOpacity=0.3` y `WindowLayerRotationOpacity=0.3` (mucha
+transparencia mientras el cubo gira);
 `InteriorSpin=false` (el interior no gira);
 `InteriorSource=Atlantis` (la pecera pinta de fábrica; con 1–2
 escritorios el gate de volumen la deja fuera y el interior queda como el

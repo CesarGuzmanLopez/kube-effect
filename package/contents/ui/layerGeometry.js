@@ -72,12 +72,12 @@ const LOD_FACES_MIN = 0;
 const LOD_FACES_MAX = 8;
 const PLATE_OPACITY_DEFAULT = 0.35;
 // WindowLayerRotationOpacity (Double 0-1): the ABSOLUTE pile opacity while the
-// cube moves. 1 (the default) keeps the window pile solid while turning; any
-// lower value fades it with the faces, which use FaceRotationOpacity for the
-// same frame. At rest the layers are ALWAYS 1. ScreenView feeds this as the
-// rotation branch of Constants.faceOpacity(1, resolved, cubeMoving). Flag off
-// (the default) makes the whole key inert: no quads exist at all.
-const ROTATION_OPACITY_DEFAULT = 1;
+// cube moves. The default 0.3 matches FaceRotationOpacity, so the pile fades
+// with the faces on every turn; 1 would keep the windows solid while turning.
+// At rest the layers are ALWAYS 1. ScreenView feeds this as the rotation
+// branch of Constants.faceOpacity(1, resolved, cubeMoving). Flag off (the
+// default) makes the whole key inert: no quads exist at all.
+const ROTATION_OPACITY_DEFAULT = 0.3;
 
 function clamped(raw, minimum, maximum, fallback) {
   const value = finiteOr(raw);

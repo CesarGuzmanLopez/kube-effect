@@ -64,10 +64,11 @@ Factory defaults:
   hull.
 - Interior: the Atlantis aquarium with LowQuality on, so it needs nothing
   installed: 7 sprite fish at size 9, water, seabed and bubbles on.
-- 3D window layers off. Faces fully opaque: no fade at rest and none while
-  turning either (`FaceOpacity`, `FaceRotationOpacity` and
-  `WindowLayerRotationOpacity` at 1). Mirror floor on at opacity 0 and IOR
-  1.5. Caps on. Mouse inverted on both axes. The interior does not spin.
+- 3D window layers off. Faces fully opaque at rest (`FaceOpacity` 1) and
+  heavily transparent while the cube turns (`FaceRotationOpacity` 0.3; the
+  window pile follows with `WindowLayerRotationOpacity` 0.3). Mirror floor on
+  at opacity 0 and IOR 1.5. Caps on. Mouse inverted on both axes. The interior
+  does not spin.
 - LowQuality off loads the bundled `.glb` fish and needs assimp.
   `ModelExample` stays at Fox; the active source is Atlantis.
 

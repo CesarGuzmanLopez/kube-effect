@@ -125,7 +125,7 @@
       <max>1</max>
     </entry>
     <entry name="FaceRotationOpacity" type="Double">
-      <default>1</default>
+      <default>0.3</default>
       <min>0.1</min>
       <max>1</max>
     </entry>
@@ -373,7 +373,7 @@
              solid AND depth-ordered while turning; with WindowLayering false
              the key is inert (no quads exist).-->
     <entry name="WindowLayerRotationOpacity" type="Double">
-      <default>1</default>
+      <default>0.3</default>
       <min>0</min>
       <max>1</max>
     </entry>

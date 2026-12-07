@@ -48,7 +48,7 @@ TestCase {
     // Installation defaults: 0.75 at rest (25 % transparent, the static
     // desktop shows the interior through it) and 0.5 while turning.
     compare(C.faceOpacity(null, null, false), 1);
-    compare(C.faceOpacity(null, null, true), 1);
+    compare(C.faceOpacity(null, null, true), 0.3);
     compare(C.faceOpacity(-4, 4, false), 0.1);
     compare(C.faceFadeDuration(null), 120);
     compare(C.faceFadeDuration(2000), 1000);
