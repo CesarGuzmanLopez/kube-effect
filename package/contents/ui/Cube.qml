@@ -253,6 +253,9 @@ Node {
   // Fast-spin disturbance from ScreenView: forwarded to the one Interior.
   property alias interiorDisturbance: interiorBlock.disturbance
   readonly property string interiorSummary: interiorBlock.summary
+  // DebugOverlay HUD lines: the aquarium sample and the active model summary.
+  readonly property string debugAquariumText: interiorBlock.debugAquariumText
+  readonly property string debugModelText: interiorBlock.modelLoaderItem !== null && interiorBlock.debugDump ? interiorBlock.modelLoaderItem.debugSummary : ""
   Interior {
     id: interiorBlock
     solid: cube

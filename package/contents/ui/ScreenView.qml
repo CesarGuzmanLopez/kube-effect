@@ -97,7 +97,10 @@ Item {
   }
   readonly property bool cursorScreenOnly: effect.configuration.CursorScreenOnly === true
   readonly property bool drawOnThisScreen: Constants.drawOnScreen(root.cursorScreenOnly, effect.cursorScreenName, root.sceneScreenName)
-  visible: root.drawOnThisScreen
+  // Every output keeps its SceneView alive: the pointer screen paints the
+  // whole cube, the others paint NOTHING (transparent) so their desktop keeps
+  // showing through, and a click there closes the cube (exit MouseArea).
+  visible: true
 
   // --- live camera state shared by hull, pile and HUD ---------------------
   readonly property bool cubeMoving: cameraController.turning
@@ -230,11 +233,16 @@ Item {
     drawOnThisScreen: root.drawOnThisScreen
     faceOpacity: root.faceOpacity
     azimuthRange: root.azimuthRange
+    aquariumText: cube.debugAquariumText
+    modelText: cube.debugModelText
   }
 
   View3D {
     id: view
     anchors.fill: parent
+    // The cube only exists on the pointer output: on the others this stays
+    // hidden and the view paints nothing.
+    visible: root.drawOnThisScreen
     renderMode: View3D.Offscreen
 
     // ONE SceneEnvironment for the whole lifetime: backgroundMode
@@ -415,8 +423,17 @@ Item {
     }
   }
 
+  // Exit on the outputs that do NOT show the cube: the desktop stays usable,
+  // and the first click there puts the user back on it.
+  MouseArea {
+    anchors.fill: parent
+    enabled: !root.drawOnThisScreen
+    onClicked: effect.deactivate()
+  }
+
   MouseArea {
     anchors.fill: view
+    enabled: root.drawOnThisScreen
     onClicked: mouse => {
       const hitResult = view.pick(mouse.x, mouse.y);
       if (hitResult.objectHit) {

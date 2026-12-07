@@ -688,6 +688,8 @@ Node {
   }
   property bool clockPaused: false
   property bool debugDump: false
+  // Aquarium line of the DebugOverlay HUD (sampled at 2 Hz while it is on).
+  property string debugAquariumText: ""
   property real lastTickMs: 0
   function tickAll() {
     interior.clockPhase++;
@@ -758,8 +760,7 @@ Node {
           parked++;
         }
       }
-      console.log("kube-effect: debug waterOn=" + atlantisWater.waterOn + " waterMesh=" + (atlantisWater.mesh !== null) + " seabedVisible=" + atlantisSeabed.visible + " bubbles=" + atlantisBubbles.nodes.length + " fishModels=" + aq.fishModels.length);
-      console.log("kube-effect: debug fish=" + aq.fishState.length + " stdXZ=" + (Math.sqrt((vx + vz) / (2 * n)) / Math.max(1, interior.solid.faceDistance)).toFixed(2) + " parked=" + parked + " dtLast=" + aq.dtLast.toFixed(3) + " dtMax=" + aq.dtMax.toFixed(3));
+      interior.debugAquariumText = "fish=" + aq.fishState.length + " parked=" + parked + " spread=" + (Math.sqrt((vx + vz) / (2 * n)) / Math.max(1, interior.solid.faceDistance)).toFixed(2) + " dt=" + aq.dtLast.toFixed(3) + "/" + aq.dtMax.toFixed(3) + " water=" + (atlantisWater.waterOn ? 1 : 0) + " mesh=" + (atlantisWater.mesh !== null ? 1 : 0) + " sand=" + (atlantisSeabed.visible ? 1 : 0) + " bub=" + atlantisBubbles.nodes.length + "/" + aq.fishModels.length + " d=" + interior.disturbance.toFixed(2);
     }
   }
   Timer {

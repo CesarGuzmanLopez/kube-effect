@@ -116,6 +116,12 @@ APPS=1
 DESKTOPS="${KUBE_NESTED_DESKTOPS:-3}"
 NESTED_WIDTH=1600
 NESTED_HEIGHT=900
+# Extra outputs (KUBE_NESTED_OUTPUTS, default 1): each one is another
+# kwin_wayland window on the host, so multi-screen settings can be exercised
+# (CursorScreenOnly, the exit click on the other output).
+OUTPUTS="${KUBE_NESTED_OUTPUTS:-1}"
+OUTPUT_FLAG=""
+[ "$OUTPUTS" -gt 1 ] 2>/dev/null && OUTPUT_FLAG="--output-count $OUTPUTS"
 # Empty until decided: --no-test-wallpaper forces 0; otherwise the
 # KUBE_NESTED_WALLPAPER env (default test) picks.
 TEST_WP=""
@@ -586,8 +592,8 @@ XDG_DATA_HOME="$DATA" XDG_CONFIG_HOME="$CFG" XDG_CACHE_HOME="$CACHE" XDG_STATE_H
   QML_XHR_ALLOW_FILE_READ="${QML_XHR_ALLOW_FILE_READ:-1}" \
   KDE_DISABLE_KDEBUGSETUP=1 setsid \
   dbus-run-session -- \
-  sh -c 'echo $$ > "$1"; echo "$DBUS_SESSION_BUS_ADDRESS" > "$2"; exec kwin_wayland --socket "$3" --no-lockscreen --width "$4" --height "$5"' _ \
-  "$PIDFILE" "$ADDR" "$SOCK" "$NESTED_WIDTH" "$NESTED_HEIGHT" \
+  sh -c 'echo $$ > "$1"; echo "$DBUS_SESSION_BUS_ADDRESS" > "$2"; shift 2; exec kwin_wayland --socket "$1" --no-lockscreen --width "$2" --height "$3" $4' _ \
+  "$PIDFILE" "$ADDR" "$SOCK" "$NESTED_WIDTH" "$NESTED_HEIGHT" "$OUTPUT_FLAG" \
   >"$KWIN_LOG" 2>&1 </dev/null &
 NESTED_PID=$!
 

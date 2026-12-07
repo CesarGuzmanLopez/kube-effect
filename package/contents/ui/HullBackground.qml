@@ -112,7 +112,7 @@ Item {
   Rectangle {
     id: colorBackground
     anchors.fill: parent
-    visible: hull.active && hull.colorHullVisible
+    visible: hull.active && hull.drawOnThisScreen && hull.colorHullVisible
     color: effect.configuration.BackgroundColor
   }
 
@@ -121,7 +121,7 @@ Item {
   HullGradient {
     id: gradientBackground
     anchors.fill: parent
-    visible: hull.active && hull.backgroundMode === Constants.Background.Gradient
+    visible: hull.active && hull.drawOnThisScreen && hull.backgroundMode === Constants.Background.Gradient
     gradientType: effect.configuration.BackgroundGradientType
     gradientStop: effect.configuration.BackgroundGradientStop
     firstColor: effect.configuration.BackgroundColor
@@ -137,7 +137,7 @@ Item {
   Rectangle {
     id: flatImageHull
     anchors.fill: parent
-    visible: hull.active && hull.showFlatImage
+    visible: hull.active && hull.drawOnThisScreen && hull.showFlatImage
     color: effect.configuration.BackgroundColor
     Image {
       anchors.fill: parent

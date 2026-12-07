@@ -11,9 +11,10 @@ import "constants.js" as Constants
 // qmllint: solid is Cube at runtime; the Node-typed property hides its members.
 // qmllint disable missing-property unqualified
 
-// DebugOverlay: two live state lines over everything while the
-// Advanced key is on — the ONLY visible diagnostic channel (console.log
-// never reaches this KWin's journal; supportInformation is empty for QML).
+// DebugOverlay: THREE live state lines over everything while the Advanced
+// key is on — the ONLY diagnostic channel (console.log never reaches this
+// KWin's journal; supportInformation is empty for QML). Line 1 is the scene
+// and the screen gate, line 2 the aquarium and line 3 the active model clip.
 // Nothing is composed when off: ScreenView computes debugEuler only while
 // the same flag is on, so the default stays free.
 Text {
@@ -37,8 +38,11 @@ Text {
   required property bool drawOnThisScreen
   required property real faceOpacity
   required property var azimuthRange
+  // Aquarium and model samples come from Cube (computed only with the key on).
+  required property string aquariumText
+  required property string modelText
 
-  visible: effect.configuration.DebugOverlay === true
+  visible: effect.configuration.DebugOverlay === true && hud.drawOnThisScreen
   anchors.top: parent.top
   anchors.left: parent.left
   anchors.margins: 6
@@ -89,7 +93,8 @@ Text {
       const cos = Math.cos((solid.faceAzimuth(i) - solid.cameraYaw) * Math.PI / 180);
       line2 += " f" + i + ":" + cos.toFixed(2);
     }
-    return line1 + "\n" + line2;
+    // Three lines on purpose: scene, aquarium, model.
+    return line1 + " " + line2 + "\n" + (hud.aquariumText.length > 0 ? hud.aquariumText : "fish=-") + "\n" + (hud.modelText.length > 0 ? hud.modelText : "model=-");
   }
 
   Timer {
