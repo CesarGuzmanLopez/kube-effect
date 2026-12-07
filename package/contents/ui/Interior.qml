@@ -562,6 +562,7 @@ Node {
     seed: interior.atlantisSeed
     waterLevel: interior.atlantisWaterLevel
     active: interior.atlantisWarm && interior.atlantisReady && interior.atlantisFishOn
+    lowQuality: interior.lowQuality
     fishPool: interior.atlantisFishPool
     followAquarium: interior.atlantisSwimSource
     mirrorStrength: interior.mirrorOpacity

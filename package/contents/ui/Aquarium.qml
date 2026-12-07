@@ -524,6 +524,10 @@ Node {
           }
         }
       }
+      // Register the NODE regardless of the model: the Boids writes the
+      // position into it, and with LowQuality the loader never loads (so its
+      // callbacks never run) — without this every fish sat at the centre.
+      Component.onCompleted: aquarium.register(index, fishRoot, fishModelLoader.item)
       Component.onDestruction: aquarium.unregister(index, fishRoot)
     }
   }
@@ -889,7 +893,7 @@ Node {
       Loader {
         id: mirrorModelLoader
         source: "InteriorModel.qml"
-        active: !aquarium.lowQuality
+        active: !aquarium.lowQuality && mirrorRoot.leaderModelNow !== null
         onLoaded: {
           item.sceneParent = Qt.binding(() => mirrorRoot);
           item.modelFile = Qt.binding(() => mirrorRoot.leaderModel !== null && mirrorRoot.leaderModel !== undefined ? mirrorRoot.leaderModel.modelFile : "");
@@ -912,7 +916,13 @@ Node {
           width: 1,
           length: 1
         })
-      readonly property bool fallback: aquarium.lowQuality || mirrorModelLoader.status === Loader.Error
+      // The reflection must show the SAME thing as the leader: the low-poly
+      // fish only when the leader has no real model either (LowQuality, or the
+      // leader's loader failed). Its own loader can lag behind while
+      // `leaderModel` is still null, and that must not paint a fallback fish
+      // next to a real one.
+      readonly property var leaderModelNow: aquarium.followAquarium !== null && aquarium.followAquarium !== undefined && aquarium.followAquarium.fishModels[index] !== undefined ? aquarium.followAquarium.fishModels[index] : null
+      readonly property bool fallback: aquarium.lowQuality || leaderModelNow === null
       readonly property real fbLength: aquarium.budget() * Atlantis.FISH_BODY_ASPECT * variant.height
       readonly property real fbHeight: aquarium.budget() * variant.height
       Node {
@@ -940,6 +950,7 @@ Node {
           }
         }
       }
+      Component.onCompleted: aquarium.register(index, mirrorRoot, mirrorModelLoader.item)
       Component.onDestruction: aquarium.unregister(index, mirrorRoot)
     }
   }

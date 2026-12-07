@@ -219,6 +219,7 @@ Node {
   property alias interiorLightPitch: interiorBlock.lightPitchRaw
   // Atlantis aquarium raw values (resolved inside Interior.qml).
   property alias interiorLowQuality: interiorBlock.lowQualityRaw
+  readonly property bool lowQualityResolved: interiorBlock.lowQuality
   property alias interiorAtlantisFishOn: interiorBlock.atlantisFishOnRaw
   property alias interiorAtlantisFishCount: interiorBlock.atlantisFishCountRaw
   property alias interiorAtlantisFishSize: interiorBlock.atlantisFishSizeRaw
