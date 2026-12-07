@@ -529,19 +529,14 @@ Node {
     const pitch = Math.asin(Math.max(-1, Math.min(1, n.y))) * 180 / Math.PI;
     return Qt.vector3d(pitch, yaw, 0);
   }
-  // The school sprite is a solid picture: MASK (alpha test) puts it in the
-  // opaque pass, where it writes and tests depth. With BLEND it landed in the
-  // transparent pass and Qt's back-to-front sort painted it OVER the face it
-  // was hugging (a fish printed on the desktop wallpaper, at any opacity).
+  // BLEND, with the shared mirrorStrength as the opacity: the same materials
+  // paint the leader (1) and its reflection (the floor fade). An alpha-test
+  // (MASK) pass was tried and the whole school vanished, so the sprite art is
+  // kept in the transparent pass; the corner seam that made a fish show over
+  // the desktop is prevented by the containment (inscribed circle), not here.
   readonly property var fishSpriteMaterials: [fishSpriteMat0, fishSpriteMat1, fishSpriteMat2]
   function fishSpriteMaterial(index) {
     return aquarium.fishSpriteMaterials[Math.abs(Math.floor(Number(index) || 0)) % 3];
-  }
-  // The reflection keeps BLEND: the floor fade is a real opacity, and a Mask
-  // material would pop the whole copy out at the cutoff.
-  readonly property var fishSpriteMirrorMaterials: [fishSpriteMirrorMat0, fishSpriteMirrorMat1, fishSpriteMirrorMat2]
-  function fishSpriteMirrorMaterial(index) {
-    return aquarium.fishSpriteMirrorMaterials[Math.abs(Math.floor(Number(index) || 0)) % 3];
   }
   Texture {
     id: fishSpriteTex0
@@ -559,41 +554,20 @@ Node {
     id: fishSpriteMat0
     lighting: PrincipledMaterial.NoLighting
     cullMode: Material.NoCulling
-    alphaMode: PrincipledMaterial.Mask
+    alphaMode: PrincipledMaterial.Blend
+    opacity: aquarium.mirrorStrength
     baseColorMap: fishSpriteTex0
   }
   PrincipledMaterial {
     id: fishSpriteMat1
     lighting: PrincipledMaterial.NoLighting
     cullMode: Material.NoCulling
-    alphaMode: PrincipledMaterial.Mask
+    alphaMode: PrincipledMaterial.Blend
+    opacity: aquarium.mirrorStrength
     baseColorMap: fishSpriteTex1
   }
   PrincipledMaterial {
     id: fishSpriteMat2
-    lighting: PrincipledMaterial.NoLighting
-    cullMode: Material.NoCulling
-    alphaMode: PrincipledMaterial.Mask
-    baseColorMap: fishSpriteTex2
-  }
-  PrincipledMaterial {
-    id: fishSpriteMirrorMat0
-    lighting: PrincipledMaterial.NoLighting
-    cullMode: Material.NoCulling
-    alphaMode: PrincipledMaterial.Blend
-    opacity: aquarium.mirrorStrength
-    baseColorMap: fishSpriteTex0
-  }
-  PrincipledMaterial {
-    id: fishSpriteMirrorMat1
-    lighting: PrincipledMaterial.NoLighting
-    cullMode: Material.NoCulling
-    alphaMode: PrincipledMaterial.Blend
-    opacity: aquarium.mirrorStrength
-    baseColorMap: fishSpriteTex1
-  }
-  PrincipledMaterial {
-    id: fishSpriteMirrorMat2
     lighting: PrincipledMaterial.NoLighting
     cullMode: Material.NoCulling
     alphaMode: PrincipledMaterial.Blend
@@ -979,7 +953,7 @@ Node {
           receivesShadows: false
           eulerRotation: aquarium.mirrorSpriteEuler
           scale: Qt.vector3d(mirrorRoot.fbLength / 100, mirrorRoot.fbLength / 100, 1)
-          materials: aquarium.fishSpriteMirrorMaterial(index)
+          materials: aquarium.fishSpriteMaterial(index)
         }
       }
       Component.onCompleted: aquarium.register(index, mirrorRoot, mirrorModelLoader.item)

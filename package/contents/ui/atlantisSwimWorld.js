@@ -113,7 +113,7 @@ function gridNeighbors(grid, position, radius) {
 }
 
 function startBreach(fish, surfaceY, usableHeight, draw) {
-  const apex = surfaceY + usableHeight * (0.10 + 0.10 * draw());
+  const apex = surfaceY + usableHeight * (0.60 + 0.40 * draw());
   // Airtime: a short arc crosses the tank at >1000 px/s and reads as a blink.
   // The measured 1.6 s flight peaks at ~1190 px/s; 3.0-4.2 s decelerates the
   // climb to a readable ~450 px/s with the same apex (gravity does the rest).
@@ -135,10 +135,12 @@ function breachStep(fish, dt, surfaceY, topY, walls, body, radius, halfHeight) {
   fish.position.y += b.vy * h;
   fish.position.x += fish.velocity.x * h * 62.5;
   fish.position.z += fish.velocity.z * h * 62.5;
-  // The arc is contained with the SAME extents as the swim: a body that fits
-  // the tank on the horizontal plane also fits it at the apex, and the sprite
-  // quad (or the mesh) never crosses a side face or the top cap.
-  const c = clampPosition(fish.position, walls, 0, body, radius, halfHeight);
+  // Horizontally the arc keeps the SAME radius as the swim, so the body never
+  // crosses a side face. Vertically it must be free to LEAVE the water (the
+  // water clamp belongs to swimming): only the lid stops it. Passing the half
+  // height to clampPosition would cap y under the surface, the fish never
+  // crossed it and the jump never ended, so it sank and stayed down.
+  const c = clampPosition(fish.position, walls, 0, body, radius);
   fish.position.x = c.x;
   fish.position.z = c.z;
   const hh = finiteOr(halfHeight);
@@ -153,7 +155,10 @@ function breachStep(fish, dt, surfaceY, topY, walls, body, radius, halfHeight) {
   if (fish.position.y > surfaceY) {
     b.out = true;
   }
-  if (b.out && fish.position.y < surfaceY - 6 && b.vy < 0) {
+  // Any descending arc ends once it is back under the surface, whether or not
+  // it ever cleared it: a jump whose apex stayed inside the water must not own
+  // the fish forever.
+  if (b.vy < 0 && fish.position.y < surfaceY - 6) {
     fish.breach = null;
     // Re-entry: resume the pre-jump cruise ON THE HORIZONTAL PLANE. Keeping
     // the fall's vertical speed made the fish dive nose-down for the next
@@ -241,18 +246,16 @@ function clampPosition(position, walls, levelY, body, radius, halfHeight) {
       z *= limit / rho;
     }
   } else {
+    // INSCRIBED CIRCLE, not the per-face half-spaces: both half-spaces admit
+    // the corner between two faces, where the faces are pushed out by
+    // CubeFaceDisplacement and leave a seam. A fish parked at that corner was
+    // visible through the seam, over the desktop. The inscribed circle keeps
+    // every body its margin away from the faces and never near a vertex.
     const limit = finiteOr(walls.apothem) - margin;
-    const normals = Geometry.faceNormals(walls.sides, walls.azimuth0);
-    if (limit > 0) {
-      for (let pass = 0; pass < 2; pass++) {
-        for (const nn of normals) {
-          const d = x * nn.x + z * nn.z;
-          if (d > limit) {
-            x -= (d - limit) * nn.x;
-            z -= (d - limit) * nn.z;
-          }
-        }
-      }
+    const rho = Math.sqrt(x * x + z * z);
+    if (limit > 0 && rho > limit) {
+      x *= limit / rho;
+      z *= limit / rho;
     }
   }
   const yMin = finiteOr(walls.yMin);

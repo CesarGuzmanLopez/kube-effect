@@ -191,7 +191,11 @@ Acuario Atlantis (fuente `InteriorSource.Atlantis`):
   misma banda de tamaño y `AtlantisFishSize` se lee como la altura visible.
   La contención usa los extents REALES post-fit del holder (radio horizontal
   = mitad de la diagonal horizontal, más media altura para el clamp
-  vertical), no un body asumido. En `LowQuality` no hay holder: radio y
+  vertical), no un body asumido. La huella horizontal es el CÍRCULO
+  inscrito (`apotema − margen`) y no los semiplanos de cada cara: ambos
+  semiplanos admiten la esquina entre dos caras, donde las caras van
+  separadas por `CubeFaceDisplacement` y dejan una costura; un pez aparcado
+  ahí se veía por la ranura, sobre el escritorio. En `LowQuality` no hay holder: radio y
   media altura usan el lado del quad del sprite (`budget × FISH_BODY_ASPECT
   × variant.height`), así ningún pez asoma por las paredes.
 - `AtlantisBubbles.qml` — pool fijo de 12 burbujas declarativo: una
