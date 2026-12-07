@@ -97,10 +97,24 @@ Item {
   // already at the distant view (the "inverse zoom" jump on open). Start from
   // the close radius/pitch and flip to the live target one event loop later so
   // the Behavior animates the real opening move.
-  Component.onCompleted: {
-    if (!effect.activated) {
-      return;
+  //
+  // That construction happens while the effect window is still hidden, and
+  // the first painted frame is one to three hundred milliseconds away
+  // (textures, environment light probe, pipelines). Running the move inside
+  // that hole spent the whole animation before a single frame reached the
+  // screen: the cube jump-cut from the close pose to the distant one.
+  // ScreenView arms this on the frame the effect window actually paints (plus
+  // a timeout, so a compositor that paints nothing still opens).
+  property bool animationArmed: false
+  onAnimationArmedChanged: {
+    if (root.animationArmed) {
+      root.openTransition();
     }
+  }
+
+  // The pose the user sees first: one face fills the screen, so the cube
+  // opens from what still reads as the flat desktop.
+  function holdClosePose() {
     // The opening move must not read as a user spin: it would shake the
     // aquarium and wave the water on every open (the state never changes at
     // construction, so onStateChanged cannot cover it).
@@ -109,6 +123,14 @@ Item {
     root.instantSnap = true;
     root.radius = root.closeRadius();
     root.rotation = Quaternion.fromEulerAngles(0, root.targetAzimuth(), 0);
+  }
+
+  // The real opening move, once the close pose has reached the screen.
+  function openTransition() {
+    if (!effect.activated) {
+      return;
+    }
+    root.holdClosePose();
     Qt.callLater(() => {
       // Re-arm the Behaviors in their own tick: assigning the target in the
       // same tick as `instantSnap = false` still reads the disabled flag and
@@ -124,10 +146,25 @@ Item {
     });
   }
 
+  Component.onCompleted: {
+    if (!effect.activated) {
+      return;
+    }
+    root.holdClosePose();
+    if (root.animationArmed) {
+      root.openTransition();
+    }
+  }
+
   // Re-apply the live state's yaw/radius after a shape change while the
   // effect stays open: the states' PropertyChanges bindings die on
   // the first interaction. Idempotent while alive; the next flip rebuilds them.
   function resyncToState() {
+    // Before the open move is armed the close pose is all there is: a resync
+    // (desktop change, shape change) would jump to the distant radius unseen.
+    if (!root.animationArmed) {
+      return;
+    }
     const euler = rotation.toEulerAngles();
     // Keep the current elevation (the distant pitch is already in euler.x
     // after a settled transition); re-aim the yaw.

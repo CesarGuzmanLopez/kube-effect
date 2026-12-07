@@ -73,6 +73,12 @@ Node {
   // pipeline compile) but never simulated: no joint writes, no bubbles, no
   // water, no compositor work behind an invisible scene.
   property bool sceneActive: false
+  // Opening gate (ScreenView.openSettled): the aquarium is the heaviest
+  // thing the effect builds (one mesh per fish and plant, three procedural
+  // sheets, the seeded flora) and building it inside the open move froze that
+  // move. It starts once the camera has finished travelling, so the
+  // transition stays smooth and the tank materializes on the settled cube.
+  property bool openSettled: true
   // Camera distance in solid radii (ScreenView binds camera.radius /
   // safeViewRadius, 1 = touching the solid, 8 = the wheel's far limit). The
   // AQUARIUM's LOD keys on it: the cube itself (faces, caps, hull) is never
@@ -228,7 +234,7 @@ Node {
   Timer {
     interval: 120
     repeat: false
-    running: interior.atlantisWarm
+    running: interior.atlantisWarm && interior.openSettled
     onTriggered: interior.atlantisReady = true
   }
   readonly property bool interiorActive: modelActive || imageActive || presetActive || atlantisActive || christmasActive

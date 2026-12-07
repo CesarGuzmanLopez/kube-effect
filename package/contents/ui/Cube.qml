@@ -249,6 +249,7 @@ Node {
   property bool drawOnThisScreen: true
   property alias interiorScreenVisible: interiorBlock.screenVisible
   property alias interiorSceneActive: interiorBlock.sceneActive
+  property alias interiorOpenSettled: interiorBlock.openSettled
   property alias interiorViewRatio: interiorBlock.viewRatio
   property alias interiorDebugDump: interiorBlock.debugDump
   // Fast-spin disturbance from ScreenView: forwarded to the one Interior.

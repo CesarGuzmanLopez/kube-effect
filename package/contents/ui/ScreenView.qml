@@ -102,6 +102,55 @@ Item {
   // showing through, and a click there closes the cube (exit MouseArea).
   visible: true
 
+  // Frames this SceneView has actually PAINTED (the animation driver only
+  // runs while the effect window renders) and frames painted with the 360
+  // sky on screen. KWin builds the SceneView behind a hidden window: nothing
+  // is drawn until `effect.visible` flips, so the open move must wait for the
+  // scene to be on screen, or it spends itself in a hole (see
+  // CubeCameraController.animationArmed).
+  property int framesSeen: 0
+  property int skyFrames: 0
+  // A 360 panorama becomes the environment's SkyBox (and its light probe) a
+  // frame or two after the tiny probe decodes, and THAT frame pays for the
+  // full texture and the prefiltered irradiance. Two painted frames with the
+  // sky on mean the environment is warm enough to animate over.
+  readonly property bool skySettled: !root.skyBoxBackground || root.skyFrames >= 2
+  property bool openArmedByTimeout: false
+  readonly property bool openArmed: (root.framesSeen >= 2 && root.skySettled) || root.openArmedByTimeout
+  FrameAnimation {
+    running: effect.visible === true && !root.openArmed
+    onTriggered: {
+      if (root.framesSeen < 2) {
+        root.framesSeen++;
+      }
+      if (root.skyBoxBackground && hull.skyBoxImageReady) {
+        root.skyFrames++;
+      }
+    }
+  }
+  // A compositor that paints nothing, or a panorama that never decodes, must
+  // not keep the cube at the close pose: arm the move anyway after a frame's
+  // worth of grace.
+  Timer {
+    interval: 800
+    running: effect.visible === true && !root.openArmed
+    onTriggered: {
+      root.framesSeen = 2;
+      root.openArmedByTimeout = true;
+    }
+  }
+  // The heaviest interior builds (the Atlantis tank: a mesh per fish and
+  // plant, three procedural sheets, the seeded flora) wait for the camera to
+  // finish travelling, so the open move never competes with them.
+  property bool openSettled: false
+  Timer {
+    interval: effect.animationDuration
+    // `activated` (not `visible`: that lingers through the closing fade): a
+    // cube closed mid-move never starts the tank on a scene about to go.
+    running: effect.activated === true && root.openArmed
+    onTriggered: root.openSettled = true
+  }
+
   // --- live camera state shared by hull, pile and HUD ---------------------
   readonly property bool cubeMoving: cameraController.turning
 
@@ -385,6 +434,7 @@ Item {
       drawOnThisScreen: root.drawOnThisScreen
       interiorScreenVisible: root.drawOnThisScreen
       interiorSceneActive: effect.visible
+      interiorOpenSettled: root.openSettled
       // Fast-spin disturbance 0..1 for the aquarium (slow drags stay at 0).
       interiorDisturbance: root.disturbance
       // Aquarium LOD: camera distance in solid radii. The cube's own geometry
@@ -434,6 +484,7 @@ Item {
       // range -500..500).
       minRadius: cube.safeViewRadius * 0.6
       maxRadius: cube.safeViewRadius * 8
+      animationArmed: root.openArmed
     }
   }
 

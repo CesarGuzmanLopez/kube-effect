@@ -282,6 +282,7 @@ Node {
     // tank you look at keeps its full rate.
     lodBias: 1
     sceneActive: mirror.interiorOn && mirror.interiorSource.sceneActive && interiorMirror.detailLevel < 2
+    openSettled: mirror.interiorSource.openSettled
     viewRatio: mirror.interiorSource.viewRatio
     // The copy mirrors the leader's shake value: it never computes its own.
     disturbance: mirror.interiorSource.disturbance
