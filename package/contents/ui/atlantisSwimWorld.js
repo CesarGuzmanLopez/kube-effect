@@ -221,7 +221,11 @@ function splashPick(states, n) {
   return out;
 }
 
-function clampPosition(position, walls, levelY, body, radius, halfHeight) {
+// In-place clamp: writes the contained x/y/z back into `position` and
+// returns it, so the hot overlap pass and the integrator re-contain without a
+// Qt.vector3d per fish per pass. The scalar math is the single source for
+// clampPosition too.
+function clampPositionInPlace(position, walls, levelY, body, radius, halfHeight) {
   // The margin is the body's own horizontal radius when the holder knows it:
   // the centre then stays far enough inside the face for the head and tail.
   const r = finiteOr(radius);
@@ -271,10 +275,27 @@ function clampPosition(position, walls, levelY, body, radius, halfHeight) {
     const floor = yMin + half;
     const top = ceiling !== null ? ceiling - half : null;
     if (top !== null && top > floor) {
-      return Qt.vector3d(x, clamp(y, floor, top), z);
+      position.x = x;
+      position.y = clamp(y, floor, top);
+      position.z = z;
+      return position;
     }
   }
   const ry = yMin !== null && yMax !== null && yMax > yMin ? clamp(y, yMin, yMax) : clamp(y, hy - 80, hy + 80);
-  return Qt.vector3d(x, ry, z);
+  position.x = x;
+  position.y = ry;
+  position.z = z;
+  return position;
+}
+
+// Value-returning clamp (the public helper, also unit-tested): copies the
+// input into a fresh vector and clamps it in place, so the caller's vector is
+// never mutated.
+function clampPosition(position, walls, levelY, body, radius, halfHeight) {
+  return clampPositionInPlace(Qt.vector3d(
+    finiteOr(position.x) === null ? 0 : position.x,
+    finiteOr(position.y) === null ? 0 : position.y,
+    finiteOr(position.z) === null ? 0 : position.z
+  ), walls, levelY, body, radius, halfHeight);
 }
 

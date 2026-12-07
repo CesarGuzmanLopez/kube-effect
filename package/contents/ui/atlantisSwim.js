@@ -509,18 +509,25 @@ function wallRepulsion(fish, walls, body, out, radius, weight) {
     }
   }
   const w = finiteOr(weight) === null ? WALL_WEIGHT : weight;
-  add(out, unit(px, 0, pz), w * push);
+  addNormalized(out, px, 0, pz, w * push);
 }
 
 // Tangential steering: near a face, turn parallel to it while keeping the
-// speed. Returns a Qt vector (also the unit-tested public helper).
+// speed. Returns the module scratch vector (also the unit-tested public
+// helper): the caller must CONSUME it before the next fish steps, exactly
+// like the neighbour scratch in gridNeighbors.
+const tangentScratch = Qt.vector3d(0, 0, 0);
+
 function tangentialSteer(fish, walls) {
+  tangentScratch.x = 0;
+  tangentScratch.y = 0;
+  tangentScratch.z = 0;
   if (walls.halfX !== undefined || walls.cylinder === true) {
-    return Qt.vector3d(0, 0, 0);
+    return tangentScratch;
   }
   const a = finiteOr(walls.apothem) === null ? 0 : walls.apothem;
   if (!(a > 0)) {
-    return Qt.vector3d(0, 0, 0);
+    return tangentScratch;
   }
   let bn = null;
   let bd = -1e9;
@@ -532,28 +539,29 @@ function tangentialSteer(fish, walls) {
     }
   }
   if (bn === null || bd <= a * 0.80) {
-    return Qt.vector3d(0, 0, 0);
+    return tangentScratch;
   }
   const vn = fish.velocity.x * bn.x + fish.velocity.z * bn.z;
   if (vn <= 0) {
-    return Qt.vector3d(0, 0, 0);
+    return tangentScratch;
   }
   const tx = fish.velocity.x - bn.x * vn;
   const tz = fish.velocity.z - bn.z * vn;
   const tl = Math.sqrt(tx * tx + tz * tz);
   if (tl <= 1e-6) {
-    return Qt.vector3d(0, 0, 0);
+    return tangentScratch;
   }
   const k = 0.3 * clamp((bd - a * 0.80) / (a * 0.15), 0, 1);
   const sp = Math.sqrt(fish.velocity.x * fish.velocity.x + fish.velocity.z * fish.velocity.z) || 1;
-  return Qt.vector3d(tx / tl * sp * k, 0, tz / tl * sp * k);
+  tangentScratch.x = tx / tl * sp * k;
+  tangentScratch.z = tz / tl * sp * k;
+  return tangentScratch;
 }
 
 function tangentBehaviour(fish, walls, out, weight) {
   const t = tangentialSteer(fish, walls);
-  const u = unit(t.x, 0, t.z);
   const w = finiteOr(weight) === null ? TANGENT_WEIGHT : weight;
-  add(out, u, w);
+  addNormalized(out, t.x, 0, t.z, w);
 }
 
 // Vertical envelope: soft repulsion off the water surface and the floor, plus
@@ -806,7 +814,7 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
   fish.position.y += fish.velocity.y * ticks;
   fish.position.z += fish.velocity.z * ticks;
   const preY = fish.position.y;
-  fish.position = clampPosition(fish.position, walls, finiteOr(levelY) === null ? 0 : levelY, body, rad, halfHeight);
+  clampPositionInPlace(fish.position, walls, finiteOr(levelY) === null ? 0 : levelY, body, rad, halfHeight);
   if (Math.abs(fish.position.y - preY) > 1e-6) {
     fish.velocity.y = 0;
   }
@@ -1063,8 +1071,15 @@ function resolveOverlaps(pool, walls, bodies, radii, halfHeights) {
           ux = Math.cos(ang);
           uz = Math.sin(ang);
         }
-        a.position = Qt.vector3d(a.position.x - ux * push, a.position.y - uy * push, a.position.z - uz * push);
-        b.position = Qt.vector3d(b.position.x + ux * push, b.position.y + uy * push, b.position.z + uz * push);
+        // Push in place: no Qt.vector3d per overlapping pair. The three
+        // components are independent, so the sequential writes equal the old
+        // build-a-vector replacement (same float32 round on each axis).
+        a.position.x -= ux * push;
+        a.position.y -= uy * push;
+        a.position.z -= uz * push;
+        b.position.x += ux * push;
+        b.position.y += uy * push;
+        b.position.z += uz * push;
         fixed++;
         moved++;
       }
@@ -1076,9 +1091,14 @@ function resolveOverlaps(pool, walls, bodies, radii, halfHeights) {
     // wall press two pushed fish back together.
     for (let i = 0; i < n; i++) {
       const fish = pool[i];
-      const contained = clampPosition(fish.position, walls, 0, bb[i], rr[i], hh[i]);
-      // A breaching fish keeps its own height: only x/z are contained.
-      pool[i].position = fish.breach ? Qt.vector3d(contained.x, fish.position.y, contained.z) : contained;
+      // A breaching fish keeps its own height: only x/z are contained, so its
+      // pre-clamp y is captured and restored (the in-place clamp writes all
+      // three axes).
+      const py = fish.position.y;
+      clampPositionInPlace(fish.position, walls, 0, bb[i], rr[i], hh[i]);
+      if (fish.breach) {
+        fish.position.y = py;
+      }
     }
   }
   return fixed;
@@ -1095,3 +1115,4 @@ function breachSchedulerTick(a, b, c, d, e, f, g) { return World.breachScheduler
 function splashPick(a, b, c, d, e, f, g) { return World.splashPick(a, b, c, d, e, f, g); }
 function bubbleTop(a, b) { return World.bubbleTop(a, b); }
 function clampPosition(a, b, c, d, e, f, g) { return World.clampPosition(a, b, c, d, e, f, g); }
+function clampPositionInPlace(a, b, c, d, e, f, g) { return World.clampPositionInPlace(a, b, c, d, e, f, g); }
