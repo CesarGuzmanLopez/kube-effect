@@ -3398,6 +3398,12 @@ echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</st
                             </item>
                             <item>
                                 <widget class="QGroupBox" name="aboutGroup">
+                                    <property name="sizePolicy">
+                                        <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                            <horstretch>0</horstretch>
+                                            <verstretch>0</verstretch>
+                                        </sizepolicy>
+                                    </property>
                                     <property name="title">
                                         <string>About Kube Effect</string>
                                     </property>
@@ -3495,21 +3501,21 @@ echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</st
                                                 </property>
                                             </widget>
                                         </item>
-                                        <item>
-                                            <spacer name="aboutBottomSpacer">
-                                                <property name="orientation">
-                                                    <enum>Qt::Vertical</enum>
-                                                </property>
-                                                <property name="sizeHint" stdset="0">
-                                                    <size>
-                                                        <width>20</width>
-                                                        <height>10</height>
-                                                    </size>
-                                                </property>
-                                            </spacer>
-                                        </item>
                                     </layout>
                                 </widget>
+                            </item>
+                            <item>
+                                <spacer name="aboutBottomSpacer">
+                                    <property name="orientation">
+                                        <enum>Qt::Vertical</enum>
+                                    </property>
+                                    <property name="sizeHint" stdset="0">
+                                        <size>
+                                            <width>20</width>
+                                            <height>10</height>
+                                        </size>
+                                    </property>
+                                </spacer>
                             </item>
                         </layout>
                     </widget>
