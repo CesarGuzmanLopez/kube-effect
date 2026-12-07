@@ -5,6 +5,23 @@
         <property name="geometry"><rect><x>0</x><y>0</y><width>700</width><height>520</height></rect></property>
         <layout class="QVBoxLayout" name="rootLayout">
             <item>
+                <layout class="QHBoxLayout" name="creditLayout">
+                    <item>
+                        <widget class="QLabel" name="creditLabel">
+                            <property name="text"><string>Kube Effect by Cesar Gerardo Guzman Lopez. If it is useful to you, please star the repository:</string></property>
+                            <property name="wordWrap"><bool>true</bool></property>
+                        </widget>
+                    </item>
+                    <item>
+                        <widget class="QLabel" name="repoLink">
+                            <property name="text"><string notr="true">&lt;a href="https://github.com/CesarGuzmanLopez/kube-effect"&gt;github.com/CesarGuzmanLopez/kube-effect&lt;/a&gt;</string></property>
+                            <property name="openExternalLinks"><bool>true</bool></property>
+                            <property name="styleSheet"><string notr="true">color: #2a7fa8;</string></property>
+                        </widget>
+                    </item>
+                </layout>
+            </item>
+            <item>
                 <widget class="QLabel" name="versionLabel">
                     <property name="text"><string notr="true">kube-effect 0.0.1</string></property>
                     <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>

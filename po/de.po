@@ -14,6 +14,12 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: package/contents/ui/config.ui
+msgid ""
+"Kube Effect by Cesar Gerardo Guzman Lopez. If it is useful to you, please "
+"star the repository:"
+msgstr "Kube Effect von Cesar Gerardo Guzman Lopez. Wenn es dir nützt, gib dem Repository einen Stern:"
+
+#: package/contents/ui/config.ui
 msgid "Shape"
 msgstr "Form"
 
