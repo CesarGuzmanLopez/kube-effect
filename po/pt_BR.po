@@ -1224,47 +1224,50 @@ msgid "Dependencies"
 msgstr "Dependências"
 
 #: package/contents/ui/config.ui
-msgid ""
-"Required: KWin / Plasma 6.0 or newer (6.6+ recommended), the QtQuick3D "
-"module of Qt 6 (package qt6-quick3d) and assimp, its optional dependency: "
-"without assimp every .glb fails to load (Unsupported) and the interior "
-"stays empty. Install them with \"sudo pacman -S qt6-quick3d assimp\" on "
-"Arch (qt6-qtquick3d and assimp on Fedora, qml6-module-qtquick3d and "
-"libassimp on Debian/Ubuntu)."
-msgstr ""
-"Necessário: KWin / Plasma 6.0 ou mais recente (6.6+ recomendado), o módulo "
-"QtQuick3D do Qt 6 (pacote qt6-quick3d) e o assimp, sua dependência "
-"opcional: sem o assimp nenhum .glb carrega (Unsupported) e o interior fica "
-"vazio. Instale com «sudo pacman -S qt6-quick3d assimp» no Arch "
-"(qt6-qtquick3d e assimp no Fedora, qml6-module-qtquick3d e libassimp no "
-"Debian/Ubuntu)."
+msgid "Required"
+msgstr "Necessário"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Optional: the QtMultimedia module of Qt 6 (qt6-multimedia) for the "
-"360-degree video background; without it the effect paints the background "
-"colour. Some distributions ship the Quick3D helpers, AssetUtils and "
-"QtQuick.Shapes as separate QML packages: a missing one hides only the caps "
-"and the torus preset, the bundled models, or turns the radial gradient into"
-" a linear one."
+"KWin / Plasma 6.0 or newer (6.6+ recommended) and the QtQuick3D module of "
+"Qt 6."
 msgstr ""
-"Opcional: o módulo QtMultimedia do Qt 6 (qt6-multimedia) para o fundo de "
-"vídeo 360°. Sem ele o efeito pinta a cor de fundo. Algumas distribuições "
-"entregam os helpers do Quick3D, AssetUtils e QtQuick.Shapes como pacotes "
-"QML separados: faltando um, só somem as tampas e o preset de toro, os "
-"modelos incluídos, ou o degradado radial vira linear."
+"KWin / Plasma 6.0 ou mais recente (6.6+ recomendado) e o módulo QtQuick3D "
+"do Qt 6."
 
 #: package/contents/ui/config.ui
 msgid ""
-"GPU: any driver QtQuick3D supports (Mesa on Intel/AMD, the proprietary "
-"NVIDIA driver on Wayland). Nothing here needs OpenGL-specific features, and"
-" the effect degrades to a flat background if a visual module is missing "
-"instead of failing."
+"assimp (listed by qt6-quick3d as optional): without it every .glb fails "
+"with Unsupported and the interior stays empty."
 msgstr ""
-"GPU: qualquer driver compatível com QtQuick3D (Mesa em Intel/AMD, o driver "
-"proprietário da NVIDIA no Wayland). Nada aqui exige recursos específicos do"
-" OpenGL, e se faltar um módulo visual, o efeito degrada para um fundo plano"
-" em vez de falhar."
+"assimp (o qt6-quick3d o declara opcional): sem ele nenhum .glb carrega "
+"(Unsupported) e o interior fica vazio."
+
+#: package/contents/ui/config.ui
+msgid "Optional"
+msgstr "Opcional"
+
+#: package/contents/ui/config.ui
+msgid ""
+"qt6-multimedia: 360-degree video background. Quick3D helpers: caps and "
+"torus preset. AssetUtils: bundled models. QtQuick.Shapes: radial gradient. "
+"A missing one hides only its feature."
+msgstr ""
+"qt6-multimedia: fundo de vídeo 360°. Helpers do Quick3D: tampas e preset de"
+" toro. AssetUtils: modelos incluídos. QtQuick.Shapes: degradado radial. "
+"Faltando um, só some a sua função."
+
+#: package/contents/ui/config.ui
+msgid "GPU"
+msgstr "GPU"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Any GPU that QtQuick3D supports (Mesa on Intel/AMD, the NVIDIA driver on "
+"Wayland). Without a visual module the effect paints a flat background."
+msgstr ""
+"Qualquer GPU que o QtQuick3D suporte (Mesa em Intel/AMD, o driver da NVIDIA"
+" no Wayland). Sem um módulo visual o efeito pinta um fundo plano."
 
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"

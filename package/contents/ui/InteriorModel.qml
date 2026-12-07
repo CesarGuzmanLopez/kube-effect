@@ -232,7 +232,7 @@ Item {
           // assetimporter rejects every model. Name the fix, not the symptom.
           const reason = String(loader.errorString);
           if (reason.indexOf("Unsupported") >= 0) {
-            console.warn("kube-effect: interior model failed (Unsupported): Qt cannot read any .glb. Install assimp (optional dependency of qt6-quick3d): sudo pacman -S assimp, then log in again. The interior stays empty until then.");
+            console.warn("kube-effect: interior model failed (Unsupported): Qt cannot read any .glb. Install the assimp library (optional dependency of qt6-quick3d): Arch \"sudo pacman -S assimp\", Fedora \"sudo dnf install assimp\", Debian/Ubuntu \"sudo apt install libassimp5\", openSUSE \"sudo zypper install libassimp5\". Then log in again; the interior stays empty until then.");
           } else {
             console.warn("kube-effect: interior model failed (" + reason + "); the interior stays empty");
           }

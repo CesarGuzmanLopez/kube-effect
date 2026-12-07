@@ -3066,6 +3066,12 @@
                                                 <property name="text">
                                                     <string notr="true">kube-effect 0.1</string>
                                                 </property>
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
+                                                </property>
                                                 <property name="styleSheet">
                                                     <string notr="true">color: #888888; font-weight: bold;</string>
                                                 </property>
@@ -3075,6 +3081,12 @@
                                             <widget class="QLabel" name="creditLabel">
                                                 <property name="text">
                                                     <string>By Cesar Gerardo Guzman Lopez. If it is useful to you, please star the repository:</string>
+                                                </property>
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
                                                 </property>
                                                 <property name="wordWrap">
                                                     <bool>true</bool>
@@ -3086,12 +3098,24 @@
                                                 <property name="text">
                                                     <string notr="true">&lt;a href="https://github.com/CesarGuzmanLopez/kube-effect"&gt;github.com/CesarGuzmanLopez/kube-effect&lt;/a&gt;</string>
                                                 </property>
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
+                                                </property>
                                             </widget>
                                         </item>
                                         <item>
                                             <widget class="QLabel" name="licenseLabel">
                                                 <property name="text">
                                                     <string>Licence: CC0-1.0 (public domain dedication) for the effect; bundled assets keep their own licence.</string>
+                                                </property>
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
                                                 </property>
                                                 <property name="wordWrap">
                                                     <bool>true</bool>
@@ -3103,6 +3127,12 @@
                                                 <property name="text">
                                                     <string>Bundled assets are CC0-1.0 or CC BY 4.0; authors and sources travel in docs/ATTRIBUTIONS.md.</string>
                                                 </property>
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
+                                                </property>
                                                 <property name="wordWrap">
                                                     <bool>true</bool>
                                                 </property>
@@ -3112,6 +3142,12 @@
                                             <widget class="QLabel" name="envHint">
                                                 <property name="text">
                                                     <string>Animated models (.glb) animate out of the box; only YOUR own files need this once. Then log out and back in:</string>
+                                                </property>
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
                                                 </property>
                                                 <property name="wordWrap">
                                                     <bool>true</bool>
@@ -3140,6 +3176,12 @@ echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</st
                                                 <property name="text">
                                                     <string>Click the box, select all (Ctrl+A) and copy (Ctrl+C).</string>
                                                 </property>
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
+                                                </property>
                                                 <property name="wordWrap">
                                                     <bool>true</bool>
                                                 </property>
@@ -3147,14 +3189,45 @@ echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</st
                                         </item>
                                         <item>
                                             <widget class="QGroupBox" name="advancedDepsGroup">
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
+                                                </property>
                                                 <property name="title">
                                                     <string>Dependencies</string>
                                                 </property>
                                                 <layout class="QVBoxLayout" name="advancedDepsLayout">
                                                     <item>
-                                                        <widget class="QLabel" name="advancedDepsRequired">
+                                                        <widget class="QLabel" name="depsRequiredTitle">
                                                             <property name="text">
-                                                                <string>Required: KWin / Plasma 6.0 or newer (6.6+ recommended), the QtQuick3D module of Qt 6 (package qt6-quick3d) and assimp, its optional dependency: without assimp every .glb fails to load (Unsupported) and the interior stays empty. Install them with "sudo pacman -S qt6-quick3d assimp" on Arch (qt6-qtquick3d and assimp on Fedora, qml6-module-qtquick3d and libassimp on Debian/Ubuntu).</string>
+                                                                <string>Required</string>
+                                                            </property>
+                                                            <property name="sizePolicy">
+                                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                                    <horstretch>0</horstretch>
+                                                                    <verstretch>0</verstretch>
+                                                                </sizepolicy>
+                                                            </property>
+                                                            <property name="wordWrap">
+                                                                <bool>true</bool>
+                                                            </property>
+                                                            <property name="styleSheet">
+                                                                <string notr="true">font-weight: bold;</string>
+                                                            </property>
+                                                        </widget>
+                                                    </item>
+                                                    <item>
+                                                        <widget class="QLabel" name="depsBase">
+                                                            <property name="text">
+                                                                <string>KWin / Plasma 6.0 or newer (6.6+ recommended) and the QtQuick3D module of Qt 6.</string>
+                                                            </property>
+                                                            <property name="sizePolicy">
+                                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                                    <horstretch>0</horstretch>
+                                                                    <verstretch>0</verstretch>
+                                                                </sizepolicy>
                                                             </property>
                                                             <property name="wordWrap">
                                                                 <bool>true</bool>
@@ -3162,9 +3235,15 @@ echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</st
                                                         </widget>
                                                     </item>
                                                     <item>
-                                                        <widget class="QLabel" name="advancedDepsOptional">
+                                                        <widget class="QLabel" name="depsAssimp">
                                                             <property name="text">
-                                                                <string>Optional: the QtMultimedia module of Qt 6 (qt6-multimedia) for the 360-degree video background; without it the effect paints the background colour. Some distributions ship the Quick3D helpers, AssetUtils and QtQuick.Shapes as separate QML packages: a missing one hides only the caps and the torus preset, the bundled models, or turns the radial gradient into a linear one.</string>
+                                                                <string>assimp (listed by qt6-quick3d as optional): without it every .glb fails with Unsupported and the interior stays empty.</string>
+                                                            </property>
+                                                            <property name="sizePolicy">
+                                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                                    <horstretch>0</horstretch>
+                                                                    <verstretch>0</verstretch>
+                                                                </sizepolicy>
                                                             </property>
                                                             <property name="wordWrap">
                                                                 <bool>true</bool>
@@ -3172,9 +3251,145 @@ echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</st
                                                         </widget>
                                                     </item>
                                                     <item>
-                                                        <widget class="QLabel" name="advancedDepsGpu">
+                                                        <widget class="QLabel" name="depsCmdArch">
                                                             <property name="text">
-                                                                <string>GPU: any driver QtQuick3D supports (Mesa on Intel/AMD, the proprietary NVIDIA driver on Wayland). Nothing here needs OpenGL-specific features, and the effect degrades to a flat background if a visual module is missing instead of failing.</string>
+                                                                <string notr="true">Arch:          sudo pacman -S qt6-quick3d assimp</string>
+                                                            </property>
+                                                            <property name="sizePolicy">
+                                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                                    <horstretch>0</horstretch>
+                                                                    <verstretch>0</verstretch>
+                                                                </sizepolicy>
+                                                            </property>
+                                                            <property name="wordWrap">
+                                                                <bool>true</bool>
+                                                            </property>
+                                                            <property name="styleSheet">
+                                                                <string notr="true">font-family: monospace;</string>
+                                                            </property>
+                                                        </widget>
+                                                    </item>
+                                                    <item>
+                                                        <widget class="QLabel" name="depsCmdFedora">
+                                                            <property name="text">
+                                                                <string notr="true">Fedora:        sudo dnf install qt6-qtquick3d assimp</string>
+                                                            </property>
+                                                            <property name="sizePolicy">
+                                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                                    <horstretch>0</horstretch>
+                                                                    <verstretch>0</verstretch>
+                                                                </sizepolicy>
+                                                            </property>
+                                                            <property name="wordWrap">
+                                                                <bool>true</bool>
+                                                            </property>
+                                                            <property name="styleSheet">
+                                                                <string notr="true">font-family: monospace;</string>
+                                                            </property>
+                                                        </widget>
+                                                    </item>
+                                                    <item>
+                                                        <widget class="QLabel" name="depsCmdDebian">
+                                                            <property name="text">
+                                                                <string notr="true">Debian/Ubuntu: sudo apt install qml6-module-qtquick3d libassimp5</string>
+                                                            </property>
+                                                            <property name="sizePolicy">
+                                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                                    <horstretch>0</horstretch>
+                                                                    <verstretch>0</verstretch>
+                                                                </sizepolicy>
+                                                            </property>
+                                                            <property name="wordWrap">
+                                                                <bool>true</bool>
+                                                            </property>
+                                                            <property name="styleSheet">
+                                                                <string notr="true">font-family: monospace;</string>
+                                                            </property>
+                                                        </widget>
+                                                    </item>
+                                                    <item>
+                                                        <widget class="QLabel" name="depsCmdSuse">
+                                                            <property name="text">
+                                                                <string notr="true">openSUSE:      sudo zypper install qt6-quick3d libassimp5</string>
+                                                            </property>
+                                                            <property name="sizePolicy">
+                                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                                    <horstretch>0</horstretch>
+                                                                    <verstretch>0</verstretch>
+                                                                </sizepolicy>
+                                                            </property>
+                                                            <property name="wordWrap">
+                                                                <bool>true</bool>
+                                                            </property>
+                                                            <property name="styleSheet">
+                                                                <string notr="true">font-family: monospace;</string>
+                                                            </property>
+                                                        </widget>
+                                                    </item>
+                                                    <item>
+                                                        <widget class="QLabel" name="depsOptionalTitle">
+                                                            <property name="text">
+                                                                <string>Optional</string>
+                                                            </property>
+                                                            <property name="sizePolicy">
+                                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                                    <horstretch>0</horstretch>
+                                                                    <verstretch>0</verstretch>
+                                                                </sizepolicy>
+                                                            </property>
+                                                            <property name="wordWrap">
+                                                                <bool>true</bool>
+                                                            </property>
+                                                            <property name="styleSheet">
+                                                                <string notr="true">font-weight: bold;</string>
+                                                            </property>
+                                                        </widget>
+                                                    </item>
+                                                    <item>
+                                                        <widget class="QLabel" name="depsOptional">
+                                                            <property name="text">
+                                                                <string>qt6-multimedia: 360-degree video background. Quick3D helpers: caps and torus preset. AssetUtils: bundled models. QtQuick.Shapes: radial gradient. A missing one hides only its feature.</string>
+                                                            </property>
+                                                            <property name="sizePolicy">
+                                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                                    <horstretch>0</horstretch>
+                                                                    <verstretch>0</verstretch>
+                                                                </sizepolicy>
+                                                            </property>
+                                                            <property name="wordWrap">
+                                                                <bool>true</bool>
+                                                            </property>
+                                                        </widget>
+                                                    </item>
+                                                    <item>
+                                                        <widget class="QLabel" name="depsGpuTitle">
+                                                            <property name="text">
+                                                                <string>GPU</string>
+                                                            </property>
+                                                            <property name="sizePolicy">
+                                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                                    <horstretch>0</horstretch>
+                                                                    <verstretch>0</verstretch>
+                                                                </sizepolicy>
+                                                            </property>
+                                                            <property name="wordWrap">
+                                                                <bool>true</bool>
+                                                            </property>
+                                                            <property name="styleSheet">
+                                                                <string notr="true">font-weight: bold;</string>
+                                                            </property>
+                                                        </widget>
+                                                    </item>
+                                                    <item>
+                                                        <widget class="QLabel" name="depsGpu">
+                                                            <property name="text">
+                                                                <string>Any GPU that QtQuick3D supports (Mesa on Intel/AMD, the NVIDIA driver on Wayland). Without a visual module the effect paints a flat background.</string>
+                                                            </property>
+                                                            <property name="sizePolicy">
+                                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                                    <horstretch>0</horstretch>
+                                                                    <verstretch>0</verstretch>
+                                                                </sizepolicy>
                                                             </property>
                                                             <property name="wordWrap">
                                                                 <bool>true</bool>
@@ -3183,6 +3398,19 @@ echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</st
                                                     </item>
                                                 </layout>
                                             </widget>
+                                        </item>
+                                        <item>
+                                            <spacer name="aboutBottomSpacer">
+                                                <property name="orientation">
+                                                    <enum>Qt::Vertical</enum>
+                                                </property>
+                                                <property name="sizeHint" stdset="0">
+                                                    <size>
+                                                        <width>20</width>
+                                                        <height>10</height>
+                                                    </size>
+                                                </property>
+                                            </spacer>
                                         </item>
                                     </layout>
                                 </widget>

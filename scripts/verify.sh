@@ -223,10 +223,22 @@ fi
 # 9c. assimp: qt6-quick3d lo lista como dependencia OPCIONAL y sin él Qt
 # rechaza TODO .glb (RuntimeLoader -> Unsupported). No es un fallo de la
 # batería: el efecto carga igual, solo se queda sin modelos.
-if command -v pacman >/dev/null 2>&1; then
-  if ! pacman -Qi assimp >/dev/null 2>&1; then
-    note "aviso: falta assimp (dependencia opcional de qt6-quick3d): los .glb no cargarán. sudo pacman -S assimp"
+# La detección es por LIBRERÍA (ldconfig), no por gestor: Arch la llama
+# assimp, Debian/openSUSE libassimp5. El comando del aviso sigue al gestor
+# que haya en la máquina.
+if ! ldconfig -p 2>/dev/null | grep -q 'libassimp'; then
+  if command -v pacman >/dev/null 2>&1; then
+    assimp_hint="sudo pacman -S assimp"
+  elif command -v dnf >/dev/null 2>&1; then
+    assimp_hint="sudo dnf install assimp"
+  elif command -v apt >/dev/null 2>&1; then
+    assimp_hint="sudo apt install libassimp5"
+  elif command -v zypper >/dev/null 2>&1; then
+    assimp_hint="sudo zypper install libassimp5"
+  else
+    assimp_hint="instala la librería assimp de tu distribución"
   fi
+  note "aviso: falta assimp (dependencia opcional de qt6-quick3d): los .glb no cargarán. $assimp_hint"
 fi
 
 # 10. REUSE: cada fichero del repo lleva copyright y licencia SPDX (los assets
@@ -240,7 +252,7 @@ else
   reuse_cmd=()
 fi
 if [ "${#reuse_cmd[@]}" -eq 0 ]; then
-  bad "reuse: no instalado (pacman -S reuse, o uvx reuse)"
+  bad "reuse: no instalado (Arch: pacman -S reuse · Fedora: dnf install reuse · Debian/Ubuntu: apt install reuse · openSUSE: zypper install reuse · o uvx reuse)"
 elif reuse_out=$("${reuse_cmd[@]}" lint 2>&1); then
   note "reuse: $(printf '%s\n' "$reuse_out" | grep -oE '[0-9]+ / [0-9]+' | head -1) ficheros con copyright y licencia"
 else

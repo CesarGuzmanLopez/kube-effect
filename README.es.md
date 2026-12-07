@@ -52,10 +52,10 @@ el interior se queda vacío. Cada distribución los nombra distinto:
 | Distribución | Necesario | Opcional |
 |---|---|---|
 | Arch / Manjaro | `qt6-quick3d` (+ `qt6-declarative`) y `assimp` | `qt6-multimedia` |
-| KDE Neon | `qml6-module-qtquick3d` (+ `qml6-module-qtquick`) y `libassimp` | `qml6-module-qtmultimedia` |
-| Debian 13+ / Ubuntu 24.04+ | `qml6-module-qtquick3d`, `qml6-module-qtquick3d-helpers`, `qml6-module-qtquick3d-assetutils`, `qml6-module-qtquick-shapes`, `libassimp` | `qml6-module-qtmultimedia` |
+| KDE Neon | `qml6-module-qtquick3d` (+ `qml6-module-qtquick`) y `libassimp5` | `qml6-module-qtmultimedia` |
+| Debian 13+ / Ubuntu 24.04+ | `qml6-module-qtquick3d`, `qml6-module-qtquick3d-helpers`, `qml6-module-qtquick3d-assetutils`, `qml6-module-qtquick-shapes`, `libassimp5` | `qml6-module-qtmultimedia` |
 | Fedora 41+ | `qt6-qtquick3d` y `assimp` | `qt6-qtmultimedia` |
-| openSUSE | `qt6-quick3d` y `assimp` | `qt6-multimedia-imports` |
+| openSUSE | `qt6-quick3d` y `libassimp5` | `qt6-multimedia-imports` |
 
 Usa tu gestor de paquetes (*Descubrir* y *GNOME Software* listan los mismos
 nombres), o:
@@ -64,8 +64,9 @@ nombres), o:
 sudo pacman -S qt6-quick3d qt6-declarative assimp qt6-multimedia   # Arch
 sudo apt install qml6-module-qtquick3d qml6-module-qtquick3d-helpers \
      qml6-module-qtquick3d-assetutils qml6-module-qtquick-shapes \
-     libassimp qml6-module-qtmultimedia                        # Neon / Debian / Ubuntu
+     libassimp5 qml6-module-qtmultimedia                       # Neon / Debian / Ubuntu
 sudo dnf install qt6-qtquick3d assimp qt6-qtmultimedia          # Fedora
+sudo zypper install qt6-quick3d assimp qt6-multimedia-imports  # openSUSE
 ```
 
 Cada módulo que falte te cuesta una función. Sin `qt6-multimedia` no hay

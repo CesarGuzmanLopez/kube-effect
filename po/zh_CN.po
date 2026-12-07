@@ -1116,42 +1116,43 @@ msgid "Dependencies"
 msgstr "依赖项"
 
 #: package/contents/ui/config.ui
-msgid ""
-"Required: KWin / Plasma 6.0 or newer (6.6+ recommended), the QtQuick3D "
-"module of Qt 6 (package qt6-quick3d) and assimp, its optional dependency: "
-"without assimp every .glb fails to load (Unsupported) and the interior "
-"stays empty. Install them with \"sudo pacman -S qt6-quick3d assimp\" on "
-"Arch (qt6-qtquick3d and assimp on Fedora, qml6-module-qtquick3d and "
-"libassimp on Debian/Ubuntu)."
-msgstr ""
-"必需：KWin / Plasma 6.0 或更新版本（推荐 6.6+）、Qt 6 的 QtQuick3D 模块（软件包 "
-"qt6-quick3d）以及它的可选依赖 assimp：缺少 assimp 时任何 .glb "
-"都无法加载（Unsupported），内部将保持空白。Arch 上安装：sudo pacman -S qt6-quick3d "
-"assimp（Fedora：qt6-qtquick3d 与 assimp；Debian/Ubuntu：qml6-module-qtquick3d 与 "
-"libassimp）。"
+msgid "Required"
+msgstr "必需"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Optional: the QtMultimedia module of Qt 6 (qt6-multimedia) for the "
-"360-degree video background; without it the effect paints the background "
-"colour. Some distributions ship the Quick3D helpers, AssetUtils and "
-"QtQuick.Shapes as separate QML packages: a missing one hides only the caps "
-"and the torus preset, the bundled models, or turns the radial gradient into"
-" a linear one."
-msgstr ""
-"可选：Qt 6 的 QtMultimedia 模块（qt6-multimedia），用于 360° 视频背景；缺少它时效果只绘制背景色。部分发行版把 "
-"Quick3D helpers、AssetUtils 和 QtQuick.Shapes 作为独立 QML "
-"包提供：缺少某一个时只会隐藏上下盖与圆环预设、内置模型，或让径向渐变变为线性。"
+"KWin / Plasma 6.0 or newer (6.6+ recommended) and the QtQuick3D module of "
+"Qt 6."
+msgstr "KWin / Plasma 6.0 或更新版本（推荐 6.6+）以及 Qt 6 的 QtQuick3D 模块。"
 
 #: package/contents/ui/config.ui
 msgid ""
-"GPU: any driver QtQuick3D supports (Mesa on Intel/AMD, the proprietary "
-"NVIDIA driver on Wayland). Nothing here needs OpenGL-specific features, and"
-" the effect degrades to a flat background if a visual module is missing "
-"instead of failing."
+"assimp (listed by qt6-quick3d as optional): without it every .glb fails "
+"with Unsupported and the interior stays empty."
+msgstr "assimp（qt6-quick3d 列为可选）：缺少它时任何 .glb 都无法加载（Unsupported），内部保持空白。"
+
+#: package/contents/ui/config.ui
+msgid "Optional"
+msgstr "可选"
+
+#: package/contents/ui/config.ui
+msgid ""
+"qt6-multimedia: 360-degree video background. Quick3D helpers: caps and "
+"torus preset. AssetUtils: bundled models. QtQuick.Shapes: radial gradient. "
+"A missing one hides only its feature."
 msgstr ""
-"GPU：任何 QtQuick3D 支持的驱动程序（Intel/AMD 上的 Mesa，Wayland 上的 NVIDIA "
-"专有驱动程序）。这里不需要任何 OpenGL 特定功能，如果缺少某个视觉模块，效果会降级为平面背景而不会失败。"
+"qt6-multimedia：360° 视频背景。Quick3D "
+"helpers：上下盖与圆环预设。AssetUtils：内置模型。QtQuick.Shapes：径向渐变。缺少某一项时只失去对应功能。"
+
+#: package/contents/ui/config.ui
+msgid "GPU"
+msgstr "GPU"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Any GPU that QtQuick3D supports (Mesa on Intel/AMD, the NVIDIA driver on "
+"Wayland). Without a visual module the effect paints a flat background."
+msgstr "QtQuick3D 支持的任何 GPU（Intel/AMD 用 Mesa，Wayland 上的 NVIDIA 驱动）。缺少视觉模块时效果只绘制纯色背景。"
 
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"
