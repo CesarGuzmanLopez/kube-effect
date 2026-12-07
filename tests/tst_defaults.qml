@@ -109,14 +109,14 @@ TestCase {
     compare(C.floorEnabled(data.raw), data.expected, data.tag);
   }
 
-  // InteriorSource ships Model: a clean install paints the included
-  // example (ModelExample Fox); garbage answers the schema default too,
-  // and Off stays reachable as an explicit choice.
-  function test_interiorSource_default_is_model() {
-    compare(C.DEFAULT_INTERIOR_SOURCE, C.InteriorSource.Model);
-    compare(C.interiorSource(null), C.InteriorSource.Model);
-    compare(C.interiorSource(undefined), C.InteriorSource.Model);
-    compare(C.interiorSource("garbage"), C.InteriorSource.Model);
+  // InteriorSource ships Atlantis: a clean install paints the aquarium.
+  // Garbage answers the schema default too, and every other source stays
+  // reachable as an explicit choice.
+  function test_interiorSource_default_is_atlantis() {
+    compare(C.DEFAULT_INTERIOR_SOURCE, C.InteriorSource.Atlantis);
+    compare(C.interiorSource(null), C.InteriorSource.Atlantis);
+    compare(C.interiorSource(undefined), C.InteriorSource.Atlantis);
+    compare(C.interiorSource("garbage"), C.InteriorSource.Atlantis);
     compare(C.interiorSource(C.InteriorSource.Off), C.InteriorSource.Off);
   }
 

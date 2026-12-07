@@ -126,7 +126,7 @@ const InteriorSource = {
 };
 // InteriorSource ships Model: a clean install paints the included example
 // (ModelExample Fox) out of the box; Off stays an explicit choice.
-const DEFAULT_INTERIOR_SOURCE = InteriorSource.Model;
+const DEFAULT_INTERIOR_SOURCE = InteriorSource.Atlantis;
 // Matches InteriorFrame. Solid: the child hangs off the cube node (turns
 // with the solid; the 2D image still billboards to the camera by default).
 // View: follows the camera orbit, so anchors/offsets read as the viewer's

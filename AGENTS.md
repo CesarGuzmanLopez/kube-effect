@@ -41,8 +41,8 @@ en `po/`. Un cambio por vez, verificado antes de pasar al siguiente.
   `X-KDE-ConfigModule=kcm_kwin4_genericscripted`, `X-KWin-Border-Activate`,
   `X-KWin-Config-TranslationDomain=kwin_effect_kube_effect`, `KPlugin.Version`
   (el `versionLabel` del KCM se contrasta contra él).
-- `contents/config/main.xml` — esquema KConfigXT: 97 entries, 23 enums.
-- `contents/ui/config.ui` — KCM genérico: 97 widgets `kcfg_*`, 220 celdas de
+- `contents/config/main.xml` — esquema KConfigXT: 92 entries, 22 enums.
+- `contents/ui/config.ui` — KCM genérico: 92 widgets `kcfg_*`, 214 celdas de
   formulario, `<connections>` señal→slot, sin lógica propia.
 - `contents/locale/<lang>/LC_MESSAGES/*.mo` — catálogos compilados (6 idiomas).
 - `contents/backgrounds/default-360.jpg` — panorama 360 incluido (2:1,
@@ -365,12 +365,14 @@ Defaults de instalación (todo modificable desde el KCM): `Floor=true` con
 incluido `contents/backgrounds/default-360.jpg`
 (`Constants.DEFAULT_PANORAMA_PATH`, resuelto con `Qt.resolvedUrl` en
 `ScreenView.qml`); `CubeFaceDisplacement=0` (caras pegadas, paridad cubo
-virgen), `InteriorSource=Model` y `ModelExample=Fox` (el zorro
-texturizado y animado pinta de fábrica; `InteriorSource=Off` vacía el
-interior y `ModelExample=None` vuelve al `ModelFile` manual);
+virgen), `InteriorSource=Atlantis` (la pecera pinta de fábrica; con 1–2
+escritorios el gate de volumen la deja fuera y el interior queda como el
+cubo virgen) y `ModelExample=Fox` (el zorro texturizado y animado sigue
+disponible en el KCM: `InteriorSource=Model` lo pinta, `ModelExample=None`
+vuelve al `ModelFile` manual y `InteriorSource=Off` vacía el interior);
 `ModelScale=0.8` (el tamaño de fábrica queda 20 % por debajo del auto-ajuste
 puro: el contain-fit sigue gobernando y el multiplicador se aplica encima).
-`InteriorSource=Atlantis` pinta el acuario completo de fábrica:
+El acuario completo va de fábrica:
 `AtlantisFishOn/WaterOn/SeabedOn/BubblesOn=true` (no existe `AtlantisFloraOn`:
 la flora estática va con el mismo `AtlantisSeabedOn`); el gate de
 volumen sigue apagándolo con 1–2 escritorios.

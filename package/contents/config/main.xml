@@ -554,11 +554,13 @@
          The KCM combo drives a QStackedWidget (the Background-tab pattern)
          showing only the chosen source's controls, and the runtime paints
          exactly that source - the others' values stay stored but inert.
-         Model (default) paints the included example (ModelExample Fox)
-         out of the box; Off = empty interior, still an explicit choice.
-         Order: Off, Model, Image, Shape.-->
+         Atlantis (default) paints the aquarium out of the box (it needs
+         3 or more desktops: the flat sheet keeps the virgin look); Model
+         paints the included example (ModelExample Fox) or the manual file,
+         and Off leaves the interior empty. All explicit choices.
+         Order: Off, Model, Image, Shape, Atlantis.-->
     <entry name="InteriorSource" type="Enum">
-      <default>Model</default>
+      <default>Atlantis</default>
       <choices>
         <choice name="Off"/>
         <choice name="Model"/>

@@ -91,8 +91,8 @@ TestCase {
     compare(C.interiorSource(1), 1);
     compare(C.interiorSource(2), 2);
     compare(C.interiorSource(3), 3);
-    compare(C.interiorSource(99), 1);
-    compare(C.interiorSource(null), 1);
+    compare(C.interiorSource(99), 4);
+    compare(C.interiorSource(null), 4);
     compare(C.interiorObject(0), 0);
     compare(C.interiorObject(1), 1);
     compare(C.interiorObject(2), 0);
@@ -130,7 +130,7 @@ TestCase {
     compare(C.interiorSide(null), 0);
   }
   function test_interior_resolvers() {
-    compare(C.interiorSource(null), 1);
+    compare(C.interiorSource(null), 4);
     compare(C.interiorObject(null), 0);
     compare(C.interiorFrame(null), 0);
     compare(C.interiorAnchorX(null), 0);
@@ -205,7 +205,7 @@ TestCase {
     compare(C.modelClip(undefined), 0);
     compare(C.capOpacity(nan), 0.8);
     compare(C.floorDistance(""), 120);
-    compare(C.interiorSource(nan), 1);
+    compare(C.interiorSource(nan), 4);
     compare(C.interiorObject(""), 0);
     compare(C.interiorLightAngle(undefined, 7, -90, 90), 7);
     compare(C.interiorOffsetPx(nan, 0, 100), 0);
