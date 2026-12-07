@@ -29,9 +29,9 @@ TestCase {
     verify(!C.gradientFollows(0));
   }
   function test_face_distance_and_azimuth_resolvers() {
-    // Installation defaults: 0.9 at rest (10 % transparent) and 0.5 while
-    // turning (the factory "half transparent while it rotates").
-    compare(C.faceOpacity(null, null, false), 0.9);
+    // Installation defaults: 0.75 at rest (25 % transparent, the static
+    // desktop shows the interior through it) and 0.5 while turning.
+    compare(C.faceOpacity(null, null, false), 0.75);
     compare(C.faceOpacity(null, null, true), 0.5);
     compare(C.faceOpacity(-4, 4, false), 0.1);
     compare(C.faceFadeDuration(null), 120);

@@ -29,3 +29,6 @@ secrets/
 
 # msgmerge backups
 po/*.po~
+
+# release artifacts
+/dist/

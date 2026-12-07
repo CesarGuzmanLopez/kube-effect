@@ -161,8 +161,16 @@ if [ -z "$TEST_WP" ]; then
     TEST_WP=0
     ;;
   *)
-    echo "error: KUBE_NESTED_WALLPAPER vale '$KUBE_NESTED_WALLPAPER' (test|system)" >&2
-    exit 2
+    # Una RUTA a una imagen: se usa tal cual (capturas de pantalla con un fondo
+    # decente). Sin el patrón direccional, que solo existe para identificar la
+    # cara k en las pruebas.
+    if [ -f "${KUBE_NESTED_WALLPAPER}" ]; then
+      TEST_WP=1
+      WP_FILE="${KUBE_NESTED_WALLPAPER}"
+    else
+      echo "error: KUBE_NESTED_WALLPAPER vale '$KUBE_NESTED_WALLPAPER' (test|system|ruta a una imagen)" >&2
+      exit 2
+    fi
     ;;
   esac
 fi
@@ -483,9 +491,14 @@ elif ! command -v python3 >/dev/null 2>&1 || ! python3 -c 'import PIL' 2>/dev/nu
   WP_STATUS="del sistema (falta python3+PIL)"
 else
   WP_DIR="$HARNESS_ROOT/wallpaper"
-  WP_PNG="$WP_DIR/directional.png"
   mkdir -p "$WP_DIR"
-  python3 - "$WP_PNG" "$NESTED_WIDTH" "$NESTED_HEIGHT" <<'PYW' >/dev/null
+  if [ -n "${WP_FILE:-}" ]; then
+    WP_PNG="$WP_DIR/$(basename "$WP_FILE")"
+    cp -f "$WP_FILE" "$WP_PNG"
+    SAY "wallpaper propio: $WP_FILE"
+  else
+    WP_PNG="$WP_DIR/directional.png"
+    python3 - "$WP_PNG" "$NESTED_WIDTH" "$NESTED_HEIGHT" <<'PYW' >/dev/null
 from PIL import Image, ImageDraw, ImageFont
 import sys
 out, w, h = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
@@ -506,6 +519,7 @@ except Exception:
 d.text((w // 2 - 150, h - 80), "ARRIBA", fill=(255, 255, 255), font=f)
 img.save(out)
 PYW
+  fi
   if [ -s "$WP_PNG" ]; then
     SAY "wallpaper de prueba generado: $WP_PNG (${NESTED_WIDTH}x${NESTED_HEIGHT})"
     WP_STATUS="de prueba (direccional): $WP_PNG"

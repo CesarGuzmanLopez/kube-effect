@@ -1,0 +1,22 @@
+# Verificación de la rama de desarrollo: el mismo batería que en local
+# (qmllint, qmlformat, xmllint, contrato del esquema, store-only, tests,
+# i18n). No publica nada.
+name: verify
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: install the Qt stack
+        run: pacman -Syu --noconfirm --needed git bash python qt6-declarative qt6-quick3d libxml2 gettext
+      - uses: actions/checkout@v4
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: scripts/verify.sh
+        run: bash scripts/verify.sh
