@@ -89,7 +89,7 @@ en `po/`. Un cambio por vez, verificado antes de pasar al siguiente.
   Vuena se le quitó el nodo LOD1 (Qt pinta todos los nodos de escena) y su
   albedo 2048 bajó a 512; las texturas tevy grandes se limitaron a 256
   (los peces se ven a ~100-200 px). Todos los archivos quedan < 600 KB.
-  `AtlantisFishCount` default 7, tope 40: con ≤9 especies distintas, por
+  `AtlantisFishCount` default 10, tope 40: con ≤9 especies distintas, por
   encima se reparten cíclicamente. La flora vuelve como decoración ESTÁTICA
   (hierba `grass1-3`, rocas `rock1-3` y corales CC0 de tevy
   brain/staghorn/table) sobre el suelo marino, sin sway ni reloj (ver el bug
@@ -391,8 +391,8 @@ volumen cerrado — `Atlantis.atlantisVolumeOk(faceCount, isSheet)` exige
 `faceCount >= 3 && !isSheet` (solo la hoja 2D no pinta, paridad virgen). El
 gate cuenta ESCRITORIOS: un cilindro de 2 escritorios (drum cerrado, isSheet
 false) tampoco pinta acuario.
-`AtlantisFishCount` Int 1..40 (default 7); `AtlantisFishSize` Int 4..60
-(default 9, % de la altura interior); `AtlantisFishSpeed` Double 0.0..5.0
+`AtlantisFishCount` Int 1..40 (default 10); `AtlantisFishSize` Int 4..60
+(default 14, % de la altura interior); `AtlantisFishSpeed` Double 0.0..5.0
 (default 1.0, escala real: `atlantisFishSpeed` la mapea por tramos, 0 →
 0.25x, 1 → 1x, 5 → 2.5x, monótona; `atlantisSwim.js` computa
 `cruise = clamp(fish.speed, MIN_SPEED, MAX_SPEED) * spd`, así la variedad
