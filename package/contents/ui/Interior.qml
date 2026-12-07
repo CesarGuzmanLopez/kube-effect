@@ -440,11 +440,29 @@ Node {
   // centered instead of guessing.
   Loader {
     id: modelLoader
-    // Hidden outputs load no model (screenVisible follows ScreenView's gate).
+    // One model-failure message per activation, shared by every holder of this
+  // interior: ten fish failing for the same missing library must not fill the
+  // journal, and a `.glb` that cannot be read has to name the fix once.
+  property bool modelWarned: false
+  function noteModelFailure(reason) {
+    if (interior.modelWarned) {
+      return;
+    }
+    interior.modelWarned = true;
+    const text = String(reason);
+    if (text.indexOf("Unsupported") >= 0) {
+      console.warn("kube-effect: no .glb can be read: install assimp (optional dependency of qt6-quick3d). Arch \"sudo pacman -S assimp\", Fedora \"sudo dnf install assimp\", Debian/Ubuntu \"sudo apt install libassimp5\", openSUSE \"sudo zypper install libassimp5\"; otherwise use LowQuality or a sprite source.");
+    } else {
+      console.warn("kube-effect: interior model failed (" + text + "); the interior stays empty");
+    }
+  }
+
+  // Hidden outputs load no model (screenVisible follows ScreenView's gate).
     active: interior.modelActive && interior.screenVisible
     source: "InteriorModel.qml"
     onLoaded: {
       item.sceneParent = Qt.binding(() => interior);
+      item.warningSink = Qt.binding(() => interior);
       item.modelFile = Qt.binding(() => interior.modelSource);
       item.clip = Qt.binding(() => Constants.modelClip(interior.modelClipRaw));
       item.fitHeight = Qt.binding(() => interior.fit);

@@ -35,6 +35,9 @@ Item {
 
   // Scene node this model decorates (the Interior block).
   property Node sceneParent: null
+  // Shared failure sink (the Aquarium): one message per activation, not one
+  // per fish holder, even when ten fish fail for the same missing library.
+  property var warningSink: null
   // Qt owns the loaded subtree: the RuntimeLoader is a QObject child of this
   // holder, so destroying the holder destroys the pivot and its loader (the
   // Object3D.parent link is only a scene-graph reference). No explicit
@@ -237,7 +240,11 @@ Item {
           // qt6-quick3d lists assimp as optional, and without it Qt's
           // assetimporter rejects every model. Name the fix, not the symptom.
           const reason = String(loader.errorString);
-          if (reason.indexOf("Unsupported") >= 0) {
+          if (holder.warningSink !== null && holder.warningSink !== undefined && typeof holder.warningSink.noteModelFailure === "function") {
+            // One message per activation: the Aquarium owns the flag, so ten
+            // fish failing for the same missing library warn once.
+            holder.warningSink.noteModelFailure(reason);
+          } else if (reason.indexOf("Unsupported") >= 0) {
             console.warn("kube-effect: interior model failed (Unsupported): Qt cannot read any .glb. Install the assimp library (optional dependency of qt6-quick3d): Arch \"sudo pacman -S assimp\", Fedora \"sudo dnf install assimp\", Debian/Ubuntu \"sudo apt install libassimp5\", openSUSE \"sudo zypper install libassimp5\". Then log in again; the interior stays empty until then.");
           } else {
             console.warn("kube-effect: interior model failed (" + reason + "); the interior stays empty");

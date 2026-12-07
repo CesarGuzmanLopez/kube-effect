@@ -133,6 +133,22 @@ Node {
     aquarium.poolAttacks = any;
   }
 
+  // One model-failure message per activation: the fish holders all report the
+  // same missing library, and a warning per holder per open filled the journal
+  // (1771 lines in the field report). The library hint is named once.
+  function noteModelFailure(reason) {
+    if (aquarium.modelWarned) {
+      return;
+    }
+    aquarium.modelWarned = true;
+    const text = String(reason);
+    if (text.indexOf("Unsupported") >= 0) {
+      console.warn("kube-effect: no .glb can be read: install assimp (optional dependency of qt6-quick3d). Arch \"sudo pacman -S assimp\", Fedora \"sudo dnf install assimp\", Debian/Ubuntu \"sudo apt install libassimp5\", openSUSE \"sudo zypper install libassimp5\". Log in again afterwards; the school paints sprites until then.");
+    } else {
+      console.warn("kube-effect: interior model failed (" + text + "); the school paints sprites");
+    }
+  }
+
   // Usable volume walls: face half-planes / drum radius + water band.
   function volumeWalls() {
     const s = aquarium.solid;
@@ -460,6 +476,7 @@ Node {
           // Bindings, not assignments: the KCM and the schedule change the
           // clip and the gain while the fish swims.
           item.sceneParent = Qt.binding(() => fishRoot);
+          item.warningSink = Qt.binding(() => aquarium);
           item.modelFile = Qt.binding(() => fishRoot.shown && fishRoot.entry !== null ? Qt.resolvedUrl("../" + fishRoot.entry.path) : "");
           item.clipName = Qt.binding(() => aquarium.clipNames[fishRoot.index] !== undefined ? aquarium.clipNames[fishRoot.index] : (fishRoot.entry !== null && fishRoot.entry.clips !== undefined && fishRoot.entry.clips.length > 0 ? fishRoot.entry.clips[0] : ""));
           item.motionGain = Qt.binding(() => aquarium.fishGains[fishRoot.index] !== undefined ? aquarium.fishGains[fishRoot.index] : 1);
@@ -915,6 +932,7 @@ Node {
         active: !aquarium.lowQuality && !mirrorRoot.fallback && mirrorRoot.leaderModelNow !== null
         onLoaded: {
           item.sceneParent = Qt.binding(() => mirrorRoot);
+          item.warningSink = Qt.binding(() => aquarium);
           item.modelFile = Qt.binding(() => mirrorRoot.leaderModel !== null && mirrorRoot.leaderModel !== undefined ? mirrorRoot.leaderModel.modelFile : "");
           item.playback = Qt.binding(() => false);
           item.mirrorCopy = Qt.binding(() => true);
