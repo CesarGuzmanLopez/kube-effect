@@ -225,7 +225,6 @@ Node {
       // hull and the quads: one fade, never a second invented value.
       opacityValue: (isTop ? capsSource.topOpacityValue : capsSource.bottomOpacityValue) * mirror.strength
       onImageUnavailable: reason => capsSource.reportCapImageFailure(isTop, reason)
-      onSurfaceDegraded: reason => capsSource.reportCapImageFailure(isTop, reason)
     }
   }
   // qmllint enable missing-property

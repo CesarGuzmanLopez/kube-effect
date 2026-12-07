@@ -281,10 +281,6 @@ msgid "Top cap content:"
 msgstr "Contenido de la tapa superior:"
 
 #: package/contents/ui/config.ui
-msgid "Arrow"
-msgstr "Flecha (Arrow)"
-
-#: package/contents/ui/config.ui
 msgid "Top cap color:"
 msgstr "Color de la tapa superior:"
 
@@ -315,14 +311,6 @@ msgid ""
 msgstr ""
 "Imagen local en la tapa superior; si falta o no abre, se pinta el color y se "
 "avisa una vez."
-
-#: package/contents/ui/config.ui
-msgid ""
-"Cyan arrow + magenta corner mark: read the actual rotation of the solid at a "
-"glance."
-msgstr ""
-"Flecha cian + marca de esquina magenta: leen de un vistazo la rotación real "
-"del sólido."
 
 #: package/contents/ui/config.ui
 msgid "Cap opacity (%):"

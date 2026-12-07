@@ -281,10 +281,6 @@ msgid "Top cap content:"
 msgstr "上キャップの内容:"
 
 #: package/contents/ui/config.ui
-msgid "Arrow"
-msgstr "矢印"
-
-#: package/contents/ui/config.ui
 msgid "Top cap color:"
 msgstr "上キャップの色:"
 
@@ -315,13 +311,6 @@ msgid ""
 msgstr ""
 "上キャップ上のローカル画像。欠けているか開けない場合は色が塗られ、警告が一度"
 "表示されます。"
-
-#: package/contents/ui/config.ui
-msgid ""
-"Cyan arrow + magenta corner mark: read the actual rotation of the solid at a "
-"glance."
-msgstr ""
-"シアン矢印 + マゼンタの隅の印: ソリッドの実際の回転を一目で読み取れます。"
 
 #: package/contents/ui/config.ui
 msgid "Cap opacity (%):"

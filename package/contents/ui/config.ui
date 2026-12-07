@@ -282,7 +282,6 @@
                                                                                 <item><property name="text"><string>Color</string></property></item>
                                                                                 <item><property name="text"><string>Gradient</string></property></item>
                                                                                 <item><property name="text"><string>Image</string></property></item>
-                                                                                <item><property name="text"><string>Arrow</string></property></item>
                                                                             </widget>
                                                                         </item>
                                                                     </layout>
@@ -295,7 +294,7 @@
                                                                 </item>
                                                                 <item>
                                                                     <widget class="QStackedWidget" name="capTopStack">
-                                                                        <property name="currentIndex"><number>3</number></property>
+                                                                        <property name="currentIndex"><number>0</number></property>
                                                                         <widget class="QWidget" name="capTopColorPage">
                                                                             <layout class="QFormLayout" name="capTopColorForm">
                                                                                 <item row="0" column="0" colspan="2">
@@ -356,16 +355,6 @@
                                                                                 </item>
                                                                             </layout>
                                                                         </widget>
-                                                                        <widget class="QWidget" name="capTopArrowPage">
-                                                                            <layout class="QFormLayout" name="capTopArrowForm">
-                                                                                <item row="0" column="0" colspan="2">
-                                                                                    <widget class="QLabel" name="capTopArrowHint">
-                                                                                        <property name="text"><string>Cyan arrow + magenta corner mark: read the actual rotation of the solid at a glance.</string></property>
-                                                                                        <property name="wordWrap"><bool>true</bool></property>
-                                                                                    </widget>
-                                                                                </item>
-                                                                            </layout>
-                                                                        </widget>
                                                                     </widget>
                                                                 </item>
                                                                 <item>
@@ -404,7 +393,6 @@
                                                                                 <item><property name="text"><string>Color</string></property></item>
                                                                                 <item><property name="text"><string>Gradient</string></property></item>
                                                                                 <item><property name="text"><string>Image</string></property></item>
-                                                                                <item><property name="text"><string>Arrow</string></property></item>
                                                                             </widget>
                                                                         </item>
                                                                     </layout>
@@ -417,7 +405,7 @@
                                                                 </item>
                                                                 <item>
                                                                     <widget class="QStackedWidget" name="capBottomStack">
-                                                                        <property name="currentIndex"><number>3</number></property>
+                                                                        <property name="currentIndex"><number>0</number></property>
                                                                         <widget class="QWidget" name="capBottomColorPage">
                                                                             <layout class="QFormLayout" name="capBottomColorForm">
                                                                                 <item row="0" column="0" colspan="2">
@@ -473,16 +461,6 @@
                                                                                 <item row="2" column="0" colspan="2">
                                                                                     <widget class="QLabel" name="capBottomImageHint">
                                                                                         <property name="text"><string>Local image on the bottom cap; if missing or it fails to open, the color is painted and a warning is shown once.</string></property>
-                                                                                        <property name="wordWrap"><bool>true</bool></property>
-                                                                                    </widget>
-                                                                                </item>
-                                                                            </layout>
-                                                                        </widget>
-                                                                        <widget class="QWidget" name="capBottomArrowPage">
-                                                                            <layout class="QFormLayout" name="capBottomArrowForm">
-                                                                                <item row="0" column="0" colspan="2">
-                                                                                    <widget class="QLabel" name="capBottomArrowHint">
-                                                                                        <property name="text"><string>Cyan arrow + magenta corner mark: read the actual rotation of the solid at a glance.</string></property>
                                                                                         <property name="wordWrap"><bool>true</bool></property>
                                                                                     </widget>
                                                                                 </item>

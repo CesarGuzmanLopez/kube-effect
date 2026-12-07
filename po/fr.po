@@ -287,10 +287,6 @@ msgid "Top cap content:"
 msgstr "Contenu du couvercle supérieur :"
 
 #: package/contents/ui/config.ui
-msgid "Arrow"
-msgstr "Flèche"
-
-#: package/contents/ui/config.ui
 msgid "Top cap color:"
 msgstr "Couleur du couvercle supérieur :"
 
@@ -322,14 +318,6 @@ msgid ""
 msgstr ""
 "Image locale sur le couvercle supérieur ; si elle manque ou ne s'ouvre pas, "
 "la couleur est peinte et un avertissement est affiché une fois."
-
-#: package/contents/ui/config.ui
-msgid ""
-"Cyan arrow + magenta corner mark: read the actual rotation of the solid at a "
-"glance."
-msgstr ""
-"Flèche cyan + marque d'angle magenta : lisent d'un coup d'œil la rotation "
-"réelle du solide."
 
 #: package/contents/ui/config.ui
 msgid "Cap opacity (%):"

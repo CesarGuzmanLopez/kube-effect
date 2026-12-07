@@ -65,7 +65,7 @@ TestCase {
     compare(C.azimuthRangeFor(1, 4, true), [null, null]);
     compare(C.azimuthRangeFor(0, 1, false), [-80, 80]);
   }
-  function test_arrow_and_cap_resolvers() {
+  function test_arrow_keys_and_cap_resolvers() {
     compare(C.cylinderRadius(null, 10, 2), 0);
     compare(C.cylinderRadius(4, 10, -2), 4 * 10 / (2 * Math.PI));
     compare(C.cylinderRadius(4, 10, null), 4 * 10 / (2 * Math.PI));
@@ -74,7 +74,7 @@ TestCase {
     compare(C.arrowAzimuth(10, 1, null, null, null, [0, 90]), 10);
     compare(C.capOpacity(null), 0.8);
     compare(C.capOpacity(150), 1);
-    compare(C.capContent(null), 3);
+    compare(C.capContent(null), 0);
     compare(C.capGradientType(99), 0);
     compare(C.capImageFit("1"), 0);
     compare(C.capImageSource(null), "");
@@ -83,9 +83,9 @@ TestCase {
     compare(C.capContent(0), 0);
     compare(C.capContent(1), 1);
     compare(C.capContent(2), 2);
-    compare(C.capContent(3), 3);
-    compare(C.capContent(99), 3);
-    compare(C.capContent(null), 3);
+    compare(C.capContent(3), 0);
+    compare(C.capContent(99), 0);
+    compare(C.capContent(null), 0);
     compare(C.imageFit(0), 0);
     compare(C.imageFit(1), 1);
     compare(C.imageFit(2), 2);

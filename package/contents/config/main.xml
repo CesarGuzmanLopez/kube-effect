@@ -186,19 +186,14 @@
     <entry name="CapBottom" type="Bool">
       <default>false</default>
     </entry>
-    <!-- Arrow (3) is each cap's content DEFAULT because a uniform colour
-             cannot show orientation: the asymmetric marker (cyan arrow +
-             magenta corner glyph) makes rotation and mirroring readable at a
-             glance, which is what keeps the bottom cap's 180-deg-Z mirror
-             verifiable. Unknown kwinrc values fall back to Arrow through
-             constants.js capContent.-->
+    <!-- Color is each cap's content DEFAULT. Unknown kwinrc values fall
+             back to Color through constants.js capContent.-->
     <entry name="CapTopContent" type="Enum">
-      <default>Arrow</default>
+      <default>Color</default>
       <choices>
         <choice name="Color"/>
         <choice name="Gradient"/>
         <choice name="Image"/>
-        <choice name="Arrow"/>
       </choices>
     </entry>
     <entry name="CapTopColor" type="Color">
@@ -246,12 +241,11 @@
       <max>100</max>
     </entry>
     <entry name="CapBottomContent" type="Enum">
-      <default>Arrow</default>
+      <default>Color</default>
       <choices>
         <choice name="Color"/>
         <choice name="Gradient"/>
         <choice name="Image"/>
-        <choice name="Arrow"/>
       </choices>
     </entry>
     <entry name="CapBottomColor" type="Color">

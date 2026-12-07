@@ -165,7 +165,6 @@ Node {
   // this node's geometry, never writes it.
   property alias capTop: capsPair.capTop
   property alias capBottom: capsPair.capBottom
-  property alias debugOverlay: capsPair.debugOverlay
   // Independent caps: raw per-side values; CapsPair resolves them per cap.
   property alias capTopContent: capsPair.capTopContent
   property alias capBottomContent: capsPair.capBottomContent

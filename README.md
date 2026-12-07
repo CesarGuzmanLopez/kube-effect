@@ -11,8 +11,8 @@ Nothing to compile, no native module, Wayland only.
 | | |
 |---|---|
 | ![Polygon cube: four desktops, the aquarium inside, 3D window layers on the faces](docs/screenshots/01-polygon-cube.jpg) | ![Cylinder shape with the same content](docs/screenshots/02-cylinder.jpg) |
-| ![Custom top cap: arrow content in a custom colour](docs/screenshots/03-top-cap.jpg) | ![Three desktops: a triangular prism with the same aquarium](docs/screenshots/05-triangle-three-desktops.jpg) |
-| ![Solid with no interior: both caps on, the floor mat visible](docs/screenshots/06-solid-without-aquarium.jpg) | ![Two-sided flat sheet used with 1-2 desktops, with its floor mirror](docs/screenshots/04-flat-sheet.jpg) |
+| ![Three desktops: a triangular prism with the same aquarium](docs/screenshots/05-triangle-three-desktops.jpg) | ![Solid with no interior: both caps on, the floor mat visible](docs/screenshots/06-solid-without-aquarium.jpg) |
+| ![Two-sided flat sheet used with 1-2 desktops, with its floor mirror](docs/screenshots/04-flat-sheet.jpg) | |
 
 ## Install
 

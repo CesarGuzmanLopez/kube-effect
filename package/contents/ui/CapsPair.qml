@@ -28,14 +28,11 @@ Node {
 
   property bool capTop: false
   property bool capBottom: false
-  // Diagnostic overlay: while on, both caps paint Arrow whatever their
-  // stored content says; the kwinrc values stay untouched.
-  property bool debugOverlay: false
   // Each cap owns its raw kwinrc keys (from ScreenView): the existing
   // resolvers coerce content, fit, gradient type, opacity and the
   // local-only image source side by side.
-  property int capTopContent: Constants.CapTopContent.Arrow
-  property int capBottomContent: Constants.CapBottomContent.Arrow
+  property int capTopContent: Constants.CapTopContent.Color
+  property int capBottomContent: Constants.CapBottomContent.Color
   property color capTopColor: "#1b3fd8"
   property color capBottomColor: "#1b3fd8"
   property color capTopColor2: "#0a1a5e"
@@ -51,8 +48,8 @@ Node {
   property int capTopOpacity: 80
   property int capBottomOpacity: 80
   // Resolved once per side: each cap reads one interpretation of its values.
-  readonly property int topContentType: debugOverlay ? Constants.CapTopContent.Arrow : Constants.capContent(capTopContent)
-  readonly property int bottomContentType: debugOverlay ? Constants.CapBottomContent.Arrow : Constants.capContent(capBottomContent)
+  readonly property int topContentType: Constants.capContent(capTopContent)
+  readonly property int bottomContentType: Constants.capContent(capBottomContent)
   readonly property int topGradientTypeResolved: Constants.capGradientType(capTopGradientType)
   readonly property int bottomGradientTypeResolved: Constants.capGradientType(capBottomGradientType)
   readonly property int topImageFitResolved: Constants.capImageFit(capTopImageFit)
@@ -62,8 +59,7 @@ Node {
   readonly property real topOpacityValue: Constants.capOpacity(capTopOpacity)
   readonly property real bottomOpacityValue: Constants.capOpacity(capBottomOpacity)
   // Single warning budget PER cap: each side can point at its own image, so
-  // imageUnavailable/surfaceDegraded log once on the top and once on the
-  // bottom cap.
+  // imageUnavailable logs once on the top and once on the bottom cap.
   property bool topWarned: false
   property bool bottomWarned: false
   function reportCapImageFailure(isTop, reason) {
@@ -108,7 +104,7 @@ Node {
   // about Z — NOT X: X maps azimuth a -> 180 - a, which is not a symmetry
   // of the face-corner ring, so the mis-rotated ring pierces the faces and
   // opens gaps. Z flips the +Y normal outward-down and mirrors the content
-  // (u -> 1 - u), which the asymmetric Arrow makes readable. Distinct Y
+  // (u -> 1 - u); the per-face cosine stays readable. Distinct Y
   // centroids keep the ordering rule: caps never paint over the front
   // faces.
   Repeater3D {
@@ -129,7 +125,6 @@ Node {
       imageFit: isTop ? pair.topImageFitResolved : pair.bottomImageFitResolved
       opacityValue: isTop ? pair.topOpacityValue : pair.bottomOpacityValue
       onImageUnavailable: reason => pair.reportCapImageFailure(isTop, reason)
-      onSurfaceDegraded: reason => pair.reportCapImageFailure(isTop, reason)
     }
   }
 }

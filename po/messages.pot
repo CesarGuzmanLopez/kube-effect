@@ -244,10 +244,6 @@ msgid "Top cap content:"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Arrow"
-msgstr ""
-
-#: package/contents/ui/config.ui
 msgid "Top cap color:"
 msgstr ""
 
@@ -274,11 +270,6 @@ msgstr ""
 #: package/contents/ui/config.ui
 msgid ""
 "Local image on the top cap; if missing or it fails to open, the color is painted and a warning is shown once."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"Cyan arrow + magenta corner mark: read the actual rotation of the solid at a glance."
 msgstr ""
 
 #: package/contents/ui/config.ui

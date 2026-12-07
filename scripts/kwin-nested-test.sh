@@ -9,7 +9,7 @@
 # fuera una INSTALACIÓN LIMPIA: kwinrc de fábrica, 3 escritorios virtuales (KUBE_NESTED_DESKTOPS), una
 # ventana por cara y plasmashell con el panel y un WALLPAPER DE PRUEBA
 # direccional generado por el propio arnés (izquierda/derecha/arriba/abajo,
-# flecha, esquina magenta y rejilla; --no-test-wallpaper vuelve al wallpaper
+# cuadrante magenta y rejilla; --no-test-wallpaper vuelve al wallpaper
 # del sistema). Plasma no admite un wallpaper por escritorio virtual (KDE bug
 # 155150), así que cada escritorio se reconoce por la app que el arnés lanza
 # en él (konsole/dolphin/kate por defecto). Los plasmoids descargados no se
@@ -57,7 +57,7 @@ uso: scripts/kwin-nested-test.sh [--no-plasma] [--no-apps]
   acuario Atlantis necesita), una ventana por
   cara y plasmashell con el panel y un
   WALLPAPER DE PRUEBA direccional generado al arrancar (IZQ/DER/ARR/ABA en los
-  bordes, flecha centro→ARR, cuadrante magenta en la esquina superior-izquierda
+  bordes, cuadrante magenta en la esquina superior-izquierda
   y rejilla cada 100 px) más una app distinta por escritorio.
   Sirve para ver de un vistazo rotaciones y espejos de caras y tapas, por
   dónde asoma el casco y que la cara k muestra el escritorio k.
@@ -777,9 +777,9 @@ cat <<EOF
    3. Configura el efecto DENTRO del anidado (System Settings), o edita
       $CFG/kwinrc  sección [Effect-kube-effect].
    4. Rota los escritorios/fondos y comprueba lo que quieras.
-      Con el wallpaper de prueba: la flecha debe apuntar a ARR y el cuadrante
-      magenta debe quedar en la esquina superior-IZQUIERDA; si el patrón sale
-      espejado o girado, esa cara (o tapa) está mapeando la textura al revés.
+      Con el wallpaper de prueba: la cuadrícula y el cuadrante magenta deben
+      quedar en la esquina superior-IZQUIERDA de cada cara; si el patrón sale
+      espejado o girado, esa cara está mapeando la textura al revés.
       La app de cada escritorio debe verse SOLO en la cara de ese escritorio.
 
    Engranaje del efecto = menú QML (config.ui).

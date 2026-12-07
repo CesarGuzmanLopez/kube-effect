@@ -284,10 +284,6 @@ msgid "Top cap content:"
 msgstr "Inhalt der oberen Kappe:"
 
 #: package/contents/ui/config.ui
-msgid "Arrow"
-msgstr "Pfeil"
-
-#: package/contents/ui/config.ui
 msgid "Top cap color:"
 msgstr "Farbe der oberen Kappe:"
 
@@ -319,14 +315,6 @@ msgid ""
 msgstr ""
 "Lokales Bild auf der oberen Kappe; fehlt es oder lässt es sich nicht öffnen, "
 "wird die Farbe gemalt und einmal gewarnt."
-
-#: package/contents/ui/config.ui
-msgid ""
-"Cyan arrow + magenta corner mark: read the actual rotation of the solid at a "
-"glance."
-msgstr ""
-"Cyan-Pfeil + magentafarbene Eckmarkierung: zeigen auf einen Blick die "
-"tatsächliche Drehung des Volumenkörpers."
 
 #: package/contents/ui/config.ui
 msgid "Cap opacity (%):"

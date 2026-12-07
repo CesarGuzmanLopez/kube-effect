@@ -221,8 +221,7 @@ sombra).
 
 Mallas y otros:
 
-- `Cap.qml`, `CapArrow.qml`, `CapMesh.qml` — tapa y marcador de
-  orientación (flecha esbelta + glifo de esquina).
+- `Cap.qml`, `CapMesh.qml` — la tapa (color, degradado o imagen local).
 - `CylinderArcMesh.qml` — arco cilíndrico compartido por todas las caras.
 - `VideoDome.qml` — vídeo 360 equirectangular (SkyBox).
 - `DebugHud.qml` — HUD de depuración.
@@ -391,7 +390,7 @@ implementado pero apagado. Los peces y la flora estática viajan en
 
 Cada tapa se configura DIRECTA y exclusivamente con sus claves:
 `CapTop`/`CapBottom` (Bool) solo encienden cada superficie; cada lado tiene
-su contenido (`CapTopContent`/`CapBottomContent`, default Arrow), colores
+su contenido (`CapTopContent`/`CapBottomContent`, default Color), colores
 (`CapTopColor`/`CapTopColor2` y bottom), gradiente
 (`CapTopGradientType`/`CapTopGradientStop`), imagen
 (`CapTopImage`/`CapTopImageFit`, solo local) y opacidad

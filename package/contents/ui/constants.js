@@ -69,14 +69,12 @@ const DEFAULT_CUBE_FACE_DISPLACEMENT = 10;
 const CapTopContent = {
   Color: 0,
   Gradient: 1,
-  Image: 2,
-  Arrow: 3
+  Image: 2
 };
 const CapBottomContent = {
   Color: 0,
   Gradient: 1,
-  Image: 2,
-  Arrow: 3
+  Image: 2
 };
 const CapTopGradientType = {
   LinearVertical: 0,
@@ -98,9 +96,9 @@ const CapBottomImageFit = {
   Contain: 1,
   Stretch: 2
 };
-// Per-side schema defaults (Arrow / LinearVertical / Cover on both sides).
-const DEFAULT_CAP_TOP_CONTENT = CapTopContent.Arrow;
-const DEFAULT_CAP_BOTTOM_CONTENT = CapBottomContent.Arrow;
+// Per-side schema defaults (Color / LinearVertical / Cover on both sides).
+const DEFAULT_CAP_TOP_CONTENT = CapTopContent.Color;
+const DEFAULT_CAP_BOTTOM_CONTENT = CapBottomContent.Color;
 const DEFAULT_CAP_TOP_GRADIENT_TYPE = CapTopGradientType.LinearVertical;
 const DEFAULT_CAP_BOTTOM_GRADIENT_TYPE = CapBottomGradientType.LinearVertical;
 const DEFAULT_CAP_TOP_IMAGE_FIT = CapTopImageFit.Cover;
@@ -651,7 +649,7 @@ function capOpacity(value) {
 // pass; unknown (hand-edited kwinrc) -> Arrow, the schema default (the
 // backgroundMode pattern).
 function capContent(value) {
-  return pick(value, [CapTopContent.Color, CapTopContent.Gradient, CapTopContent.Image, CapTopContent.Arrow], DEFAULT_CAP_TOP_CONTENT);
+  return pick(value, [CapTopContent.Color, CapTopContent.Gradient, CapTopContent.Image], DEFAULT_CAP_TOP_CONTENT);
 }
 
 // Gradient type of either cap side: unknown -> LinearVertical.

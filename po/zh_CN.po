@@ -272,10 +272,6 @@ msgid "Top cap content:"
 msgstr "上顶盖内容："
 
 #: package/contents/ui/config.ui
-msgid "Arrow"
-msgstr "箭头"
-
-#: package/contents/ui/config.ui
 msgid "Top cap color:"
 msgstr "上顶盖颜色："
 
@@ -304,12 +300,6 @@ msgid ""
 "Local image on the top cap; if missing or it fails to open, the color is "
 "painted and a warning is shown once."
 msgstr "上顶盖上的本地图像；缺失或无法打开时绘制颜色，并警告一次。"
-
-#: package/contents/ui/config.ui
-msgid ""
-"Cyan arrow + magenta corner mark: read the actual rotation of the solid at a "
-"glance."
-msgstr "青色箭头 + 品红角标：一眼读出实体的真实旋转。"
 
 #: package/contents/ui/config.ui
 msgid "Cap opacity (%):"

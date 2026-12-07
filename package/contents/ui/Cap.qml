@@ -9,8 +9,8 @@ import QtQuick3D
 import "constants.js" as Constants
 
 // One closing cap of the solid: the shared flat CapMesh painted with solid
-// colour, gradient (reused HullGradient), local image or the Arrow
-// orientation marker, and its own transparency.
+// colour, gradient (reused HullGradient) or a local image, and its own
+// transparency.
 // Material contract: NoLighting (a flat UI surface); NoCulling
 // (the bottom cap is the SAME mesh turned 180 deg about Z, culling would
 // delete it); alphaMode Mask at opacityValue >= 0.99 — kept fragments
@@ -20,9 +20,8 @@ import "constants.js" as Constants
 // BLACK. alphaCutoff is pinned at 0.5 so a Qt default change cannot move
 // the hard edge.
 // The content is a plain 2D Item grabbed as Texture.sourceItem (no
-// shaders). A broken/absent image or a missing QtQuick.Shapes falls back
-// to color1 with ONE warning through CapsPair (imageUnavailable /
-// surfaceDegraded).
+// shaders). A broken/absent image falls back to color1 with ONE warning
+// through CapsPair (imageUnavailable).
 Model {
   id: cap
 
@@ -49,14 +48,10 @@ Model {
   // CapsPair turns these into ONE console.warn per cap: a broken image on
   // this cap never spams, and it never silences the other cap's own warn.
   signal imageUnavailable(string reason)
-  signal surfaceDegraded(string reason)
 
   readonly property bool imageUsable: cap.imageSource.length > 0 && capImage.status === Image.Ready
   readonly property bool paintColor: cap.content === Constants.CapTopContent.Color || (cap.content === Constants.CapTopContent.Image && !cap.imageUsable)
   readonly property bool paintImage: cap.content === Constants.CapTopContent.Image && cap.imageUsable
-  // Arrow (the KConfigXT schema default); its Loader's Error state falls
-  // back to the plain colour Rectangle.
-  readonly property bool paintArrow: cap.content === Constants.CapTopContent.Arrow
 
   source: cap.mesh === null ? "#Rectangle" : ""
   geometry: cap.mesh
@@ -76,29 +71,8 @@ Model {
 
           Rectangle {
             anchors.fill: parent
-            // Also the Arrow fallback when CapArrow.qml cannot load
-            // (no QtQuick.Shapes).
-            visible: cap.paintColor || (cap.paintArrow && arrowLoader.status === Loader.Error)
+            visible: cap.paintColor
             color: cap.color1
-          }
-
-          Loader {
-            id: arrowLoader
-            anchors.fill: parent
-            visible: cap.paintArrow && status === Loader.Ready
-            // CapArrow.qml is the ONLY cap file importing QtQuick.Shapes
-            // (isolation): without the module only this Loader
-            // errors and the colour Rectangle holds.
-            active: cap.paintArrow
-            source: "CapArrow.qml"
-            onStatusChanged: {
-              if (status === Loader.Error) {
-                cap.surfaceDegraded("QtQuick.Shapes unavailable; the cap marker cannot paint");
-              }
-            }
-            onLoaded: {
-              item.color1 = Qt.binding(() => cap.color1); // qmllint disable missing-property
-            }
           }
 
           HullGradient {

@@ -11,8 +11,8 @@ QtQuick3D. Nada que compilar, sin módulo nativo, solo Wayland.
 | | |
 |---|---|
 | ![Cubo polígono: cuatro escritorios, el acuario dentro y capas de ventana 3D en las caras](docs/screenshots/01-polygon-cube.jpg) | ![Forma de cilindro con el mismo contenido](docs/screenshots/02-cylinder.jpg) |
-| ![Tapa superior personalizada: contenido de flecha en un color propio](docs/screenshots/03-top-cap.jpg) | ![Tres escritorios: prisma triangular con el mismo acuario](docs/screenshots/05-triangle-three-desktops.jpg) |
-| ![Sólido sin interior: ambas tapas activas y el tapete del suelo visible](docs/screenshots/06-solid-without-aquarium.jpg) | ![Hoja plana de dos caras con 1-2 escritorios y su espejo de suelo](docs/screenshots/04-flat-sheet.jpg) |
+| ![Tres escritorios: prisma triangular con el mismo acuario](docs/screenshots/05-triangle-three-desktops.jpg) | ![Sólido sin interior: ambas tapas activas y el tapete del suelo visible](docs/screenshots/06-solid-without-aquarium.jpg) |
+| ![Hoja plana de dos caras con 1-2 escritorios y su espejo de suelo](docs/screenshots/04-flat-sheet.jpg) | |
 
 ## Instalación
 
@@ -39,7 +39,7 @@ Wayland).
 ## Qué trae
 
 - Sólidos polígono, cilindro y hoja plana, con tapas superior e inferior
-  independientes (color, degradado, imagen o flecha).
+  independientes (color, degradado o imagen).
 - Capas de ventana 3D, un quad plano por ventana, activas por defecto.
 - Interiores: el acuario Atlantis (9 especies, agua, suelo, flora, burbujas,
   saltos, disturbio por giro), la bola de nieve navideña (árbol decorado,

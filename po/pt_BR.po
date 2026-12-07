@@ -280,10 +280,6 @@ msgid "Top cap content:"
 msgstr "Conteúdo da tampa superior:"
 
 #: package/contents/ui/config.ui
-msgid "Arrow"
-msgstr "Seta"
-
-#: package/contents/ui/config.ui
 msgid "Top cap color:"
 msgstr "Cor da tampa superior:"
 
@@ -314,14 +310,6 @@ msgid ""
 msgstr ""
 "Imagem local na tampa superior; se faltar ou não abrir, a cor é pintada e um "
 "aviso é mostrado uma vez."
-
-#: package/contents/ui/config.ui
-msgid ""
-"Cyan arrow + magenta corner mark: read the actual rotation of the solid at a "
-"glance."
-msgstr ""
-"Seta ciano + marca de canto magenta: leem de relance a rotação real do "
-"sólido."
 
 #: package/contents/ui/config.ui
 msgid "Cap opacity (%):"

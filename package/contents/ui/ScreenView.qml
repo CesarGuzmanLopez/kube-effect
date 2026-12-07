@@ -294,7 +294,6 @@ Item {
       // value. Defaults are off.
       capTop: effect.configuration.CapTop
       capBottom: effect.configuration.CapBottom
-      debugOverlay: effect.configuration.DebugOverlay === true
       // Independent caps: raw per-side kwinrc values; CapsPair resolves
       // them per cap (the same raw pattern above).
       capTopContent: effect.configuration.CapTopContent

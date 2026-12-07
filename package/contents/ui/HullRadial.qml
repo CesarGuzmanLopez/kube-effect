@@ -4,8 +4,8 @@
 */
 
 // Radial hull gradient (Background == Gradient, type Radial): one ShapePath
-// filled with a RadialGradient. One of the TWO QtQuick.Shapes imports (with
-// CapArrow.qml), isolated here so HullGradient's Loader degrades to linear
+// filled with a RadialGradient. The ONLY QtQuick.Shapes import in the
+// package, isolated here so HullGradient's Loader degrades to linear
 // without it.
 // Beyond centerRadius the last stop keeps painting, so the radius
 // covers the screen corners; turning moves the FOCAL point.
