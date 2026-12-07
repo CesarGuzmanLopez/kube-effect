@@ -440,7 +440,7 @@ Flujo: editar strings → `extract` → `msgmerge` sobre `po/*.po` → `build`
 ## Tests
 
 18 archivos `tests/tst_*.qml`, 199 funciones `test_*` (176 casos + 23
-proveedores `test_*_data`), 332 ejecuciones (data-driven). Suite de lógica
+proveedores `test_*_data`), 376 ejecuciones (data-driven). Suite de lógica
 pura: importa los JS de `package/` sin KWin ni escena QtQuick3D. Cubre
 resolvers defensivos de `constants.js` (incluidos los de cap —contenido,
 gradiente, fit, opacidad y fuente local—, que alimentan ambos lados),
