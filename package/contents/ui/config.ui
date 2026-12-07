@@ -17,13 +17,19 @@
                     </property>
                     <widget class="QWidget" name="tabShape">
                         <attribute name="title">
-                            <string>Shape</string>
+                            <string>General</string>
                         </attribute>
                         <layout class="QVBoxLayout" name="tabShapeLayout">
                             <item>
                                 <layout class="QFormLayout" name="shapeForm">
                                     <item row="0" column="0">
                                         <widget class="QLabel" name="shapeLabel">
+                                            <property name="sizePolicy">
+                                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                    <horstretch>0</horstretch>
+                                                    <verstretch>0</verstretch>
+                                                </sizepolicy>
+                                            </property>
                                             <property name="text">
                                                 <string>Shape:</string>
                                             </property>
@@ -50,12 +56,24 @@
                             </item>
                             <item>
                                 <widget class="QGroupBox" name="appGroup">
+                                    <property name="sizePolicy">
+                                        <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                            <horstretch>0</horstretch>
+                                            <verstretch>0</verstretch>
+                                        </sizepolicy>
+                                    </property>
                                     <property name="title">
                                         <string>Geometry</string>
                                     </property>
                                     <layout class="QFormLayout" name="appForm">
                                         <item row="0" column="0">
                                             <widget class="QLabel" name="dispLabel">
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
+                                                </property>
                                                 <property name="text">
                                                     <string>Face displacement (px):</string>
                                                 </property>
@@ -79,6 +97,12 @@
                                         </item>
                                         <item row="1" column="0">
                                             <widget class="QLabel" name="distLabel">
+                                                <property name="sizePolicy">
+                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                        <horstretch>0</horstretch>
+                                                        <verstretch>0</verstretch>
+                                                    </sizepolicy>
+                                                </property>
                                                 <property name="text">
                                                     <string>Camera distance:</string>
                                                 </property>
@@ -98,16 +122,6 @@
                                             </widget>
                                         </item>
                                     </layout>
-                                </widget>
-                            </item>
-                            <item>
-                                <widget class="QLabel" name="tabShapeHint">
-                                    <property name="text">
-                                        <string>Displacement and camera distance live here: they are shape geometry.</string>
-                                    </property>
-                                    <property name="wordWrap">
-                                        <bool>true</bool>
-                                    </property>
                                 </widget>
                             </item>
                             <item>
@@ -203,6 +217,9 @@
                                                 <property name="styleSheet">
                                                     <string notr="true">font-family: monospace;</string>
                                                 </property>
+                                                <property name="textInteractionFlags">
+                                                    <set>Qt::TextSelectableByMouse|Qt::TextSelectableByKeyboard</set>
+                                                </property>
                                             </widget>
                                         </item>
                                         <item>
@@ -221,6 +238,9 @@
                                                 </property>
                                                 <property name="styleSheet">
                                                     <string notr="true">font-family: monospace;</string>
+                                                </property>
+                                                <property name="textInteractionFlags">
+                                                    <set>Qt::TextSelectableByMouse|Qt::TextSelectableByKeyboard</set>
                                                 </property>
                                             </widget>
                                         </item>
@@ -241,6 +261,9 @@
                                                 <property name="styleSheet">
                                                     <string notr="true">font-family: monospace;</string>
                                                 </property>
+                                                <property name="textInteractionFlags">
+                                                    <set>Qt::TextSelectableByMouse|Qt::TextSelectableByKeyboard</set>
+                                                </property>
                                             </widget>
                                         </item>
                                         <item>
@@ -259,6 +282,9 @@
                                                 </property>
                                                 <property name="styleSheet">
                                                     <string notr="true">font-family: monospace;</string>
+                                                </property>
+                                                <property name="textInteractionFlags">
+                                                    <set>Qt::TextSelectableByMouse|Qt::TextSelectableByKeyboard</set>
                                                 </property>
                                             </widget>
                                         </item>
@@ -337,6 +363,12 @@
                             </item>
                             <item>
                                 <widget class="QGroupBox" name="modelsGroup">
+                                    <property name="sizePolicy">
+                                        <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                            <horstretch>0</horstretch>
+                                            <verstretch>0</verstretch>
+                                        </sizepolicy>
+                                    </property>
                                     <property name="title">
                                         <string>Animated models</string>
                                     </property>
@@ -344,7 +376,7 @@
                                         <item>
                                             <widget class="QLabel" name="envHint">
                                                 <property name="text">
-                                                    <string>Animated models (.glb) animate out of the box; only YOUR own files need this once. Then log out and back in:</string>
+                                                    <string>The bundled models carry their animation data. Only a model you pick needs this once, then log out and back in:</string>
                                                 </property>
                                                 <property name="sizePolicy">
                                                     <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -377,7 +409,7 @@ echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</st
                                         <item>
                                             <widget class="QLabel" name="envCopyHint">
                                                 <property name="text">
-                                                    <string>Click the box, select all (Ctrl+A) and copy (Ctrl+C).</string>
+                                                    <string>Select the command and press Ctrl+C.</string>
                                                 </property>
                                                 <property name="sizePolicy">
                                                     <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -393,11 +425,21 @@ echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</st
                                     </layout>
                                 </widget>
                             </item>
+                            <item>
+                                <spacer name="generalBottomSpacer">
+                                    <property name="orientation">
+                                        <enum>Qt::Vertical</enum>
+                                    </property>
+                                    <property name="sizeHint" stdset="0">
+                                        <size>
+                                            <width>20</width>
+                                            <height>10</height>
+                                        </size>
+                                    </property>
+                                </spacer>
+                            </item>
                         </layout>
-                        <property name="title">
-                            <string>General</string>
-                        </property>
-                    </widget>
+                        </widget>
                     <widget class="QWidget" name="tabBackground">
                         <attribute name="title">
                             <string>Background</string>

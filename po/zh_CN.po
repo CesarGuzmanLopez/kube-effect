@@ -16,8 +16,8 @@ msgstr ""
 "Generated-By: Babel 2.19.0\n"
 
 #: package/contents/ui/config.ui
-msgid "Shape"
-msgstr "形状"
+msgid "General"
+msgstr "常规"
 
 #: package/contents/ui/config.ui
 msgid "Shape:"
@@ -62,10 +62,6 @@ msgstr ""
 #: package/contents/ui/config.ui
 msgid "Camera distance:"
 msgstr "相机距离："
-
-#: package/contents/ui/config.ui
-msgid "Displacement and camera distance live here: they are shape geometry."
-msgstr "位移和相机距离在这里：它们是形状的几何。"
 
 #: package/contents/ui/config.ui
 msgid "Install and dependencies"
@@ -116,17 +112,13 @@ msgstr "动画模型"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Animated models (.glb) animate out of the box; only YOUR own files need "
-"this once. Then log out and back in:"
-msgstr "动画模型（.glb）无需配置即可使用；只有你自己的文件需要执行一次。然后注销并重新登录："
+"The bundled models carry their animation data. Only a model you pick needs "
+"this once, then log out and back in:"
+msgstr "内置模型已自带动画数据。只有你自己选择的模型需要执行一次，然后注销并重新登录："
 
 #: package/contents/ui/config.ui
-msgid "Click the box, select all (Ctrl+A) and copy (Ctrl+C)."
-msgstr "点击文本框，全选（Ctrl+A）后复制（Ctrl+C）。"
-
-#: package/contents/ui/config.ui
-msgid "General"
-msgstr "常规"
+msgid "Select the command and press Ctrl+C."
+msgstr "选中命令后按 Ctrl+C。"
 
 #: package/contents/ui/config.ui
 msgid "Background"

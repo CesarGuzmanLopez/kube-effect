@@ -16,8 +16,8 @@ msgstr ""
 "Generated-By: Babel 2.19.0\n"
 
 #: package/contents/ui/config.ui
-msgid "Shape"
-msgstr "形状"
+msgid "General"
+msgstr "一般"
 
 #: package/contents/ui/config.ui
 msgid "Shape:"
@@ -62,10 +62,6 @@ msgstr ""
 #: package/contents/ui/config.ui
 msgid "Camera distance:"
 msgstr "カメラ距離:"
-
-#: package/contents/ui/config.ui
-msgid "Displacement and camera distance live here: they are shape geometry."
-msgstr "変位とカメラ距離はここにあります: 形状のジオメトリです。"
 
 #: package/contents/ui/config.ui
 msgid "Install and dependencies"
@@ -118,17 +114,13 @@ msgstr "アニメーションモデル"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Animated models (.glb) animate out of the box; only YOUR own files need "
-"this once. Then log out and back in:"
-msgstr "アニメーションモデル（.glb）は設定なしで動作します。自分のファイルのみ一度だけ必要です。実行後にログアウトして再ログインしてください:"
+"The bundled models carry their animation data. Only a model you pick needs "
+"this once, then log out and back in:"
+msgstr "同梱モデルはアニメーションデータを内蔵しています。自分のモデルのみ一度だけ必要です。実行後にログアウトして再ログインしてください:"
 
 #: package/contents/ui/config.ui
-msgid "Click the box, select all (Ctrl+A) and copy (Ctrl+C)."
-msgstr "ボックスをクリックし、すべて選択（Ctrl+A）してコピー（Ctrl+C）します。"
-
-#: package/contents/ui/config.ui
-msgid "General"
-msgstr "一般"
+msgid "Select the command and press Ctrl+C."
+msgstr "コマンドを選択して Ctrl+C を押します。"
 
 #: package/contents/ui/config.ui
 msgid "Background"

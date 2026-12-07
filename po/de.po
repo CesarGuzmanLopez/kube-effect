@@ -16,8 +16,8 @@ msgstr ""
 "Generated-By: Babel 2.19.0\n"
 
 #: package/contents/ui/config.ui
-msgid "Shape"
-msgstr "Form"
+msgid "General"
+msgstr "Allgemein"
 
 #: package/contents/ui/config.ui
 msgid "Shape:"
@@ -67,10 +67,6 @@ msgstr ""
 #: package/contents/ui/config.ui
 msgid "Camera distance:"
 msgstr "Kameraabstand:"
-
-#: package/contents/ui/config.ui
-msgid "Displacement and camera distance live here: they are shape geometry."
-msgstr "Versatz und Kameraabstand leben hier: sie sind die Geometrie der Form."
 
 #: package/contents/ui/config.ui
 msgid "Install and dependencies"
@@ -129,19 +125,15 @@ msgstr "Animierte Modelle"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Animated models (.glb) animate out of the box; only YOUR own files need "
-"this once. Then log out and back in:"
+"The bundled models carry their animation data. Only a model you pick needs "
+"this once, then log out and back in:"
 msgstr ""
-"Animierte Modelle (.glb) laufen ohne Einrichtung; nur EIGENE Dateien "
-"brauchen das einmal. Danach ab- und wieder anmelden:"
+"Die mitgelieferten Modelle bringen ihre Animationsdaten mit. Nur ein "
+"eigenes Modell braucht das einmal; danach ab- und wieder anmelden:"
 
 #: package/contents/ui/config.ui
-msgid "Click the box, select all (Ctrl+A) and copy (Ctrl+C)."
-msgstr "In das Feld klicken, alles auswählen (Strg+A) und kopieren (Strg+C)."
-
-#: package/contents/ui/config.ui
-msgid "General"
-msgstr "Allgemein"
+msgid "Select the command and press Ctrl+C."
+msgstr "Befehl markieren und Strg+C drücken."
 
 #: package/contents/ui/config.ui
 msgid "Background"

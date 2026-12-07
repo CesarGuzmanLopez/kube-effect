@@ -11,7 +11,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: package/contents/ui/config.ui
-msgid "Shape"
+msgid "General"
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -46,10 +46,6 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid "Camera distance:"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Displacement and camera distance live here: they are shape geometry."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -94,15 +90,11 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Animated models (.glb) animate out of the box; only YOUR own files need this once. Then log out and back in:"
+"The bundled models carry their animation data. Only a model you pick needs this once, then log out and back in:"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Click the box, select all (Ctrl+A) and copy (Ctrl+C)."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "General"
+msgid "Select the command and press Ctrl+C."
 msgstr ""
 
 #: package/contents/ui/config.ui
