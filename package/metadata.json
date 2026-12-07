@@ -1,32 +1,32 @@
 {
- "KPackageStructure": "KWin/Effect",
- "KPlugin": {
-  "Authors": [
-   {
-    "Email": "cesar.guzman@nciudad.com",
-    "Name": "Cesar Gerardo Guzman Lopez"
-   }
-  ],
-  "BugReportUrl": "https://github.com/CesarGuzmanLopez/kube-effect/issues",
-  "Category": "Window Management",
-  "Description": "Arrange desktops in a virtual cube (KDE cube clone): polygon or cylinder shell, caps, window layers, decorative interior and a true mirror floor. Pure QML, nothing to compile.",
-  "Description[de]": "Ordnet Desktops in einem virtuellen Würfel an (KDE-Würfel-Klon): Polygon- oder Zylinderschale, Deckel, Fensterebenen, dekoratives Inneres und ein echter Spiegelboden. Reines QML, nichts zu kompilieren.",
-  "Description[es]": "Organiza los escritorios en un cubo virtual (clon del cubo de KDE): carcasa de polígono o cilindro, tapas, capas de ventana, interior decorativo y un suelo espejo real. QML puro, nada que compilar.",
-  "Description[fr]": "Disposez les bureaux dans un cube virtuel (clone du cube de KDE) : coque en polygone ou cylindre, couvercles, calques de fenêtres, intérieur décoratif et un vrai sol miroir. QML pur, rien à compiler.",
-  "Description[ja]": "デスクトップを仮想立方体に並べます（KDE キューブのクローン）：多角形または円柱のシェル、キャップ、ウィンドウレイヤー、装飾的な内部、本物のミラー床。純粋な QML で、コンパイルは不要です。",
-  "Description[pt_BR]": "Organize as áreas de trabalho em um cubo virtual (clone do cubo do KDE): casca de polígono ou cilindro, tampas, camadas de janelas, interior decorativo e um piso espelhado de verdade. QML puro, nada para compilar.",
-  "Description[zh_CN]": "将桌面排列成立方体（KDE 立方体克隆）：多边形或圆柱外壳、上下盖、窗口层、装饰内部和真正的镜面地板。纯 QML，无需编译。",
-  "EnabledByDefault": false,
-  "Icon": "preferences-system-windows",
-  "Id": "kube-effect",
-  "License": "CC0-1.0 AND CC-BY-4.0",
-  "Name": "Kube Effect",
-  "Version": "0.1",
-  "Website": "https://github.com/CesarGuzmanLopez/kube-effect"
- },
- "X-KDE-Ordering": 60,
- "X-KDE-ConfigModule": "kcm_kwin4_genericscripted",
- "X-KWin-Border-Activate": true,
- "X-KWin-Config-TranslationDomain": "kwin_effect_kube_effect",
- "X-Plasma-API": "declarativescript"
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "cesar.guzman@nciudad.com",
+                "Name": "Cesar Gerardo Guzman Lopez"
+            }
+        ],
+        "BugReportUrl": "https://github.com/CesarGuzmanLopez/kube-effect/issues",
+        "Category": "Window Management",
+        "Description": "Arrange desktops in a virtual cube (KDE cube clone): polygon, cylinder or flat sheet, independent caps, flat 3D window layers and a true mirror floor. Inside: the Atlantis aquarium, a Christmas snow globe, a bundled model or your own file. Low quality draws simple shapes with nothing extra installed; high quality loads the bundled .glb models (needs assimp). Pure QML, nothing to compile.",
+        "Description[de]": "Ordnet Desktops in einem virtuellen Würfel an (KDE-Würfel-Klon): Polygon, Zylinder oder flache Bahn, unabhängige Deckel, flache 3D-Fensterebenen und ein echter Spiegelboden. Innen: das Atlantis-Aquarium, eine Schneekugel, ein mitgeliefertes Modell oder eine eigene Datei. Niedrige Qualität zeichnet einfache Formen ohne Zusatzpakete; hohe Qualität lädt die mitgelieferten .glb-Modelle (braucht assimp). Reines QML, nichts zu kompilieren.",
+        "Description[es]": "Organiza los escritorios en un cubo virtual (clon del cubo de KDE): polígono, cilindro o hoja plana, tapas independientes, capas de ventana 3D planas y un espejo real en el suelo. Dentro: el acuario Atlantis, una bola de nieve navideña, un modelo incluido o tu propio archivo. La calidad baja dibuja formas simples sin instalar nada; la alta carga los modelos .glb incluidos (necesita assimp). QML puro, nada que compilar.",
+        "Description[fr]": "Disposez les bureaux dans un cube virtuel (clone du cube de KDE) : polygone, cylindre ou feuille plate, capots indépendants, calques de fenêtres 3D plats et un vrai sol miroir. À l'intérieur : l'aquarium Atlantis, une boule à neige de Noël, un modèle fourni ou votre propre fichier. La qualité basse dessine des formes simples sans rien installer ; la haute charge les modèles .glb fournis (nécessite assimp). QML pur, rien à compiler.",
+        "Description[ja]": "デスクトップを仮想立方体に並べます（KDE キューブのクローン）：多角形・円柱・平面シート、独立したキャップ、平らな 3D ウィンドウレイヤー、本物のミラー床。内部には Atlantis 水槽、クリスマスのスノードーム、同梱モデル、または自分のファイル。低品質では追加インストールなしで単純な形を描画し、高品質では同梱の .glb モデルを読み込みます（assimp が必要）。純粋な QML で、コンパイルは不要です。",
+        "Description[pt_BR]": "Organize as áreas de trabalho em um cubo virtual (clone do cubo do KDE): polígono, cilindro ou folha plana, tampas independentes, camadas de janelas 3D planas e um piso espelhado de verdade. Dentro: o aquário Atlantis, uma bola de neve de Natal, um modelo incluído ou o seu próprio arquivo. A qualidade baixa desenha formas simples sem instalar nada; a alta carrega os modelos .glb incluídos (precisa de assimp). QML puro, nada para compilar.",
+        "Description[zh_CN]": "将桌面排列成立方体（KDE 立方体克隆）：多边形、圆柱或平面薄片，独立的上下盖，平面的 3D 窗口层和真正的镜面地板。内部：Atlantis 水族箱、圣诞雪花球、内置模型或你自己的文件。低画质无需安装任何东西即可绘制简单形状；高画质加载内置 .glb 模型（需要 assimp）。纯 QML，无需编译。",
+        "EnabledByDefault": false,
+        "Icon": "preferences-system-windows",
+        "Id": "kube-effect",
+        "License": "CC0-1.0 AND CC-BY-4.0",
+        "Name": "Kube Effect",
+        "Version": "0.1",
+        "Website": "https://github.com/CesarGuzmanLopez/kube-effect"
+    },
+    "X-KDE-Ordering": 60,
+    "X-KDE-ConfigModule": "kcm_kwin4_genericscripted",
+    "X-KWin-Border-Activate": true,
+    "X-KWin-Config-TranslationDomain": "kwin_effect_kube_effect",
+    "X-Plasma-API": "declarativescript"
 }
