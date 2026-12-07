@@ -23,7 +23,7 @@ Marca `[x]` cuando pase; si falla, anota el síntoma y el journal.
 
 ## Fondo
 
-- [ ] Image con el panorama incluido (loft) se ve como 360.
+- [ ] Image con el HDRI incluido (loft, `.exr`) se ve como 360; el plugin EXR de Qt está instalado.
 - [ ] Equirect vs Flat, Fit (Cover/Contain/Stretch), rotación con el cubo.
 - [ ] Color y Gradient; vídeo 360 si `qt6-multimedia` está.
 
