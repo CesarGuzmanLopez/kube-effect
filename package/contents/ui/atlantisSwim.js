@@ -4,21 +4,25 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Atlantis swim model, rebuilt clean-room. One idea per section:
+// Atlantis swim model. One idea per section:
 //   state | neighbours | behaviours | steering | pose | overlap pass
 //
 // Every behaviour contributes a UNIT direction with a WEIGHT; the weighted
-// sum is normalised, so no term can dominate by its magnitude. The old model
-// added cohesion proportional to the distance to the centroid, which always
-// beat the bounded separation and collapsed the school into a ball.
+// sum is normalised, so no term can dominate by its magnitude.
 //
-// The wander is a BEND applied to the summed direction, not another vector:
-// each fish keeps its personal wiggle without fighting the school, and the
-// bend never changes the speed. The speed knob scales the whole school: the
-// per-fish cruise speed stays inside MIN..MAX (the seeded variety) and the
-// multiplier is applied on top, so the slider changes the pace instead of
-// pinning every fish to a clamp. The pose follows the velocity, and a hard
-// pass guarantees that two fish never share the same space.
+// Travel is driven by a personal WANDER TARGET: a seeded point inside the
+// tank's inscribed circle, redrawn every few seconds on the far side of the
+// fish. Seeking it dominates the sum, so each fish crosses the whole tank on
+// its own heading instead of orbiting a private patch; separation always
+// applies, while cohesion and alignment are scaled down while the target is
+// far, so the school never collapses into one blob. The target only changes
+// every few seconds, which is what makes the stretches between turns straight.
+//
+// The speed knob scales the whole school: the per-fish cruise speed stays
+// inside MIN..MAX (the seeded variety) and the multiplier is applied on top,
+// so the slider changes the pace instead of pinning every fish to a clamp.
+// The pose follows the velocity through a turn limit, and a hard pass
+// guarantees that two fish never share the same space.
 //
 // Units: px/tick at a 62.5 Hz reference clock, integrated with real dt.
 
@@ -30,12 +34,12 @@ const finiteOr = LayerGeometry.finiteOr;
 
 const MAX_FISH = 40;
 const DEFAULT_SEED = 0;
-const MIN_SPEED = 0.4;
-const MAX_SPEED = 1.6;
+const MIN_SPEED = 1.15;
+const MAX_SPEED = 2.0;
 const PERCEPTION_RADIUS = 140;
 const MIN_DISTANCE = 30;
 // rad/s by size class: small maneuverable, large calm.
-const TURN_RATE = [2.6, 2.2, 1.8];
+const TURN_RATE = [2.2, 1.9, 1.6];
 // Banking: a sharp turn rolls the body INTO the turn. The dead zone (deg/s)
 // keeps a straight swim level, the gain maps the yaw rate to degrees and the
 // limit keeps the roll readable; the species roll is composed on top.
@@ -43,9 +47,10 @@ const BANK_DEAD_ZONE = 10;
 const BANK_GAIN = 0.25;
 const BANK_LIMIT = 18;
 // 1/s blend of the velocity toward the desired direction.
-const STEER_RATE = 3.5;
+const STEER_RATE = 2.6;
 // Behaviour weights (unit directions, so these are the only magnitudes).
 const SEP_WEIGHT = 1.6;
+const SEEK_WEIGHT = 2.2;
 const ALI_WEIGHT = 0.12;
 const COH_WEIGHT = 0.03;
 // Same-species schooling (formation) once the tank holds more than
@@ -56,13 +61,33 @@ const SCHOOL_COH_BOOST = 2.0;
 const SCHOOL_SPEED_BLEND = 0.9;
 const WALL_WEIGHT = 2.0;
 const TANGENT_WEIGHT = 0.8;
-// Max heading bend from the wander, in radians.
-const WANDER_BEND = 0.3;
-// Every fish keeps a personal territory: a weak pull back toward its own
-// anchor once it strays. Without it the whole school sweeps the tank as one
-// mass and turns at the same wall at the same time.
-const ANCHOR_WEIGHT = 0.55;
-const ANCHOR_DEAD = 0.30;
+// Wander target: a seeded point on the far side of the fish inside the
+// inscribed circle at TARGET_RADIUS_MIN..MAX of it, so a fish always has a
+// long straight leg ahead and crosses the tank instead of circling a patch.
+// Decision times are exponential with this mean, clamped so a leg is long
+// enough to read as straight and never outlives the test window.
+const TARGET_MEAN_SECONDS = 6;
+const TARGET_TTL_MIN = 2;
+const TARGET_TTL_MAX = 14;
+const TARGET_RADIUS_MIN = 0.55;
+const TARGET_RADIUS_MAX = 0.95;
+const TARGET_ARRIVE = 0.08;
+// Vicsek heading noise (rad per tick) and the topological alignment bound.
+// The noise keeps two fish from ever sharing a heading exactly; the bound
+// averages over the nearest few neighbours, never the whole school.
+const HEADING_NOISE = 0.008;
+const TOP_K = 6;
+// Per-fish variability (small, seeded): every weight and the turn limit get
+// their own +/-20 % multiplier, so the school never acts as one oscillator.
+const TRAIT_MIN = 0.8;
+const TRAIT_MAX = 1.2;
+// Angular spread around the exact opposite bearing: a small offset makes the
+// straight leg pass NEAR the centre (so the two side quadrants are sampled)
+// instead of through it, without letting the target land beside the fish.
+const TARGET_SPREAD = 0.6;
+// Cohesion/alignment fade out while the target is far: two fish seeking
+// different legs must not drag each other into one blob.
+const SCHOOL_FADE = 1.5;
 // Cohesion only acts beyond this many body lengths: close fish never clump.
 const COH_DEAD_ZONE = 2.5;
 // Vertical share cap: the nose stays near horizontal (|pitch| <= ~7 deg).
@@ -96,17 +121,19 @@ function Fish(index, seed, halfX, halfZ, levelY, waterLevel, species) {
   const ang = 2 * Math.PI * frandom();
   this.velocity = Qt.vector3d(Math.cos(ang), 0, Math.sin(ang));
   // Wider spread than uniform: a few fast fish, many medium ones, so they do
-  // not travel as one wave.
-  this.speed = MIN_SPEED + (MAX_SPEED - MIN_SPEED) * Math.pow(frandom(), 1.6);
-  this.anchor = null;
+  // not travel as one wave. The per-fish speed trait adds its own +/-20 %.
+  this.traits = fishTraits(index, seed);
+  this.speed = (MIN_SPEED + (MAX_SPEED - MIN_SPEED) * Math.pow(frandom(), 1.6)) * this.traits.speed;
   this.yaw = ang;
   this.pitch = 0;
-  this.clock = 0;
-  this.wph = [2 * Math.PI * frandom(), 2 * Math.PI * frandom(), 2 * Math.PI * frandom()];
-  // Wander frequency in Hz: a slow bend makes every fish swim in a small
-  // circle around the middle of the tank; a faster one reads as a wiggle
-  // while the fish keeps travelling.
-  this.wf = [0.30 + 1.10 * frandom(), 0.30 + 1.10 * frandom(), 0.30 + 1.10 * frandom()];
+  // Seeded wander: an LCG owned by the fish, so its legs do not depend on
+  // how many other fish happened to step first.
+  this.wanderState = ((finiteOr(seed) === null ? 0 : Math.floor(seed)) + (Math.floor(finiteOr(index) === null ? 0 : index)) * 7919 + 104729) & 0x7fffffff;
+  this.target = null;
+  this.targetTtl = 0;
+  // Alternates the side of the centre line on every leg, so consecutive
+  // crossings sample both side quadrants instead of always the same one.
+  this.wanderFlip = 1;
   this.breach = null;
   // Seconds left of "keep your line" after a breach re-entry: the fish holds
   // the heading it came in with instead of snapping to the school's.
@@ -115,6 +142,25 @@ function Fish(index, seed, halfX, halfZ, levelY, waterLevel, species) {
   this.speedPeriod = 6 + 9 * frandom();
   this.speedPhase = 2 * Math.PI * frandom();
 }
+
+// Per-fish behaviour multipliers and turn limit, seeded (local LCG). Two fish
+// start with different weights, turn limits and cruise speeds, so a change in
+// the school's heading cannot drag every body through the same arc.
+function fishTraits(index, seed) {
+  const si = finiteOr(index);
+  const ss = finiteOr(seed);
+  let s = ((ss === null ? 0 : Math.floor(ss)) + (si === null ? 0 : Math.floor(si)) * 7919 + 65537) & 0x7fffffff;
+  function draw() {
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    return s / 0x80000000;
+  }
+  function spread() {
+    return TRAIT_MIN + (TRAIT_MAX - TRAIT_MIN) * draw();
+  }
+  return { seek: spread(), sep: spread(), ali: spread(), coh: spread(), wall: spread(), turn: spread(), speed: spread() };
+}
+
+const DEFAULT_TRAITS = { seek: 1, sep: 1, ali: 1, coh: 1, wall: 1, turn: 1, speed: 1 };
 
 // Deterministic per-fish proportions (local LCG, index + seed).
 function fishProportions(index, seed) {
@@ -165,12 +211,68 @@ function add(a, b, w) {
   a.z += b.z * w;
 }
 
-// One pool scan fills EVERY neighbour accumulator. The old step walked the
-// pool four times (school stats, separation, alignment, cohesion) and repeated
-// the cohesion walk only to renormalise it for the schooling boost; all four
-// are order-independent sums over the same list, so they share one loop. The
-// scratch record is module-level and reset per call, so a per-fish step
-// allocates no per-term vector (unit() built one object per neighbour).
+// ---------------------------------------------------------------- tick ---
+// JACOBI UPDATE. Every fish of a tick reads the SAME pre-tick snapshot of its
+// neighbours, and the caller walks the fish in a seeded shuffled order: no
+// fish can see a turn another one made in the same tick, so a heading cannot
+// propagate through the school inside one frame (the lockstep artifact of
+// in-place Gauss-Seidel updates).
+const tickSnap = {
+  count: 0,
+  x: [],
+  y: [],
+  z: [],
+  vx: [],
+  vy: [],
+  vz: [],
+  yaw: [],
+  speed: [],
+  species: []
+};
+const tickOrder = [];
+let tickCaptured = false;
+
+// Capture the pool and return this tick's shuffled visit order (Fisher-Yates
+// over the index array, seeded by the module RNG).
+function beginTick(pool) {
+  const n = pool ? pool.length : 0;
+  tickSnap.count = n;
+  tickSnap.x.length = n;
+  tickSnap.y.length = n;
+  tickSnap.z.length = n;
+  tickSnap.vx.length = n;
+  tickSnap.vy.length = n;
+  tickSnap.vz.length = n;
+  tickSnap.yaw.length = n;
+  tickSnap.speed.length = n;
+  tickSnap.species.length = n;
+  for (let i = 0; i < n; i++) {
+    const f = pool[i];
+    tickSnap.x[i] = f.position.x;
+    tickSnap.y[i] = f.position.y;
+    tickSnap.z[i] = f.position.z;
+    tickSnap.vx[i] = f.velocity.x;
+    tickSnap.vy[i] = f.velocity.y;
+    tickSnap.vz[i] = f.velocity.z;
+    tickSnap.yaw[i] = f.yaw;
+    tickSnap.speed[i] = f.speed;
+    tickSnap.species[i] = f.species;
+    tickOrder[i] = i;
+  }
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(frandom() * (i + 1)) % (i + 1);
+    const tmp = tickOrder[i];
+    tickOrder[i] = tickOrder[j];
+    tickOrder[j] = tmp;
+  }
+  tickCaptured = true;
+  return tickOrder;
+}
+
+// One pool scan fills EVERY neighbour accumulator: separation, same-species
+// school statistics, the centroid for cohesion and the TOP_K nearest headings for
+// alignment. All are order-independent sums over the same list, so they share
+// one loop, and the scratch record is module-level (no per-term vector).
 const scan = {
   sx: 0,
   sy: 0,
@@ -190,11 +292,14 @@ const scan = {
   vzSum: 0
 };
 
-// Accumulate, in one pass over the POOL (grid neighbours or the whole school):
-// the separation push below minDist, the school statistics of the same species
-// (mean cruise speed + mean heading), the distance-weighted alignment inside
-// reach, and the raw centroid every other fish contributes to cohesion.
-function scanNeighbors(fish, pool, minDist, reach) {
+const nearD = [0, 0, 0, 0, 0, 0];
+const nearVX = [0, 0, 0, 0, 0, 0];
+const nearVY = [0, 0, 0, 0, 0, 0];
+const nearVZ = [0, 0, 0, 0, 0, 0];
+
+// Neighbour values come from the tick snapshot when the caller passed one
+// (the real update path); the legacy per-fish call reads live state.
+function scanNeighbors(fish, pool, minDist, reach, snap) {
   scan.sx = 0;
   scan.sy = 0;
   scan.sz = 0;
@@ -211,15 +316,32 @@ function scanNeighbors(fish, pool, minDist, reach) {
   scan.speedSum = 0;
   scan.vxSum = 0;
   scan.vzSum = 0;
+  for (let q = 0; q < TOP_K; q++) {
+    nearD[q] = Infinity;
+    nearVX[q] = 0;
+    nearVY[q] = 0;
+    nearVZ[q] = 0;
+  }
   const min2 = minDist * minDist;
   for (let k = 0; k < pool.length; k++) {
     const o = pool[k];
     if (o.index === fish.index) {
       continue;
     }
-    const dx = fish.position.x - o.position.x;
-    const dy = fish.position.y - o.position.y;
-    const dz = fish.position.z - o.position.z;
+    // Topological neighbour data: previous tick's pose when snapshotting.
+    const use = snap !== null && snap !== undefined && o.index >= 0 && o.index < snap.count;
+    const ox = use ? snap.x[o.index] : o.position.x;
+    const oy = use ? snap.y[o.index] : o.position.y;
+    const oz = use ? snap.z[o.index] : o.position.z;
+    const ovx = use ? snap.vx[o.index] : o.velocity.x;
+    const ovy = use ? snap.vy[o.index] : o.velocity.y;
+    const ovz = use ? snap.vz[o.index] : o.velocity.z;
+    const oyaw = use ? snap.yaw[o.index] : o.yaw;
+    const ospecies = use ? snap.species[o.index] : o.species;
+    const ospeed = use ? snap.speed[o.index] : o.speed;
+    const dx = fish.position.x - ox;
+    const dy = fish.position.y - oy;
+    const dz = fish.position.z - oz;
     const d2 = dx * dx + dy * dy + dz * dz;
     const d = Math.sqrt(d2);
     // Separation: away from every neighbour closer than minDist, weighted by
@@ -233,23 +355,51 @@ function scanNeighbors(fish, pool, minDist, reach) {
       }
       scan.crowd += w;
     }
-    // Alignment: the neighbour's velocity, weighted by distance.
+    // Alignment is TOPOLOGICAL: keep the nearest TOP_K neighbours inside
+    // reach (insertion sort over a tiny fixed list), never everyone within a
+    // radius. A global average is what makes a whole school turn as one.
     if (d <= reach) {
-      const w = 1 - d / reach;
-      scan.ax += o.velocity.x * w;
-      scan.ay += o.velocity.y * w;
-      scan.az += o.velocity.z * w;
-      scan.weight += w;
+      let slot = TOP_K;
+      for (let q = 0; q < TOP_K; q++) {
+        if (d < nearD[q]) {
+          slot = q;
+          break;
+        }
+      }
+      if (slot < TOP_K) {
+        for (let q = TOP_K - 1; q > slot; q--) {
+          nearD[q] = nearD[q - 1];
+          nearVX[q] = nearVX[q - 1];
+          nearVY[q] = nearVY[q - 1];
+          nearVZ[q] = nearVZ[q - 1];
+        }
+        nearD[slot] = d;
+        nearVX[slot] = ovx;
+        nearVY[slot] = ovy;
+        nearVZ[slot] = ovz;
+      }
     }
-    scan.cx += o.position.x;
-    scan.cy += o.position.y;
-    scan.cz += o.position.z;
+    scan.cx += ox;
+    scan.cy += oy;
+    scan.cz += oz;
     scan.count++;
-    if (o.species === fish.species) {
+    if (ospecies === fish.species) {
       scan.species++;
-      scan.speedSum += o.speed;
-      scan.vxSum += o.velocity.x;
-      scan.vzSum += o.velocity.z;
+      scan.speedSum += ospeed;
+      // The school heading comes from the velocity; a stationary neighbour
+      // contributes its snapshot yaw instead of a zero vector.
+      const still = Math.abs(ovx) + Math.abs(ovz) < 1e-9;
+      scan.vxSum += still ? Math.cos(oyaw) : ovx;
+      scan.vzSum += still ? Math.sin(oyaw) : ovz;
+    }
+  }
+  // Equal-weight heading average of the selected nearest neighbours.
+  for (let q = 0; q < TOP_K; q++) {
+    if (nearD[q] < Infinity) {
+      scan.ax += nearVX[q];
+      scan.ay += nearVY[q];
+      scan.az += nearVZ[q];
+      scan.weight++;
     }
   }
 }
@@ -267,6 +417,44 @@ function addNormalized(out, x, y, z, weight) {
 
 // ------------------------------------------------------------- behaviours ---
 
+// Seeded draw owned by the fish: retargeting is deterministic and unrelated
+// to how many other fish stepped first.
+function wanderDraw(fish) {
+  fish.wanderState = (fish.wanderState * 1103515245 + 12345) & 0x7fffffff;
+  return fish.wanderState / 0x80000000;
+}
+
+// Reachable radius inside the tank footprint at a body margin: the same
+// limit clampPosition enforces, so a target is never behind the glass.
+function targetLimit(walls, margin) {
+  if (walls.halfX !== undefined) {
+    const hx = finiteOr(walls.halfX) === null ? 100 : walls.halfX;
+    const hz = finiteOr(walls.halfZ) === null ? 100 : walls.halfZ;
+    return Math.max(0, Math.min(hx - Math.max(hx * 0.1, margin), hz - Math.max(hz * 0.1, margin)));
+  }
+  const outer = finiteOr(walls.cylinder === true ? walls.radius : walls.apothem);
+  return Math.max(0, (outer === null ? 0 : outer) - margin);
+}
+
+// New leg: a point near the far rim of the reachable circle on the opposite
+// bearing (plus a small seeded offset, so the run passes NEAR the centre and
+// samples the side quadrants instead of cutting exactly through it). Holding
+// the leg for a few seconds is what makes the stretch straight.
+function retarget(fish, walls, limit) {
+  const px = fish.position.x;
+  const pz = fish.position.z;
+  const rho = Math.sqrt(px * px + pz * pz);
+  const bearing = rho > 1e-3 ? Math.atan2(pz, px) : 2 * Math.PI * wanderDraw(fish);
+  const side = -(fish.wanderFlip === undefined ? 1 : fish.wanderFlip);
+  fish.wanderFlip = side;
+  const ang = bearing + Math.PI + side * (0.1 + (TARGET_SPREAD - 0.1) * wanderDraw(fish));
+  const rad = limit * (TARGET_RADIUS_MIN + (TARGET_RADIUS_MAX - TARGET_RADIUS_MIN) * wanderDraw(fish));
+  fish.target = { x: Math.cos(ang) * rad, z: Math.sin(ang) * rad };
+  // Exponential inter-decision time with its own seeded draw: no two fish
+  // share a schedule, so the legs never expire together.
+  fish.targetTtl = clamp(-Math.log(1 - wanderDraw(fish)) * TARGET_MEAN_SECONDS, TARGET_TTL_MIN, TARGET_TTL_MAX);
+}
+
 // Single-term helper (the school alignment rule on its own, unit-tested): the
 // step() pass runs the same scan, so both read the same sums. minDist 0 turns
 // the separation arm off; the heading is local, never the whole pool, which
@@ -281,7 +469,7 @@ function alignment(fish, pool, out, perception) {
 }
 
 // Wall repulsion inside a 15 % band of the limit (box / N-gon / drum).
-function wallRepulsion(fish, walls, body, out, radius) {
+function wallRepulsion(fish, walls, body, out, radius, weight) {
   const x = finiteOr(fish.position.x) === null ? 0 : fish.position.x;
   const z = finiteOr(fish.position.z) === null ? 0 : fish.position.z;
   // Start turning away one body radius before the face, so the visible body
@@ -320,7 +508,8 @@ function wallRepulsion(fish, walls, body, out, radius) {
       }
     }
   }
-  add(out, unit(px, 0, pz), WALL_WEIGHT * push);
+  const w = finiteOr(weight) === null ? WALL_WEIGHT : weight;
+  add(out, unit(px, 0, pz), w * push);
 }
 
 // Tangential steering: near a face, turn parallel to it while keeping the
@@ -360,10 +549,11 @@ function tangentialSteer(fish, walls) {
   return Qt.vector3d(tx / tl * sp * k, 0, tz / tl * sp * k);
 }
 
-function tangentBehaviour(fish, walls, out) {
+function tangentBehaviour(fish, walls, out, weight) {
   const t = tangentialSteer(fish, walls);
   const u = unit(t.x, 0, t.z);
-  add(out, u, TANGENT_WEIGHT);
+  const w = finiteOr(weight) === null ? TANGENT_WEIGHT : weight;
+  add(out, u, w);
 }
 
 // Vertical envelope: soft repulsion off the water surface and the floor, plus
@@ -403,7 +593,7 @@ function poseInto(pose, fish, speed) {
   return pose;
 }
 
-function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLength, grid, dt, radius, halfHeight, out) {
+function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLength, grid, dt, radius, halfHeight, out, useSnapshot) {
   // 0.2 s matches the caller's authoritative clock (Interior passes the
   // elapsed time between swim passes, 66-132 ms at 13+ fish / LOD 2): the old
   // 50 ms clamp silently slowed those strides. The clamp only guards a
@@ -416,7 +606,10 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
   // Optional real extents: the horizontal radius drives the wall margin and
   // the half height the vertical clamp (undefined keeps the body-only rule).
   const rad = finiteOr(radius);
-  const cruise = clamp(fish.speed, MIN_SPEED, MAX_SPEED) * spd;
+  const traits = fish.traits === null || fish.traits === undefined ? DEFAULT_TRAITS : fish.traits;
+  // The per-fish speed trait widens the band by its own +/-20 %; the clamp
+  // keeps that spread instead of flattening the extremes back to the base.
+  const cruise = clamp(fish.speed, MIN_SPEED * TRAIT_MIN, MAX_SPEED * TRAIT_MAX) * spd;
   // Neighbour range in BODY lengths, never a fraction of the tank: a
   // tank-wide perception turns the whole school into one blob that drifts as
   // a single mass (the "collapsed in the centre" look).
@@ -432,15 +625,50 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
     }
   }
 
-  // 1. Neighbours: ONE pool scan fills every accumulator below.
+  // 1. Neighbours: ONE pool scan fills every accumulator below. On the real
+  // path the caller passes useSnapshot after beginTick(), so every fish reads
+  // the PREVIOUS tick's poses (Jacobi update) instead of a neighbour that
+  // already turned this frame.
   const pool = grid ? gridNeighbors(grid, fish.position, perception) : (others === null || others === undefined ? [] : others);
-  scanNeighbors(fish, pool, minDist, perception);
+  scanNeighbors(fish, pool, minDist, perception, useSnapshot === true && tickCaptured ? tickSnap : null);
 
-  // 2. Weighted behaviours -> one desired direction.
+  // 2. Wander target. The leg is redrawn when its clock runs out or when the
+  // fish has reached it; between redraws the seek term points the same way
+  // for seconds, which is exactly the straight run the school was missing.
+  const margin = Math.max(6, rad !== null ? rad : body * 0.55);
+  const limit = targetLimit(walls, margin);
+  let seekX = 0;
+  let seekZ = 0;
+  let targetDist = 0;
+  if (limit > 0) {
+    if (fish.target === null || fish.target === undefined) {
+      retarget(fish, walls, limit);
+    }
+    fish.targetTtl -= h;
+    seekX = fish.target.x - fish.position.x;
+    seekZ = fish.target.z - fish.position.z;
+    targetDist = Math.sqrt(seekX * seekX + seekZ * seekZ);
+    if (!(fish.targetTtl > 0) || targetDist < TARGET_ARRIVE * limit) {
+      retarget(fish, walls, limit);
+      seekX = fish.target.x - fish.position.x;
+      seekZ = fish.target.z - fish.position.z;
+      targetDist = Math.sqrt(seekX * seekX + seekZ * seekZ);
+    }
+  }
+  // School terms fade while the leg is long, so fish seeking different legs
+  // never drag each other into a blob; they stay mild near the target.
+  const schoolGain = clamp(1 - targetDist / (SCHOOL_FADE * Math.max(1, limit)), 0, 1);
+
+  // 3. Weighted behaviours -> one desired direction.
   const dir = { x: 0, y: 0, z: 0 };
   // Separation: away from every close neighbour, scaled by the crowd factor.
   const crowd = clamp(scan.crowd, 0, 1);
-  addNormalized(dir, scan.sx, scan.sy, scan.sz, SEP_WEIGHT * crowd);
+  addNormalized(dir, scan.sx, scan.sy, scan.sz, SEP_WEIGHT * traits.sep * crowd);
+  // Seek: the dominant term. One persistent heading is what turns a fish from
+  // milling around into a swimmer that crosses the tank.
+  if (targetDist > 1e-6) {
+    addNormalized(dir, seekX, 0, seekZ, SEEK_WEIGHT * traits.seek);
+  }
   // School mode: with more than SCHOOL_MIN_FISH swimming, members of the
   // same species share speed and heading (formation) and group tighter,
   // instead of ten independent fish drifting apart.
@@ -448,14 +676,14 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
   const schooling = total > SCHOOL_MIN_FISH;
   if (schooling && scan.species > 0 && (scan.vxSum !== 0 || scan.vzSum !== 0)) {
     const heading = Math.sqrt(scan.vxSum * scan.vxSum + scan.vzSum * scan.vzSum);
-    dir.x += scan.vxSum / heading * ALI_WEIGHT * SCHOOL_ALIGN_BOOST;
-    dir.z += scan.vzSum / heading * ALI_WEIGHT * SCHOOL_ALIGN_BOOST;
+    dir.x += scan.vxSum / heading * ALI_WEIGHT * traits.ali * SCHOOL_ALIGN_BOOST * schoolGain;
+    dir.z += scan.vzSum / heading * ALI_WEIGHT * traits.ali * SCHOOL_ALIGN_BOOST * schoolGain;
     const blend = 1 - Math.exp(-SCHOOL_SPEED_BLEND * h);
     fish.speed += (scan.speedSum / scan.species - fish.speed) * blend;
   }
-  // Alignment: the weighted heading of the neighbours inside perception.
+  // Alignment: the heading of the nearest TOP_K neighbours inside perception.
   if (scan.weight > 0) {
-    addNormalized(dir, scan.ax, scan.ay, scan.az, ALI_WEIGHT);
+    addNormalized(dir, scan.ax, scan.ay, scan.az, ALI_WEIGHT * traits.ali * schoolGain);
   }
   // Cohesion: a nudge toward the centroid ONLY when the school is sparse
   // (beyond COH_DEAD_ZONE body lengths), so neighbours never collapse.
@@ -467,54 +695,44 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
     const dead = COH_DEAD_ZONE * Math.max(1, body);
     if (d > dead) {
       const w = clamp((d - dead) / Math.max(1, perception - dead), 0, 1);
-      addNormalized(dir, cx, cy, cz, COH_WEIGHT * w);
-      // The schooling boost adds the SAME direction again (the old code walked
-      // the pool a second time only to renormalise it back).
+      addNormalized(dir, cx, cy, cz, COH_WEIGHT * traits.coh * w * schoolGain);
       if (schooling) {
-        addNormalized(dir, cx, cy, cz, COH_WEIGHT * (SCHOOL_COH_BOOST - 1));
+        addNormalized(dir, cx, cy, cz, COH_WEIGHT * traits.coh * (SCHOOL_COH_BOOST - 1) * schoolGain);
       }
     }
   }
-  // Personal territory: pull back toward the fish's own anchor once it
-  // strays past ANCHOR_DEAD of the tank radius.
-  if (fish.anchor !== null && fish.anchor !== undefined) {
-    const ax = fish.anchor.x - fish.position.x;
-    const ay = fish.anchor.y - fish.position.y;
-    const az = fish.anchor.z - fish.position.z;
-    const ad = Math.sqrt(ax * ax + ay * ay + az * az);
-    const tank = finiteOr(walls.perception);
-    const far = tank === null ? 0 : tank * 2 * ANCHOR_DEAD;
-    if (ad > far && far > 0) {
-      add(dir, unit(ax, ay, az), ANCHOR_WEIGHT * clamp((ad - far) / Math.max(1, far), 0, 1));
-    }
-  }
-  wallRepulsion(fish, walls, body, dir, rad);
-  tangentBehaviour(fish, walls, dir);
+  wallRepulsion(fish, walls, body, dir, rad, WALL_WEIGHT * traits.wall);
+  tangentBehaviour(fish, walls, dir, TANGENT_WEIGHT * traits.wall);
   verticalEnvelope(fish, walls, body, dir);
 
-  // 3. Wander BEND: rotate the desired direction in the horizontal plane and
-  // bob it vertically. Never changes the speed, never cancels the school.
-  fish.clock += h;
-  const bend = WANDER_BEND * Math.sin(2 * Math.PI * fish.wf[0] * fish.clock + fish.wph[0]);
-  const cosB = Math.cos(bend);
-  const sinB = Math.sin(bend);
-  let dx = dir.x * cosB - dir.z * sinB;
-  let dz = dir.x * sinB + dir.z * cosB;
-  let dy = dir.y + 0.25 * Math.sin(2 * Math.PI * fish.wf[1] * fish.clock + fish.wph[1]);
+  // 4. One unit direction. The seek is horizontal, so the leg is a level
+  // straight run; the velocity clamp below keeps the vertical share small.
+  let dx = dir.x;
+  let dy = dir.y;
+  let dz = dir.z;
   const dlen = Math.sqrt(dx * dx + dy * dy + dz * dz);
   if (dlen > 1e-9) {
     dx /= dlen;
     dy /= dlen;
     dz /= dlen;
   } else {
-    // No behaviour and no bend: keep the current heading (never a zero
-    // direction, never a parked fish).
+    // No behaviour: keep the current heading (never a zero direction, never
+    // a parked fish).
     const v = unit(fish.velocity.x, fish.velocity.y, fish.velocity.z);
     const hasV = v.x !== 0 || v.y !== 0 || v.z !== 0;
     dx = hasV ? v.x : Math.cos(fish.yaw);
     dy = hasV ? v.y : 0;
     dz = hasV ? v.z : Math.sin(fish.yaw);
   }
+  // Vicsek noise: a tiny seeded angular kick (radians) on the desired
+  // heading. Two fish never share an exact heading, and the school cannot
+  // settle into one direction.
+  const noise = (wanderDraw(fish) - 0.5) * 2 * HEADING_NOISE;
+  const noiseCos = Math.cos(noise);
+  const noiseSin = Math.sin(noise);
+  const noiseX = dx * noiseCos - dz * noiseSin;
+  dz = dx * noiseSin + dz * noiseCos;
+  dx = noiseX;
 
   // Post-jump line: a re-entry must not look like a vertical dive plus an
   // instant turn, so for a couple of seconds the fish keeps the heading it
@@ -562,8 +780,9 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
     fish.velocity.y = sign * vyMax;
   }
 
-  // 5. Pose: turn-limited yaw/pitch chase of the velocity.
-  const turn = TURN_RATE[fish.species] * h;
+  // 5. Pose: turn-limited yaw/pitch chase of the velocity. The per-fish turn
+  // trait means equal headings still rotate over slightly different arcs.
+  const turn = TURN_RATE[fish.species] * traits.turn * h;
   const desiredYaw = Math.atan2(fish.velocity.z, fish.velocity.x);
   let dyaw = desiredYaw - fish.yaw;
   while (dyaw > Math.PI) dyaw -= 2 * Math.PI;
@@ -592,6 +811,25 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
     fish.velocity.y = 0;
   }
   return poseInto(pose, fish, cruise);
+}
+
+// Whole-school tick for the pure tests: capture the pre-tick snapshot,
+// shuffle the visit order, then step every fish against that same snapshot.
+// Aquarium uses beginTick() + step(..., true) directly so it can interleave
+// the rest/breach branches. Positions are still committed in place
+// (resolveOverlaps runs afterwards), but no fish READS a fresh turn.
+function stepAll(pool, walls, levelY, waterLevel, speedMultiplier, bodies, grid, dt, radii, halfHeights, poses) {
+  const order = beginTick(pool);
+  const n = pool ? pool.length : 0;
+  for (let k = 0; k < n; k++) {
+    const i = order[k];
+    step(pool[i], pool, walls, levelY, waterLevel, speedMultiplier,
+         bodies ? bodies[i] : 0, grid, dt,
+         radii ? radii[i] : undefined,
+         halfHeights ? halfHeights[i] : undefined,
+         poses ? poses[i] : undefined, true);
+  }
+  return order;
 }
 
 // ----------------------------------------------------------------- rest ---

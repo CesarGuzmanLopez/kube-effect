@@ -360,10 +360,6 @@ Node {
       fish.bankYaw = null;
       fish.bankReset = true;
       fish.position = Qt.vector3d(pts[i].x, walls.yMin + draw() * (walls.yMax - walls.yMin), pts[i].z);
-      // Personal territory: the spawn point plus a fresh height, so each fish
-      // owns a patch of the tank instead of the school sweeping it as one
-      // mass.
-      fish.anchor = Qt.vector3d(pts[i].x, walls.yMin + draw() * (walls.yMax - walls.yMin), pts[i].z);
       states.push(fish);
     }
     const names = [];
@@ -691,7 +687,12 @@ Node {
     }
     const poses = aquarium.scratchPoses;
     let clipChanged = false;
-    for (let i = 0; i < fishState.length; i++) {
+    // Jacobi update with a seeded shuffled order: every steering term below
+    // reads the PRE-tick snapshot captured here, so a turn cannot propagate
+    // through the school inside one frame (no lockstep headings).
+    const order = Swim.beginTick(fishState);
+    for (let k = 0; k < order.length; k++) {
+      const i = order[k];
       const fish = fishState[i];
       // Surge schedule (independent of the cube): armed on every due tick so
       // attempts never queue; the multiplier holds for its seeded window and
@@ -753,7 +754,7 @@ Node {
       const phaseMod = 1 + 0.22 * Math.sin(2 * Math.PI * (simNow / Math.max(4, fish.speedPeriod)) + fish.speedPhase);
       // Cruise x breathing x spin panic x surge: the multipliers only scale
       // the speed, never the heading or the containment.
-      const s = Swim.step(fish, fishState, walls, levelY, waterLevel, fishSpeed * phaseMod * boost * fish.surge, bodies[i], grid, dt, radii[i], halfHeights[i], aquarium.poseFor(i));
+      Swim.step(fish, fishState, walls, levelY, waterLevel, fishSpeed * phaseMod * boost * fish.surge, bodies[i], grid, dt, radii[i], halfHeights[i], aquarium.poseFor(i), true);
       if (wasBreaching && !fish.breach) {
         splash(fish.position.x, fish.position.z, walls.surfaceY);
         if (breachEntry !== undefined && breachEntry !== null && breachEntry.dur === 0) {

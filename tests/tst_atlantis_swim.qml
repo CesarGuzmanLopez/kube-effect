@@ -68,9 +68,7 @@ TestCase {
     const dt = 1 / 62.5;
     for (let s = 0; s < 313; s++) {
       const grid = Swim.buildGrid(fish, 200);
-      for (let i = 0; i < 40; i++) {
-        Swim.step(fish[i], fish, walls, 0, 60, 1, body, grid, dt);
-      }
+      Swim.stepAll(fish, walls, 0, 60, 1, bodies, grid, dt);
       Swim.resolveOverlaps(fish, walls, bodies);
     }
     let minPair = 1e9;

@@ -293,10 +293,16 @@ JS puro (sin imports de KWin ni escena):
 - `atlantisGeometry.js` — huella del sólido: normales de cara, esquinas del
   polígono/disco, muestreo uniforme en área y predicados de contención.
 - `atlantisSwim.js` — Boids (separación/alineación/cohesión + evitación de
-  paredes por semiplanos/radio) con rejilla espacial de vecinos; pasada dura
-  de no-solape (hasta 6 relajaciones, clamp por pase; pares con un pez en
-  salto o en descanso se saltan) y gates puros del descanso
-  (`restAllowed`/`restDisturbed`/`restPushed`/`restSpotFree`).
+  paredes por semiplanos/radio) con rejilla espacial de vecinos; cada pez
+  persigue un `target` wander seeded dentro del círculo inscrito, redibujado
+  en tiempos exponenciales por pez (media 6 s, 2–14 s), y la alineación es
+  topológica (los `TOP_K` vecinos más cercanos, nunca toda la escuela). El
+  tick es Jacobi (`beginTick`/snapshot) y el orden de visita es aleatorio
+  seeded: ningún pez lee un giro recién hecho por otro en el mismo tick.
+  Pesos, límite de giro y crucero llevan un rasgo seeded ±20 %, más ruido de
+  rumbo tipo Vicsek. Pasada dura de no-solape (hasta 6 relajaciones, clamp por
+  pase; pares con un pez en salto o en descanso se saltan) y gates puros del
+  descanso (`restAllowed`/`restDisturbed`/`restPushed`/`restSpotFree`).
 - `atlantisBehavior.js` — horario seeded de clips por pez (4-11 s), descanso
   y `surge` (8–20 s, 1.6–2.2x, 0.6–1.2 s) más el evento de ataque de
   proximidad (desactivado por `attack: ""`), puro y testeable.
@@ -594,7 +600,7 @@ Flujo: editar strings → `extract` → `msgmerge` sobre `po/*.po` → `build`
 
 ## Tests
 
-9 archivos `tests/tst_*.qml`, 24 funciones `test_*`, 59 ejecuciones: solo
+9 archivos `tests/tst_*.qml`, 27 funciones `test_*`, 61 ejecuciones: solo
 matemática y lógica real (normales y esquinas del sólido, contención y saltos,
 separación de 40 peces, parseo/muestreo glTF, arcos y tapas, profundidad de
 capas, contain-fit, bordes y olas). El resto de la suite anterior (constantes,
@@ -603,8 +609,12 @@ valida `check-schema.py`. `tst_aquarium_soak.qml` corre 60 s con las paredes
 reales del acuario de fábrica y exige, en CADA tick, posición finita y cuerpo
 dentro del tanque (radio y altura, saltos incluidos); su segundo caso exige
 que el cardumen visite los cuatro cuadrantes y que ningún pez se quede más de
-10 s dentro de un disco de 16 px. Es el test que caza «no hay pez», «el pez se
-sale» y «el cardumen aparcado».
+10 s dentro de un disco de 16 px. Sus otros dos casos son POR PEZ: cada uno de
+los 7 peces debe visitar los cuatro cuadrantes (>2 % de las muestras), nadar
+más de 3 apotemas y no quedarse parado, y la escuela no puede girar en
+lockstep (menos del 2 % de los ticks con más del 70 % girando hacia el mismo
+lado y nunca todos con el mismo rumbo). Es el test que caza «no hay pez», «el
+pez se sale», «el cardumen aparcado» y «cada pez en su sector».
 
 **Alcance real (leerlo antes de confiar en el verde):** la suite importa solo
 los `.js` puros de `package/`; NO ejecuta ningún componente QML, ni la
