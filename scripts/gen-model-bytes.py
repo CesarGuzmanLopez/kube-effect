@@ -207,7 +207,14 @@ def strip_glb(path):
             sampler["input"] = acc_remap[sampler["input"]]
             sampler["output"] = acc_remap[sampler["output"]]
 
-    for key in ("meshes", "images", "textures", "samplers", "materials", "nodes", "skins"):
+    # KEEP the node NAMES: every animation channel targets a node index and
+    # gltfAnimation.buildChannel maps it onto the loaded RuntimeLoader node by
+    # objectName. Dropping "nodes" made every channel null, so the bundled
+    # models shipped with their clips and never played them (fish frozen in
+    # the rest pose). Everything else is stripped: the mesh still comes from
+    # the .glb file, not from this blob.
+    js["nodes"] = [{"name": node.get("name", "")} for node in js.get("nodes", [])]
+    for key in ("meshes", "images", "textures", "samplers", "materials", "skins"):
         js.pop(key, None)
     js["accessors"] = accessors
     js["bufferViews"] = views
