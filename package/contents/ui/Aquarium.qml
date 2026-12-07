@@ -600,13 +600,18 @@ Node {
       const ex = md !== null && md !== undefined && md.xExtent > 0 ? md.xExtent : 0;
       const ez = md !== null && md !== undefined && md.zExtent > 0 ? md.zExtent : 0;
       const ey = md !== null && md !== undefined && md.yExtent > 0 ? md.yExtent : 0;
+      // The sprite fallback has no holder bounds: use its own square quad
+      // (length x length) and the species height, or the fish leaves the
+      // solid at the walls. The glb path keeps the post-fit extents.
+      const vh = fish.variant !== null && fish.variant !== undefined && Number.isFinite(fish.variant.height) && fish.variant.height > 0 ? fish.variant.height : 1;
+      const spriteSide = budget * Atlantis.FISH_BODY_ASPECT * vh;
       // Horizontal bounding circle of the body as it is REALLY drawn: the
       // containment must clear the head and the tail, not just the centre of mass.
-      const radius = ex > 0 && ez > 0 ? 0.5 * Math.sqrt(ex * ex + ez * ez) : budget * Atlantis.FISH_BODY_ASPECT * 0.6;
-      const halfHeight = ey > 0 ? 0.5 * ey : budget * 0.5;
+      const radius = ex > 0 && ez > 0 ? 0.5 * Math.sqrt(ex * ex + ez * ez) : spriteSide * 0.5;
+      const halfHeight = ey > 0 ? 0.5 * ey : spriteSide * 0.5;
       // Separation distance: the longest visible side (the body length), or
-      // the assumed box while the holder has no bounds.
-      const body = ex > 0 || ez > 0 || ey > 0 ? Math.max(ex, ey, ez) : budget * Atlantis.FISH_BODY_ASPECT;
+      // the sprite side while the holder has no bounds.
+      const body = ex > 0 || ez > 0 || ey > 0 ? Math.max(ex, ey, ez) : spriteSide;
       bodies[i] = body;
       lengths[i] = body;
       radii[i] = radius;

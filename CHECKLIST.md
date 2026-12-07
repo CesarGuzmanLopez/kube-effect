@@ -49,7 +49,7 @@ Marca `[x]` cuando pase; si falla, anota el síntoma y el journal.
 
 ## Interior — Acuario
 
-- [ ] `LowQuality` on: peces sprite PNG nadando, espejo con lo mismo.
+- [ ] `LowQuality` on: peces sprite PNG nadando, espejo con lo mismo y ninguno sale del sólido en ningún ángulo.
 - [ ] `LowQuality` off: 9 especies `.glb` animadas (necesita `assimp`).
 - [ ] Sin `assimp`: no crash; el journal nombra la causa.
 - [ ] Agitar el cubo: pánico, salpicaduras, burbujas.
