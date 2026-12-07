@@ -1,8 +1,8 @@
 # Kube Effect
 
-Your virtual desktops wrapped around a cube you spin with a shortcut — the
-classic KDE cube, rebuilt for KWin 6 / Plasma 6 in pure QML with QtQuick3D.
-Nothing to compile, no native module, Wayland only.
+Your virtual desktops wrap around a cube you spin with a shortcut. It is the
+KDE cube again, written for KWin 6 and Plasma 6 in QML with QtQuick3D. There
+is nothing to compile and no native module, and it runs on Wayland only.
 
 [Repository](https://github.com/CesarGuzmanLopez/kube-effect) ·
 [Releases](https://github.com/CesarGuzmanLopez/kube-effect/releases) ·
@@ -18,33 +18,32 @@ Nothing to compile, no native module, Wayland only.
 
 1. Download `kube-effect.tar.gz` from the latest release.
 2. Install it from *System Settings → Desktop Effects → Install from file*, or
-   `kpackagetool6 --type KWin/Effect --install kube-effect.tar.gz`.
-3. Enable "Kube Effect" and turn the built-in "Cube" off. Press **Meta+C**.
+   run `kpackagetool6 --type KWin/Effect --install kube-effect.tar.gz`.
+3. Enable "Kube Effect" and turn the built-in "Cube" off, then press
+   **Meta+C**.
 
-> **Both effects register Meta+C.** If the built-in Cube stays enabled, KWin
-> gives the key to only one of them; the KCM shows the same warning under
-> *Advanced*.
+The built-in Cube registers Meta+C too. If you leave it on, KWin gives the key
+to one of the two. The KCM shows the same warning under *Advanced*.
 
-The bundled models (the aquarium fish, the fox, the clownfish) animate out of
-the box: their animation data ships embedded in the package. A model **you**
-pick is read with `XMLHttpRequest`, which Qt blocks for `file://` unless the
-session carries `QML_XHR_ALLOW_FILE_READ=1`. Run this once and log back in — the same
-command is shown, ready to copy, in *Advanced → About*:
+The bundled models need no setup: the package carries their animation data.
+Qt reads a model you pick yourself with `XMLHttpRequest`, and blocks
+`file://` unless the session sets `QML_XHR_ALLOW_FILE_READ=1`. Run this once,
+then log back in. The KCM shows the same command in *Advanced → About*:
 
 ```sh
 mkdir -p ~/.config/environment.d && \
   echo QML_XHR_ALLOW_FILE_READ=1 > ~/.config/environment.d/kube-effect.conf
 ```
 
-Nothing can set it for you: a KPackage is data only (KWin effects have no
-install hooks) and KWin reads the variable when the compositor starts. Without
-it the models load but stay in their rest pose; the rest of the effect is
-unaffected.
+The package cannot do it for you. A KPackage holds data and KWin effects have
+no install hooks, and KWin reads the variable when the compositor starts.
+Without it your own models load but hold their rest pose. Everything else
+works.
 
 ## Requirements
 
-KWin / Plasma 6.0+ on Wayland (6.6+ recommended) and the QtQuick3D module of
-Qt 6. Every distro ships it, under a different name:
+KWin / Plasma 6.0 or newer on Wayland (6.6 or newer recommended) plus the
+QtQuick3D module of Qt 6. Each distribution names it differently:
 
 | Distro | Required | Optional |
 |---|---|---|
@@ -54,8 +53,8 @@ Qt 6. Every distro ships it, under a different name:
 | Fedora 41+ | `qt6-qtquick3d` | `qt6-qtmultimedia` |
 | openSUSE | `qt6-quick3d` | `qt6-multimedia-imports` |
 
-Install them with your package manager (*Discover* or *GNOME Software* shows
-the same names), or:
+Use your package manager (*Discover* and *GNOME Software* list the same
+names), or:
 
 ```sh
 sudo pacman -S qt6-quick3d qt6-declarative qt6-multimedia      # Arch
@@ -65,45 +64,47 @@ sudo apt install qml6-module-qtquick3d qml6-module-qtquick3d-helpers \
 sudo dnf install qt6-qtquick3d qt6-qtmultimedia                # Fedora
 ```
 
-What a missing module costs: `qt6-multimedia` only disables the 360° video
-background; the Quick3D helpers only disable the caps and the torus preset;
-`assetutils` only disables the bundled fish and models; `qtquick-shapes` only
-disables the radial gradient (it falls back to linear). The cube, the window
-layers, the aquarium, the snow globe and the mirror keep working. Any GPU
-QtQuick3D supports is enough (Mesa on Intel/AMD, proprietary NVIDIA on
-Wayland).
+A missing module costs you one feature. Without `qt6-multimedia` there is no
+360° video background. Without the Quick3D helpers the caps and the torus
+preset stay hidden. Without `assetutils` the bundled fish and models stay
+hidden. Without `qtquick-shapes` the radial gradient falls back to a linear
+one. The cube, the window layers, the aquarium, the snow globe and the mirror
+keep working. Any GPU that QtQuick3D supports will do (Mesa on Intel and AMD,
+the NVIDIA driver on Wayland).
 
-## What you get
+## What it does
 
-- Polygon, cylinder and flat-sheet solids, with independent top and bottom
-  caps (colour, gradient or image).
-- 3D window layers, one flat quad per window, on by default.
-- Interiors: the Atlantis aquarium (9 species, water, seabed, flora, bubbles,
-  breaches, a shake disturbance), the Christmas snow globe (decorated tree,
-  snowy pines, gifts, snowman, Santa, multicolour light string with four
-  patterns, falling snow that piles up and a shake blizzard), a bundled fox,
-  your own `.glb`/`.gltf`/`.obj`, a 2D image and a torus.
-- A geometric floor mirror, per-screen drawing, and LOD for the school, the
-  reflection and the window layers.
-- 101 settings, translated into 6 languages (es fr zh_CN ja de pt_BR).
+- Draws polygon, cylinder and flat-sheet solids, each cap configured on its
+  own (colour, gradient or image).
+- Floats every window as a flat 3D layer in front of its face. On by default.
+- Fills the interior: an Atlantis aquarium (9 species, water, seabed, flora,
+  bubbles, breaching jumps, a shake response), a Christmas snow globe
+  (decorated tree, snowy pines, gifts, snowman, Santa, a light string with
+  four patterns, snow that piles up and blows when you shake it), a bundled
+  fox, your own `.glb`/`.gltf`/`.obj`, a 2D image or a torus.
+- Mirrors the solid on a geometric floor, draws on one screen at a time, and
+  drops detail with distance for the school, the reflection and the window
+  layers.
+- Exposes 101 settings, translated into 6 languages (es, fr, zh_CN, ja, de,
+  pt_BR).
 
 ## Settings
 
-Everything lives in the KCM: *System Settings → Desktop Effects → Kube
-Effect*, one tab per area. The shortcut is in *System Settings → Keyboard
-Shortcuts → KWin → Toggle Kube Effect* (Meta+C by default).
+Open *System Settings → Desktop Effects → Kube Effect*. Each tab covers one
+area. Change the shortcut in *System Settings → Keyboard Shortcuts → KWin →
+Toggle Kube Effect* (Meta+C by default).
 
-## Credits & licence
+## Credits and licence
 
-The code is **CC0-1.0** (public-domain dedication), © Cesar Gerardo Guzman
-Lopez: use it, change it and ship it, commercially or not, with no attribution
-required. The eight QML files that start from KDE's QML effect example keep
-Vlad Zahorodnii's copyright and the same CC0-1.0 grant.
+The code is CC0-1.0, a public-domain dedication by Cesar Gerardo Guzman
+Lopez. Use it, change it, ship it, with or without attribution. Eight QML
+files start from KDE's QML effect example and keep Vlad Zahorodnii's
+copyright under the same CC0-1.0 grant.
 
-Bundled assets keep their own licences (CC0-1.0 or CC BY 4.0) and are credited
-in [docs/ATTRIBUTIONS.md](docs/ATTRIBUTIONS.md): Poly Pizza models by Alex
+Bundled assets keep their own licences and appear in
+[docs/ATTRIBUTIONS.md](docs/ATTRIBUTIONS.md): Poly Pizza models by Alex
 Safayan, Quaternius, jeremy, Chris Lee, J-Toastie, Matt Connors, CreativeTrio,
-ParfaitUwU, Jarlan Perez, MiniPoly and Jeff Larson; the Poly Haven snow and
-sand textures (CC0); the Vinish.dev fish (CC BY 4.0); the Vuena and tevy packs
-(CC0); and the Khronos fox sample (CC BY 4.0). The snowflake sprite and the
+ParfaitUwU, Jarlan Perez, MiniPoly and Jeff Larson; snow and sand textures
+from Poly Haven (CC0); fish from Vinish.dev (CC BY 4.0); the Vuena and tevy
+packs (CC0); the Khronos fox sample (CC BY 4.0). The snowflake sprite and the
 water caustics are original work (CC0).

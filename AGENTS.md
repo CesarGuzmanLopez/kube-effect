@@ -41,10 +41,10 @@ en `po/`. Un cambio por vez, verificado antes de pasar al siguiente.
   `X-KDE-ConfigModule=kcm_kwin4_genericscripted`, `X-KWin-Border-Activate`,
   `X-KWin-Config-TranslationDomain=kwin_effect_kube_effect`, `KPlugin.Version`
   (el `versionLabel` del KCM se contrasta contra él).
-- `contents/config/main.xml` — esquema KConfigXT: 92 entries, 22 enums.
-- `contents/ui/config.ui` — KCM genérico: 92 widgets `kcfg_*`, 214 celdas de
+- `contents/config/main.xml` — esquema KConfigXT: 101 entries, 23 enums.
+- `contents/ui/config.ui` — KCM genérico: 101 widgets `kcfg_*`, 228 celdas de
   formulario OCUPADAS (lo que imprime `check-schema.py`: cada item `<item
-  row=` con `colspan`/`rowspan` ocupa varias; hay 183 items fila),
+  row=` con `colspan`/`rowspan` ocupa varias),
   `<connections>` señal→slot, sin lógica propia.
 - `contents/locale/<lang>/LC_MESSAGES/*.mo` — catálogos compilados (6 idiomas).
 - `contents/backgrounds/default-360.jpg` — panorama 360 incluido (2:1,
@@ -91,7 +91,7 @@ en `po/`. Un cambio por vez, verificado antes de pasar al siguiente.
   fijo de 12) y la lámina de agua usa `backgrounds/water-surface.png`
   (cáusticas procedurales propias, CC0).
 
-### `contents/ui/` — 47 archivos (31 .qml + 15 .js + config.ui)
+### `contents/ui/` — 54 archivos (33 .qml + 20 .js + config.ui)
 
 Escena y sólido:
 
@@ -130,9 +130,10 @@ Interior y suelo:
   Timer 16 ms, joints por objectName; ver Pitfalls) y expone `clipName`
   (clip pedido POR NOMBRE; sin fallback ciego al índice 0), `motionGain`
   (0..1: slerp de cada rotación hacia la pose REST; 1 = clip tal cual),
-  `playback` (pose estática sin leer bytes), `debugClip` (traza opt-in:
-  clip pedido/resuelto, canales, pares y primer quaternion por segundo) y
-  `mirrorCopy`/`mirrorStrength` (fade del reflejo).
+  `playback` (pose estática sin leer bytes) y `mirrorCopy`/`mirrorStrength`
+  (fade del reflejo). Los modelos incluidos leen sus clips de
+  `modelBytes.js` (sin XHR); solo un archivo del usuario pasa por
+  `XMLHttpRequest`.
 - `InteriorTorus.qml` — preset toro (único import de QtQuick3D.Helpers);
   los presets del objeto interior son SOLO Off+Torus (`InteriorObject`
   reindexado Off=0/Torus=1).
@@ -241,6 +242,8 @@ JS puro (sin imports de KWin ni escena):
   .glb (JSON+BIN), clips como canales muestreados y sampling LINEAR/STEP
   (slerp en rotación) y `clipNames` para resolver clips por nombre; detrás
   del player de `InteriorModel.qml`.
+- `modelBytes.js` — GENERADO: clips de los `.glb` incluidos en base64 (solo
+  animación), leídos sin XHR. Lo reescribe `scripts/gen-model-bytes.py`.
 - `interiorGeometry.js` — contain-fit del modelo de archivo en los 3 ejes
   (alto/ancho/profundo del volumen interior); detrás de `InteriorModel.qml`.
 - `atlantisConstants.js` — resolvers Atlantis (fishCount/fishSize/seed/…), el
@@ -273,6 +276,9 @@ JS puro (sin imports de KWin ni escena):
   `REUSE.toml` anota copyright y licencia de cada fichero sin cabecera SPDX.
 - `scripts/verify.sh` — batería completa (ver Verificación). `--fix` aplica
   `qmlformat`.
+- `scripts/lint-all.sh` — pasada archivo por archivo: qmllint con el stub,
+  ruff + py_compile, `bash -n`, xmllint, json.tool, msgfmt y los ficheros de
+  configuración de LSP.
 - `scripts/build-release.sh` — empaqueta el tarball de la KDE Store (ver
   Build & release).
 - `scripts/check-schema.py` — contrato `main.xml ↔ config.ui ↔ constants.js`.
@@ -411,8 +417,8 @@ resolvers (`capContent`, `capGradientType`, `capImageFit`, `capOpacity`,
 rota es por tapa (cada lado apunta a su propia imagen). La silueta del mesh
 sigue atada a la geometría del sólido: no hay clave de forma. En el KCM, los
 grupos «Top cap»/«Bottom cap» muestran siempre sus campos, y sus combos de
-contenido manejan `capTopStack`/`capBottomStack` (4 páginas en orden del
-enum, contrato stack).
+contenido manejan `capTopStack`/`capBottomStack` (3 páginas en orden del
+enum: Color/Gradient/Image, contrato stack).
 
 Defaults de instalación (todo modificable desde el KCM): `Floor=true` con
 `FloorOpacity=0` (espejo puro, sin tapete), `FloorSize=150`,
@@ -447,7 +453,7 @@ de los README; `metadata.json` declara `CC0-1.0 AND CC-BY-4.0`.
 
 ## Verificación
 
-`scripts/verify.sh` (exit 0 = verde) ejecuta 10 checks:
+`scripts/verify.sh` (exit 0 = verde) ejecuta 11 checks:
 
 1. **qmllint** — cualquier `Error:` o exit≠0 falla. Warnings solo en las
    categorías admitidas
@@ -475,6 +481,10 @@ de los README; `metadata.json` declara `CC0-1.0 AND CC-BY-4.0`.
 9. **i18n** — los 6 `.mo` presentes, `msgfmt --check` sobre cada
    `po/<lang>.po` y catálogo COMPLETO (0 fuzzy, 0 untranslated vía
    `msgfmt --statistics`; las entradas obsoletas `#~` no cuentan).
+9b. **modelBytes.js** — `scripts/gen-model-bytes.py` lo regenera y se
+    compara: si el árbol cambia un `.glb`, el fichero queda viejo y la
+    batería falla. Las mismas dos reglas que los `.mo` (se genera, no se
+    edita).
 10. **REUSE** — `reuse lint` (o `uvx reuse`): todos los ficheros con
     copyright y licencia y sin licencias sin usar. Las anotaciones viven en
     `REUSE.toml`.
@@ -506,8 +516,8 @@ Flujo: editar strings → `extract` → `msgmerge` sobre `po/*.po` → `build`
 
 ## Tests
 
-18 archivos `tests/tst_*.qml`, 199 funciones `test_*` (176 casos + 23
-proveedores `test_*_data`), 376 ejecuciones (data-driven). Suite de lógica
+20 archivos `tests/tst_*.qml`, 225 funciones `test_*` (202 casos + 23
+proveedores `test_*_data`), 398 ejecuciones (data-driven). Suite de lógica
 pura: importa los JS de `package/` sin KWin ni escena QtQuick3D. Cubre
 resolvers defensivos de `constants.js` (incluidos los de cap —contenido,
 gradiente, fit, opacidad y fuente local—, que alimentan ambos lados),
