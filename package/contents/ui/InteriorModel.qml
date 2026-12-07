@@ -274,7 +274,7 @@ Item {
   // and stops the watchdog.
   function startRead() {
     if (holder.debugClip) {
-      console.log("kube-effect read: start file=" + String(holder.modelFile).split("/").pop() + " playback=" + holder.playback + " status=" + loader.status);
+      console.log("kube-effect: read start file=" + String(holder.modelFile).split("/").pop() + " playback=" + holder.playback + " status=" + loader.status);
     }
     // Static-pose holders never read bytes (mirror copies, static decor).
     if (!holder.playback) {
@@ -321,7 +321,7 @@ Item {
     holder.activeRequest = null;
     const buffer = request.response;
     if (holder.debugClip) {
-      console.log("kube-effect read: done file=" + String(holder.modelFile).split("/").pop() + " bytes=" + (buffer && typeof buffer.byteLength === "number" ? buffer.byteLength : -1));
+      console.log("kube-effect: read done file=" + String(holder.modelFile).split("/").pop() + " bytes=" + (buffer && typeof buffer.byteLength === "number" ? buffer.byteLength : -1));
     }
     if (!buffer || typeof buffer.byteLength !== "number" || buffer.byteLength === 0) {
       holder.warnGate();
@@ -502,7 +502,7 @@ Item {
         targets.push(p.channel.name + ":" + p.channel.path);
       }
       const resolvedName = named >= 0 && holder.clipNames[named] !== undefined ? holder.clipNames[named] : "";
-      console.log("kube-effect clip: file=" + file + " requested='" + holder.clipName + "' resolved=" + named + " resolvedName='" + resolvedName + "' duration=" + holder.duration.toFixed(3) + " channels=" + clipData.channels.length + " pairs=" + pairs.length + " ambiguous=" + holder.ambiguousChannels + " allNames=" + holder.clipNames.join("|") + " targets=" + targets.join(","));
+      console.log("kube-effect: clip file=" + file + " requested='" + holder.clipName + "' resolved=" + named + " resolvedName='" + resolvedName + "' duration=" + holder.duration.toFixed(3) + " channels=" + clipData.channels.length + " pairs=" + pairs.length + " ambiguous=" + holder.ambiguousChannels + " allNames=" + holder.clipNames.join("|") + " targets=" + targets.join(","));
     }
   }
 
@@ -533,7 +533,7 @@ Item {
     const watched = holder.pairs.length > 0 ? holder.pairs[0].channel.name : "";
     if (holder.debugClip && holder.pairs.length > 0) {
       const r = holder.pairs[0].node.rotation;
-      console.log("kube-effect rest: before switch from='" + holder.clipName + "' node=" + watched + " q=(" + r.x.toFixed(5) + "," + r.y.toFixed(5) + "," + r.z.toFixed(5) + "," + r.scalar.toFixed(5) + ")");
+      console.log("kube-effect: rest before switch from='" + holder.clipName + "' node=" + watched + " q=(" + r.x.toFixed(5) + "," + r.y.toFixed(5) + "," + r.z.toFixed(5) + "," + r.scalar.toFixed(5) + ")");
     }
     // Clear the playback state FIRST: the animTimer binding stops on the
     // empty pairs, so no tick can write a joint mid-restoration.
@@ -552,7 +552,7 @@ Item {
     }
     if (holder.debugClip && watched.length > 0 && rest[watched] !== undefined) {
       const r = rest[watched].rotation;
-      console.log("kube-effect rest: restored node=" + watched + " q=(" + r.x.toFixed(5) + "," + r.y.toFixed(5) + "," + r.z.toFixed(5) + "," + r.scalar.toFixed(5) + ")");
+      console.log("kube-effect: rest restored node=" + watched + " q=(" + r.x.toFixed(5) + "," + r.y.toFixed(5) + "," + r.z.toFixed(5) + "," + r.scalar.toFixed(5) + ")");
     }
   }
 
@@ -871,7 +871,7 @@ Item {
         holder.traceClock = 0;
         const s = holder.lastSample;
         if (s !== null) {
-          console.log("kube-effect frame: requested='" + holder.clipName + "' t=" + holder.clock.toFixed(3) + " node=" + s.node + " (" + s.name + ":" + s.path + ") sampled=[" + s.sampled.map(x => x.toFixed(5)).join(",") + "] applied=[" + s.applied.map(x => x.toFixed(5)).join(",") + "] gain=" + holder.motionGain.toFixed(2));
+          console.log("kube-effect: frame requested='" + holder.clipName + "' t=" + holder.clock.toFixed(3) + " node=" + s.node + " (" + s.name + ":" + s.path + ") sampled=[" + s.sampled.map(x => x.toFixed(5)).join(",") + "] applied=[" + s.applied.map(x => x.toFixed(5)).join(",") + "] gain=" + holder.motionGain.toFixed(2));
         }
       }
     }

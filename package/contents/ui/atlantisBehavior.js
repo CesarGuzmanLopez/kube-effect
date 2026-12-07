@@ -37,9 +37,10 @@ const REST_GAP_MIN = 18.0;
 const REST_GAP_MAX = 40.0;
 const REST_HOLD_MIN = 4.0;
 const REST_HOLD_MAX = 8.0;
-// Random surge schedule (independent of the cube): every 8-20 s a fish
-// sprints for 0.6-1.2 s at 1.6-2.2x its cruise, then settles back. Only the
-// speed changes; heading, separation and containment are untouched.
+// Surge: independent of the cube, a fish sprints for a short seeded window
+// every 8-20 s (0.6-1.2 s) at 1.6-2.2x its cruise, then settles back. The
+// multiplier scales the speed only: heading, separation and containment never
+// read it.
 const SURGE_GAP_MIN = 8.0;
 const SURGE_GAP_MAX = 20.0;
 const SURGE_HOLD_MIN = 0.6;
@@ -47,10 +48,6 @@ const SURGE_HOLD_MAX = 1.2;
 const SURGE_SPEED_MIN = 1.6;
 const SURGE_SPEED_MAX = 2.2;
 
-// Surge: independent of the cube, a fish sprints for a short seeded window
-// every 8-20 s at 1.6-2.2x its cruise, then settles back. The multiplier
-// scales the speed only: heading, separation and containment never read it.
-//
 // Seeded LCG per fish. 'seed' is the aquarium seed, 'index' keeps species of
 // the same run out of phase.
 function makeRng(seed) {
@@ -142,6 +139,32 @@ function surgeArmed(state, now, rng) {
   state.surge.next = t + SURGE_GAP_MIN + (SURGE_GAP_MAX - SURGE_GAP_MIN) * gap;
   state.surge.hold = SURGE_HOLD_MIN + (SURGE_HOLD_MAX - SURGE_HOLD_MIN) * hold;
   state.surge.mult = SURGE_SPEED_MIN + (SURGE_SPEED_MAX - SURGE_SPEED_MIN) * mult;
+}
+
+// Scheduled jump picker: the scheduler's `in` timer is consumed ONCE per
+// call. When it fires, one of the ELIGIBLE indexes is drawn and the timer
+// re-arms; an ineligible species can no longer swallow the event (retrying
+// around a timer that already re-armed left attempts 2-4 dead). Pure: the
+// caller passes the seeded draw and the list of eligible indexes.
+function pickEligible(state, eligible, rate, dt, draw) {
+  if (state === null || state === undefined) {
+    return -1;
+  }
+  const r = Number.isFinite(rate) ? Math.max(0, Math.min(100, rate)) : 30;
+  if (r <= 0) {
+    return -1;
+  }
+  const h = Number.isFinite(dt) ? Math.max(0, dt) : 0;
+  const current = Number.isFinite(state.in) ? state.in : 0;
+  state.in = current - h;
+  if (state.in > 0) {
+    return -1;
+  }
+  state.in = (60 - 0.4 * r) * (0.5 + 0.5 * draw());
+  if (!Array.isArray(eligible) || eligible.length === 0) {
+    return -1;
+  }
+  return eligible[Math.floor(draw() * eligible.length) % eligible.length];
 }
 
 function restArmed(state, now, rng) {

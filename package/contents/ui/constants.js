@@ -124,8 +124,8 @@ const InteriorSource = {
   Shape: 3,
   Atlantis: 4
 };
-// InteriorSource ships Model: a clean install paints the included example
-// (ModelExample Fox) out of the box; Off stays an explicit choice.
+// InteriorSource ships Atlantis: a clean install paints the aquarium; Off
+// stays an explicit choice and Model paints the example or the manual file.
 const DEFAULT_INTERIOR_SOURCE = InteriorSource.Atlantis;
 // Matches InteriorFrame. Solid: the child hangs off the cube node (turns
 // with the solid; the 2D image still billboards to the camera by default).

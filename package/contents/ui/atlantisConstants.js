@@ -198,7 +198,7 @@ const FISH_POOL = [
 ];
 
 // Species for one fish index: DISTINCT while index < pool length (the schema
-// cap 24 never reaches it); past the pool, wrap and let the per-fish scale
+// cap 40 never reaches it); past the pool, wrap and let the per-fish scale
 // variants tell the repeats apart. Garbage index answers the first species.
 function fishPoolEntry(index) {
   const n = Number(index);

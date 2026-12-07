@@ -620,11 +620,15 @@ function restStep(fish, rest, walls, halfHeight, dt) {
   rest.lastDist = dist;
   const blocked = rest.stall >= 3;
   if (blocked || (Math.abs(dx) <= REST_ARRIVE && Math.abs(dy) <= REST_ARRIVE && Math.abs(dz) <= REST_ARRIVE)) {
-    // Settle: the fish keeps the position it reached and the clock starts.
-    const start = finiteOr(rest.start);
+    // Settle: the fish keeps the position it reached (contained once, the
+    // same clamp the hold applies) and the clock starts. sx/sy/sz are the
+    // SETTLED spot the push check compares against.
     const hold = finiteOr(rest.hold);
+    const settled = clampPosition(Qt.vector3d(px, py, pz), walls, 0, 0, undefined, halfHeight);
     rest.phase = "hold";
-    rest.until = (start === null ? 0 : start) + (hold === null ? 0 : hold);
+    rest.sx = settled.x;
+    rest.sy = py;
+    rest.sz = settled.z;
     if (finiteOr(rest.holdLeft) === null) {
       rest.holdLeft = hold === null ? 0 : hold;
     }
@@ -674,9 +678,15 @@ function restPushed(position, rest, limit) {
   if (rest.phase !== "hold") {
     return false;
   }
-  const dx = (finiteOr(position.x) === null ? 0 : position.x) - (finiteOr(rest.x) === null ? 0 : rest.x);
-  const dy = (finiteOr(position.y) === null ? 0 : position.y) - (finiteOr(rest.y) === null ? 0 : rest.y);
-  const dz = (finiteOr(position.z) === null ? 0 : position.z) - (finiteOr(rest.z) === null ? 0 : rest.z);
+  // Compare against the SETTLED spot (sx/sy/sz), not the requested one: a
+  // short or blocked descent settles somewhere else and would otherwise wake
+  // on every hold tick. Old rest objects without sx keep the old field.
+  const tx = finiteOr(rest.sx) === null ? rest.x : rest.sx;
+  const ty = finiteOr(rest.sy) === null ? rest.y : rest.sy;
+  const tz = finiteOr(rest.sz) === null ? rest.z : rest.sz;
+  const dx = (finiteOr(position.x) === null ? 0 : position.x) - (finiteOr(tx) === null ? 0 : tx);
+  const dy = (finiteOr(position.y) === null ? 0 : position.y) - (finiteOr(ty) === null ? 0 : ty);
+  const dz = (finiteOr(position.z) === null ? 0 : position.z) - (finiteOr(tz) === null ? 0 : tz);
   const lim = finiteOr(limit) === null ? REST_PUSH_LIMIT : limit;
   return dx * dx + dy * dy + dz * dz > lim * lim;
 }
@@ -793,4 +803,5 @@ function startBreach(a, b, c, d, e, f, g) { return World.startBreach(a, b, c, d,
 function breachStep(a, b, c, d, e, f, g) { return World.breachStep(a, b, c, d, e, f, g); }
 function breachSchedulerTick(a, b, c, d, e, f, g) { return World.breachSchedulerTick(a, b, c, d, e, f, g); }
 function splashPick(a, b, c, d, e, f, g) { return World.splashPick(a, b, c, d, e, f, g); }
+function bubbleTop(a, b) { return World.bubbleTop(a, b); }
 function clampPosition(a, b, c, d, e, f, g) { return World.clampPosition(a, b, c, d, e, f, g); }

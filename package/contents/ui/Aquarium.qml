@@ -55,14 +55,16 @@ Node {
   // Per-fish live clip (the delegates bind this array): replaced ONLY on a
   // clip change, so a holder rebuild happens at the event, never per tick.
   property var clipNames: []
+  // Per-fish animation gain (the delegates bind this array): the fish objects
+  // are the SAME references, so a fishState slice would not re-evaluate their
+  // motionGain binding. Replaced only when a rest starts or ends.
+  property var fishGains: []
   // Simulation clock (seconds): seeded clip/attack schedules run over this
   // clock, independent of wall time.
   property real simClock: 0
   // Mirror follower input (FloorMirror binds the leader Aquarium).
   property var followAquarium: null
   readonly property bool following: followAquarium !== null && followAquarium !== undefined
-  property int revision: 0
-  property int leaderRevision: following ? followAquarium.revision : -1
   property real mirrorStrength: 1
   property real waveAmpBound: 0
   property bool breachOn: false
@@ -70,10 +72,8 @@ Node {
   property var breachState: ({
       in: 4
     })
-  property int breachEvents: 0
   property var breachLog: []
   property var splashTarget: null
-  property real lastNow: 0
   property real dtLast: 0.016
   property real dtMax: 0
   property bool debugSpawn: false
@@ -88,8 +88,6 @@ Node {
   onActiveChanged: active ? initFish() : clearFish()
   onFollowAquariumChanged: if (active)
     initFish()
-  onLeaderRevisionChanged: if (active && following)
-    revision++
   onFishCountChanged: if (active && !following)
     initFish()
   onFishSizeChanged: if (active && !following)
@@ -204,14 +202,13 @@ Node {
       phase: "descend",
       start: now,
       hold: hold,
-      holdLeft: hold,
-      until: 0
+      holdLeft: hold
     };
-    fish.motionGain = 0.35;
-    // Refresh the delegate bindings (motionGain) without touching the
-    // Repeater3D model: the array length stays the same, so nothing is
-    // recreated.
-    aquarium.fishState = fishState.slice();
+    // Refresh the delegate gain without touching the Repeater3D model: the
+    // gains array is replaced, the model and the fish objects stay.
+    const gains = fishGains.slice();
+    gains[index] = 0.35;
+    aquarium.fishGains = gains;
     const clip = restClip(fishPool[index % fishPool.length]);
     if (clip === "" || fish.clipName === clip) {
       return false;
@@ -225,10 +222,11 @@ Node {
   // A wake keeps a tighter line (1.0) than a finished hold (1.5).
   function endRest(fish, regain) {
     fish.rest = null;
-    fish.motionGain = 1;
     fish.regain = regain === undefined ? 1.5 : regain;
     fish.clipName = fish.behavior.current;
-    aquarium.fishState = fishState.slice();
+    const gains = fishGains.slice();
+    gains[fish.index] = 1;
+    aquarium.fishGains = gains;
   }
 
   // Species that may leap (jump !== false), outside the surface band and not
@@ -263,7 +261,6 @@ Node {
     if (breachLog.length > 64) {
       breachLog.splice(0, breachLog.length - 64);
     }
-    breachEvents++;
     f.bankReset = true;
     return true;
   }
@@ -273,19 +270,18 @@ Node {
     // A rebuild starts a fresh clock: a stale dtLast from the previous
     // activation would be reported as the current frame.
     aquarium.simClock = 0;
-    aquarium.lastNow = 0;
     aquarium.dtLast = 0.016;
     aquarium.dtMax = 0;
     if (following) {
       fishState = [];
       clipNames = [];
-      revision++;
+      fishGains = [];
       return;
     }
     if (fishPool.length === 0 || !active) {
       fishState = [];
       clipNames = [];
-      revision++;
+      fishGains = [];
       return;
     }
     const walls = volumeWalls();
@@ -312,7 +308,6 @@ Node {
       fish.clipChanges = 0;
       fish.attackCount = 0;
       fish.rest = null;
-      fish.motionGain = 1;
       // Surge and banking state: the sprint multiplier (1 = cruise) and the
       // previous yaw the roll rate reads (null resets the history).
       fish.surge = 1;
@@ -326,22 +321,24 @@ Node {
       fish.anchor = Qt.vector3d(pts[i].x, walls.yMin + draw() * (walls.yMax - walls.yMin), pts[i].z);
       states.push(fish);
       if (debugSpawn) {
-        console.log("kube-effect spawn" + i + " " + entry.path + " x=" + fish.position.x.toFixed(0) + " y=" + fish.position.y.toFixed(0) + " z=" + fish.position.z.toFixed(0));
+        console.log("kube-effect: spawn" + i + " " + entry.path + " x=" + fish.position.x.toFixed(0) + " y=" + fish.position.y.toFixed(0) + " z=" + fish.position.z.toFixed(0));
       }
     }
     const names = [];
-    for (const f of states) {
-      names.push(f.clipName);
+    const gains = [];
+    for (let i = 0; i < states.length; i++) {
+      names.push(states[i].clipName);
+      gains.push(1);
     }
     aquarium.clipNames = names;
+    aquarium.fishGains = gains;
     fishState = states;
-    revision++;
   }
 
   function clearFish() {
     fishState = [];
     clipNames = [];
-    revision++;
+    fishGains = [];
   }
 
   function reload() {
@@ -417,7 +414,8 @@ Node {
         // clip, so the holder rebuilds at the event and its own clock keeps
         // running between changes. Fallback = the species resting clip.
         clipName: aquarium.clipNames[index] !== undefined ? aquarium.clipNames[index] : (fishRoot.entry !== null && fishRoot.entry.clips !== undefined && fishRoot.entry.clips.length > 0 ? fishRoot.entry.clips[0] : "")
-        motionGain: fishRoot.fish !== null ? fishRoot.fish.motionGain : 1
+        // Per-index gain: the fish object itself is a stable reference.
+        motionGain: aquarium.fishGains[index] !== undefined ? aquarium.fishGains[index] : 1
         playback: fishRoot.entry !== null ? fishRoot.entry.static !== true : false
         fitHeight: aquarium.budget() * fishRoot.variant.height
         fitWidth: aquarium.budget() * Atlantis.FISH_BODY_ASPECT * fishRoot.variant.height
@@ -433,15 +431,18 @@ Node {
     }
   }
 
-  function step() {
+  // The clock owns dt: Interior.tickAll passes the elapsed time between swim
+  // passes (rdt x swimEvery), so the headcount/LOD stride skips keep px/s
+  // constant. The 200 ms clamp only guards a suspended compositor; the old
+  // self-measured 50 ms clamp silently slowed 13+ fish and LOD 2.
+  function step(dtIn) {
     if (!simulating) {
       return;
     }
     const walls = volumeWalls();
     const levelY = (walls.yMin + walls.yMax) / 2;
     const now = Date.now();
-    const dt = lastNow === 0 ? 1 / 62.5 : Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
-    lastNow = now;
+    const dt = Math.min(0.2, Math.max(0.001, Number.isFinite(dtIn) ? dtIn : 1 / 62.5));
     dtLast = dt;
     dtMax = Math.max(dtMax, dt);
     aquarium.simClock += dt;
@@ -488,19 +489,17 @@ Node {
     }
     const grid = fishState.length > 8 ? Swim.buildGrid(fishState, Math.max(Swim.PERCEPTION_RADIUS, maxBody * 3)) : null;
     if (breachOn) {
-      const bs = breachState;
-      // Per-species gate: the shark and both turtles never leave the water.
-      // Retry a few picks so an ineligible species does not waste the event.
-      let pick = -1;
-      for (let attempt = 0; attempt < 4 && pick < 0; attempt++) {
-        const candidate = Swim.breachSchedulerTick(bs, attempt === 0 ? dt : 0, attempt === 0 ? breachRate : 100, fishState.length, Swim.frandom);
-        if (candidate < 0) {
-          break;
-        }
-        if (breachEligible(candidate, walls)) {
-          pick = candidate;
+      // Eligible indexes only: the shark and both turtles never leave the
+      // water, so an ineligible species can no longer swallow the event (the
+      // old retry loop re-armed the timer on its first call and attempts 2-4
+      // returned -1).
+      const eligible = [];
+      for (let i = 0; i < fishState.length; i++) {
+        if (breachEligible(i, walls)) {
+          eligible.push(i);
         }
       }
+      const pick = Behavior.pickEligible(breachState, eligible, breachRate, dt, Swim.frandom);
       if (pick >= 0) {
         startJump(pick, walls, now);
       }
@@ -571,12 +570,15 @@ Node {
         clipChanged = true;
       }
       const wasBreaching = fish.breach !== null && fish.breach !== undefined;
+      // Surface-crossing snapshot: breachStep flips b.out, so the pre-step
+      // value is what tells the Aquarium the crossing happened THIS tick.
+      const breachWasOut = wasBreaching ? fish.breach.out === true : true;
       const breachMaxY = wasBreaching ? fish.breach.maxY : 0;
       const breachT0 = wasBreaching ? fish.breach.t0 : 0;
       const breachEntry = wasBreaching ? fish.breach.logEntry : undefined;
       // Constant cruise: the clip clock wraps, so any speed modulation keyed
       // to it reads as a repeated surge (small jumps in a loop).
-      // Cruise breathing: a slow per-fish sine (period 8-15 s) so a fish
+      // Cruise breathing: a slow per-fish sine (period 6-15 s) so a fish
       // accelerates and coasts instead of gliding at one frozen speed.
       const phaseMod = 1 + 0.22 * Math.sin(2 * Math.PI * (simNow / Math.max(4, fish.speedPeriod)) + fish.speedPhase);
       // Cruise x breathing x spin panic x surge: the multipliers only scale
@@ -595,8 +597,8 @@ Node {
       if (wasBreaching || (fish.breach !== null && fish.breach !== undefined)) {
         fish.bankReset = true;
       }
-      if (fish.breach && !fish.breach.out && fish.position.y > walls.surfaceY) {
-        fish.breach.out = true;
+      // Splash exactly once per crossing, on the tick the flag flips.
+      if (fish.breach && !breachWasOut && fish.breach.out) {
         splash(fish.position.x, fish.position.z, walls.surfaceY);
       }
     }

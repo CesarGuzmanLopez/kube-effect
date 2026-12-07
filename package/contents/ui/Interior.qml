@@ -176,7 +176,13 @@ Node {
   // Building it when the shortcut fires blocked KWin for ~2.7 s, so the effect
   // warms the interior up when it is LOADED (KWin instantiates scripted
   // effects at startup, idle) and activation only shows the cube.
-  readonly property bool atlantisWarm: sourceResolved === Constants.InteriorSource.Atlantis
+  // Heavy Atlantis children (one RuntimeLoader per fish/plant) only BUILD
+  // where they can paint: source Atlantis, a closed volume (>= 3 desktops) and
+  // a visible screen. "Warm" therefore means "may build/run": the load-time
+  // preload still pays the parse before activation on the screen that can
+  // show it, while the factory 1-desktop sheet and hidden outputs load
+  // nothing.
+  readonly property bool atlantisWarm: sourceResolved === Constants.InteriorSource.Atlantis && Atlantis.atlantisVolumeOk(solid.faceCount, solid.isSheet) && interior.screenVisible
   property bool atlantisReady: false
   Timer {
     interval: 120
@@ -204,7 +210,7 @@ Node {
   // Swell bound the fish ceiling reserves (same budget the sheet clamps to).
   readonly property real waveAmpBound: WaterDynamics.waveAmplitudeBound(WaterDynamics.waveAmplitudeTotal(solid.faceSize.height * atlantisWaterLevel / 100, atlantisWaveAmplitude))
   // Species pool (path + swim clip name per species, relative to contents/;
-  // resolved in Aquarium as "../" + path). 30 distinct species > 24 cap.
+  // resolved in Aquarium as "../" + path): 9 species, the schema cap is 40.
   readonly property var atlantisFishPool: Atlantis.FISH_POOL
   // A mirror copy reads the original's live angle and emits no light of its
   // own: the scene's existing lights light the reflection (a second light
@@ -505,8 +511,8 @@ Node {
     opacity: interior.mirrorOpacity
   }
 
-  // Atlantis aquarium: N peces reales nadando dentro del sólido. Se crea /
-  // destruye con active (paridad virgen: Off no pinta nada).
+  // Atlantis aquarium: N real fish swimming inside the solid. It is created
+  // and destroyed with active (virgin parity: Off paints nothing).
   Aquarium {
     id: aquarium
     solid: interior.solid
@@ -515,7 +521,7 @@ Node {
     fishSpeed: interior.atlantisFishSpeed
     seed: interior.atlantisSeed
     waterLevel: interior.atlantisWaterLevel
-    active: (interior.atlantisActive || interior.atlantisWarm) && interior.atlantisReady && interior.atlantisFishOn
+    active: interior.atlantisWarm && interior.atlantisReady && interior.atlantisFishOn
     fishPool: interior.atlantisFishPool
     followAquarium: interior.atlantisSwimSource
     mirrorStrength: interior.mirrorOpacity
@@ -530,7 +536,7 @@ Node {
   AtlantisWater {
     id: atlantisWater
     solid: interior.solid
-    waterOn: (interior.atlantisActive || interior.atlantisWarm) && interior.atlantisReady && interior.atlantisWaterOn
+    waterOn: interior.atlantisWarm && interior.atlantisReady && interior.atlantisWaterOn
     waterLevel: interior.atlantisWaterLevel
     waterOpacity: interior.atlantisWaterOpacity
     mirrorStrength: interior.mirrorOpacity
@@ -545,7 +551,7 @@ Node {
   AtlantisSeabed {
     id: atlantisSeabed
     solid: interior.solid
-    seabedOn: (interior.atlantisActive || interior.atlantisWarm) && interior.atlantisReady && interior.atlantisSeabedOn
+    seabedOn: interior.atlantisWarm && interior.atlantisReady && interior.atlantisSeabedOn
     mirrorStrength: interior.mirrorOpacity
     screenVisible: interior.screenVisible
     reliefSeed: interior.atlantisSeed
@@ -557,7 +563,7 @@ Node {
   AtlantisFlora {
     id: atlantisFlora
     solid: interior.solid
-    floraOn: (interior.atlantisActive || interior.atlantisWarm) && interior.atlantisReady && interior.atlantisSeabedOn
+    floraOn: interior.atlantisWarm && interior.atlantisReady && interior.atlantisSeabedOn
     seed: interior.atlantisSeed
     mirrorCopy: interior.isMirrorCopy
     mirrorStrength: interior.mirrorOpacity
@@ -567,7 +573,7 @@ Node {
   AtlantisBubbles {
     id: atlantisBubbles
     solid: interior.solid
-    bubblesOn: (interior.atlantisActive || interior.atlantisWarm) && interior.atlantisReady && interior.atlantisBubblesOn
+    bubblesOn: interior.atlantisWarm && interior.atlantisReady && interior.atlantisBubblesOn
     waterLevel: interior.atlantisWaterLevel
     fishSize: interior.atlantisFishSize
     seed: interior.atlantisSeed
@@ -576,7 +582,7 @@ Node {
   }
 
   // Rising edge over the shake gate: a short bubble burst from the sand. The
-  // water grows its own swell on the same crossing (AtlantisWater.shaken), so
+  // water recomputes its swell from the same disturbance in four buckets, so
   // no second edge detector here. The mirror copy receives the leader's
   // disturbance value and shows the same burst.
   readonly property bool disturbed: disturbance > 0.4
@@ -609,13 +615,15 @@ Node {
     const rdt = interior.lastTickMs === 0 ? 0.016 : Math.min(0.10, Math.max(0.001, (now - interior.lastTickMs) / 1000));
     interior.lastTickMs = now;
     // LOD: the far states halve the whole interior cadence (the Boids pass and
-    // every joint write). dt doubles with the stride, so the motion keeps its
-    // px/s and the clips keep their timing.
+    // every joint write). The swim pass receives the REAL elapsed time between
+    // its calls (clock tick x swimEvery, headcount factor included), so a
+    // skipped pass still moves the school at the same px/s; the other clocks
+    // scale their own dt the same way.
     const level = interior.detailLevel;
     const stride = level >= 2 ? 2 : 1;
     const swimEvery = (aquarium.fishCount > 12 ? 2 : 1) * stride;
     if (p % swimEvery === 0 && aquarium.simulating) {
-      aquarium.step();
+      aquarium.step(rdt * swimEvery);
     }
     // Far states halve the interior cadence: on a stride-skip tick the whole
     // per-fish clip loop is skipped BEFORE it starts, so no fish pays a joint
@@ -665,8 +673,8 @@ Node {
           parked++;
         }
       }
-      console.log("kube-effect debug: waterOn=" + atlantisWater.waterOn + " waterMesh=" + (atlantisWater.mesh !== null) + " seabedVisible=" + atlantisSeabed.visible + " bubbles=" + atlantisBubbles.nodes.length + " fishModels=" + aq.fishModels.length);
-      console.log("kube-effect debug: fish=" + aq.fishState.length + " stdXZ=" + (Math.sqrt((vx + vz) / (2 * n)) / Math.max(1, interior.solid.faceDistance)).toFixed(2) + " parked=" + parked + " dtLast=" + aq.dtLast.toFixed(3) + " dtMax=" + aq.dtMax.toFixed(3));
+      console.log("kube-effect: debug waterOn=" + atlantisWater.waterOn + " waterMesh=" + (atlantisWater.mesh !== null) + " seabedVisible=" + atlantisSeabed.visible + " bubbles=" + atlantisBubbles.nodes.length + " fishModels=" + aq.fishModels.length);
+      console.log("kube-effect: debug fish=" + aq.fishState.length + " stdXZ=" + (Math.sqrt((vx + vz) / (2 * n)) / Math.max(1, interior.solid.faceDistance)).toFixed(2) + " parked=" + parked + " dtLast=" + aq.dtLast.toFixed(3) + " dtMax=" + aq.dtMax.toFixed(3));
     }
   }
   Timer {

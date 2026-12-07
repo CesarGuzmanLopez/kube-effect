@@ -44,24 +44,25 @@ Node {
   property real waveClock: 0
 
   // Fast-spin swell: the mesh precomputes its component table and the wall
-  // attenuation per rebuild (AtlantisWaterMesh), so the swell grows only when
-  // the amplitude is recomputed and the buffers rebuilt. The rising edge over
-  // the shake gate calls rebuildMesh(); the falling edge settles back to the
-  // knob's amplitude.
+  // attenuation per rebuild (AtlantisWaterMesh), so the swell changes only
+  // when the amplitude is recomputed and the buffers rebuilt. The add-on is
+  // QUANTISED to four buckets (0 / 25 / 50 / 100 % of 1 % of the water
+  // column): the rebuild allocates buffers, and four steps per shake read as
+  // a growing swell while capping the work. Bucket 0 is also the falling
+  // edge, so the amplitude returns exactly to the knob.
   property real disturbance: 0
-  readonly property bool shaken: disturbance > 0.4
   // Amplitude actually fed to the mesh. Assigned (not bound) so a disturbance
-  // tick never rebuilds the buffers; onAmpTotalChanged keeps the knob live.
+  // tick never rebuilds the buffers on its own; both handlers below recompute
+  // it, and an unchanged value emits no signal.
   property real swellAmp: ampTotal
-  onAmpTotalChanged: if (!atlantisWater.shaken)
-    atlantisWater.swellAmp = atlantisWater.ampTotal
-  onShakenChanged: atlantisWater.rebuildMesh()
+  onAmpTotalChanged: atlantisWater.rebuildMesh()
+  onDisturbanceChanged: atlantisWater.rebuildMesh()
   // The shake ADDS up to 1 % of the water column on top of the knob, so the
-  // swell grows even with the factory amplitude at 0; the falling edge goes
-  // back to the knob exactly.
+  // swell grows even with the factory amplitude at 0.
   function rebuildMesh() {
-    const shake = atlantisWater.shaken ? atlantisWater.usableHeight * 0.01 * atlantisWater.disturbance : 0;
-    atlantisWater.swellAmp = atlantisWater.ampTotal + shake;
+    const d = atlantisWater.disturbance;
+    const bucket = d > 0.85 ? 1 : d > 0.6 ? 0.5 : d > 0.4 ? 0.25 : 0;
+    atlantisWater.swellAmp = atlantisWater.ampTotal + atlantisWater.usableHeight * 0.01 * bucket;
   }
 
   readonly property real halfY: solid.faceSize.height / 2

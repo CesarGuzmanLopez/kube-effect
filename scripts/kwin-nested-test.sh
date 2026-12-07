@@ -88,6 +88,8 @@ Variables de entorno:
                   (espejo puro + panorama 360 incluido)
   KUBE_NESTED_WAYLAND_DEBUG=1  vuelca tambien el protocolo Wayland
                   (millares de lineas; solo para cazar deadlocks de eventos)
+  KUBE_NESTED_IMPORT_TRACE=1  deja QML_IMPORT_TRACE=1 en el anidado (miles de
+                  lineas de resolucion de tipos; solo para depurar imports)
   KUBE_NESTED_CONFIG=clean|host
                   clean (defecto): config de FÁBRICA, como una instalación limpia
                   de Plasma ([Effect-kube-effect] no se hereda salvo

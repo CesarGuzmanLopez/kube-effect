@@ -102,12 +102,13 @@ Item {
   // --- live camera state shared by hull, pile and HUD ---------------------
   readonly property bool cubeMoving: cameraController.turning
 
-  // Only a FAST spin shakes the tank. Below the threshold the aquarium is
-  // untouched (a slow drag must not agitate it); above it the disturbance
-  // ramps to 1 (atlantisConstants.spinDisturbance) and decays in about a
-  // second once the spin stops.
-  readonly property real spinThreshold: Atlantis.SPIN_THRESHOLD_DEG // deg/s
-  readonly property real spinFull: Atlantis.SPIN_FULL_DEG // deg/s -> disturbance 1
+  // Only a FAST, USER-DRIVEN spin shakes the tank. Below the threshold
+  // (atlantisConstants.spinDisturbance) the aquarium is untouched, so a slow
+  // drag keeps it calm; the disturbance ramps to 1 and decays in about a
+  // second once the spin stops. Programmatic rotations (the open/close state
+  // transition, resyncToState) are NOT a spin: the target is fed only while
+  // cameraController.turning is true, or opening on a non-zero azimuth would
+  // panic the school.
   property real disturbance: 0
   // Previous sample of the camera quaternion + its wall time (ms): the pair
   // turns the rotation delta into an angular speed.
@@ -126,14 +127,17 @@ Item {
     // Quaternion delta: 2*acos(min(1, |dot|)) radians over the elapsed time.
     const dot = Math.min(1, Math.abs(q.scalar * prev.scalar + q.x * prev.x + q.y * prev.y + q.z * prev.z));
     const speed = 2 * Math.acos(dot) * 180 / Math.PI / elapsed;
-    const target = Atlantis.spinDisturbance(speed);
+    const target = cameraController.turning ? Atlantis.spinDisturbance(speed) : 0;
+    // The last quaternion/time are updated every tick; only the TARGET is
+    // gated, so the decay always runs and a programmatic animation never
+    // feeds the shake.
     root.disturbance = Math.max(root.disturbance * Math.exp(-elapsed / 0.9), target);
   }
   // 16 ms sampler: no allocation per tick beyond the quaternion maths.
   Timer {
     interval: 16
     repeat: true
-    running: root.visible
+    running: root.visible && effect.visible === true
     onTriggered: root.sampleSpin()
   }
 

@@ -17,6 +17,11 @@
 // rest. Geometry is read FRESH from the solid on every respawn (desktop count
 // and shape change the footprint live). Nodes hang off THIS block so the floor
 // mirror reflects them under its flip. Only paints when bubblesOn is true.
+//
+// Two special launches share the pool. The breach splash sets `jet` with its
+// own short `top` above the surface, so it lingers instead of respawning on
+// the next tick; the panic burst relaunches idle bubbles from the sand like a
+// normal rise, only faster and together (never a jet).
 
 import QtQuick
 import QtQuick3D
@@ -244,6 +249,9 @@ Node {
     st.phase = atlantisBubbles.draw() * 2 * Math.PI;
     st.amp = 2 + atlantisBubbles.draw() * 3;
     st.delay = 400 + atlantisBubbles.draw() * 2200;
+    // A respawn is a normal rise again: no jet ceiling survives it.
+    st.jet = false;
+    st.top = 0;
     const c0 = Geometry.clampToWalls(st.x, st.z, atlantisBubbles.footprintWalls(), atlantisBubbles.halfDiag + 2);
     st.x = c0.x;
     st.z = c0.z;
@@ -274,7 +282,10 @@ Node {
         continue;
       }
       st.y += st.speed * dt;
-      if (st.y >= topY) {
+      // A splash jet owns a short ceiling above the surface; the normal pool
+      // stops at the water surface.
+      const top = GeometrySplash.bubbleTop(st, topY);
+      if (st.y >= top) {
         atlantisBubbles.respawn(st);
         if (node) {
           node.visible = false;
@@ -313,6 +324,9 @@ Node {
       st.phase = atlantisBubbles.draw() * 2 * Math.PI;
       st.amp = 1 + atlantisBubbles.draw() * 2;
       st.delay = atlantisBubbles.draw() * 120;
+      // Sand launch, not a surface jet.
+      st.jet = false;
+      st.top = 0;
     }
   }
 
@@ -326,7 +340,12 @@ Node {
       st.x = x + (atlantisBubbles.draw() - 0.5) * 8;
       st.z = z + (atlantisBubbles.draw() - 0.5) * 8;
       st.y = surfaceY - 2;
-      st.speed = 50 + atlantisBubbles.draw() * 30;
+      // Jet: its own top above the surface (bubbleTop) and a rise slower than
+      // the pool, so the splash reads for a moment instead of respawning on
+      // the very next tick.
+      st.jet = true;
+      st.top = surfaceY + 20;
+      st.speed = 12 + atlantisBubbles.draw() * 8;
       st.amp = 1;
       st.delay = 0;
     }

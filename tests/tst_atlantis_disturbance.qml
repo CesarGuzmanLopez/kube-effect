@@ -98,6 +98,101 @@ TestCase {
     }, Swim.REST_PUSH_LIMIT), false);
   }
 
+  function test_pick_eligible() {
+    let seed = 5;
+
+    function draw() {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x80000000;
+    }
+    // Not due yet: the timer keeps running and nothing is picked.
+    const st = {
+      in: 1
+    };
+    compare(Behavior.pickEligible(st, [2, 4], 50, 0.5, draw), -1);
+    verify(st.in > 0);
+    // Due: only an eligible index, and the timer re-arms exactly once.
+    const pick = Behavior.pickEligible(st, [2, 4], 50, 0.6, draw);
+    verify(pick === 2 || pick === 4);
+    verify(st.in >= 20 && st.in <= 40);
+    // A second call in the same step sees the re-armed timer: it cannot pick
+    // again (the dead retry loop used to burn attempts 2-4 here).
+    compare(Behavior.pickEligible(st, [2, 4], 50, 0, draw), -1);
+    // No eligible fish: -1 and the timer still re-arms (no queued event).
+    const empty = {
+      in: 0
+    };
+    compare(Behavior.pickEligible(empty, [], 50, 0, draw), -1);
+    verify(empty.in >= 20 && empty.in <= 40);
+    // Seeded determinism: same state + same draw sequence, same pick.
+    let a = 9;
+    let b = 9;
+
+    function drawA() {
+      a = (a * 1103515245 + 12345) & 0x7fffffff;
+      return a / 0x80000000;
+    }
+
+    function drawB() {
+      b = (b * 1103515245 + 12345) & 0x7fffffff;
+      return b / 0x80000000;
+    }
+    const pa = Behavior.pickEligible({
+      in: 0
+    }, [1, 3, 5], 70, 0, drawA);
+    const pb = Behavior.pickEligible({
+      in: 0
+    }, [1, 3, 5], 70, 0, drawB);
+    compare(pa, pb);
+  }
+
+  function test_rest_push_uses_the_settled_spot() {
+    // A blocked descent settles away from the requested target: the hold must
+    // compare against sx/sy/sz or every tick would wake the fish.
+    const rest = {
+      x: 0,
+      y: 0,
+      z: 0,
+      sx: 30,
+      sy: -5,
+      sz: 10,
+      phase: "hold"
+    };
+    compare(Swim.restPushed(Qt.vector3d(30, -5, 10), rest, Swim.REST_PUSH_LIMIT), false);
+    compare(Swim.restPushed(Qt.vector3d(30, -5, 23), rest, Swim.REST_PUSH_LIMIT), true);
+    // Older rest objects without sx keep the requested field.
+    compare(Swim.restPushed(Qt.vector3d(0, 0, 0), {
+      x: 0,
+      y: 0,
+      z: 0,
+      phase: "hold"
+    }, Swim.REST_PUSH_LIMIT), false);
+  }
+
+  function test_splash_jet_survives_at_least_one_tick() {
+    const surfaceTop = 48;
+    const state = {
+      y: 50,
+      speed: 12,
+      jet: true,
+      top: 70
+    };
+    // The jet owns its ceiling above the surface...
+    compare(Swim.bubbleTop(state, surfaceTop), 70);
+    // ...so one aquarium tick keeps it visible instead of respawning.
+    state.y += state.speed * 0.016;
+    verify(state.y < Swim.bubbleTop(state, surfaceTop));
+    // A normal bubble stops at the water surface.
+    compare(Swim.bubbleTop({
+      y: 50,
+      jet: false
+    }, surfaceTop), surfaceTop);
+    // A respawn clears the jet and the state falls back to the surface.
+    state.jet = false;
+    state.top = 0;
+    compare(Swim.bubbleTop(state, surfaceTop), surfaceTop);
+  }
+
   function test_rest_spot_rejects_a_close_rest() {
     const pool = [{
       rest: {

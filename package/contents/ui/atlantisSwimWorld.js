@@ -12,6 +12,11 @@
 .import "atlantisGeometry.js" as Geometry
 
 const finiteOr = LayerGeometry.finiteOr;
+// Grid-cell fallback. It repeats Swim.PERCEPTION_RADIUS (140) on purpose:
+// atlantisSwim.js imports THIS module, so importing the constant back would
+// be a cycle; a null cellSize still gets a sane cell instead of a
+// ReferenceError.
+const FALLBACK_CELL = 140;
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -53,7 +58,7 @@ function spawnPoisson(walls, count, bodyLen, draw) {
 
 function buildGrid(fishes, cellSize) {
   const cs = finiteOr(cellSize);
-  const cell = cs === null || cs <= 0 ? PERCEPTION_RADIUS : cs;
+  const cell = cs === null || cs <= 0 ? FALLBACK_CELL : cs;
   const map = Object.create(null);
   for (const f of fishes) {
     const key = Math.floor(f.position.x / cell) + "|" + Math.floor(f.position.y / cell) + "|" + Math.floor(f.position.z / cell);
@@ -160,6 +165,20 @@ function breachSchedulerTick(state, dt, rate, count, draw) {
   }
   state.in = (60 - 0.4 * r) * (0.5 + 0.5 * draw());
   return Math.floor(draw() * count) % count;
+}
+
+// Rise ceiling of one bubble state: a breach splash keeps its own short top
+// above the surface until it respawns, while the normal pool stops at the
+// water surface. Pure so the jet is testable offscreen.
+function bubbleTop(state, fallbackTop) {
+  if (state !== null && state !== undefined && state.jet === true) {
+    const top = finiteOr(state.top);
+    if (top !== null && top > 0) {
+      return top;
+    }
+  }
+  const fallback = finiteOr(fallbackTop);
+  return fallback === null ? 0 : fallback;
 }
 
 function splashPick(states, n) {

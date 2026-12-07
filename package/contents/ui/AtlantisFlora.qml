@@ -4,7 +4,8 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
-// Atlantis seabed decoration: STATIC grass and rocks planted on the floor.
+// Atlantis seabed decoration: STATIC grass, rocks and corals planted on the
+// floor.
 //
 // Every piece is a plain declarative Repeater3D delegate over the seeded plan,
 // with playback OFF (no animation clock, no sway, no XHR read): it rests on
@@ -16,9 +17,8 @@
 // delegate). That also means the floor-mirror copy can rebuild the SAME
 // seeded plan from the SAME solid/seed, so no follower wiring is needed.
 //
-// Corals: CORAL_PATHS is empty today, so the second Repeater3D gets an empty
-// model and paints nothing (no errors). Filling the list in atlantisFlora.js
-// turns the corals on with no other change.
+// Corals: the seeded plan feeds the second Repeater3D from CORAL_PATHS (three
+// corals ship: brain, staghorn, table); an empty list keeps it at zero nodes.
 //
 // bush1/flower/mushroom are deliberately absent: bush1 reads as a terrestrial
 // tree and the remaining pieces belong to the removed sway round.
@@ -122,7 +122,7 @@ Node {
     delegate: pieceDelegate
   }
 
-  // Corals: an empty CORAL_PATHS list keeps this model empty (zero nodes).
+  // Corals: the seeded plan's coral pieces (empty list = zero nodes).
   Repeater3D {
     model: atlantisFlora.floraOn && atlantisFlora.coralsOn ? atlantisFlora.plan.corals : []
     delegate: pieceDelegate
