@@ -8,7 +8,7 @@
 // Pure JS, no KWin, no scene. Paths are relative to contents/ and the caller
 // resolves them with Qt.resolvedUrl("../" + path), the FISH_POOL pattern.
 // Every model is CC0 or CC BY 4.0: the attributions travel in
-// docs/xmas-attributions.md.
+// README credits.
 
 const XMAS_DIR = "examples/xmas/";
 

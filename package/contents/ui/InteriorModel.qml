@@ -104,7 +104,6 @@ Item {
     holder.applyFrame(holder.clock)
   // Opt-in clip trace (harness): clip build line + one frame line per second.
   // Never enabled by the effect itself, so the journal stays quiet.
-  property bool debugClip: false
   property real traceClock: 0
   property var lastSample: null
   // The loaded file's clip names (empty until the bytes parse): diagnostics
@@ -115,12 +114,9 @@ Item {
   property bool clipWarned: false
   // Live playback diagnostics: channel count, clock and joint motion delta.
   readonly property int pairCount: holder.pairs.length
-  readonly property real clockNow: holder.clock
-  property real jointDelta: 0
-  property var prevJoint: null
-  // Pose validation: animated bounds vs rest bounds (>1.4 = exploded pose).
-  property vector3d restSize: Qt.vector3d(0, 0, 0)
-  readonly property real poseRatio: restSize.y > 0 && boundsValid ? Math.max(boundsSize.x / restSize.x, boundsSize.y / restSize.y, boundsSize.z / restSize.z) : 1
+  // One-line clip/pose summary for the DebugOverlay HUD: the three fields the
+  // tracking round needed (requested name, resolved index, live pair count).
+  readonly property string debugSummary: "clip=" + (holder.clipName.length > 0 ? holder.clipName : "-") + " idx=" + holder.clipResolved + " pairs=" + holder.pairs.length + " gain=" + holder.motionGain.toFixed(2) + " play=" + (holder.playback ? 1 : 0) + " file=" + String(holder.modelFile).split("/").pop()
   // channel name -> resolved node name (harness prints the mapping).
   property var channelMap: []
   property int ambiguousChannels: 0
@@ -212,7 +208,6 @@ Item {
   // the model stays in its rest pose. runReady() is idempotent enough: a
   // duplicate startRead aborts the previous request and the cache answers.
   function runReady() {
-    holder.restSize = holder.boundsSize;
     holder.startRead();
     holder.scheduleFade();
     holder.applyMaterialFactors();
@@ -273,9 +268,6 @@ Item {
   // silence and warns once. A read that does run finishes in milliseconds
   // and stops the watchdog.
   function startRead() {
-    if (holder.debugClip) {
-      console.log("kube-effect: read start file=" + String(holder.modelFile).split("/").pop() + " playback=" + holder.playback + " status=" + loader.status);
-    }
     // Static-pose holders never read bytes (mirror copies, static decor).
     if (!holder.playback) {
       return;
@@ -320,9 +312,6 @@ Item {
     readWatchdog.stop();
     holder.activeRequest = null;
     const buffer = request.response;
-    if (holder.debugClip) {
-      console.log("kube-effect: read done file=" + String(holder.modelFile).split("/").pop() + " bytes=" + (buffer && typeof buffer.byteLength === "number" ? buffer.byteLength : -1));
-    }
     if (!buffer || typeof buffer.byteLength !== "number" || buffer.byteLength === 0) {
       holder.warnGate();
       return;
@@ -502,15 +491,6 @@ Item {
     const phase = Number.isFinite(holder.phaseOffset) ? Math.min(0.99, Math.max(0, holder.phaseOffset)) : 0;
     holder.clock = phase * holder.duration;
     holder.applyFrame(holder.clock);
-    if (holder.debugClip) {
-      const file = String(holder.modelFile).split("/").pop();
-      const targets = [];
-      for (const p of pairs) {
-        targets.push(p.channel.name + ":" + p.channel.path);
-      }
-      const resolvedName = named >= 0 && holder.clipNames[named] !== undefined ? holder.clipNames[named] : "";
-      console.log("kube-effect: clip file=" + file + " requested='" + holder.clipName + "' resolved=" + named + " resolvedName='" + resolvedName + "' duration=" + holder.duration.toFixed(3) + " channels=" + clipData.channels.length + " pairs=" + pairs.length + " ambiguous=" + holder.ambiguousChannels + " allNames=" + holder.clipNames.join("|") + " targets=" + targets.join(","));
-    }
   }
 
   // Rest pose for the bones the PREVIOUS clip animated and the new one does
@@ -538,10 +518,6 @@ Item {
 
   function stopPlayback() {
     const watched = holder.pairs.length > 0 ? holder.pairs[0].channel.name : "";
-    if (holder.debugClip && holder.pairs.length > 0) {
-      const r = holder.pairs[0].node.rotation;
-      console.log("kube-effect: rest before switch from='" + holder.clipName + "' node=" + watched + " q=(" + r.x.toFixed(5) + "," + r.y.toFixed(5) + "," + r.z.toFixed(5) + "," + r.scalar.toFixed(5) + ")");
-    }
     // Clear the playback state FIRST: the animTimer binding stops on the
     // empty pairs, so no tick can write a joint mid-restoration.
     holder.pairs = [];
@@ -556,10 +532,6 @@ Item {
         entry.node.rotation = entry.rotation;
         entry.node.scale = entry.scale;
       }
-    }
-    if (holder.debugClip && watched.length > 0 && rest[watched] !== undefined) {
-      const r = rest[watched].rotation;
-      console.log("kube-effect: rest restored node=" + watched + " q=(" + r.x.toFixed(5) + "," + r.y.toFixed(5) + "," + r.z.toFixed(5) + "," + r.scalar.toFixed(5) + ")");
     }
   }
 
@@ -826,9 +798,6 @@ Item {
     const restPoses = holder.restMap();
     // The sample record is a debug trace only: copying it per frame with the
     // HUD off wasted a slice per channel per tick.
-    if (holder.debugClip) {
-      holder.lastSample = null;
-    }
     for (const pair of holder.pairs) {
       const v = Gltf.sampleChannel(pair.channel, t, pair.out);
       if (v === null) {
@@ -849,15 +818,6 @@ Item {
           qw = blended[3];
         }
         pair.node.rotation = Qt.quaternion(qw, qx, qy, qz);
-        if (holder.debugClip && holder.lastSample === null) {
-          holder.lastSample = {
-            name: pair.channel.name,
-            path: pair.channel.path,
-            node: pair.node.objectName,
-            sampled: v.slice(),
-            applied: [qx, qy, qz, qw]
-          };
-        }
       } else if (pair.channel.path === "translation") {
         pair.node.position = Qt.vector3d(v[0], v[1], v[2]);
       } else if (pair.channel.path === "scale") {
@@ -872,27 +832,6 @@ Item {
     }
     holder.clock = (holder.clock + dt) % holder.duration;
     holder.applyFrame(holder.clock);
-    if (holder.debugClip) {
-      holder.traceClock += dt;
-      if (holder.traceClock >= 1.0) {
-        holder.traceClock = 0;
-        const s = holder.lastSample;
-        if (s !== null) {
-          console.log("kube-effect: frame requested='" + holder.clipName + "' t=" + holder.clock.toFixed(3) + " node=" + s.node + " (" + s.name + ":" + s.path + ") sampled=[" + s.sampled.map(x => x.toFixed(5)).join(",") + "] applied=[" + s.applied.map(x => x.toFixed(5)).join(",") + "] gain=" + holder.motionGain.toFixed(2));
-        }
-      }
-    }
-    // Joint motion metric (debug trace): gated with the trace so the per-fish
-    // vector allocation does not run with the HUD off.
-    if (holder.debugClip && holder.pairs.length > 0) {
-      const nd = holder.pairs[0].node;
-      const cur = Qt.vector3d(nd.position.x + nd.rotation.x, nd.position.y + nd.rotation.y, nd.position.z + nd.rotation.z);
-      if (holder.prevJoint !== null) {
-        const d = cur.minus(holder.prevJoint);
-        holder.jointDelta = Math.sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
-      }
-      holder.prevJoint = cur;
-    }
   }
 
   // Bounded retry for the mirror fade: stops as soon as a material is faded

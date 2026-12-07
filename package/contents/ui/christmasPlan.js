@@ -25,20 +25,6 @@ function finiteOr(value, def) {
   return Number.isFinite(n) ? n : def;
 }
 
-// One tree: x/z on the floor, height budget and a per-piece azimuth so the
-// props never face the same way.
-function treePiece(x, z, height, az, path, draw) {
-  return {
-    x: x,
-    y: -1, // replaced by the caller with the floor plane
-    z: z,
-    height: height,
-    az: az,
-    path: path,
-    hue: 0.5 + 0.5 * draw()
-  };
-}
-
 function christmasPlan(seed, inradius, halfY, trees, gifts, snowman, santa) {
   const r = Math.max(20, finiteOr(inradius, 100));
   const h = Math.max(20, finiteOr(halfY, 100));

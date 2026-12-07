@@ -41,7 +41,10 @@ else
     bad "qmllint: exit $rc"
     head -20 "$log"
   fi
-  new=$(grep -oE '\[[a-z-]+\]$' "$log" | tr -d '[]' | sort -u | grep -vE "^($(echo "$ALLOWED" | tr ' ' '|'))$" || true)
+  # Only the CATEGORY line counts: a source snippet echoed under the warning
+  # can end with an index expression (litMats[palette]) and a bare ']' match
+  # would report "palette" as a new category.
+  new=$(grep -E '^(Warning|Info): ' "$log" | grep -oE '\[[a-z-]+\]$' | tr -d '[]' | sort -u | grep -vE "^($(echo "$ALLOWED" | tr ' ' '|'))$" || true)
   if [ -n "$new" ]; then
     bad "qmllint: categorías nuevas: $new"
     grep -vE "\[($(echo "$ALLOWED" | tr ' ' '|'))\]" "$log" | head -20

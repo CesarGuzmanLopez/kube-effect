@@ -4,6 +4,10 @@ Tus escritorios virtuales envueltos en un cubo que giras con un atajo — el
 clásico cubo de KDE, rehecho para KWin 6 / Plasma 6 en QML puro con
 QtQuick3D. Nada que compilar, sin módulo nativo, solo Wayland.
 
+[Repositorio](https://github.com/CesarGuzmanLopez/kube-effect) ·
+[Releases](https://github.com/CesarGuzmanLopez/kube-effect/releases) ·
+[Issues](https://github.com/CesarGuzmanLopez/kube-effect/issues)
+
 | | |
 |---|---|
 | ![Cubo polígono: cuatro escritorios, el acuario dentro y capas de ventana 3D en las caras](docs/screenshots/01-polygon-cube.jpg) | ![Forma de cilindro con el mismo contenido](docs/screenshots/02-cylinder.jpg) |
@@ -48,14 +52,19 @@ Wayland).
 
 ## Ajustes
 
-La referencia completa, una tabla por pestaña, está en
-[docs/settings.es.md](docs/settings.es.md). El atajo vive en *Preferencias del
-sistema → Atajos → KWin → Toggle Kube Effect*.
+Todo vive en el KCM: *Preferencias del sistema → Efectos de escritorio → Kube
+Effect*, una pestaña por área. El atajo está en *Preferencias del sistema →
+Atajos → KWin → Toggle Kube Effect* (Meta+C por defecto).
 
 ## Créditos y licencia
 
-GPL-2.0-or-later, © Cesar Gerardo Guzman Lopez. Los assets incluidos son CC0 o
-CC BY 4.0: el pez payaso y el caballito de mar de Vinish.dev, los packs de
-peces de Vuena y tevy, el zorro de ejemplo de Khronos y las texturas de Poly
-Haven. Atribuciones:
-[docs/xmas-attributions.md](docs/xmas-attributions.md).
+GPL-2.0-or-later, © Cesar Gerardo Guzman Lopez.
+
+Los assets incluidos son CC0 o CC BY 4.0, descargados de Poly Pizza y Poly
+Haven: modelos de Alex Safayan, Quaternius, jeremy, Chris Lee, J-Toastie, Matt
+Connors, CreativeTrio, ParfaitUwU, Jarlan Perez, MiniPoly y Jeff Larson
+(CC BY 4.0 salvo los marcados CC0 — Quaternius, CreativeTrio); la textura de
+nieve es de Poly Haven (CC0); el pez payaso y el caballito de mar de
+Vinish.dev, los packs de peces de Vuena y tevy y el zorro de ejemplo de
+Khronos conservan sus autores y licencias (CC BY 4.0 / CC0). El sprite del
+copo y las cáusticas del agua son trabajo propio (CC0).

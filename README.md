@@ -4,6 +4,10 @@ Your virtual desktops wrapped around a cube you spin with a shortcut — the
 classic KDE cube, rebuilt for KWin 6 / Plasma 6 in pure QML with QtQuick3D.
 Nothing to compile, no native module, Wayland only.
 
+[Repository](https://github.com/CesarGuzmanLopez/kube-effect) ·
+[Releases](https://github.com/CesarGuzmanLopez/kube-effect/releases) ·
+[Issues](https://github.com/CesarGuzmanLopez/kube-effect/issues)
+
 | | |
 |---|---|
 | ![Polygon cube: four desktops, the aquarium inside, 3D window layers on the faces](docs/screenshots/01-polygon-cube.jpg) | ![Cylinder shape with the same content](docs/screenshots/02-cylinder.jpg) |
@@ -46,13 +50,19 @@ supports works (Mesa on Intel/AMD, proprietary NVIDIA on Wayland).
 
 ## Settings
 
-The full reference, one table per tab, is in
-[docs/settings.md](docs/settings.md). The shortcut lives in *System Settings →
-Keyboard Shortcuts → KWin → Toggle Kube Effect*.
+Everything lives in the KCM: *System Settings → Desktop Effects → Kube
+Effect*, one tab per area. The shortcut is in *System Settings → Keyboard
+Shortcuts → KWin → Toggle Kube Effect* (Meta+C by default).
 
 ## Credits & licence
 
-GPL-2.0-or-later, © Cesar Gerardo Guzman Lopez. Bundled assets are CC0 or
-CC BY 4.0: Vinish.dev clownfish and seahorse, the Vuena and tevy fish packs,
-the Khronos fox sample and the Poly Haven textures. Attributions:
-[docs/xmas-attributions.md](docs/xmas-attributions.md).
+GPL-2.0-or-later, © Cesar Gerardo Guzman Lopez.
+
+Bundled assets are CC0 or CC BY 4.0, downloaded from Poly Pizza and Poly
+Haven: models by Alex Safayan, Quaternius, jeremy, Chris Lee, J-Toastie, Matt
+Connors, CreativeTrio, ParfaitUwU, Jarlan Perez, MiniPoly and Jeff Larson
+(CC BY 4.0 unless marked CC0 — Quaternius, CreativeTrio); the snow texture is
+Poly Haven (CC0); the Vinish.dev clownfish and seahorse, the Vuena and tevy
+fish packs and the Khronos fox sample keep their own authors and licences
+(CC BY 4.0 / CC0). The snowflake sprite and the water caustics are original
+work (CC0).

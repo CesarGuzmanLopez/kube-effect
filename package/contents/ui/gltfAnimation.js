@@ -332,15 +332,6 @@ function multiplyTint(tint, base) {
   return out;
 }
 
-// Index of the clip carrying this exact name, or -1 when absent. Lets a
-// caller ask for "Swim" without knowing the file's clip order.
-function clipIndexByName(parsed, name) {
-  if (typeof name !== "string" || name.length === 0) {
-    return -1;
-  }
-  return clipNames(parsed).indexOf(name);
-}
-
 // Float32 samples of one accessor as arrays of components. Strict glTF
 // subset: componentType 5126, the expected type, no sparse, buffer 0 (the
 // glb BIN chunk) and the whole accessor range inside its bufferView inside

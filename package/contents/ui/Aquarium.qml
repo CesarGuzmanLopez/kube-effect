@@ -88,9 +88,6 @@ Node {
   property var splashTarget: null
   property real dtLast: 0.016
   property real dtMax: 0
-  property bool debugSpawn: false
-  // Opt-in clip trace forwarded to every live fish holder (harness only).
-  property bool debugClips: false
   // Does any species carry a non-empty attack clip? Recomputed only when the
   // pool changes: the shipped pool sets attack "" everywhere, so the O(n^2)
   // proximity pass would scan every pair each frame for nothing.
@@ -355,9 +352,6 @@ Node {
       // mass.
       fish.anchor = Qt.vector3d(pts[i].x, walls.yMin + draw() * (walls.yMax - walls.yMin), pts[i].z);
       states.push(fish);
-      if (debugSpawn) {
-        console.log("kube-effect: spawn" + i + " " + entry.path + " x=" + fish.position.x.toFixed(0) + " y=" + fish.position.y.toFixed(0) + " z=" + fish.position.z.toFixed(0));
-      }
     }
     const names = [];
     const gains = [];
@@ -374,10 +368,6 @@ Node {
     fishState = [];
     clipNames = [];
     fishGains = [];
-  }
-
-  function reload() {
-    initFish();
   }
 
   function register(index, node, model) {
@@ -459,7 +449,6 @@ Node {
         mirrorCopy: false
         // Spread the clip phase across the school: no two fish flap in sync.
         phaseOffset: aquarium.fishState.length > 0 ? index / aquarium.fishState.length : 0
-        debugClip: aquarium.debugClips
       }
       Component.onCompleted: aquarium.register(index, fishRoot, fishModel)
       Component.onDestruction: aquarium.unregister(index, fishRoot)

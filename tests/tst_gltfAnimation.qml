@@ -990,27 +990,4 @@ TestCase {
     compare(G.cachedParse(base + "new").id, "new");
   }
 
-  function test_clipIndexByName() {
-    const parsed = {
-      json: {
-        animations: [
-          {
-            name: "Swim"
-          },
-          {
-            name: "Idle"
-          }
-        ]
-      }
-    };
-    compare(G.clipIndexByName(parsed, "Swim"), 0);
-    compare(G.clipIndexByName(parsed, "Idle"), 1);
-    compare(G.clipIndexByName(parsed, "Dart"), -1);
-    compare(G.clipIndexByName(parsed, ""), -1);
-    compare(G.clipIndexByName(null, "Swim"), -1);
-    compare(G.clipIndexByName({
-      json: {}
-    }, "Swim"), -1);
-  }
-
 }

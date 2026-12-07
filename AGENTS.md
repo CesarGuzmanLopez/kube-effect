@@ -53,8 +53,7 @@ en `po/`. Un cambio por vez, verificado antes de pasar al siguiente.
 - `contents/backgrounds/snow-01.jpg` — textura de nieve (Poly Haven, CC0)
   del suelo de la bola de nieve navideña.
 - `contents/backgrounds/snow-flake.png` — sprite del copo (cristal de seis
-  brazos, 96 px RGBA, CC0 propia) generado por `scripts/gen-snow-flake.py`;
-  es el billboard de cada copo.
+  brazos, 96 px RGBA, CC0 propia); es el billboard de cada copo.
 - `contents/backgrounds/sand-composite.jpg` — textura del suelo marino del
   acuario (`AtlantisSeabed.qml`); viaja por la regla store-only.
 - `contents/examples/` — 3 modelos de ejemplo seleccionables en el KCM
@@ -90,8 +89,7 @@ en `po/`. Un cambio por vez, verificado antes de pasar al siguiente.
   tiñen por especie en `atlantisFlora.js`. El sustrato es arena compuesta CC0 con
   relieve estático sembrado, `bubble-1.png` (billboard de burbujas, pool
   fijo de 12) y la lámina de agua usa `backgrounds/water-surface.png`
-  (cáusticas procedurales propias, CC0, generadas por
-  `scripts/gen-water-texture.py`).
+  (cáusticas procedurales propias, CC0).
 
 ### `contents/ui/` — 47 archivos (31 .qml + 15 .js + config.ui)
 
@@ -268,11 +266,9 @@ JS puro (sin imports de KWin ni escena):
 ### Herramientas
 
 - `README.md` / `README.es.md` — presentación corta (una línea, galería de
-  capturas, instalación, requisitos, lo que trae). La referencia COMPLETA de
-  los 101 ajustes vive en `docs/settings.md` / `docs/settings.es.md`: si se
-  añade o cambia una clave del esquema, se actualizan los dos (y el contrato
-  `check-schema.py` sigue siendo el que manda).
-- `scripts/gen-snow-flake.py` — genera el sprite del copo de nieve (CC0).
+  capturas, instalación, requisitos, lo que trae, créditos con las
+  atribuciones). `docs/` solo guarda `docs/screenshots/`: la referencia de
+  ajustes es el propio KCM y el contrato `check-schema.py`.
 - `scripts/verify.sh` — batería completa (ver Verificación). `--fix` aplica
   `qmlformat`.
 - `scripts/build-release.sh` — empaqueta el tarball de la KDE Store (ver
@@ -354,7 +350,7 @@ pinta UN solo built-in, el toro; el enum quedó reindexado a Off=0/Torus=1
 Bola de nieve navideña (`InteriorSource.Christmas=5`, append-last, aparece
 bajo «Aquarium (Atlantis)» en el KCM): mismo gate de volumen que el acuario
 (`atlantisVolumeOk`), props CC0/CC-BY en `contents/examples/xmas/` (atribuciones
-en `docs/xmas-attributions.md`) y claves append-last `ChristmasTrees` (0..12,
+en los créditos de `README.md`) y claves append-last `ChristmasTrees` (0..12,
 default 4: árbol central + pinos), `ChristmasGifts` (0..12, default 5),
 `ChristmasSnow` (0..100, default 60), `ChristmasSnowman` (true),
 `ChristmasSanta` (false), `ChristmasLights` (true), `ChristmasGround` (true) y

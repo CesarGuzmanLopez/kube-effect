@@ -166,8 +166,8 @@ Node {
       receivesShadows: false
       position: garland.helixPos(index)
       scale: Qt.vector3d(0.20, 0.20, 0.20)
-      readonly property int palette: garland.bulbPalette(index)
-      materials: garland.bulbOn(index) ? garland.litMats[palette] : garland.dimMats[palette]
+      readonly property int paletteSlot: garland.bulbPalette(index)
+      materials: garland.bulbOn(index) ? garland.litMats[paletteSlot] : garland.dimMats[paletteSlot]
     }
   }
 
@@ -231,8 +231,8 @@ Node {
           readonly property int slot: garland.helixBulbs + rowRoot.index * garland.bulbsPerRow + index
           position: Qt.vector3d(-rowRoot.half + 2 * rowRoot.half * tt, garland.cableY(tt) - 0.6, 0)
           scale: Qt.vector3d(0.20, 0.20, 0.20)
-          readonly property int palette: garland.bulbPalette(slot)
-          materials: garland.bulbOn(slot) ? garland.litMats[palette] : garland.dimMats[palette]
+          readonly property int paletteSlot: garland.bulbPalette(slot)
+          materials: garland.bulbOn(slot) ? garland.litMats[paletteSlot] : garland.dimMats[paletteSlot]
         }
       }
     }

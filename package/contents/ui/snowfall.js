@@ -20,8 +20,7 @@ const DEFAULT_DENSITY = 60;
 // Below this disturbance the globe is calm; above it the pile is thrown back
 // into the air.
 const SHAKE_THRESHOLD = 0.4;
-// Generated six-arm crystal (scripts/gen-snow-flake.py, CC0), relative to
-// contents/.
+// Six-arm crystal sprite (own work, CC0), relative to contents/.
 const SPRITE = "backgrounds/snow-flake.png";
 
 function finiteOr(value, def) {
