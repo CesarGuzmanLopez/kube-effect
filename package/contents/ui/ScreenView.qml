@@ -445,10 +445,31 @@ Item {
     onClicked: effect.deactivate()
   }
 
+  // Selection is a CLICK, never a drag. The DragHandler rotates with the same
+  // pointer, and a MouseArea still reports clicked on release after a drag, so
+  // letting go of a spin used to select the face under the cursor and close
+  // the cube. A press that moves more than the threshold is a rotation.
   MouseArea {
+    id: selectorArea
     anchors.fill: view
     enabled: root.drawOnThisScreen
-    onClicked: mouse => {
+    property real pressX: 0
+    property real pressY: 0
+    property bool dragged: false
+    onPressed: mouse => {
+      selectorArea.pressX = mouse.x;
+      selectorArea.pressY = mouse.y;
+      selectorArea.dragged = false;
+    }
+    onPositionChanged: mouse => {
+      if (Math.abs(mouse.x - selectorArea.pressX) > 8 || Math.abs(mouse.y - selectorArea.pressY) > 8) {
+        selectorArea.dragged = true;
+      }
+    }
+    onReleased: mouse => {
+      if (selectorArea.dragged) {
+        return;
+      }
       const hitResult = view.pick(mouse.x, mouse.y);
       if (hitResult.objectHit) {
         root.switchTo(hitResult.objectHit.desktop); // qmllint disable missing-property
