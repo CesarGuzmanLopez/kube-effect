@@ -71,11 +71,14 @@ Node {
   // on a mid-evaluation isSheet flip (the arc Loader is synchronous), and
   // Qt freezes viewRadius at sheetGap ('Binding loop detected').
   readonly property real viewRadius: cylinderActive ? cylinderRadius : isSheet ? 0.5 * faceSize.width : faceDistance
-  // Half-separation of the sheet quads: 0.5 % of viewRadius, floor 1 (a
-  // fixed 1 px Z-fights on 4K with a 24-bit depth buffer at ~15k radius).
-  // Acyclic in every branch: the sheet's viewRadius never reads
-  // faceDistance.
-  readonly property real sheetGap: Math.max(1, viewRadius * 0.005)
+  // Half-separation of the sheet quads: 0.5 % of the sheet radius (half a
+  // face), floor 1 (a fixed 1 px Z-fights on 4K with a 24-bit depth buffer at
+  // ~15k radius). Computed from faceSize, NOT from viewRadius: sheetGap ->
+  // viewRadius -> faceDistance -> sheetGap is a cycle whenever isSheet flips
+  // mid-evaluation (the arc Loader is synchronous), and Qt then freezes
+  // viewRadius and the compositor stops answering. Same value as before on
+  // the sheet branch, and it breaks the loop structurally.
+  readonly property real sheetGap: Math.max(1, 0.5 * faceSize.width * 0.005)
   // Cylinder gap = LINEAR surface separation g (also the empty wedges of
   // the three-slot drum). Negatives clamp to 0: the arc must measure
   // exactly W or the texture compresses (isometry); the polygon keeps
