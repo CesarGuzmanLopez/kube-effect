@@ -68,18 +68,30 @@ Node {
       required property int index
       required property var modelData
       readonly property var piece: modelData
-      position: Qt.vector3d(propRoot.piece !== null ? propRoot.piece.x : 0, propRoot.piece !== null ? propRoot.piece.y : 0, propRoot.piece !== null ? propRoot.piece.z : 0)
+      // BASE anchor: the plan stores the CENTRE (floor + height/2), but the
+      // contain-fit may be capped by width or depth, so the real height is
+      // yExtent (InteriorModel). The holder stays on the floor and the model
+      // rises by HALF ITS FITTED height; using the budget left the wide
+      // pines floating.
+      position: Qt.vector3d(propRoot.piece !== null ? propRoot.piece.x : 0, propRoot.piece !== null ? propRoot.piece.y - propRoot.piece.height / 2 : 0, propRoot.piece !== null ? propRoot.piece.z : 0)
       eulerRotation: Qt.vector3d(0, propRoot.piece !== null ? propRoot.piece.az : 0, 0)
-      InteriorModel {
-        sceneParent: propRoot
-        modelFile: propRoot.piece !== null ? Qt.resolvedUrl("../" + propRoot.piece.path) : ""
-        playback: false
-        spinActive: false
-        fitHeight: propRoot.piece !== null ? propRoot.piece.height : 0
-        fitWidth: propRoot.piece !== null ? propRoot.piece.height * 1.6 : 0
-        fitDepth: propRoot.piece !== null ? propRoot.piece.height * 1.6 : 0
-        mirrorCopy: scene.mirrorCopy
-        mirrorStrength: scene.fade
+      // InteriorModel is a zero-size Item (a Loader only loads Item-based
+      // components), so the vertical offset lives on this pivot Node.
+      Node {
+        id: propPivot
+        position: Qt.vector3d(0, propModel.yExtent > 0 ? propModel.yExtent / 2 : (propRoot.piece !== null ? propRoot.piece.height / 2 : 0), 0)
+        InteriorModel {
+          id: propModel
+          sceneParent: propPivot
+          modelFile: propRoot.piece !== null ? Qt.resolvedUrl("../" + propRoot.piece.path) : ""
+          playback: false
+          spinActive: false
+          fitHeight: propRoot.piece !== null ? propRoot.piece.height : 0
+          fitWidth: propRoot.piece !== null ? propRoot.piece.height * 1.6 : 0
+          fitDepth: propRoot.piece !== null ? propRoot.piece.height * 1.6 : 0
+          mirrorCopy: scene.mirrorCopy
+          mirrorStrength: scene.fade
+        }
       }
     }
   }
@@ -126,16 +138,23 @@ Node {
   Node {
     id: centralNode
     visible: scene.active && scene.plan !== null
-    position: Qt.vector3d(scene.plan !== null ? scene.plan.central.x : 0, scene.plan !== null ? scene.plan.central.y : 0, scene.plan !== null ? scene.plan.central.z : 0)
+    // Same BASE anchor as the props: the tree stands on the floor even when
+    // the width or depth limit caps its fitted height.
+    position: Qt.vector3d(scene.plan !== null ? scene.plan.central.x : 0, scene.plan !== null ? scene.plan.central.y - scene.plan.central.height / 2 : 0, scene.plan !== null ? scene.plan.central.z : 0)
     eulerRotation: Qt.vector3d(0, scene.plan !== null ? scene.plan.central.az : 0, 0)
-    InteriorModel {
-      sceneParent: centralNode
-      modelFile: scene.plan !== null ? Qt.resolvedUrl("../" + scene.plan.central.path) : ""
-      playback: false
-      spinActive: false
-      fitHeight: scene.plan !== null ? scene.plan.central.height : 0
-      fitWidth: scene.plan !== null ? scene.plan.central.height * 0.9 : 0
-      fitDepth: scene.plan !== null ? scene.plan.central.height * 0.9 : 0
+    Node {
+      id: centralPivot
+      position: Qt.vector3d(0, centralModel.yExtent > 0 ? centralModel.yExtent / 2 : (scene.plan !== null ? scene.plan.central.height / 2 : 0), 0)
+      InteriorModel {
+        id: centralModel
+        sceneParent: centralPivot
+        modelFile: scene.plan !== null ? Qt.resolvedUrl("../" + scene.plan.central.path) : ""
+        playback: false
+        spinActive: false
+        fitHeight: scene.plan !== null ? scene.plan.central.height : 0
+        fitWidth: scene.plan !== null ? scene.plan.central.height * 0.9 : 0
+        fitDepth: scene.plan !== null ? scene.plan.central.height * 0.9 : 0
+      }
     }
   }
   Repeater3D {

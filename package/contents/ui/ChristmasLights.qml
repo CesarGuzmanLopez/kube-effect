@@ -102,12 +102,14 @@ Node {
     return Lights.bulbPalette(index);
   }
 
-  // Helix bulb around the central tree (scene coordinates).
+  // Helix bulb around the central tree (scene coordinates). The radius
+  // follows the CONE: widest at the base and narrowing to the tip, so the
+  // string hugs the tree instead of floating in a cylinder of air.
   function helixPos(index) {
     const t = index / Math.max(1, garland.helixBulbs);
-    const radius = garland.inradius * 0.17;
     const az = Math.PI * 5 * t;
-    return Qt.vector3d(Math.cos(az) * radius, garland.floorY + garland.treeHeight * (0.14 + 0.76 * t), Math.sin(az) * radius);
+    const radius = garland.treeHeight * 0.30 * (1 - 0.82 * t);
+    return Qt.vector3d(Math.cos(az) * radius, garland.floorY + garland.treeHeight * (0.10 + 0.80 * t), Math.sin(az) * radius);
   }
 
   // One row spans two ADJACENT corners (the wall between them): a chord to
