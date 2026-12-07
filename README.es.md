@@ -21,12 +21,12 @@ compilar, sin módulo nativo — y funciona solo en Wayland.
 
 ## Instalación
 
-1. Descarga `kube-effect-store.tar.gz` de la última release.
+1. Descarga `kube-effect.tar.gz` de la última release.
 2. Instálalo desde *Preferencias del sistema → Efectos de escritorio →
    Instalar desde archivo*, o:
 
    ```sh
-   kpackagetool6 --type KWin/Effect --install kube-effect-store.tar.gz
+   kpackagetool6 --type KWin/Effect --install kube-effect.tar.gz
    ```
 
 3. Activa «Kube Effect» en la lista de efectos de escritorio. Desactiva el

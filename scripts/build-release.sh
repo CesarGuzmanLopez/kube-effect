@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
 # Genera el artefacto de publicación de la KDE Store:
-#   dist/kube-effect-store.tar.gz   -> subible a store.kde.org
+#   dist/kube-effect.tar.gz   -> subible a store.kde.org
 #
 # Convención (la misma que opencode-quota-kde): el tarball lleva UNA carpeta de
 # primer nivel con el Id del paquete (el de metadata.json) y dentro metadata.json
 # + contents/. Así el "Install from file" del KCM de KWin y kpackagetool6 lo
 # reconocen sin renombrar nada.
 #
-#   kpackagetool6 --type KWin/Effect --install dist/kube-effect-store.tar.gz
+#   kpackagetool6 --type KWin/Effect --install dist/kube-effect.tar.gz
 #
 # El paquete NO se compila: es QML/JS + assets. Este script solo empaqueta y
 # verifica. Ejecuta antes scripts/verify.sh.
+#
+# Reproducible: entradas ordenadas, dueño 0, mtime fijado y gzip sin nombre ni
+# fecha, así el mismo árbol produce siempre el mismo sha256 (y el -9 aprieta el
+# artefacto sin tocar los bytes del contenido).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -29,17 +33,22 @@ VERSION="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["KPlu
 }
 
 OUT="dist"
-TAR="$OUT/${PKG_ID}-store.tar.gz"
+TAR="$OUT/${PKG_ID}.tar.gz"
+STAGE="$OUT/$PKG_ID"
 rm -f "$TAR"
-rm -rf "$OUT/$PKG_ID" "$OUT/build"
-mkdir -p "$OUT/$PKG_ID"
-cp "$META" "$OUT/$PKG_ID/"
-cp -a "$PKG_DIR/contents" "$OUT/$PKG_ID/contents"
-tar czf "$TAR" -C "$OUT" "$PKG_ID"
-rm -rf "$OUT/$PKG_ID"
+rm -rf "$STAGE"
+mkdir -p "$STAGE"
+cp "$META" "$STAGE/"
+cp -a "$PKG_DIR/contents" "$STAGE/contents"
+tar --sort=name --owner=0 --group=0 --numeric-owner --mtime='2020-01-01' \
+  -C "$OUT" -cf - "$PKG_ID" | gzip -9 -n >"$TAR"
+rm -rf "$STAGE"
 
 COUNT="$(tar tzf "$TAR" | wc -l)"
+RAW="$(du -h --apparent-size "$STAGE" 2>/dev/null | cut -f1 || true)"
 SIZE="$(du -h "$TAR" | cut -f1)"
+BYTES="$(stat -c %s "$TAR")"
 SHA="$(sha256sum "$TAR" | cut -d" " -f1)"
-echo "$TAR  ($PKG_ID $VERSION, $COUNT entradas, $SIZE)"
+[ -n "$RAW" ] || RAW="n/a"
+echo "$TAR  ($PKG_ID $VERSION, $COUNT entradas, $SIZE / $BYTES bytes)"
 echo "sha256: $SHA"

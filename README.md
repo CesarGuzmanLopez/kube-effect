@@ -21,11 +21,11 @@ compile, no native module — and it runs on Wayland only.
 
 ## Install
 
-1. Download `kube-effect-store.tar.gz` from the latest release.
+1. Download `kube-effect.tar.gz` from the latest release.
 2. Install it from *System Settings → Desktop Effects → Install from file*, or:
 
    ```sh
-   kpackagetool6 --type KWin/Effect --install kube-effect-store.tar.gz
+   kpackagetool6 --type KWin/Effect --install kube-effect.tar.gz
    ```
 
 3. Enable "Kube Effect" in the Desktop Effects list. Turn the built-in "Cube"

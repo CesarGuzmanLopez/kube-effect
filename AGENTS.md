@@ -179,12 +179,25 @@ Acuario Atlantis (fuente `InteriorSource.Atlantis`):
   ni supera `poolSize`) desde la arena, con retardo corto y subida rápida.
 - `ChristmasScene.qml` — bola de nieve navideña (`InteriorSource.Christmas`):
   árbol central decorado con estrella, pinos nevados, regalos, muñeco de
-  nieve y Papá Noel opcionales, guirnalda emisiva y suelo de nieve. Todo
-  estático (`playback:false`), colocación seeded de `christmasPlan.js`.
-- `Snowfall.qml` / `snowfall.js` — nieve que cae: pool FIJO de esferas sin luz
-  (hasta 80 al 100 % de densidad), física pura en `snowfall.js`, avanzada por el
-  reloj del acuario; `disturbance` acelera la ventisca (agitar el cubo) y los
-  copos posados alimentan una capa de nieve acumulada que se funde despacio.
+  nieve y Papá Noel opcionales, luces y suelo de nieve. Todo estático
+  (`playback:false`), colocación seeded de `christmasPlan.js`. Recibe
+  `mirrorCopy`/`mirrorStrength`: el suelo, los props, la nieve y las luces
+  del reflejo llevan la fuerza del espejo, así el suelo reflejado es una
+  lámina translúcida y no un bloque sólido (la esfera real queda opaca).
+- `ChristmasLights.qml` / `lights.js` — tendedero y luces del árbol: DOS
+  guirnaldas colgadas entre esquinas ADYACENTES del sólido (nunca la
+  diagonal, que cruzaría el árbol; `rowCorner` avanza una esquina) con dos
+  postes, cable segmentado con caída y 12 bombillas cada una, más la hélice
+  de 40 bombillas alrededor del árbol. Paleta sembrada de 6 colores y 12
+  materiales compartidos (encendido/apagado por color); el patrón
+  (Steady/Blink/Chase/Twinkle) es puro en `lights.js` y lo avanza el reloj
+  del acuario. Procedural a propósito: ningún modelo libre cambia su emisión
+  solo y los GLB de tendedero pesan 1–3 MB de cable.
+- `Snowfall.qml` / `snowfall.js` — nieve que cae: pool FIJO de copos
+  billboard con sprite (`backgrounds/snow-flake.png`, hasta 120 al 100 % de
+  densidad), física pura en `snowfall.js`, avanzada por el reloj del acuario;
+  `disturbance` relanza la pila posada, acelera la caída y añade viento
+  lateral (agitar el cubo), y los copos posados son la capa acumulada.
 - `christmasConstants.js` / `christmasPlan.js` — tabla de props (`examples/xmas/`),
   resolvers defensivos y plan seeded puro (sin escena) de la bola de nieve.
 - `AtlantisFlora.qml` — decoración estática declarativa (Repeater3D):
@@ -563,7 +576,7 @@ token.
 ## Build & release
 
 Nada que compilar: el artefacto es `package/` y `scripts/build-release.sh` lo
-empaqueta en `dist/kube-effect-store.tar.gz` (una carpeta de primer nivel con
+empaqueta en `dist/kube-effect.tar.gz` (una carpeta de primer nivel con
 el Id del paquete, `metadata.json` + `contents/` dentro, la convención de la
 KDE Store; ejecutarlo tras `verify.sh`; imprime entradas, tamaño y sha256).
 CI en `.github/workflows/`:
