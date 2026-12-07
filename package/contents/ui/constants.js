@@ -97,10 +97,10 @@ const CapBottomImageFit = {
   Stretch: 2
 };
 // Per-side schema defaults (Color / LinearVertical / Cover on both sides).
-// Simple shapes instead of the bundled models. The factory default paints
-// the bundled .glb models (assimp required); LowQuality is the no-dependency
-// escape hatch.
-const DEFAULT_LOW_QUALITY = false;
+// Simple shapes instead of the bundled models. The factory default is ON, so
+// the effect needs nothing installed (no assimp); LowQuality off paints the
+// bundled .glb models instead.
+const DEFAULT_LOW_QUALITY = true;
 const DEFAULT_CAP_TOP_CONTENT = CapTopContent.Color;
 const DEFAULT_CAP_BOTTOM_CONTENT = CapBottomContent.Color;
 const DEFAULT_CAP_TOP_GRADIENT_TYPE = CapTopGradientType.LinearVertical;

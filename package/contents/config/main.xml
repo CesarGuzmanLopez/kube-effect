@@ -24,10 +24,10 @@
       <default/>
     </entry>
     <entry name="MouseInvertedX" type="Bool">
-      <default>false</default>
+      <default>true</default>
     </entry>
     <entry name="MouseInvertedY" type="Bool">
-      <default>false</default>
+      <default>true</default>
     </entry>
     <!-- Empty = the included 360 panorama (contents/backgrounds/
          default-360.jpg) while Background is Image; the KCM requester
@@ -183,10 +183,10 @@
              disc's radius the live cylinderRadius, so the silhouette stays
              tied to the solid's geometry: there is no shape key here.-->
     <entry name="CapTop" type="Bool">
-      <default>false</default>
+      <default>true</default>
     </entry>
     <entry name="CapBottom" type="Bool">
-      <default>false</default>
+      <default>true</default>
     </entry>
     <!-- Color is each cap's content DEFAULT. Unknown kwinrc values fall
              back to Color through constants.js capContent.-->
@@ -309,9 +309,9 @@
       <default>true</default>
     </entry>
     <entry name="WindowLayerGap" type="Int">
-      <!-- Default 30 px: the pile floats a little off the face.
+      <!-- Default 41 px: the pile floats a little off the face.
            0 = flat parity, 600 = far-flying.-->
-      <default>30</default>
+      <default>41</default>
       <min>0</min>
       <max>600</max>
     </entry>
@@ -321,7 +321,7 @@
       <max>8</max>
     </entry>
     <entry name="WindowLayerPlateOpacity" type="Double">
-      <default>0</default>
+      <default>0.35</default>
       <min>0</min>
       <max>1</max>
     </entry>
@@ -612,7 +612,7 @@
       <default>true</default>
     </entry>
     <entry name="AtlantisFishCount" type="Int">
-      <default>10</default>
+      <default>7</default>
       <min>1</min>
       <max>40</max>
     </entry>
@@ -641,7 +641,7 @@
       <default>true</default>
     </entry>
     <entry name="AtlantisFishSize" type="Int">
-      <default>14</default>
+      <default>9</default>
       <min>4</min>
       <max>60</max>
     </entry>
@@ -730,7 +730,7 @@
     <!-- Low quality: simple shapes instead of the bundled .glb meshes, so the
              effect needs nothing installed (no assimp, no assetimporter). -->
     <entry name="LowQuality" type="Bool">
-      <default>false</default>
+      <default>true</default>
     </entry>
   </group>
 </kcfg>

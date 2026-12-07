@@ -14,7 +14,7 @@ TestCase {
     compare(Atlantis.atlantisFishCount(41), Atlantis.DEFAULT_ATLANTIS_FISH_COUNT);
     compare(Atlantis.atlantisFishCount(null), Atlantis.DEFAULT_ATLANTIS_FISH_COUNT);
     compare(Atlantis.atlantisFishCount("garbage"), Atlantis.DEFAULT_ATLANTIS_FISH_COUNT);
-    compare(Atlantis.DEFAULT_ATLANTIS_FISH_COUNT, 10);
+    compare(Atlantis.DEFAULT_ATLANTIS_FISH_COUNT, 7);
     compare(Atlantis.atlantisFishCount(undefined), Atlantis.DEFAULT_ATLANTIS_FISH_COUNT);
     compare(Atlantis.atlantisFishCount("abc"), Atlantis.DEFAULT_ATLANTIS_FISH_COUNT);
     compare(Atlantis.atlantisFishCount(0), Atlantis.DEFAULT_ATLANTIS_FISH_COUNT);

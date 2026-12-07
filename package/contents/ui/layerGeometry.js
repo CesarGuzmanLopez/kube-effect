@@ -64,13 +64,13 @@ const PLATE_DEPTH_EXTRA = 2;
 const PLATE_COLOR = "#141719";
 // Raw kwinrc resolvers: an unset or hand-edited garbage value falls back to the
 // schema DEFAULT, never the range floor; everything else is clamped.
-const GAP_DEFAULT = 30;
+const GAP_DEFAULT = 41;
 const GAP_MIN = 0;
 const GAP_MAX = 600;
 const LOD_FACES_DEFAULT = 1;
 const LOD_FACES_MIN = 0;
 const LOD_FACES_MAX = 8;
-const PLATE_OPACITY_DEFAULT = 0;
+const PLATE_OPACITY_DEFAULT = 0.35;
 // WindowLayerRotationOpacity (Double 0-1): the ABSOLUTE pile opacity while the
 // cube moves. 0.7 default equals FaceRotationOpacity so the turn fade matches the
 // face out of the box; 1.0 keeps windows solid WHILE TURNING too (the
