@@ -28,10 +28,10 @@ escritorios usan el fondo de Plasma `fondo-1.jpg`.
 
 ## Instalación
 
-1. Descarga `kube-effect.tar.gz` de la última release.
+1. Descarga `kube-effect-<version>.tar.gz` de la última release.
 2. Instálalo desde *Preferencias del sistema → Efectos de escritorio →
    Instalar desde archivo*, o ejecuta
-   `kpackagetool6 --type KWin/Effect --install kube-effect.tar.gz`.
+   `kpackagetool6 --type KWin/Effect --install kube-effect-<version>.tar.gz`.
 3. Activa **Kube Effect**, desactiva el **Cube** integrado y pulsa **Meta+C**.
 
 El Cube integrado también registra Meta+C. Si lo dejas activo, KWin da la

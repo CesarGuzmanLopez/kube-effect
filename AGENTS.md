@@ -723,7 +723,7 @@ token.
 ## Build & release
 
 Nada que compilar: el artefacto es `package/` y `scripts/build-release.sh` lo
-empaqueta en `dist/kube-effect.tar.gz` (una carpeta de primer nivel con
+empaqueta en `dist/kube-effect-<version>.tar.gz` (una carpeta de primer nivel con
 el Id del paquete, `metadata.json` + `contents/` dentro, la convención de la
 KDE Store; ejecutarlo tras `verify.sh`; imprime entradas, tamaño y sha256).
 CI en `.github/workflows/`:

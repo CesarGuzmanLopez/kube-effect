@@ -27,9 +27,9 @@ KDE Plasma wallpaper `fondo-1.jpg`.
 
 ## Install
 
-1. Download `kube-effect.tar.gz` from the latest release.
+1. Download `kube-effect-<version>.tar.gz` from the latest release.
 2. Install it from *System Settings → Desktop Effects → Install from file*, or
-   run `kpackagetool6 --type KWin/Effect --install kube-effect.tar.gz`.
+   run `kpackagetool6 --type KWin/Effect --install kube-effect-<version>.tar.gz`.
 3. Enable **Kube Effect**, disable the built-in **Cube**, then press
    **Meta+C**.
 

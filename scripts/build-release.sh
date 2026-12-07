@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Genera el artefacto de publicación de la KDE Store:
-#   dist/kube-effect.tar.gz   -> subible a store.kde.org
+#   dist/kube-effect-<version>.tar.gz  -> subible a store.kde.org
 #
 # Convención (la misma que opencode-quota-kde): el tarball lleva UNA carpeta de
 # primer nivel con el Id del paquete (el de metadata.json) y dentro metadata.json
 # + contents/. Así el "Install from file" del KCM de KWin y kpackagetool6 lo
 # reconocen sin renombrar nada.
 #
-#   kpackagetool6 --type KWin/Effect --install dist/kube-effect.tar.gz
+#   kpackagetool6 --type KWin/Effect --install dist/kube-effect-<version>.tar.gz
 #
 # El paquete NO se compila: es QML/JS + assets. Este script solo empaqueta y
 # verifica. Ejecuta antes scripts/verify.sh.
@@ -37,7 +37,7 @@ VERSION="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["KPlu
 python3 scripts/gen-model-bytes.py
 
 OUT="dist"
-TAR="$OUT/${PKG_ID}.tar.gz"
+TAR="$OUT/${PKG_ID}-${VERSION}.tar.gz"
 STAGE="$OUT/$PKG_ID"
 rm -f "$TAR"
 rm -rf "$STAGE"

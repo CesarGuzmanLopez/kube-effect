@@ -33,3 +33,4 @@ po/*.po~
 # release artifacts
 /dist/
 .tmp-shots/
+dist/
