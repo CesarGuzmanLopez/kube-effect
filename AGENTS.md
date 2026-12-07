@@ -267,6 +267,11 @@ JS puro (sin imports de KWin ni escena):
 
 ### Herramientas
 
+- `README.md` / `README.es.md` — presentación corta (una línea, galería de
+  capturas, instalación, requisitos, lo que trae). La referencia COMPLETA de
+  los 101 ajustes vive en `docs/settings.md` / `docs/settings.es.md`: si se
+  añade o cambia una clave del esquema, se actualizan los dos (y el contrato
+  `check-schema.py` sigue siendo el que manda).
 - `scripts/gen-snow-flake.py` — genera el sprite del copo de nieve (CC0).
 - `scripts/verify.sh` — batería completa (ver Verificación). `--fix` aplica
   `qmlformat`.
