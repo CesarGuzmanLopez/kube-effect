@@ -117,11 +117,11 @@ Un cambio por vez, verificado antes del siguiente.
   `Background=Image` con `SkyBox` vacío → HDRI incluido,
   `CubeFaceDisplacement=10`, `WindowLayering=false`, `FaceOpacity=1`,
   `FaceRotationOpacity`/`WindowLayerRotationOpacity=0.3`,
-  `InteriorSpin=false`, `InteriorSource=Atlantis`, `ModelExample=Fox`,
-  `ModelScale=0.8`, `AtlantisFishCount=10`, `AtlantisFishSize=14`,
-  `AtlantisFishSpeed=1.0`, `attack: ""` en todas las especies (evento de
-  proximidad implementado y apagado). El gate de volumen deja el interior
-  con el interior vacío con 1-2 escritorios.
+  `InteriorSpin=false`, `LowQuality=true` (sprites: no necesita assimp),
+  `InteriorSource=Atlantis`, `ModelExample=Fox`, `ModelScale=0.8`,
+  `AtlantisFishCount=7`, `AtlantisFishSize=9`, `AtlantisFishSpeed=1.0`,
+  `attack: ""` en todas las especies (evento de proximidad implementado y
+  apagado). El gate de volumen deja el interior vacío con 1-2 escritorios.
 
 ## Verificación
 
