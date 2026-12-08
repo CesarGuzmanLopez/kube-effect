@@ -3,12 +3,12 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Video hull layer (Background == Video). The ONLY QtMultimedia import of
-// the effect (optional qt6-multimedia), isolated here so HullBackground's
-// Loader degrades to the colour fallback without it: a top-level
-// import elsewhere would kill the whole effect. This file only decodes and
-// exposes the VideoOutput; ScreenView/HullBackground own the layout (flat
-// layer vs 360 dome) and BackgroundImageFit.
+// Video hull layer (Background == Video): the ONLY QtMultimedia import
+// (optional qt6-multimedia), isolated here so HullBackground's Loader
+// degrades to the colour fallback without it.
+
+// This file only decodes and exposes the VideoOutput; ScreenView and
+// HullBackground own the layout (flat layer vs 360 dome) and the fit.
 import QtQuick
 import QtMultimedia
 
@@ -22,7 +22,7 @@ Item {
   // BackgroundImageFit (Cover/Contain/Stretch); flat layer only.
   property int fit: Constants.BackgroundImageFit.Cover
   // Dome mode (Equirect + rotate): the output STRETCHES so the whole 2:1
-  // frame reaches the texture — Cover crops sky/ground, Contain letterboxes
+  // frame reaches the texture; Cover crops sky/ground and Contain puts
   // black bars into the poles.
   property bool dome: false
   // effect.visible: pause (not stop) keeps the position; hidden = no decode.
@@ -30,8 +30,7 @@ Item {
 
   // ScreenView uses this item as Texture.sourceItem for the 360 SkyBox.
   readonly property Item videoOutput: output
-  // hasVideo once loaded; until then the colour fallback shows (the Image
-  // probe pattern).
+  // hasVideo once loaded; until then the colour fallback shows.
   readonly property bool frameAvailable: player.hasVideo
   readonly property int mediaStatus: player.mediaStatus
   readonly property string errorString: player.errorString

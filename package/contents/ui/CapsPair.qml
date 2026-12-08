@@ -10,16 +10,12 @@ import "constants.js" as Constants
 
 // qmllint: solid is Cube and the loader item a cap-mesh holder at runtime;
 // the declared Node/QObject base types hide those members. The Repeater3D
-// delegate reads pair.* across components by design (KWin effects never
-// bound-load this file).
+// delegate reads pair.* across components by design.
 // qmllint disable missing-property unqualified
 
-// Top and bottom closing surfaces of the solid, enabled separately and
-// off by default. Raw kwinrc values arrive from ScreenView and are
-// RESOLVED here through constants.js: only a valid content/fit/gradient
-// type, a 0..1 opacity and a local image reach the caps. This block only
-// READS the solid's geometry and never feeds faceDistance/viewRadius/
-// sheetGap, so it cannot create a binding loop.
+// Top and bottom closing surfaces of the solid, enabled separately. Raw
+// kwinrc values arrive from ScreenView and are resolved here through
+// constants.js. Geometry is only read, never fed back, so no binding loop.
 Node {
   id: pair
 
@@ -28,9 +24,8 @@ Node {
 
   property bool capTop: false
   property bool capBottom: false
-  // Each cap owns its raw kwinrc keys (from ScreenView): the existing
-  // resolvers coerce content, fit, gradient type, opacity and the
-  // local-only image source side by side.
+  // Each cap owns its raw kwinrc keys; the constants.js resolvers coerce
+  // content, fit, gradient type, opacity and the local-only image source.
   property int capTopContent: Constants.CapTopContent.Color
   property int capBottomContent: Constants.CapBottomContent.Color
   property color capTopColor: "#1b3fd8"
@@ -76,11 +71,9 @@ Node {
   // Caps close a volume: the flat sheet (1-2 desktops) encloses nothing, so
   // caps are disabled BY CODE, not by an option.
   readonly property bool capsActive: (capTop || capBottom) && !pair.solid.isSheet
-  // ONE mesh for both caps, behind a Loader because ProceduralMesh lives in
-  // QtQuick3D.Helpers (isolation): without the module only this Loader
-  // errors, capMesh stays null, both caps stay hidden and the cube is
-  // untouched. The generators answer EMPTY arrays while any input
-  // is degenerate, so the mesh renders nothing until the numbers settle.
+  // ONE mesh for both caps, behind a Loader (ProceduralMesh lives in
+  // QtQuick3D.Helpers: without the module only this Loader errors). The
+  // generators answer empty arrays while any input is degenerate.
   Loader {
     id: capMeshLoader
     active: pair.capsActive
@@ -99,14 +92,9 @@ Node {
   }
   // Loader.Ready can still hand a transient null item (guard).
   readonly property Geometry capMesh: capMeshLoader.status === Loader.Ready && capMeshLoader.item !== null && capMeshLoader.item !== undefined ? capMeshLoader.item.mesh : null
-  // Both caps sit at y = +/- faceSize.height/2 (the mesh is flat at y = 0
-  // around its origin). The BOTTOM one is the SAME mesh rotated 180 deg
-  // about Z — NOT X: X maps azimuth a -> 180 - a, which is not a symmetry
-  // of the face-corner ring, so the mis-rotated ring pierces the faces and
-  // opens gaps. Z flips the +Y normal outward-down and mirrors the content
-  // (u -> 1 - u); the per-face cosine stays readable. Distinct Y
-  // centroids keep the ordering rule: caps never paint over the front
-  // faces.
+  // Caps sit at y = +/- faceSize.height/2; the bottom is the SAME mesh
+  // rotated 180 deg about Z, not X (X breaks the ring symmetry and pierces
+  // the faces). Distinct Y centroids keep caps behind the front faces.
   Repeater3D {
     model: 2
     Cap {

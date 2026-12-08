@@ -4,23 +4,10 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Atlantis fish behaviour: clip rotation and the rare proximity attack. Pure
-// JS (no KWin, no scene), so the schedule is deterministic and unit-testable.
-//
-// A fish keeps ONE swim clip until its seeded timer (4-11 s) expires, then it
-// picks another clip from its species list. The clip clock itself keeps
-// running between changes: a holder only rebuilds when the NAME changes, never
-// on every tick (rebuilding per tick would restart the animation forever).
-//
-// Attack: when two fish are closer than ATTACK_RANGE_BODIES body lengths, the
-// faster one may play its one-shot attack clip for 0.6-1 s and then return to
-// its scheduled swim clip. A fish attacks at most once per ATTACK_GAP (15-20
-// s); species without an attack clip (or with "") never do. The attack only
-// changes the CLIP: the swim integrator and the hard non-overlap pass are
-// untouched, so the event cannot break the no-overlap guarantee.
-//
-// The state object is plain data (rng is a closure with its own numeric
-// state): the same seed + index always yields the same schedule.
+// Atlantis fish behaviour (pure JS): seeded clip rotation, rest, surge and
+// the rare proximity attack. Same seed + index yields the same schedule. An
+// attack only swaps the clip name: the swim integrator and the non-overlap
+// pass never read it. A holder switches clips only on a returned NAME change.
 
 const CLIP_MIN = 4;
 const CLIP_MAX = 11;
@@ -30,17 +17,15 @@ const ATTACK_DURATION_MIN = 0.6;
 const ATTACK_DURATION_MAX = 1;
 const ATTACK_RANGE_BODIES = 1.2;
 const ATTACK_CHANCE = 0.5;
-// Rest schedule: every 18-40 s a fish may drop to the sand for 4-8 s. The
-// gap is re-armed on every attempt (accepted or not), so a busy frame cannot
-// make rest attempts pile up.
+// Rest: every 18-40 s a fish may drop to the sand for 4-8 s. The gap re-arms
+// on every attempt, accepted or not, so attempts never pile up.
 const REST_GAP_MIN = 18;
 const REST_GAP_MAX = 40;
 const REST_HOLD_MIN = 4;
 const REST_HOLD_MAX = 8;
-// Surge: independent of the cube, a fish sprints for a short seeded window
-// every 8-20 s (0.6-1.2 s) at 1.6-2.2x its cruise, then settles back. The
-// multiplier scales the speed only: heading, separation and containment never
-// read it.
+// Surge: independent of the cube spin, a 0.6-1.2 s sprint at 1.6-2.2x cruise
+// every 8-20 s. The multiplier scales speed only: heading, separation and
+// containment never read it.
 const SURGE_GAP_MIN = 8;
 const SURGE_GAP_MAX = 20;
 const SURGE_HOLD_MIN = 0.6;
@@ -48,8 +33,8 @@ const SURGE_HOLD_MAX = 1.2;
 const SURGE_SPEED_MIN = 1.6;
 const SURGE_SPEED_MAX = 2.2;
 
-// Seeded LCG per fish. 'seed' is the aquarium seed, 'index' keeps species of
-// the same run out of phase.
+// Seeded LCG with private numeric state. seedFor mixes the aquarium seed
+// with the fish index so species of one run stay out of phase.
 function makeRng(seed) {
   let s = (Math.floor(seed) & 0x7fffffff) || 1;
   return {
@@ -66,8 +51,7 @@ function seedFor(seed, index) {
   return (s * 7919 + i * 131 + 17) & 0x7fffffff;
 }
 
-// Fresh rest schedule: seconds until the next attempt and how long the fish
-// stays down once it arrives.
+// Fresh rest schedule: gap until the next attempt, hold once down.
 function initRest(rng) {
   return {
     next: REST_GAP_MIN + (REST_GAP_MAX - REST_GAP_MIN) * rng.next(),
@@ -75,8 +59,7 @@ function initRest(rng) {
   };
 }
 
-// Fresh surge schedule: seconds until the next sprint and the window the
-// multiplier holds once it arrives.
+// Fresh surge schedule: gap, hold window and speed multiplier.
 function initSurge(rng) {
   return {
     next: SURGE_GAP_MIN + (SURGE_GAP_MAX - SURGE_GAP_MIN) * rng.next(),
@@ -85,8 +68,8 @@ function initSurge(rng) {
   };
 }
 
-// Fresh schedule: resting clip = clips[0], timer and attack cooldown seeded.
-// 'now' is the simulation clock (seconds) shared with the caller.
+// Fresh state: resting clip = clips[0], timers and cooldown seeded.
+// 'now' is the shared simulation clock in seconds.
 function init(seed, index, clips, now) {
   const rng = makeRng(seedFor(seed, index));
   const list = Array.isArray(clips) ? clips : [];
@@ -112,8 +95,6 @@ function restDue(state, now) {
   return t >= rest.next;
 }
 
-// Consume the attempt: arm the next gap and draw the next hold. Runs even when
-// the caller could not start the rest, so attempts never queue up.
 // Is the next surge due? A missing schedule is never due.
 function surgeDue(state, now) {
   const surge = state?.surge;
@@ -124,8 +105,8 @@ function surgeDue(state, now) {
   return t >= surge.next;
 }
 
-// Consume the surge: arm the next gap and draw the window and multiplier.
-// Runs whether or not the caller applies it this tick, so attempts never queue.
+// Consume the surge: re-arm gap, window and multiplier, whether or not the
+// caller applies it this tick.
 function surgeArmed(state, now, rng) {
   if (state === null || state === undefined) {
     return;
@@ -143,11 +124,9 @@ function surgeArmed(state, now, rng) {
   state.surge.mult = SURGE_SPEED_MIN + (SURGE_SPEED_MAX - SURGE_SPEED_MIN) * mult;
 }
 
-// Scheduled jump picker: the scheduler's `in` timer is consumed ONCE per
-// call. When it fires, one of the ELIGIBLE indexes is drawn and the timer
-// re-arms; an ineligible species can no longer swallow the event (retrying
-// around a timer that already re-armed left attempts 2-4 dead). Pure: the
-// caller passes the seeded draw and the list of eligible indexes.
+// Scheduled jump picker: the `in` timer is consumed ONCE per call, so an
+// ineligible species cannot swallow the event. Pure: the caller passes the
+// seeded draw and the list of eligible indexes.
 function pickEligible(state, eligible, rate, dt, draw) {
   if (state === null || state === undefined) {
     return -1;
@@ -169,6 +148,8 @@ function pickEligible(state, eligible, rate, dt, draw) {
   return eligible[Math.floor(draw() * eligible.length) % eligible.length];
 }
 
+// Consume the rest attempt: re-arm gap and hold. Runs even when the caller
+// cannot rest, so attempts never queue up.
 function restArmed(state, now, rng) {
   if (state === null || state === undefined) {
     return;
@@ -188,10 +169,9 @@ function isAttacking(state, now) {
   return state !== null && state !== undefined && state.attackUntil > now;
 }
 
-// Proximity test for the attack event: 'bodies' are the fish's full length
-// (nose to tail), not the cross-section radius the hard no-overlap pass uses.
-// Using the cross-section here would make the 1.2-body window NARROWER than
-// the collision minimum, so a strike could never fire in a clean school.
+// Attack proximity uses the fish's full length (nose to tail), not the
+// cross-section radius of the no-overlap pass: the 1.2-body window must stay
+// wider than the collision minimum, else a strike never fires.
 function inAttackRange(distance, lengthA, lengthB) {
   const a = Number.isFinite(lengthA) ? lengthA : 0;
   const b = Number.isFinite(lengthB) ? lengthB : 0;
@@ -242,8 +222,8 @@ function tick(state, clips, dt, now) {
   return next;
 }
 
-// One-shot attack when the cooldown allows it. Answers the attack clip name
-// or "" (not eligible / no attack clip / lost the coin flip).
+// One-shot attack when the cooldown allows it. Answers the attack clip or
+// "" (no clip / cooldown / lost the coin flip).
 function tryAttack(state, attackClip, now) {
   if (state === null || state === undefined) {
     return "";

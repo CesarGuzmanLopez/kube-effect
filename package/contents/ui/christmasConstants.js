@@ -3,12 +3,9 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Christmas snow-globe resolvers and the prop table (Fuente = Christmas:
-// decorated tree with a star, snowy pines, gifts, snowmen and a snow ground).
-// Pure JS, no KWin, no scene. Paths are relative to contents/ and the caller
-// resolves them with Qt.resolvedUrl("../" + path), the FISH_POOL pattern.
-// Every model is CC0 or CC BY 4.0: the attributions travel in
-// README credits.
+// Christmas snow-globe resolvers and prop table (pure JS). Paths are
+// relative to contents/, resolved by the caller with Qt.resolvedUrl like
+// FISH_POOL; models are CC0 or CC BY 4.0 (attributions in README/REUSE).
 
 const XMAS_DIR = "examples/xmas/";
 
@@ -21,8 +18,8 @@ const CHRISTMAS_PROPS = {
   groundTexture: "backgrounds/snow-01.jpg"
 };
 
-// Schema defaults (main.xml). Documented here because the resolvers below
-// answer these on garbage, the DEFAULT_* contract of constants.js.
+// Schema defaults (main.xml): the resolvers answer these on garbage, the
+// DEFAULT_* contract of constants.js.
 const DEFAULT_CHRISTMAS_TREES = 4;
 const DEFAULT_CHRISTMAS_GIFTS = 5;
 const DEFAULT_CHRISTMAS_SNOW = 60;
@@ -35,8 +32,7 @@ const DEFAULT_CHRISTMAS_SEED = 0;
 const CHRISTMAS_LIGHT_MODES = ["Steady", "Blink", "Chase", "Twinkle"];
 const DEFAULT_CHRISTMAS_LIGHT_MODE = 2; // Chase
 
-// The lowest and highest number of trees the plan can place (the decorated
-// one included) and the gift cap.
+// Plan caps: trees (central decorated one included) and gifts.
 const CHRISTMAS_TREES_MAX = 12;
 const CHRISTMAS_GIFTS_MAX = 12;
 
@@ -92,7 +88,7 @@ function christmasGround(value) {
   return boolOr(value, DEFAULT_CHRISTMAS_GROUND);
 }
 
-// Blink pattern index (0..3, see CHRISTMAS_LIGHT_MODES).
+// Blink pattern index into CHRISTMAS_LIGHT_MODES.
 function christmasLightMode(value) {
   return clampInt(value, 0, CHRISTMAS_LIGHT_MODES.length - 1, DEFAULT_CHRISTMAS_LIGHT_MODE);
 }

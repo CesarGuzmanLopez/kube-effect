@@ -9,18 +9,12 @@ import org.kde.kwin as KWinComponents
 
 import "layerGeometry.js" as LayerGeometry
 
-// Window layers of ONE face (model H): order model, plate and calibration
-// accessors; delegates in LayerQuad. Shown windows become FLAT quads pushed
-// OUTWARDS (+z, face normal) by stacking rank (highest = closest); the face
-// grab releases exactly layeredIds (holes), the face never moves. Step fitted
-// to LAYER_DEPTH_CAP (outermost lands on cap); gap 0 -> +epsilon (flat
-// parity). Plate: dark veil at z=-2, always Blend. Quads/plate fade with
-// layerOpacity, never the face opacity. Ranks from orderById + revision, never
-// delegate completion order; the map is derived from the LIVE delegates on each
-// flush, so a recycled proxy row never strands or steals an entry (internalId
-// is a global counter, never recycled; the proxy ROWS are what recycle).
-// LOD: inactive faces = no quads + hidden plate; the grab is NEVER reduced.
-// Qt trap: id must NOT be "layers" — Node carries an int member "layers" and
+// Window layers of ONE face: flat quads pushed outwards (+z, face normal) by
+// stacking rank, derived from the live delegates at each flush; the grab
+// releases exactly layeredIds as holes and never shrinks. Plate at z=-2,
+// always Blend; quads and plate fade with layerOpacity, never face opacity.
+//
+// Qt trap: the id must not be "layers": Node has an int member "layers" and
 // unqualified refs resolve members before ids, so id "layers" reads as 1.
 Node {
   id: root
@@ -31,8 +25,8 @@ Node {
   required property size faceSize
   property rect screenGeometry: Qt.rect(0, 0, faceSize.width, faceSize.height)
   property string screenName: ""
-  // Shared global window list from Cube (via CubeFace); the filter below reads
-  // it instead of owning a per-face WindowModel.
+  // Shared global window list from Cube (via CubeFace); the filter reads it
+  // instead of owning a per-face WindowModel.
   property var windowModel: null
   // Quad activation, resolved by Cube from WindowLayering + WindowLayerLodFaces
   // distance (false => zero nodes, visible effect).
@@ -41,9 +35,9 @@ Node {
   // alpha (0-1). Budget is the fixed LAYER_DEPTH_CAP for every shape.
   property real layerGap: LayerGeometry.GAP_DEFAULT
   property real plateOpacity: LayerGeometry.PLATE_OPACITY_DEFAULT
-  // Calibration seam; runtime always uses the
-  // formula (visibleSubRect). Qt trap: grabToImage on a Texture.sourceItem never
-  // completes in KWin and disturbs the shared texture — no runtime path calls it.
+  // Calibration seam; runtime always uses the formula (visibleSubRect):
+  // grabToImage on a Texture.sourceItem never completes in KWin and disturbs
+  // the shared texture, so no runtime path calls it.
   property var bboxProbe: null
   // Shadow band request, resolved to 0-120 px (0 = no crop change): the capture
   // carries the decoration's shadow INSIDE the thumbnail item, so the crop
@@ -54,8 +48,8 @@ Node {
   // turning. alphaMode reads THIS: >= 0.99 Mask (depth writes), below Blend.
   property real layerOpacity: 1
 
-  // internalId -> stackingOrder over the layered windows of THIS face only,
-  // derived from the live quads on each flush (no incremental owners).
+  // internalId -> stackingOrder for this face only, derived from the live
+  // quads on each flush (internalId is global and never recycled; rows are).
   property var orderById: ({})
   // Bumped once per coalesced refresh; depth bindings read it to re-evaluate
   // (ranks never depend on delegate completion order).
@@ -140,17 +134,15 @@ Node {
     return rank;
   }
 
-  // Normalised delegate access (objectAt may yield null/undefined): one source
-  // for the loops below.
+  // Normalised delegate access: objectAt may yield null or undefined.
   function quadRef(i) {
     const quad = quads.objectAt(i);
     return quad === undefined ? null : quad;
   }
 
-  // Live quad feed for the floor mirror (FloorMirror copies each real quad's
-  // SHARED material and local transform): count + normalised delegate, the
-  // Cube.faceNodeAt pattern. quadCount reads quads.count so the mirror's
-  // bindings re-resolve when the pile syncs.
+  // Live quad feed for the floor mirror (it copies each real quad's SHARED
+  // material and local transform); quadCount reads quads.count so the
+  // mirror's bindings re-resolve when the pile syncs.
   readonly property int quadCount: quads.count
   function quadAt(i) {
     return root.quadRef(i);
@@ -191,10 +183,8 @@ Node {
     ]
   }
 
-  // model 0 while the face does not layer (flag off / outside LOD): zero quads,
-  // zero captures, empty layeredIds, grab re-attaches every window (pixel parity).
-  // The delegate passes the file's own id (face: root) across components, the
-  // same unbound pattern kwin's own effects use.
+  // model 0 while the face does not layer (flag off / outside LOD): zero
+  // quads and captures, empty layeredIds, the grab re-attaches every window.
   // qmllint disable unqualified
   Repeater3D {
     id: quads

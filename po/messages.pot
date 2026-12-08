@@ -20,7 +20,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Polygon: N flat faces on an N-gon (the virgin cube). Cylinder: the same faces curved over isometric arcs — no content distortion. With 1-2 desktops: Polygon uses the flat sheet and Cylinder a 3-position drum with the missing ones empty — the background shows through there."
+"Polygon: N flat faces on an N-gon (the virgin cube). Cylinder: the same faces curved over isometric arcs, with no content distortion. With 1-2 desktops: Polygon uses the flat sheet and Cylinder a 3-position drum with the missing ones empty; the background shows through there."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -452,7 +452,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Dark veil just behind the face plane (z = -2): it covers the holes so the inside of the solid is not visible and always stays behind all layers. Default 0 (no veil): opt-in — at a steep oblique angle the inside of the solid shows through the holes; raise it if it bothers you."
+"Dark veil just behind the face plane (z = -2): it covers the holes so the inside of the solid is not visible and always stays behind all layers. Default 0 (no veil): opt-in: at a steep oblique angle the inside of the solid shows through the holes; raise it if it bothers you."
 msgstr ""
 
 #: package/contents/ui/config.ui

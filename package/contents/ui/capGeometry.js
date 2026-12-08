@@ -5,27 +5,20 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Pure cap mesh generators behind CapMesh.qml, apart from constants.js so
-// one file holds one responsibility. Contract: vertices in
-// the XZ plane (y = 0) centred on the node origin, normals (0, 1, 0), fan
-// CCW seen from +Y, UVs u = 0.5 + x/(2 rho), v = 0.5 + z/(2 rho). The +/-
-// halfHeight offset belongs to the NODE: ONE flat mesh serves both caps
-// (the bottom one rotated 180 deg about Z). Degenerate input answers EMPTY
-// arrays, the safe mid-sync state.
+// Pure cap mesh generators behind CapMesh.qml. Contract: flat XZ mesh at
+// y = 0 centred on the node origin, normals (0, 1, 0), CCW fan from +Y,
+// UVs 0.5 + x/(2*rho) and 0.5 + z/(2*rho). halfHeight guards validity only;
+// the node offsets each cap. Degenerate input answers EMPTY arrays.
 
-// Finite guard for raw kwinrc entries: values can arrive as strings, so
-// Number() first. Single source of the rule: layerGeometry.js.
+// Finite guard for raw kwinrc entries, which can arrive as strings.
 const isFiniteNumber = LayerGeometry.isFiniteNumber;
 
-// Azimuth tolerance for the touching-faces case: float rounding can push
-// betaFace a single ulp below halfStep, which would emit two almost-
-// duplicate ring vertices and a sliver triangle. betaFace >= halfStep - tol
-// collapses that case onto the N-gon: ONE vertex per corner pair.
+// Rounding can put betaFace a ulp below halfStep, emitting a sliver
+// triangle; this tolerance collapses that case onto the inscribed N-gon.
 const CAP_BETA_TOL = 1e-9;
 
 // Triangle fan shared by both generators: centre vertex 0 plus m ring
-// vertices at azimuths `alphas` on radius `rho`; indexes (0, 1+i,
-// 1+(i+1) mod m) wind CCW seen from +Y for increasing azimuth.
+// vertices at azimuths `alphas` on radius `rho`, CCW from +Y.
 function capFanGeometry(rho, alphas) {
   const m = alphas.length;
   const positions = [];
@@ -55,22 +48,11 @@ function capFanGeometry(rho, alphas) {
   };
 }
 
-// Cap ring of the POLYGON solid on the real FACE CORNERS. With a = apothem
-// (the live faceDistance), w = faceWidth, step = 2*pi/n,
-// halfStep = pi/n, betaFace = atan((w/2) / a):
-// - betaFace >= halfStep - CAP_BETA_TOL (faces touch): inscribed N-gon,
-//   rho = a / cos(halfStep), alpha = step * (k + 0.5) — n vertices, every
-//   edge midpoint on a face plane and on the face azimuth grid.
-// - otherwise (displacement separates the faces): face corners + straight
-//   gap chords, rho = hypot(a, w/2), alpha = step*k +/- betaFace — 2n
-//   vertices with strictly increasing azimuths: CCW fan, no duplicated
-//   vertex, no degenerate triangle.
-// The branches agree exactly at zero displacement (no jump). Invariants
-// per face LOCAL frame: dot(v, n_k) <= a (no ring vertex past any face
-// plane) and |dot(v, t_k)| <= w/2 (none past its own face corner); the gap
-// chords lie INSIDE the planes, so the cap seals the faces, not the holes.
-// Degenerate input (non-finite or <= 0 apothem/faceWidth/halfHeight,
-// sides < 3) answers EMPTY arrays.
+// Cap ring of the POLYGON solid on the real face corners: inscribed N-gon
+// (n vertices, midpoints on the face azimuth grid) when the faces touch,
+// else 2n corner vertices with straight gap chords. The ring stays inside
+// every face plane and inside its own face width, so the cap seals faces,
+// not the displacement gaps; the branches agree at zero displacement.
 function capPolygonGeometry(apothem, faceWidth, sides, halfHeight) {
   const a = Number(apothem);
   const w = Number(faceWidth);
@@ -98,8 +80,7 @@ function capPolygonGeometry(apothem, faceWidth, sides, halfHeight) {
       alphas.push(step * (k + 0.5));
     }
   } else {
-    // Faces separated: two vertices per face, the real corners (a, +/- w/2)
-    // in the face's local frame.
+    // Faces separated: the real corner pair (a, +/- w/2) of each face.
     rho = Math.hypot(a, w / 2);
     for (let k = 0; k < n; ++k) {
       alphas.push(step * k - betaFace, step * k + betaFace);
@@ -109,11 +90,8 @@ function capPolygonGeometry(apothem, faceWidth, sides, halfHeight) {
 }
 
 // Disc of radius `radius` in the XZ plane, fan-triangulated from the
-// centre: the cylinder cap at any segment count (it closes the empty wedges
-// too). Same conventions as capPolygonGeometry; `segments`
-// follows the arc mesh so the silhouette matches the drum. No half-step
-// offset: a disc is rotationally symmetric. Degenerate input (non-finite
-// or <= 0 radius/halfHeight, segments < 3) answers EMPTY arrays.
+// centre (closes the empty wedges too). Same conventions as
+// capPolygonGeometry; `segments` follows the arc mesh, no half-step offset.
 function capDiscGeometry(radius, segments, halfHeight) {
   const r = Number(radius);
   const rawSegments = Number(segments);

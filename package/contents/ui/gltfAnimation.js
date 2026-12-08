@@ -4,19 +4,17 @@
 */
 
 // Shared library scope: the parse cache is one per engine and the top-level
-// code is evaluated once (per-context evaluation during teardown raised
-// "Cannot call method 'create' of undefined" on Object.create).
+// code evaluates once (per-context evaluation breaks against undefined during
+// teardown).
 .pragma library
 
-// Pure glTF animation reader behind InteriorModel.qml: parses the binary
-// .glb container (JSON + BIN chunks), builds ONE clip as sampled channels
-// and samples a channel at a time t. No KWin or scene imports (the
-// arcGeometry.js pattern); the caller maps channel names onto RuntimeLoader
-// nodes (objectName keeps the glTF node names) and owns the playback clock.
-// Scope: float32 accessors, SCALAR/VEC3/VEC4, LINEAR and STEP samplers.
-// Sparse accessors, CUBICSPLINE (values carry tangents) and morph weights
-// stay out: unsupported channels are discarded, never interpolated blind.
-// Every entry point answers null/0/[] on garbage and never throws.
+// glTF animation reader behind InteriorModel.qml: parses .glb (JSON + BIN)
+// into sampled channels; entry points answer null/0/[] on garbage and never
+// throw. No KWin or scene imports; the caller owns the playback clock.
+//
+// Scope: float32 SCALAR/VEC3/VEC4, LINEAR/STEP; sparse, CUBICSPLINE and
+// morph channels are discarded, never interpolated. The caller maps channel
+// names onto RuntimeLoader nodes (objectName keeps the glTF node names).
 
 // glb container constants (little-endian throughout).
 const GLB_MAGIC = 0x46546c67; // "glTF"
@@ -167,12 +165,9 @@ function clipNames(parsed) {
   });
 }
 
-// One parse per ASSET shared by every holder of that URL (original + mirror
-// + same-species fish): zero repeat reads/parses per activation. The cache is
-// a SMALL LRU: every entry pins its whole ArrayBuffer (JSON + BIN) for as long
-// as it lives, so cycling model files must not accumulate parses inside
-// kwin_wayland. A hit refreshes recency; storing past the cap drops the
-// oldest entry (re-reading it later costs one read + parse, never memory).
+// One parse per asset URL, shared by every holder of it (original, mirror,
+// same-species fish). Small LRU: each entry pins its whole ArrayBuffer, so
+// cycling model files cannot accumulate parses inside kwin_wayland.
 const PARSE_CACHE_MAX = 4;
 const parseCache = Object.create(null);
 // Oldest -> newest key order of parseCache.
@@ -212,18 +207,16 @@ function noteRead() {
   readCount++;
 }
 
-// Root motion: a translation channel on a TOP-LEVEL glTF node advances the
-// fish inside the clip and snaps back on loop (the "steps" pattern). The
-// aquarium ignores those translations (Boids owns the advance) and keeps
-// every child joint channel.
+// A translation channel on a top-level node advances the model inside the
+// clip; the aquarium ignores it (Boids owns the advance) and keeps every
+// child joint channel.
 function isRootTranslation(path, nodeName, rootNames) {
   return path === "translation" && rootNames !== null && rootNames !== undefined && rootNames.indexOf(nodeName) >= 0;
 }
 
-// Report of the ignored root translations: channel count and travel range
-// (px in glTF units) sampled over the clip, for diagnostics. A caller that
-// already built the clip passes it as prebuilt: rebuilding it here walked
-// every accessor a second time on each clip change.
+// Diagnostics of the ignored root translations: channel count and travel
+// range (glTF units) sampled over the clip; a prebuilt clip skips a second
+// accessor walk.
 function rootTranslationReport(parsed, clipIndex, rootNames, prebuilt) {
   const clip = prebuilt !== undefined && prebuilt !== null ? prebuilt : buildClip(parsed, clipIndex);
   if (clip === null) {
@@ -254,10 +247,9 @@ function rootTranslationReport(parsed, clipIndex, rootNames, prebuilt) {
   return { channels: channels, range: range };
 }
 
-// Resolve a swimming clip by NAME with a safe fallback chain: preferred
-// ("Swimming_Normal"), then the listed alternates, then the first clip whose
-// name starts with "Swimming". NEVER falls back to index 0 (it may be Attack
-// or Death): -1 means "no swimming clip", the holder keeps a static pose.
+// Swim clip by name: preferred, then the listed alternates, then the first
+// clip starting with "Swimming". Never index 0 (it may be Attack or Death);
+// -1 means no swim clip and the holder keeps the static pose.
 function resolveSwimClip(parsed, preferred, fallbacks) {
   const names = clipNames(parsed);
   if (names.length === 0) {
@@ -282,9 +274,8 @@ function resolveSwimClip(parsed, preferred, fallbacks) {
 }
 
 // glTF material factors (baseColorFactor linear RGBA, roughness/metallic).
-// RuntimeLoader keeps the material NAME as objectName but leaves baseColor
-// white and hands a blank texture when the file carries no image: the color
-// lives only in the factor, so the holder re-applies it (texture-less only).
+// RuntimeLoader keeps the material name as objectName but leaves baseColor
+// white on texture-less materials: the colour lives only in the factor.
 function materialBaseColors(parsed) {
   const json = parsed?.json;
   const out = Object.create(null);
@@ -332,10 +323,9 @@ function multiplyTint(tint, base) {
   return out;
 }
 
-// Float32 samples of one accessor as arrays of components. Strict glTF
-// subset: componentType 5126, the expected type, no sparse, buffer 0 (the
-// glb BIN chunk) and the whole accessor range inside its bufferView inside
-// the BIN chunk. Anything else -> null (the channel is discarded).
+// Float32 samples of one accessor as component arrays. Strict glTF subset:
+// componentType 5126, the expected type, no sparse, buffer 0 (the BIN chunk),
+// range fully inside the bufferView and the chunk. Else null: channel dropped.
 function readAccessor(parsed, bin, index, type) {
   const json = parsed.json;
   if (!Array.isArray(json.accessors) || !Array.isArray(json.bufferViews)) {
@@ -388,10 +378,9 @@ function readAccessor(parsed, bin, index, type) {
   return out;
 }
 
-// ONE animation channel -> { name, path, interp, times, values }, or null
-// when any part is unsupported: the node must exist and carry a name (the
-// caller maps by objectName), the path must be translation/rotation/scale
-// (weights are morph targets, out of scope), the sampler LINEAR or STEP.
+// One animation channel -> { name, path, interp, times, values }, or null
+// when unsupported: a named node (the caller maps by objectName), path
+// translation/rotation/scale, sampler LINEAR or STEP.
 function buildChannel(parsed, bin, anim, ch, nodes) {
   if (!Number.isInteger(ch?.target?.node)) {
     return null;
@@ -520,11 +509,9 @@ function emitRow(row, out) {
   return out;
 }
 
-// Channel value at time t: clamp at both ends, STEP holds the previous key,
-// LINEAR lerps (slerp for rotation). Empty/garbage channel or non-finite t
-// -> null. The optional out array is filled and returned (the player caches
-// one per channel: no per-frame allocation); without it the result is a
-// fresh array. Either way callers never mutate the clip.
+// Value at time t: clamped at both ends, STEP holds the previous key, LINEAR
+// lerps (slerp for rotation); garbage answers null. The optional out array
+// avoids per-frame allocation; callers never mutate the clip.
 function sampleChannel(channel, t, out) {
   if (!channel || !Array.isArray(channel.times) || !Array.isArray(channel.values)) {
     return null;
@@ -541,11 +528,10 @@ function sampleChannel(channel, t, out) {
   if (t >= times[last]) {
     return emitRow(values[last], out);
   }
-  // Binary search for the LAST key at or before t: keys are time-ascending
-  // and the clock wraps, so scanning from 0 costs O(keys) per channel per
-  // frame (every bone, every tick). <= keeps the exact-key semantics: at a
-  // key time the NEXT interval starts (glTF STEP holds values[i] on
-  // [times[i], times[i+1]); LINEAR lands on u = 0 there).
+  // Binary search for the last key <= t (keys are time-ascending; scanning
+  // from 0 costs O(keys) per bone per frame). <= keeps glTF semantics: at a
+  // key time the next interval starts, STEP holds values[i] on
+  // [times[i], times[i+1]) and LINEAR lands on u = 0 there.
   let lo = 0;
   let hi = last;
   while (lo < hi) {

@@ -4,27 +4,12 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Atlantis swim model. One idea per section:
-//   state | neighbours | behaviours | steering | pose | overlap pass
+// Atlantis Boids model: state | neighbours | behaviours | steering | pose |
+// overlap pass. Each behaviour contributes a UNIT direction with a WEIGHT;
+// the sum is normalised, so no term can dominate by its magnitude.
 //
-// Every behaviour contributes a UNIT direction with a WEIGHT; the weighted
-// sum is normalised, so no term can dominate by its magnitude.
-//
-// Travel is driven by a personal WANDER TARGET: a seeded point inside the
-// tank's inscribed circle, redrawn every few seconds on the far side of the
-// fish. Seeking it dominates the sum, so each fish crosses the whole tank on
-// its own heading instead of orbiting a private patch; separation always
-// applies, while cohesion and alignment are scaled down while the target is
-// far, so the school never collapses into one blob. The target only changes
-// every few seconds, which is what makes the stretches between turns straight.
-//
-// The speed knob scales the whole school: the per-fish cruise speed stays
-// inside MIN..MAX (the seeded variety) and the multiplier is applied on top,
-// so the slider changes the pace instead of pinning every fish to a clamp.
-// The pose follows the velocity through a turn limit, and a hard pass
-// guarantees that two fish never share the same space.
-//
-// Units: px/tick at a 62.5 Hz reference clock, integrated with real dt.
+// Travel comes from a seeded WANDER TARGET redrawn every few seconds on the
+// far side of the fish. Units: px/tick at a 62.5 Hz clock, real dt.
 
 .import "layerGeometry.js" as LayerGeometry
 .import "atlantisGeometry.js" as Geometry
@@ -53,19 +38,17 @@ const SEP_WEIGHT = 1.6;
 const SEEK_WEIGHT = 2.2;
 const ALI_WEIGHT = 0.12;
 const COH_WEIGHT = 0.03;
-// Same-species schooling (formation) once the tank holds more than
-// SCHOOL_MIN_FISH: shared speed + shared heading, tighter group.
+// Same-species schooling (shared speed + heading, tighter group) once the
+// tank holds more than SCHOOL_MIN_FISH.
 const SCHOOL_MIN_FISH = 20;
 const SCHOOL_ALIGN_BOOST = 2.4;
 const SCHOOL_COH_BOOST = 2.0;
 const SCHOOL_SPEED_BLEND = 0.9;
 const WALL_WEIGHT = 2.0;
 const TANGENT_WEIGHT = 0.8;
-// Wander target: a seeded point on the far side of the fish inside the
-// inscribed circle at TARGET_RADIUS_MIN..MAX of it, so a fish always has a
-// long straight leg ahead and crosses the tank instead of circling a patch.
-// Decision times are exponential with this mean, clamped so a leg is long
-// enough to read as straight and never outlives the test window.
+// Wander target: a seeded point inside the inscribed circle at
+// TARGET_RADIUS_MIN..MAX of it, on the far side of the fish. Decision times
+// are exponential (mean TARGET_MEAN_SECONDS) clamped to the TTL bounds.
 const TARGET_MEAN_SECONDS = 6;
 const TARGET_TTL_MIN = 2;
 const TARGET_TTL_MAX = 14;
@@ -120,8 +103,8 @@ function Fish(index, seed, halfX, halfZ, levelY, waterLevel, species) {
   this.position = Qt.vector3d(0, finiteOr(levelY) === null ? 0 : levelY, 0);
   const ang = 2 * Math.PI * frandom();
   this.velocity = Qt.vector3d(Math.cos(ang), 0, Math.sin(ang));
-  // Wider spread than uniform: a few fast fish, many medium ones, so they do
-  // not travel as one wave. The per-fish speed trait adds its own +/-20 %.
+  // pow(...,1.6) skews the draw: a few fast fish, many medium, so the
+  // school never travels as one wave; the speed trait adds +/-20 %.
   this.traits = fishTraits(index, seed);
   this.speed = (MIN_SPEED + (MAX_SPEED - MIN_SPEED) * Math.pow(frandom(), 1.6)) * this.traits.speed;
   this.yaw = ang;
@@ -143,9 +126,9 @@ function Fish(index, seed, halfX, halfZ, levelY, waterLevel, species) {
   this.speedPhase = 2 * Math.PI * frandom();
 }
 
-// Per-fish behaviour multipliers and turn limit, seeded (local LCG). Two fish
-// start with different weights, turn limits and cruise speeds, so a change in
-// the school's heading cannot drag every body through the same arc.
+// Per-fish behaviour multipliers and turn limit, seeded (local LCG): two
+// fish start with different weights, so a change in the school's heading
+// cannot drag every body through the same arc.
 function fishTraits(index, seed) {
   const si = finiteOr(index);
   const ss = finiteOr(seed);
@@ -185,9 +168,8 @@ function bankAngle(yawRateDeg) {
   return clamp(r * BANK_GAIN, -BANK_LIMIT, BANK_LIMIT);
 }
 
-// Heading (deg) -> node euler Y (deg) for the model's measured forward axis
-// (every shipped fish was measured facing +Z with its tail swaying about the
-// world Y axis, so "+Zp" is the calibrated default).
+// Heading (deg) -> node euler Y (deg). Shipped fish models face +Z with
+// their tail swaying about world Y, so "Zp" is the calibrated default.
 function headingToYawDeg(phiDeg, axis) {
   if (axis === "Xp") return -phiDeg;
   if (axis === "Xm") return 180 - phiDeg;
@@ -212,11 +194,9 @@ function add(a, b, w) {
 }
 
 // ---------------------------------------------------------------- tick ---
-// JACOBI UPDATE. Every fish of a tick reads the SAME pre-tick snapshot of its
-// neighbours, and the caller walks the fish in a seeded shuffled order: no
-// fish can see a turn another one made in the same tick, so a heading cannot
-// propagate through the school inside one frame (the lockstep artifact of
-// in-place Gauss-Seidel updates).
+// JACOBI UPDATE: every fish of a tick reads the SAME pre-tick
+// snapshot and the caller walks the pool in a seeded shuffled order, so
+// no fish sees a turn another one made in the same tick.
 const tickSnap = {
   count: 0,
   x: [],
@@ -232,8 +212,8 @@ const tickSnap = {
 const tickOrder = [];
 let tickCaptured = false;
 
-// Capture the pool and return this tick's shuffled visit order (Fisher-Yates
-// over the index array, seeded by the module RNG).
+// Capture the pool and return this tick's shuffled visit order
+// (Fisher-Yates over the index array, seeded by the module RNG).
 function beginTick(pool) {
   const n = pool ? pool.length : 0;
   tickSnap.count = n;
@@ -269,10 +249,9 @@ function beginTick(pool) {
   return tickOrder;
 }
 
-// One pool scan fills EVERY neighbour accumulator: separation, same-species
-// school statistics, the centroid for cohesion and the TOP_K nearest headings for
-// alignment. All are order-independent sums over the same list, so they share
-// one loop, and the scratch record is module-level (no per-term vector).
+// One pool scan fills EVERY neighbour accumulator: separation,
+// same-species school statistics, the cohesion centroid and the TOP_K
+// nearest headings for alignment. Same loop, order-independent sums.
 const scan = {
   sx: 0,
   sy: 0,
@@ -297,8 +276,7 @@ const nearVX = [0, 0, 0, 0, 0, 0];
 const nearVY = [0, 0, 0, 0, 0, 0];
 const nearVZ = [0, 0, 0, 0, 0, 0];
 
-// Neighbour values come from the tick snapshot when the caller passed one
-// (the real update path); the legacy per-fish call reads live state.
+// Neighbours read the tick snapshot when the caller passed one, else live state.
 function scanNeighbors(fish, pool, minDist, reach, snap) {
   scan.sx = 0;
   scan.sy = 0;
@@ -355,9 +333,9 @@ function scanNeighbors(fish, pool, minDist, reach, snap) {
       }
       scan.crowd += w;
     }
-    // Alignment is TOPOLOGICAL: keep the nearest TOP_K neighbours inside
-    // reach (insertion sort over a tiny fixed list), never everyone within a
-    // radius. A global average is what makes a whole school turn as one.
+    // Alignment is TOPOLOGICAL: the nearest TOP_K neighbours inside reach
+    // (insertion sort over a tiny fixed list), never everyone in a radius;
+    // a global average makes a whole school turn as one.
     if (d <= reach) {
       let slot = TOP_K;
       for (let q = 0; q < TOP_K; q++) {
@@ -436,10 +414,9 @@ function targetLimit(walls, margin) {
   return Math.max(0, (outer === null ? 0 : outer) - margin);
 }
 
-// New leg: a point near the far rim of the reachable circle on the opposite
-// bearing (plus a small seeded offset, so the run passes NEAR the centre and
-// samples the side quadrants instead of cutting exactly through it). Holding
-// the leg for a few seconds is what makes the stretch straight.
+// New leg: a point near the far rim of the reachable circle on the
+// opposite bearing plus a small seeded offset, so the run passes near
+// the centre and samples the side quadrants instead of cutting it.
 function retarget(fish, walls, limit) {
   const px = fish.position.x;
   const pz = fish.position.z;
@@ -455,10 +432,9 @@ function retarget(fish, walls, limit) {
   fish.targetTtl = clamp(-Math.log(1 - wanderDraw(fish)) * TARGET_MEAN_SECONDS, TARGET_TTL_MIN, TARGET_TTL_MAX);
 }
 
-// Single-term helper (the school alignment rule on its own, unit-tested): the
-// step() pass runs the same scan, so both read the same sums. minDist 0 turns
-// the separation arm off; the heading is local, never the whole pool, which
-// would make every fish share one rumbo and turn together.
+// The school alignment rule on its own, as a single-term helper. minDist
+// 0 turns the separation arm off; the heading is local, never the whole
+// pool, which would make every fish turn together.
 function alignment(fish, pool, out, perception) {
   const p = finiteOr(perception);
   const reach = p === null || p <= 0 ? 1e9 : p;
@@ -489,13 +465,9 @@ function wallRepulsion(fish, walls, body, out, radius, weight) {
       pz = -Math.sign(z) * push;
     }
   } else {
-    // Polygon and drum steer on the SAME boundary the containment uses: the
-    // inscribed circle (apothem/radius - margin). Steering on the per-face
-    // distance left the diagonals uncovered: there the circle is far inside
-    // the faces, so a fish reached it with push 0, the clamp froze its
-    // position and it kept its outward heading for ever — the "frozen against
-    // the glass" fish. At a face centre both distances agree, so only the
-    // uncovered diagonals change.
+    // Polygon and drum steer on the SAME boundary the containment uses:
+    // the inscribed circle (apothem/radius - margin). Per-face distance
+    // leaves the diagonals uncovered: fish freeze there with push 0.
     const outer = finiteOr(walls.cylinder === true ? walls.radius : walls.apothem);
     const limit = outer - margin;
     if (limit > 0) {
@@ -513,9 +485,8 @@ function wallRepulsion(fish, walls, body, out, radius, weight) {
 }
 
 // Tangential steering: near a face, turn parallel to it while keeping the
-// speed. Returns the module scratch vector (also the unit-tested public
-// helper): the caller must CONSUME it before the next fish steps, exactly
-// like the neighbour scratch in gridNeighbors.
+// speed. Returns the module scratch vector: the caller must CONSUME it
+// before the next fish steps, like the neighbour scratch in gridNeighbors.
 const tangentScratch = Qt.vector3d(0, 0, 0);
 
 function tangentialSteer(fish, walls) {
@@ -602,10 +573,8 @@ function poseInto(pose, fish, speed) {
 }
 
 function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLength, grid, dt, radius, halfHeight, out, useSnapshot) {
-  // 0.2 s matches the caller's authoritative clock (Interior passes the
-  // elapsed time between swim passes, 66-132 ms at 13+ fish / LOD 2): the old
-  // 50 ms clamp silently slowed those strides. The clamp only guards a
-  // suspended compositor.
+  // dt is capped at 0.2 s: real stride ticks (Interior passes them between
+  // swim passes) stay below; the clamp guards a suspended compositor.
   const h = clamp(finiteOr(dt) === null ? 1 / 62.5 : dt, 0.001, 0.2);
   const ticks = h * 62.5;
   const pose = out === null || out === undefined ? {} : out;
@@ -619,8 +588,7 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
   // keeps that spread instead of flattening the extremes back to the base.
   const cruise = clamp(fish.speed, MIN_SPEED * TRAIT_MIN, MAX_SPEED * TRAIT_MAX) * spd;
   // Neighbour range in BODY lengths, never a fraction of the tank: a
-  // tank-wide perception turns the whole school into one blob that drifts as
-  // a single mass (the "collapsed in the centre" look).
+  // tank-wide perception collapses the school into one drifting blob.
   const perception = Math.max(PERCEPTION_RADIUS, body * 2.5);
   const minDist = Math.max(MIN_DISTANCE, body * 1.4);
 
@@ -633,16 +601,15 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
     }
   }
 
-  // 1. Neighbours: ONE pool scan fills every accumulator below. On the real
-  // path the caller passes useSnapshot after beginTick(), so every fish reads
-  // the PREVIOUS tick's poses (Jacobi update) instead of a neighbour that
-  // already turned this frame.
+  // 1. Neighbours: ONE pool scan fills every accumulator. With
+  // useSnapshot after beginTick(), every fish reads the PREVIOUS tick's
+  // poses (Jacobi update), not a neighbour that already turned this frame.
   const pool = grid ? gridNeighbors(grid, fish.position, perception) : (others === null || others === undefined ? [] : others);
   scanNeighbors(fish, pool, minDist, perception, useSnapshot === true && tickCaptured ? tickSnap : null);
 
-  // 2. Wander target. The leg is redrawn when its clock runs out or when the
-  // fish has reached it; between redraws the seek term points the same way
-  // for seconds, which is exactly the straight run the school was missing.
+  // 2. Wander target: redrawn when its clock runs out or the fish reaches
+  // it; between redraws the seek term points the same way for seconds,
+  // which is what makes the leg read as a straight run.
   const margin = Math.max(6, rad !== null ? rad : body * 0.55);
   const limit = targetLimit(walls, margin);
   let seekX = 0;
@@ -677,9 +644,8 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
   if (targetDist > 1e-6) {
     addNormalized(dir, seekX, 0, seekZ, SEEK_WEIGHT * traits.seek);
   }
-  // School mode: with more than SCHOOL_MIN_FISH swimming, members of the
-  // same species share speed and heading (formation) and group tighter,
-  // instead of ten independent fish drifting apart.
+  // School mode (more than SCHOOL_MIN_FISH swimming): same-species
+  // members share speed and heading (formation) and group tighter.
   const total = others !== null && others !== undefined ? others.length : 0;
   const schooling = total > SCHOOL_MIN_FISH;
   if (schooling && scan.species > 0 && (scan.vxSum !== 0 || scan.vzSum !== 0)) {
@@ -756,7 +722,7 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
     }
   }
 
-  // 4. Steer the velocity toward the desired direction, then pin the speed.
+  // 5. Steer the velocity toward the desired direction, then pin the speed.
   const k = 1 - Math.exp(-STEER_RATE * h);
   fish.velocity.x += (dx * cruise - fish.velocity.x) * k;
   fish.velocity.y += (dy * cruise - fish.velocity.y) * k;
@@ -788,20 +754,17 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
     fish.velocity.y = sign * vyMax;
   }
 
-  // 5. Pose: turn-limited yaw/pitch chase of the velocity. The per-fish turn
-  // trait means equal headings still rotate over slightly different arcs.
+  // 6. Pose: turn-limited yaw/pitch chase of the velocity. The per-fish
+  // turn trait makes equal headings rotate over slightly different arcs.
   const turn = TURN_RATE[fish.species] * traits.turn * h;
   const desiredYaw = Math.atan2(fish.velocity.z, fish.velocity.x);
   let dyaw = desiredYaw - fish.yaw;
   while (dyaw > Math.PI) dyaw -= 2 * Math.PI;
   while (dyaw < -Math.PI) dyaw += 2 * Math.PI;
   fish.yaw += clamp(dyaw, -turn, turn);
-  // Nose near horizontal: the tail animation is horizontal and must read as
-  // such. Dead zone kills the per-tick vertical jitter, and the pitch is
-  // hard-limited so the body never rocks up/down while cruising.
-  // A breach re-entry keeps its diagonal: while the regain window lasts the
-  // limit opens so the glide into the water is visible instead of snapping
-  // level the moment the fish lands.
+  // Nose near horizontal: the tail animation is horizontal and must read
+  // as such; the dead zone kills per-tick jitter and PITCH_LIMIT caps
+  // cruising. During regain the limit opens so the re-entry glide shows.
   const pitchLimit = regain !== null && regain > 0 ? PITCH_LIMIT * 4 : PITCH_LIMIT;
   const climb = -Math.asin(clamp(fish.velocity.y / cruise, -1, 1));
   const desiredPitch = Math.abs(climb) < 0.035 ? 0 : clamp(climb, -pitchLimit, pitchLimit);
@@ -809,7 +772,7 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
   fish.pitch += clamp((desiredPitch - fish.pitch) * pitchBlend, -turn, turn);
   fish.pitch = clamp(fish.pitch, -pitchLimit, pitchLimit);
 
-  // 6. Integrate and contain.
+  // 7. Integrate and contain.
   fish.position.x += fish.velocity.x * ticks;
   fish.position.y += fish.velocity.y * ticks;
   fish.position.z += fish.velocity.z * ticks;
@@ -821,11 +784,9 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
   return poseInto(pose, fish, cruise);
 }
 
-// Whole-school tick for the pure tests: capture the pre-tick snapshot,
-// shuffle the visit order, then step every fish against that same snapshot.
-// Aquarium uses beginTick() + step(..., true) directly so it can interleave
-// the rest/breach branches. Positions are still committed in place
-// (resolveOverlaps runs afterwards), but no fish READS a fresh turn.
+// Whole-school tick: snapshot the pool, shuffle the visit order, then
+// step every fish against that same snapshot. Aquarium uses
+// beginTick() + step(..., true) directly to interleave rest/breach.
 function stepAll(pool, walls, levelY, waterLevel, speedMultiplier, bodies, grid, dt, radii, halfHeights, poses) {
   const order = beginTick(pool);
   const n = pool ? pool.length : 0;
@@ -842,15 +803,13 @@ function stepAll(pool, walls, levelY, waterLevel, speedMultiplier, bodies, grid,
 
 // ----------------------------------------------------------------- rest ---
 
-// A resting fish drops to the sand, holds there for a few seconds and then
-// rejoins the school. The descent is deliberate: a third of the cruise along a
-// straight line toward the spot, with the nose following the drop. The hold
-// keeps the position (only the walls contain it) until the hold time runs out.
-// Answers true while the rest owns the fish: the caller skips the Boids pass.
+// A resting fish drops to the sand (a third of the cruise, nose following
+// the drop), holds until the clock runs out, then rejoins the school.
+// True while the rest owns the fish: the caller skips the Boids pass.
 const REST_ARRIVE = 6;
 const REST_SPEED_SHARE = 0.35;
-// Same authoritative-clock cap as step(): a stride tick can pass 66-132 ms,
-// and a 50 ms clamp made the descent and the hold take proportionally longer.
+// Same dt cap as step(): stride ticks reach 66-132 ms, so a tighter clamp
+// would stretch the descent and the hold proportionally.
 const REST_DT_MAX = 0.2;
 
 function restStep(fish, rest, walls, halfHeight, dt) {
@@ -896,9 +855,8 @@ function restStep(fish, rest, walls, halfHeight, dt) {
   const dy = ty - py;
   const dz = tz - pz;
   const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-  // Arrived (within REST_ARRIVE on every axis), or as close as the walls and
-  // the school allow: no progress between ticks means the spot is blocked and
-  // the descent would never end, so the fish settles where it got to.
+  // Arrived within REST_ARRIVE on every axis, or stalled: no progress
+  // between ticks means the spot is blocked, so the fish settles there.
   const last = finiteOr(rest.lastDist);
   const stalled = last !== null && dist >= last - 1e-3;
   const stall = finiteOr(rest.stall);
@@ -906,9 +864,8 @@ function restStep(fish, rest, walls, halfHeight, dt) {
   rest.lastDist = dist;
   const blocked = rest.stall >= 3;
   if (blocked || (Math.abs(dx) <= REST_ARRIVE && Math.abs(dy) <= REST_ARRIVE && Math.abs(dz) <= REST_ARRIVE)) {
-    // Settle: the fish keeps the position it reached (contained once, the
-    // same clamp the hold applies) and the clock starts. sx/sy/sz are the
-    // SETTLED spot the push check compares against.
+    // Settle: keep the reached position (contained once) and start the
+    // clock. sx/sy/sz record the SETTLED spot the push check uses.
     const hold = finiteOr(rest.hold);
     const settled = clampPosition(Qt.vector3d(px, py, pz), walls, 0, 0, undefined, halfHeight);
     rest.phase = "hold";
@@ -938,9 +895,9 @@ function restStep(fish, rest, walls, halfHeight, dt) {
   return true;
 }
 
-// Rest gates (pure, unit-tested): a calm tank starts a rest, a hard shake
-// wakes the fish, and a fish pushed off its settled spot wakes too (the hard
-// non-overlap pass never touches a resting pair, so this is a safety net).
+// Rest gates: a calm tank starts a rest, a hard shake wakes the fish, and
+// a fish pushed off its settled spot wakes too (the non-overlap pass never
+// touches a resting pair, so this is the safety net).
 const REST_START_MAX_DISTURBANCE = 0.2;
 const REST_WAKE_DISTURBANCE = 0.6;
 const REST_PUSH_LIMIT = 12;
@@ -955,8 +912,8 @@ function restDisturbed(disturbance) {
   return d !== null && d > REST_WAKE_DISTURBANCE;
 }
 
-// Was the fish pushed off its settled spot? Only the hold phase sits ON the
-// target (the descent is a deliberate travel), so only it can be pushed.
+// Was the fish pushed off its settled spot? Only the hold phase sits ON
+// the target (the descent travels on purpose), so only it can be pushed.
 function restPushed(position, rest, limit) {
   if (position === null || position === undefined || rest === null || rest === undefined) {
     return false;
@@ -965,8 +922,7 @@ function restPushed(position, rest, limit) {
     return false;
   }
   // Compare against the SETTLED spot (sx/sy/sz), not the requested one: a
-  // short or blocked descent settles somewhere else and would otherwise wake
-  // on every hold tick. Old rest objects without sx keep the old field.
+  // short or blocked descent settles elsewhere and would wake every tick.
   const tx = finiteOr(rest.sx) === null ? rest.x : rest.sx;
   const ty = finiteOr(rest.sy) === null ? rest.y : rest.sy;
   const tz = finiteOr(rest.sz) === null ? rest.z : rest.sz;
@@ -1005,20 +961,16 @@ function restSpotFree(x, z, pool, minSep, skipIndex) {
 
 // ------------------------------------------------------- hard non-overlap ---
 
-// After every fish integrated: each pair closer than the body-scaled minimum
-// is pushed apart by half the deficit, then re-contained. A breaching fish is
-// exempt: its arc owns the space and no push may drag it back under water, so
-// pairs touching one are skipped and its own clamp keeps x/z only. A resting
-// fish is exempt too: the sand spot owns it and a push would shove it off.
-// O(n^2) on <= MAX_FISH, deterministic (no RNG consumption).
+// After every fish is integrated: each pair closer than the body-scaled
+// minimum is pushed apart by half the deficit, then re-contained. A
+// breaching or resting fish is exempt. O(n^2) on <= MAX_FISH.
 const MAX_OVERLAP_PASSES = 6;
 
 function resolveOverlaps(pool, walls, bodies, radii, halfHeights) {
   const n = pool ? pool.length : 0;
   let fixed = 0;
   // Per-fish scalars resolved ONCE per call: the pair loop and every
-  // containment pass would otherwise re-run finiteOr per fish, the hot cost
-  // of the pass.
+  // containment pass would otherwise re-run finiteOr per fish.
   const sep = new Array(n);
   const bb = new Array(n);
   const rr = new Array(n);
@@ -1034,10 +986,8 @@ function resolveOverlaps(pool, walls, bodies, radii, halfHeights) {
     hh[i] = hi === null ? undefined : hi;
   }
   // Relaxation passes: pushing one pair apart can crowd a third fish. The
-  // wall clamp runs INSIDE every pass (with each fish's own body margin): a
-  // late clamp would press two already-separated fish back together along a
-  // face. Stops early as soon as a full pass moves nothing, so the steady
-  // state pays one pass, not six.
+  // wall clamp runs INSIDE every pass with each fish's own margin; a late
+  // clamp would press separated fish back together along a face.
   for (let pass = 0; pass < MAX_OVERLAP_PASSES; pass++) {
     let moved = 0;
     for (let i = 0; i < n; i++) {
@@ -1071,9 +1021,8 @@ function resolveOverlaps(pool, walls, bodies, radii, halfHeights) {
           ux = Math.cos(ang);
           uz = Math.sin(ang);
         }
-        // Push in place: no Qt.vector3d per overlapping pair. The three
-        // components are independent, so the sequential writes equal the old
-        // build-a-vector replacement (same float32 round on each axis).
+        // Push in place: no Qt.vector3d per overlapping pair; the axes are
+        // independent, so the sequential writes match a vector rebuild.
         a.position.x -= ux * push;
         a.position.y -= uy * push;
         a.position.z -= uz * push;
@@ -1091,9 +1040,8 @@ function resolveOverlaps(pool, walls, bodies, radii, halfHeights) {
     // wall press two pushed fish back together.
     for (let i = 0; i < n; i++) {
       const fish = pool[i];
-      // A breaching fish keeps its own height: only x/z are contained, so its
-      // pre-clamp y is captured and restored (the in-place clamp writes all
-      // three axes).
+      // A breaching fish keeps its own height: only x/z are contained, so
+      // its pre-clamp y is captured and restored (the clamp writes all axes).
       const py = fish.position.y;
       clampPositionInPlace(fish.position, walls, 0, bb[i], rr[i], hh[i]);
       if (fish.breach) {

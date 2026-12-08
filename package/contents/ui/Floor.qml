@@ -5,10 +5,7 @@
 
 // Semi-transparent mat under the solid: a #Rectangle turned -90 deg about X
 // (normal +Y), FloorDistance px below the bottom cap plane (-H/2). FloorMirror
-// reflects the solid under this mat (hull always; window layers and interior
-// optional). The camera gate (floorCameraY > planeY) hides both below the
-// plane. Blend + NoLighting; pickable false; off means no plane or mirror
-// nodes (virgin-cube parity).
+// reflects under it; the camera gate hides both below the plane.
 
 import QtQuick
 import QtQuick3D
@@ -40,15 +37,13 @@ Model {
   // blends it into the shared grab texture's alpha.
   readonly property real strength: Constants.floorStrength(ior)
 
-  // Camera gate: while the orbit dips BELOW the plane, the opaque mat would
-  // cover the whole cube - hide it then; the mirror only reads from above.
-  // (the mirror only reads as "espejo bajo el cubo" from above).
+  // Camera gate: below the plane the mat would cover the whole cube, so
+  // hide both; the mirror only reads from above.
   readonly property real planeY: -(solid.faceSize.height / 2 + distance) // qmllint disable missing-property
   visible: floorOn && side > 0 && solid.floorCameraY > planeY + 40 // qmllint disable missing-property
-  // CYLINDER: the drum's floor is a DISC, not a square mat. The cap mesh
-  // holder already generates one (capDiscGeometry) for any radius; it is
-  // reused here through its own Loader (QtQuick3D.Helpers isolation) with the
-  // mat's radius. Polygon/sheet keep the #Rectangle.
+  // CYLINDER: the drum's floor is a DISC, not a square mat, so the cap mesh
+  // holder (capDiscGeometry) is reused through its own Loader (Helpers
+  // isolation). Polygon and sheet keep the #Rectangle.
   Loader {
     id: discLoader
     // qmllint disable missing-property

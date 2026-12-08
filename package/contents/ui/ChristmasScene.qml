@@ -3,13 +3,9 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Christmas snow globe (Fuente = Christmas): a decorated tree with a star, a
-// ring of snowy pines, gifts at its base, an optional snowman and Santa, a
-// string of lights and a snow ground. Every prop is a STATIC `InteriorModel`
-// (playback false: no clip, no byte read, no clock) and the layout comes from
-// the seeded plan in christmasPlan.js, so nothing here runs per frame.
-// Children of this Node share the solid's frame, so the floor mirror reflects
-// the whole scene without a second copy.
+// Christmas snow globe: a decorated tree with a star, snowy pines, gifts, an
+// optional snowman and Santa, lights and a snow ground. Every prop is a
+// static InteriorModel (playback false) laid out by the seeded christmasPlan.js.
 
 // qmllint: solid is Cube at runtime (declared Node); loader items are concrete
 // holders. The members read below hide behind those base types.
@@ -36,18 +32,16 @@ Node {
   property bool santaOn: Christmas.DEFAULT_CHRISTMAS_SANTA
   property bool lightsOn: Christmas.DEFAULT_CHRISTMAS_LIGHTS
   property bool groundOn: Christmas.DEFAULT_CHRISTMAS_GROUND
-  // Falling-snow density 0..100 and the fast-spin disturbance that shakes the
-  // globe (more and faster snow).
+  // Snow density 0..100; fast-spin disturbance (0..1) shakes the globe.
   property int snowDensity: Christmas.DEFAULT_CHRISTMAS_SNOW
   property real disturbance: 0
   // ChristmasLightMode resolved (0 steady, 1 blink, 2 chase, 3 twinkle).
   property int lightMode: 2
   // Mirror copy: the reflection is a faded picture, never a second solid
-  // globe. floor/props take the fade; the leader (mirrorCopy false) is opaque.
-  // Simple shapes instead of the .glb props (LowQuality).
+  // globe; the leader (mirrorCopy false) stays opaque. LowQuality swaps the
+  // .glb props for Qt's own meshes.
   property bool lowQuality: false
-  // One-shot journal warning when the model Loader cannot reach
-  // QtQuick3D.AssetUtils; the assignment needs the property to exist.
+  // One-shot journal warning when the model Loader cannot reach AssetUtils.
   property bool modelWarned: false
   property bool mirrorCopy: false
   property real mirrorStrength: 1
@@ -61,13 +55,10 @@ Node {
 
   readonly property real inradius: scene.solid.cylinderActive === true ? scene.solid.cylinderRadius : scene.solid.faceDistance
   readonly property real halfY: scene.solid.faceSize.height / 2
-  // One plan per (seed, knobs, geometry) change; the delegates below read it
-  // instead of computing anything.
+  // One seeded plan per (seed, knobs, geometry) change; delegates only read it.
   readonly property var plan: scene.active ? Plan.christmasPlan(scene.seed, scene.inradius, scene.halfY, scene.trees, scene.gifts, scene.snowmanOn, scene.santaOn) : null
 
-  // One prop: a Node at the plan position plus the static holder. The holder
-  // centres the fitted model on its origin, so a piece y is its CENTRE and the
-  // base lands on the floor within the fit tolerance.
+  // One prop: a Node at the plan position plus the static model holder.
   Component {
     id: propDelegate
     Node {
@@ -75,11 +66,9 @@ Node {
       required property int index
       required property var modelData
       readonly property var piece: modelData
-      // BASE anchor: the plan stores the CENTRE (floor + height/2), but the
-      // contain-fit may be capped by width or depth, so the real height is
-      // yExtent (InteriorModel). The holder stays on the floor and the model
-      // rises by HALF ITS FITTED height; using the budget left the wide
-      // pines floating.
+      // The plan stores the CENTRE (floor + height/2), but contain-fit may be
+      // capped by width or depth, so the model rises by half its fitted
+      // yExtent and stands on the floor.
       position: Qt.vector3d(propRoot.piece !== null ? propRoot.piece.x : 0, propRoot.piece !== null ? propRoot.piece.y - propRoot.piece.height / 2 : 0, propRoot.piece !== null ? propRoot.piece.z : 0)
       eulerRotation: Qt.vector3d(0, propRoot.piece !== null ? propRoot.piece.az : 0, 0)
       // InteriorModel is a zero-size Item (a Loader only loads Item-based
@@ -151,9 +140,8 @@ Node {
     }
   }
 
-  // The decorated tree, its star and the snowy pines. An explicit id: a
-  // bare `parent` is not a QML property of a 3D Node, and the holder would
-  // never be attached (the tree stayed invisible).
+  // The decorated tree and its star. Explicit id: a bare `parent` is not a
+  // property of a 3D Node, so the holder would never attach.
   Node {
     id: centralNode
     visible: scene.active && scene.plan !== null && !scene.lowQuality
@@ -316,11 +304,9 @@ Node {
       }
     }
 
-    // Santa from Qt's own meshes too, so the default LowQuality globe keeps
-    // him: body cone from the floor to the shoulders, belt, head, hat and
-    // pompom. plan.santa is null while the toggle is off, so the repeater
-    // empties itself. The node sits on the plan CENTRE like the snowman, so
-    // the figure spans -h/2..+0.35h around it.
+    // Santa from Qt's own meshes: body cone, belt, head, hat and pompom.
+    // plan.santa is null while the toggle is off. The node sits on the plan
+    // CENTRE, so the figure spans -h/2..+0.35h around it.
     Repeater3D {
       model: scene.plan !== null && scene.plan.santa !== null ? [scene.plan.santa] : []
       delegate: Node {

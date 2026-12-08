@@ -13,15 +13,9 @@ import "layerGeometry.js" as LayerGeometry
 // base types and the qmltypes-less KWin module hide those members.
 // qmllint disable missing-property incompatible-type
 
-// ONE layered window of a face: a FLAT Model (the built-in "#Rectangle"
-// primitive, 100 units = 100 px) pushed OUTWARDS along the face normal by its
-// stacking rank; the face grab releases exactly this window (wId = ""),
-// leaving the hole. THE LADDER IS UNCONDITIONAL: position.z is always the
-// rank depth (pending/failed render flat, strict monotonicity). ONE
-// PrincipledMaterial carries the single WindowThumbnail capture, cropped to
-// the derived body rect minus the shadow band; the pile opacity is the only
-// fade. Runtime NEVER calls grabToImage: bbox/measureCalls exist only for the
-// calibration seam; without a probe the runtime path leaves measureCalls == 0.
+// One layered window of a face: a flat "#Rectangle" quad (100 units = 100 px)
+// pushed outwards along the face normal by its stacking rank; position.z is
+// always the rank depth. One material carries one WindowThumbnail capture.
 Model {
   id: quad
 
@@ -31,8 +25,8 @@ Model {
   required property QtObject face
 
   readonly property QtObject win: model.window !== null && model.window !== undefined ? model.window : null
-  // Item rect centre in face-local px (Y flipped like the grab): where the
-  // flat quad sits. ONE row-centre formula (face.rowCenterX/Y).
+  // Item centre in face-local px (Y flipped like the grab), from the single
+  // row-centre formula (face.rowCenterX/Y).
   readonly property real localX: face.rowCenterX(win)
   readonly property real localY: face.rowCenterY(win)
   // Pure provenance (geometry never branches on it): usable frameGeometry?
@@ -83,7 +77,6 @@ Model {
   // The crop in Texture coordinates: identity while full, null while the rect
   // cannot be resolved (the Texture keeps the full item).
   readonly property var texUv: quad.calibrated && !quad.bboxFull && win !== null ? LayerGeometry.bboxToUv(quad.calibBox, win.width, win.height) : null
-  // One source for the crop guards below.
   readonly property bool cropped: quad.texUv !== null && quad.texUv !== undefined
   // Pinned while the window still exists: the flush keys the face map by it
   // and the depth binding reads it.
@@ -92,10 +85,9 @@ Model {
   // face's desktop.
   readonly property QtObject desktop: face.desktop
 
-  // immediate: a delegate CREATING itself (activation) must have its id in
-  // the face's map before the first paint, or the window shows flat for the
-  // first frames and then jumps out on the ladder. Stacking changes keep the
-  // coalesced (deferred) refresh.
+  // immediate: on activation the id must reach the face's map before the
+  // first paint, else the window shows flat and then jumps onto the ladder.
+  // Stacking changes keep the coalesced (deferred) refresh.
   function syncOrder(immediate) {
     // Pin the id while the window still exists; the face derives its map
     // from the live delegates at flush (no incremental note/forget).
@@ -122,7 +114,7 @@ Model {
   }
 
   // undefined = "not measured yet"; null/degenerate rect = failed calibration
-  // (flat fallback, flagged — never silent).
+  // (flat fallback, flagged, never silent).
   function applyBox(box) {
     if (box === undefined) {
       return;
@@ -145,15 +137,15 @@ Model {
     applyBox(face.bboxProbe(quad));
   }
 
-  // Hand-off gate: a quad paints ONLY after the face grab released its wId.
-  // Both sides read the same map (built in one call), so a window is never
-  // drawn twice for a frame (flat in the grab AND as a quad) at activation.
+  // Hand-off gate: a quad paints only after the face grab released its wId;
+  // both sides read the same map, so a window is never drawn twice (flat in
+  // the grab and as a quad) in one frame.
   readonly property bool released: quad.trackedId !== null && quad.trackedId !== undefined && quad.face.layeredIds[quad.trackedId] === true
   visible: quad.showLayer && quad.released
   pickable: true
   castsShadows: false
   receivesShadows: false
-  // FLAT quad: the built-in #Rectangle prime, one window capture per layer.
+  // Flat quad: the built-in #Rectangle primitive, one window capture per layer.
   source: "#Rectangle"
   scale: Qt.vector3d(win !== null && win.width > 0 ? win.width / 100 : 1, win !== null && win.height > 0 ? win.height / 100 : 1, 1)
   // x/y = the row centre, z = ALWAYS the ladder (the only state influence).

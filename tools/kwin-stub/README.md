@@ -1,24 +1,14 @@
 # kwin-stub — typeinfo de org.kde.kwin para lint/LSP
 
-KWin declara su API QML con `ecm_add_qml_module(kwin URI "org.kde.kwin"
-QT_NO_PLUGIN)`: los tipos (`SceneEffect`, `VirtualDesktopModel`,
-`WindowModel`, `WindowFilterModel`, `WindowThumbnail`, `Workspace`,
-`ScreenEdgeHandler`, `ShortcutHandler`, …) van enlazados dentro del
-binario `kwin_wayland` y **no existe qmldir ni qmltypes en disco** para el
-módulo raíz. Por eso qmllint/qmlls, fuera de KWin, no pueden resolver
-`import org.kde.kwin` ("Failed to import org.kde.kwin", "X was not
-found" [import]) — el ruido que este stub elimina.
+KWin enlaza su API QML dentro del binario `kwin_wayland`
+(`ecm_add_qml_module QT_NO_PLUGIN`): no hay qmldir ni qmltypes en disco y
+qmllint/qmlls no resuelven `import org.kde.kwin`. Este stub los modela, con
+SOLO los miembros que usa el efecto (lista: api.kde.org, "KWin Scripting QML
+Types"; formato qmltyperegistrar, revision = major*256+minor).
 
-- `org/kde/kwin/qmldir` + `kwin-lint-stub.qmltypes` modelan SOLO los
-  miembros usados por el efecto (lista: api.kde.org,
-  "KWin Scripting QML Types", Qt 6.12).
-- Es material de analisis estatico: NUNCA viaja en `package/` (la regla
-  store-only se mantiene; `verify.sh` lo comprueba) y KWin en runtime
-  ignora este directorio — los tipos reales salen del binario.
-- `scripts/verify.sh` lo pasa con `-I tools/kwin-stub`.
-- El editor (nvim) lo inyecta `configs/lspconfig.lua` con `-I` cuando el
-  proyecto lo contiene; `.qmlls.ini` no basta (qmlls 6.12 lo desatiende
-  si llega QML_IMPORT_PATH via -E).
+- Material de análisis estático: nunca viaja en `package/` (lo cubre la
+  regla store-only) y KWin lo ignora en runtime.
+- `scripts/verify.sh` lo pasa con `-I tools/kwin-stub`; el editor lo inyecta
+  igual (qmlls 6.12 desatiende `.qmlls.ini` si llega QML_IMPORT_PATH via -E).
 
-Si anades tipos/miembros nuevos del API de KWin al efecto, ampliad aqui
-la lista (formato qmltyperegistrar: revision = major*256+minor).
+Si el efecto usa tipos/miembros nuevos del API de KWin, amplía la lista aquí.

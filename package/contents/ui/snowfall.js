@@ -3,29 +3,22 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Falling snow of the Christmas snow globe. Pure JS: the state is plain
-// numbers and the QML delegates only read it, so the fall, the pile and the
-// shake are testable without a scene.
-//
-// Life of a flake: it falls from `top` with a seeded sway, LANDS on the floor
-// and RESTS there for a few seconds (that is the visible accumulation: the
-// pool itself is the pile), then respawns at the top. A fast cube spin
-// (`disturbance`) relaunches every resting flake with an upward impulse and
-// speeds the fall up: shaking the snow globe.
+// Falling snow of the Christmas globe (pure JS, testable without a scene).
+// A flake falls, rests on the floor a few seconds (the pool IS the pile),
+// then respawns at the top; `disturbance` relaunches the pile and speeds up.
 
-// Pool ceiling at density 100 (each flake is a small unlit sphere).
+// Pool ceiling at density 100.
 const MAX_FLAKES = 120;
 // Schema default of ChristmasSnow (0..100).
 const DEFAULT_DENSITY = 60;
-// Below this disturbance the globe is calm; above it the pile is thrown back
-// into the air.
+// Above this disturbance the pile is thrown back into the air.
 const SHAKE_THRESHOLD = 0.4;
-// Six-arm crystal sprite (own work, CC0), relative to contents/.
+// Six-arm crystal sprite (CC0), path relative to contents/.
 const SPRITE = "backgrounds/snow-flake.png";
 
 function finiteOr(value, def) {
-  // null/undefined answer the default: Number(null) is 0, which would turn a
-  // missing density into "no snow at all".
+  // null/undefined answer the default: Number(null) is 0, which would
+  // turn a missing density into "no snow at all".
   if (value === null || value === undefined) {
     return def;
   }
@@ -57,8 +50,7 @@ function spot(draw, inradius) {
   return { x: Math.cos(az) * radius, z: Math.sin(az) * radius };
 }
 
-// One flake in the air, somewhere between top and floor, so the first frames
-// already show a flurry instead of an empty globe.
+// One flake mid-air between top and floor: the first frames show a flurry.
 function flakeAt(draw, inradius, top, floor) {
   const p = spot(draw, inradius);
   return {
@@ -68,8 +60,7 @@ function flakeAt(draw, inradius, top, floor) {
     speed: 40 + 60 * draw(),
     phase: draw() * 2 * Math.PI,
     amp: 4 + 10 * draw(),
-    // Billboard size in units: a mix of small and larger crystals reads far
-    // more natural than one uniform size.
+    // Billboard size in units: mixed sizes read more natural than uniform.
     size: 16 + 14 * draw(),
     rest: false,
     restLeft: 0
@@ -85,7 +76,7 @@ function makeState(seed, count, inradius, top, floor) {
   return list;
 }
 
-// Put a landed flake on the floor for a while (the pile) or send it back up.
+// Respawn a flake at the top with fresh seeded fall parameters.
 function relaunch(f, draw, inradius, top, floor) {
   const p = spot(draw, inradius);
   f.x = p.x;
@@ -99,8 +90,8 @@ function relaunch(f, draw, inradius, top, floor) {
   f.restLeft = 0;
 }
 
-// One tick. Answers {landed, resting, shaken} so the caller can drive the
-// settled cap and know whether the pile was thrown back into the air.
+// One tick. Answers {landed, resting, shaken}: the caller drives the
+// settled cap and knows whether the pile was thrown.
 function step(state, dt, disturbance, inradius, top, floor, draw) {
   const h = clamp(finiteOr(dt, 0.016), 0.001, 0.2);
   const d = clamp(finiteOr(disturbance, 0), 0, 1);
@@ -112,8 +103,8 @@ function step(state, dt, disturbance, inradius, top, floor, draw) {
   for (const f of state) {
     if (f.rest) {
       if (shaken) {
-        // The shake throws the pile back into the water column: an upward
-        // impulse from the floor, then the normal fall resumes.
+        // The shake throws the pile up: an impulse near the floor, then
+        // the normal fall resumes.
         relaunch(f, drawFn, inradius, top, floor);
         f.y = floor + (top - floor) * (0.25 + 0.35 * drawFn());
         continue;
@@ -127,8 +118,7 @@ function step(state, dt, disturbance, inradius, top, floor, draw) {
     }
     f.phase += h * (2 + 3 * d);
     f.y -= f.speed * speedK * h;
-    // Shake wind: the flurry drifts sideways while the cube spins, the
-    // sideways motion of a shaken globe.
+    // Shake wind: the flurry drifts sideways while the cube spins.
     if (d > 0) {
       f.x += d * 30 * h;
     }
@@ -140,15 +130,14 @@ function step(state, dt, disturbance, inradius, top, floor, draw) {
       resting += 1;
     }
   }
-  // Reused result object: step() runs at the clock rate and the caller reads
-  // it immediately, so a fresh literal per tick is pure garbage.
+  // Reused result: the caller reads it immediately, per tick.
   STEP_RESULT.landed = landed;
   STEP_RESULT.resting = resting;
   STEP_RESULT.shaken = shaken;
   return STEP_RESULT;
 }
 
-// Reused by step(): the flake result, never handed to a later tick.
+// step()'s result object, never handed to a later tick.
 const STEP_RESULT = { landed: 0, resting: 0, shaken: 0 };
 
 // Horizontal position with the sway applied; the caller writes it to the node.

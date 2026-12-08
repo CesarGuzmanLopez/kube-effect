@@ -11,12 +11,9 @@ import "constants.js" as Constants
 // qmllint: solid is Cube at runtime; the Node-typed property hides its members.
 // qmllint disable missing-property unqualified
 
-// DebugOverlay: THREE live state lines over everything while the Advanced
-// key is on — the ONLY diagnostic channel (console.log never reaches this
-// KWin's journal; supportInformation is empty for QML). Line 1 is the scene
-// and the screen gate, line 2 the aquarium and line 3 the active model clip.
-// Nothing is composed when off: ScreenView computes debugEuler only while
-// the same flag is on, so the default stays free.
+// DebugOverlay: three live lines while the key is on: scene and screen
+// gate, aquarium, active model clip. The only diagnostic channel:
+// console.log never reaches this KWin's journal; supportInformation is empty.
 Text {
   id: hud
 
@@ -53,9 +50,8 @@ Text {
   styleColor: "black"
   font.pixelSize: 14
   font.family: "monospace"
-  // Sampled at 10 Hz ONLY while the overlay is on (the Timer stops otherwise):
-  // the string build + layerBoxSummary + per-face toFixed no longer run on every
-  // drag frame. Content identical; hudText holds the last sample.
+  // Sampled at 10 Hz only while the overlay is on (the Timer stops
+  // otherwise): the string build never runs on drag frames.
   property string hudText: ""
   text: effect.configuration.DebugOverlay === true ? hud.hudText : ""
 
@@ -65,14 +61,13 @@ Text {
     }
     let line1 = "bg=" + Constants.backgroundName(hud.backgroundMode) + " eq=" + (hud.equirectMapping ? 1 : 0) + " sky=" + (hud.skyBoxImageReady ? 1 : 0) + " vid " + (hud.videoWanted ? 1 : 0) + "/" + (hud.videoReady ? 1 : 0) + "/" + (hud.videoPainted ? 1 : 0);
     if (hud.videoReady) {
-      // Loader.Ready survives a transient null item (same guard as
-      // videoPainted): "?" then beats dereferencing nothing.
+      // Loader.Ready can still hand a transient null item: print "?".
       const videoItem = hud.videoItem;
       line1 += " ms=" + (videoItem === null || videoItem === undefined ? "?" : videoItem.mediaStatus);
     }
     line1 += " dim=" + (hud.cubeMoving ? 1 : 0) + " exp=" + hud.skyBoxExposure.toFixed(2) + " scr=" + hud.sceneScreenName + " cur=" + hud.cursorScreenName + " draw=" + (hud.drawOnThisScreen ? 1 : 0);
-    // Per-face cos informative only; sheet=1/0 and the azimuth limit
-    // are live state — a stuck clamp is invisible without them.
+    // Per-face cos is informative only; sheet and the azimuth limit are
+    // live state: without them a stuck clamp is invisible.
     let line2 = "yaw=" + solid.cameraYaw.toFixed(1) + " pitch=" + hud.debugEuler.x.toFixed(1) + " r=" + hud.cameraRadius.toFixed(0) + " op=" + hud.faceOpacity.toFixed(2) + " tick=" + solid.angleTick.toFixed(1) + " n=" + solid.faceCount + "/" + solid.geometryCount + " d=" + solid.faceDistance.toFixed(0) + " v=" + solid.viewRadius.toFixed(0) + " sheet=" + (solid.isSheet ? 1 : 0) + " lim=" + (hud.azimuthRange[0] === null ? "none" : hud.azimuthRange[0] + ".." + hud.azimuthRange[1]) + " layers=" + solid.layerBoxSummary();
     // Shape state: resolved form; drum R + g_eff (post-clamp,
     // mismatches expose a hand-edited kwinrc); slots=N/3 empty slots;
@@ -93,7 +88,6 @@ Text {
       const cos = Math.cos((solid.faceAzimuth(i) - solid.cameraYaw) * Math.PI / 180);
       line2 += " f" + i + ":" + cos.toFixed(2);
     }
-    // Three lines on purpose: scene, aquarium, model.
     return line1 + " " + line2 + "\n" + (hud.aquariumText.length > 0 ? hud.aquariumText : "fish=-") + "\n" + (hud.modelText.length > 0 ? hud.modelText : "model=-");
   }
 

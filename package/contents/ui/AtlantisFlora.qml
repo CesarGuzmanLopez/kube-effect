@@ -4,24 +4,16 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Atlantis seabed decoration: STATIC grass, rocks and corals planted on the
-// floor.
-//
-// Every piece is a plain declarative Repeater3D delegate over the seeded plan,
-// with playback OFF (no animation clock, no sway, no XHR read): it rests on
-// the seabed and never moves. The plan array is stable for a given
-// solid/seed, so the model never changes and Qt creates each delegate once.
-// The .glb read is the expensive part, so a per-delegate Timer flips modelFile
-// from empty to the real URL after a short growing delay instead of growing
-// the model (a Repeater3D model change destroys and recreates every
-// delegate). That also means the floor-mirror copy can rebuild the SAME
-// seeded plan from the SAME solid/seed, so no follower wiring is needed.
-//
-// Corals: the seeded plan feeds the second Repeater3D from CORAL_PATHS (three
-// corals ship: brain, staghorn, table); an empty list keeps it at zero nodes.
-//
-// bush1/flower/mushroom are deliberately absent: bush1 reads as a terrestrial
-// tree and the remaining pieces belong to the removed sway round.
+// Atlantis seabed decoration: STATIC grass, rocks and corals from the seeded
+// plan in atlantisFlora.js, with playback OFF (no clock, no sway, no XHR).
+
+// A Repeater3D model change recreates every delegate, so the plan stays
+// stable per (solid, seed) and a per-delegate Timer flips modelFile to
+// spread the .glb reads. The mirror rebuilds the same plan; no follower.
+
+// Corals ship three paths (brain, staghorn, table); an empty CORAL_PATHS
+// keeps that repeater at zero nodes. bush1 stays unused: it reads as a
+// terrestrial tree.
 
 // qmllint: solid is Cube at runtime; the declared Node base hides its
 // geometry members (the flora pattern).
@@ -48,7 +40,6 @@ Node {
   property bool mirrorCopy: false
   property real mirrorStrength: 1
 
-  // Seabed plane and inscribed radius, read fresh from the solid.
   readonly property real seabedY: -solid.faceSize.height / 2 + 2
   readonly property real inradius: solid.cylinderActive === true ? solid.cylinderRadius : solid.faceDistance
   readonly property real halfY: solid.faceSize.height / 2
@@ -87,11 +78,8 @@ Node {
       required property var modelData
       readonly property var piece: modelData !== undefined ? modelData : null
       readonly property bool hasPiece: pieceRoot.piece !== null && pieceRoot.piece !== undefined
-      // Progressive appearance WITHOUT touching the Repeater3D model: the
-      // delegate is created once and only the .glb read is delayed, so Qt
-      // never destroys/recreates the piece (a model change resets them all).
-      // The delay grows with the index on purpose: a cap would land the
-      // remaining loads in one frame, the block the stagger exists to avoid.
+      // Progressive appearance without touching the model: the delay grows
+      // with the index so the .glb reads do not all land in one frame.
       property bool shown: false
       Timer {
         interval: pieceRoot.index * 80
@@ -124,7 +112,6 @@ Node {
     delegate: pieceDelegate
   }
 
-  // Corals: the seeded plan's coral pieces (empty list = zero nodes).
   Repeater3D {
     model: atlantisFlora.floraOn && atlantisFlora.coralsOn ? atlantisFlora.plan.corals : []
     delegate: pieceDelegate

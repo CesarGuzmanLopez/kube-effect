@@ -6,11 +6,12 @@
 import QtQuick
 import QtQuick3D
 
-// Video 360 (Background == Video, Equirect + rotate): inside-out sphere on
-// the camera POSITION but not its rotation, so the panorama turns with the
-// view. QtQuick3D refuses a Texture.sourceItem as light probe, hence the
-// sphere. Radius 50*100 = 5000 (inside clipFar, outside the cube); the dim
-// sphere at scale 99 is the 360 veil (alpha = 1 - exposure, depth-tested).
+// Video 360 (Equirect + rotate): inside-out sphere on the camera position
+// but not its rotation, so the panorama turns with the view. QtQuick3D
+// refuses a Texture.sourceItem as light probe, hence the sphere.
+
+// Scale 100 on a 50-unit sphere: inside clipFar, outside the cube. The dim
+// sphere just inside (scale 99) is the 360 veil, alpha = 1 - exposure.
 Node {
   id: domeRoot
 

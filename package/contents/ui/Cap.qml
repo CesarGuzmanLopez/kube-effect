@@ -8,20 +8,17 @@ import QtQuick3D
 
 import "constants.js" as Constants
 
-// One closing cap of the solid: the shared flat CapMesh painted with solid
-// colour, gradient (reused HullGradient) or a local image, and its own
-// transparency.
-// Material contract: NoLighting (a flat UI surface); NoCulling
-// (the bottom cap is the SAME mesh turned 180 deg about Z, culling would
-// delete it); alphaMode Mask at opacityValue >= 0.99 — kept fragments
-// WRITE DEPTH, so no sort tie can paint a far cap over a near face — vs
-// Blend while translucent, sorted back-to-front by the node centroids at
-// y = +/- faceHeight/2. Never Opaque: it paints the texture's alpha holes
-// BLACK. alphaCutoff is pinned at 0.5 so a Qt default change cannot move
-// the hard edge.
-// The content is a plain 2D Item grabbed as Texture.sourceItem (no
-// shaders). A broken/absent image falls back to color1 with ONE warning
-// through CapsPair (imageUnavailable).
+// One closing cap: the shared flat CapMesh painted with colour, gradient
+// (HullGradient) or a local image. The content is a plain 2D Item grabbed
+// as Texture.sourceItem (no shaders).
+
+// Material contract: NoLighting (flat UI surface); NoCulling (the bottom
+// cap is the same mesh turned 180 deg about Z); Mask at opacity >= 0.99:
+// kept fragments write depth, no far cap over a near face; else Blend.
+
+// Never Opaque: it paints the texture's alpha holes black. alphaCutoff is
+// pinned at 0.5 so a Qt default change cannot move the hard edge. A broken
+// image falls back to color1 with one warning through CapsPair.
 Model {
   id: cap
 
@@ -39,10 +36,9 @@ Model {
   property int imageFit: Constants.CapTopImageFit.Cover
   // Material opacity in 0..1 (Constants.capOpacity of the Int 0..100 key).
   property real opacityValue: 0.8
-  // Edge of the square surface grabbed as the texture; the mesh UVs map
-  // it onto the cap's bounding square, centred (u = 0.5 + x/(2r)). Static
-  // content: grabbed once per change, not per frame; 512 keeps a close-up
-  // cap readable without taxing the compositor.
+  // Edge of the square grabbed as the texture; UVs map it onto the cap's
+  // bounding square, centred (u = 0.5 + x/(2r)). Grabbed once per change,
+  // not per frame; 512 stays readable close-up at little cost.
   property int surfaceSize: 512
 
   // CapsPair turns these into ONE console.warn per cap: a broken image on
@@ -106,9 +102,8 @@ Model {
   ]
 
   // An empty source stays Image.Null (never Error), so the absent case is
-  // checked on the content switch too. callLater defers it: content and
-  // source bindings update in the SAME pass, and the handler must see the
-  // rebound source, not the stale empty one.
+  // checked on the content switch too. callLater lets the content and
+  // source bindings finish their pass before the handler reads them.
   function checkAbsent() {
     if (cap.content === Constants.CapTopContent.Image && cap.imageSource.length === 0) {
       cap.imageUnavailable("no cap image configured");

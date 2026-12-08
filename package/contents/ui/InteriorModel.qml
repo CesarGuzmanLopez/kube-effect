@@ -3,20 +3,9 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// User-file interior model: the ONLY import of
-// QtQuick3D.AssetUtils in the package. Interior.qml reaches this holder
-// through a Loader source URL (isolation): without the module just
-// that Loader fails, the cube and every other interior source keep painting.
-// The file loads AS-IS — no external conversion, no downloads; glb/gltf
-// uncompressed and obj only (the runtime loader reads nothing else).
-// Animated .glb: the holder also reads the file bytes (XMLHttpRequest,
-// gated by QML_XHR_ALLOW_FILE_READ=1 in the session environment) and plays
-// the chosen clip through gltfAnimation.js, writing joint transforms per
-// frame. Without the gate, or on .gltf/.obj/static .glb, the model stays
-// static exactly as before.
-// Zero-size Item root (a Loader only loads Item-based components); the
-// pivot Node hangs into the 3D scene through Object3D.parent, which is
-// allowed to differ from the QObject parent (documented).
+// User-file model holder: the ONLY QtQuick3D.AssetUtils import, behind
+// Interior.qml's Loader (a missing module degrades just this holder). Root
+// is a zero-size Item; the pivot joins the scene via Object3D.parent.
 
 import QtQuick
 import QtQuick3D
@@ -35,20 +24,17 @@ Item {
 
   // Scene node this model decorates (the Interior block).
   property Node sceneParent: null
-  // Shared failure sink (the Aquarium): one message per activation, not one
-  // per fish holder, even when ten fish fail for the same missing library.
+  // Shared failure sink: one message per activation, not per holder.
   property var warningSink: null
-  // Qt owns the loaded subtree: the RuntimeLoader is a QObject child of this
-  // holder, so destroying the holder destroys the pivot and its loader (the
-  // Object3D.parent link is only a scene-graph reference). No explicit
-  // teardown is needed.
+  // Qt owns the loaded subtree: the loader is a QObject child, so holder
+  // destruction tears it down (Object3D.parent is a scene-graph link).
   // Filtered local file (Constants.modelSource output).
   property url modelFile: ""
   // Target post-fit height in px: 60 % of the inner height times ModelScale.
   property real fitHeight: 0
-  // Available width/depth in px (2*halfX from Interior, the imageFitSize maxW
-  // convention): the contain-fit caps the model on these axes too, so a long
-  // model never pokes through the inner walls. 0 leaves the axis unconstrained.
+  // Available width/depth in px (2*halfX from Interior): the contain-fit
+  // caps the model on these axes too, so a long model stays inside the
+  // walls. 0 leaves the axis unconstrained.
   property real fitWidth: 0
   property real fitDepth: 0
   // View-frame pose (identity while the object belongs to the solid).
@@ -58,9 +44,9 @@ Item {
   property bool spinActive: false
   // Mirror phase: the copy reads the original's live angle (SpinNode.copyAngle).
   property real spinCopyAngle: -1
-  // Playback gate: false keeps the authored STATIC pose and skips the byte
-  // read, the parse and the playback Timer entirely (the floor mirror's
-  // copies share the original's swim transforms, they never re-animate).
+  // Playback gate: false keeps the authored static pose and skips the byte
+  // read, the parse and the Timer (mirror copies share the original's swim
+  // transforms; they never re-animate).
   property bool playback: true
   onPlaybackChanged: {
     if (!holder.playback) {
@@ -79,15 +65,14 @@ Item {
   // Authored baseColor per material (first touch), so tint re-applies never
   // compound and the glb factor stays the source of truth.
   property var colorEntries: []
-  // Mirror fade: a mirror copy (mirrorCopy) MULTIPLIES every loaded
-  // material's authored opacity by mirrorStrength, so the reflection fades
-  // with the floor (FloorMirror feeds the live strength). The original keeps
-  // mirrorCopy false and its materials untouched.
+  // Mirror fade: a mirror copy MULTIPLIES every material's authored
+  // opacity by mirrorStrength (FloorMirror feeds the live strength); the
+  // original's materials stay untouched.
   property bool mirrorCopy: false
   property real mirrorStrength: 1
-  // Authored opacity of every material the fade has touched (per load): the
-  // fade multiplies THIS value and turning the copy off restores it. Pairs
-  // {mat, opacity}: materials are QObjects, so no string-keyed map.
+  // Authored opacity recorded per faded material: the fade multiplies
+  // THIS value (never compounds). Pairs {mat, opacity}: materials are
+  // QObjects, so no string-keyed map.
   property var fadedMaterials: []
   // Live spin angle (Interior.spinAngle reads the active source's angle).
   readonly property real spinAngle: spinNode.eulerRotation.y
@@ -97,12 +82,13 @@ Item {
   property int clip: 0
   onClipChanged: holder.rebuild()
   // Clip requested BY NAME (the aquarium asks for "Swim"): wins over the
-  // index while non-empty; a name the file does not carry falls back to 0.
+  // index while non-empty; a name the file lacks keeps the static pose
+  // (never a blind index 0).
   property string clipName: ""
   onClipNameChanged: holder.rebuild()
-  // Motion amplitude (0..1): slerp every sampled rotation toward the bone's
-  // REST rotation. 1 = authored clip, 0.5 = half amplitude, 0 = rest pose.
-  // Softens a clip without swapping the asset (the pose is still that clip).
+  // Motion amplitude (0..1): slerps each sampled rotation toward the
+  // bone's REST rotation. 1 = authored clip, 0 = rest pose; softens a clip
+  // without swapping the asset.
   property real motionGain: 1
   onMotionGainChanged: if (holder.pairs.length > 0)
     holder.applyFrame(holder.clock)
@@ -116,10 +102,9 @@ Item {
   // Resolved swimming clip index (-1 = none / static), for diagnostics.
   property int clipResolved: -1
   property bool clipWarned: false
-  // Live playback diagnostics: channel count, clock and joint motion delta.
+  // Live pair count, for diagnostics.
   readonly property int pairCount: holder.pairs.length
-  // One-line clip/pose summary for the DebugOverlay HUD: the three fields the
-  // tracking round needed (requested name, resolved index, live pair count).
+  // One-line clip/pose summary for the DebugOverlay HUD.
   readonly property string debugSummary: "clip=" + (holder.clipName.length > 0 ? holder.clipName : "-") + " idx=" + holder.clipResolved + " pairs=" + holder.pairs.length + " gain=" + holder.motionGain.toFixed(2) + " play=" + (holder.playback ? 1 : 0) + " file=" + String(holder.modelFile).split("/").pop()
   // channel name -> resolved node name (harness prints the mapping).
   property var channelMap: []
@@ -146,16 +131,15 @@ Item {
   // Start the clip at this fraction of its duration (0..1): a school of the
   // same species must not flap in lockstep.
   property real phaseOffset: 0
-  // Rest TRS of every node some clip has animated (per file load): a clip
-  // switch restores the nodes the NEW clip does not cover, so "static pose"
-  // means the authored pose, never a frozen last frame. null until the first
-  // live read: restMap() allocates the null-prototype map.
+  // Rest TRS of every animated node (per file load): a clip switch
+  // restores the nodes the new clip does not cover, so "static pose" means
+  // the authored pose, never a frozen last frame. Allocated by restMap().
   property var restPoses: null
   // ONE live reader: a stale response never touches the current file.
   property var activeRequest: null
-  // Gate warn once per file PER HOLDER INSTANCE (reset on file change).
-  // KWin recreates the view on every activation, so a blocked read warns
-  // again on each activation, not once per session.
+  // Gate warn once per file per holder instance (reset on file change):
+  // KWin recreates the view per activation, so a blocked read warns again
+  // on each activation.
   property bool gateWarned: false
 
   // RuntimeLoader bounds exist only after the first render: an invalid
@@ -164,11 +148,9 @@ Item {
   readonly property vector3d boundsSize: Qt.vector3d(loader.bounds.maximum.x - loader.bounds.minimum.x, loader.bounds.maximum.y - loader.bounds.minimum.y, loader.bounds.maximum.z - loader.bounds.minimum.z)
   readonly property vector3d boundsCenter: Qt.vector3d((loader.bounds.maximum.x + loader.bounds.minimum.x) * 0.5, (loader.bounds.maximum.y + loader.bounds.minimum.y) * 0.5, (loader.bounds.maximum.z + loader.bounds.minimum.z) * 0.5)
   readonly property bool boundsValid: loader.status === RuntimeLoader.Success && boundsSize.y > 0 && holder.fitHeight > 0
-  // The holder failed INSIDE (assimp missing, undecodable file): the
-  // RuntimeLoader sits in Error and draws nothing, but this QML Loader reached
-  // Ready long before, so the caller cannot see it from its own status. The
-  // callers paint their own stand-in from this flag; the failure handler
-  // keeps the only journal line.
+  // The holder failed INSIDE (assimp missing, undecodable file): the outer
+  // QML Loader reached Ready long before, so callers read THIS flag to
+  // paint their stand-in (the failure handler owns the journal line).
   readonly property bool modelFailed: loader.status === RuntimeLoader.Error
   // Contain-fit on ALL three axes (interiorGeometry.js): the largest uniform
   // scale keeping the bounds inside the height budget AND the width/depth
@@ -185,8 +167,8 @@ Item {
   readonly property real zExtent: boundsValid ? fitScale * boundsSize.z : 0
 
   // Warn once per load attempt per holder instance (KWin recreates the
-  // view on every activation): a broken or Draco-compressed .glb is
-  // visible in the journal without extra digging.
+  // view per activation): a broken or Draco-compressed .glb reaches the
+  // journal.
   property bool warned: false
   onModelFileChanged: {
     holder.warned = false;
@@ -213,10 +195,9 @@ Item {
     fadeTimer.stop();
     holder.discardRequest();
   }
-  // RuntimeLoader can reach Success BEFORE the Connections below is wired
-  // (small cached files): without this fallback the bytes are never read and
-  // the model stays in its rest pose. runReady() is idempotent enough: a
-  // duplicate startRead aborts the previous request and the cache answers.
+  // RuntimeLoader can reach Success before the Connections below is wired:
+  // without this fallback the bytes are never read. runReady is idempotent
+  // (a duplicate startRead aborts and the cache answers).
   function runReady() {
     holder.startRead();
     holder.scheduleFade();
@@ -236,9 +217,8 @@ Item {
         holder.restPoses = Object.create(null);
         if (!holder.warned) {
           holder.warned = true;
-          // "Unsupported" with every .glb failing at once is the assimp case:
-          // qt6-quick3d lists assimp as optional, and without it Qt's
-          // assetimporter rejects every model. Name the fix, not the symptom.
+          // "Unsupported" on every .glb is the assimp case: qt6-quick3d
+          // lists assimp as optional and Qt rejects all models without it.
           const reason = String(loader.errorString);
           if (holder.warningSink !== null && holder.warningSink !== undefined && typeof holder.warningSink.noteModelFailure === "function") {
             // One message per activation: the Aquarium owns the flag, so ten
@@ -257,17 +237,14 @@ Item {
     }
   }
 
-  // Lazy rest map. Object.create in the property initializer is a JS CALL in
-  // a binding: KWin re-evaluates it while tearing the scene down, when the
-  // engine globals are already gone (TypeError: Cannot call method 'create'
-  // of undefined). A function call is safe, it runs only from live paths.
+  // Lazy rest map: Object.create lives in a function, not a property
+  // initializer: KWin re-evaluates bindings during teardown, when the
+  // engine globals are gone (TypeError). Calls run only from live paths.
   function restMap() {
     if (holder.restPoses === null) {
-      // Object.create gives the null-prototype map (a glTF node named
-      // "constructor"/"toString" must not collide with Object.prototype).
-      // KWin tears the scene down with the engine globals already gone, and
-      // this function can still run from a dying binding: typeof never throws,
-      // and a plain literal is enough for a holder that is going away.
+      // Null-prototype map: a node named "constructor"/"toString" must not
+      // collide with Object.prototype; the typeof guard covers teardown-time
+      // calls, when a plain literal is enough.
       holder.restPoses = typeof Object !== "undefined" ? Object.create(null) : {};
     }
     return holder.restPoses;
@@ -283,12 +260,9 @@ Item {
     }
   }
 
-  // Read the model bytes ASYNC. file:// reads need QML_XHR_ALLOW_FILE_READ=1
-  // in the PROCESS environment (KWin does not set it and QML cannot). A
-  // blocked send() returns early WITHOUT a network reply: the request never
-  // leaves OPENED (no DONE, no error event), so readWatchdog catches the
-  // silence and warns once. A read that does run finishes in milliseconds
-  // and stops the watchdog.
+  // Read model bytes async. file:// needs QML_XHR_ALLOW_FILE_READ=1 in the
+  // PROCESS environment (KWin does not set it, QML cannot). A blocked send()
+  // never leaves OPENED (no DONE, no error), so readWatchdog catches it.
   function startRead() {
     // Static-pose holders never read bytes (mirror copies, static decor).
     if (!holder.playback) {
@@ -307,9 +281,8 @@ Item {
       holder.applyTint();
       return;
     }
-    // Bundled models carry their ANIMATION chunks inside modelBytes.js: no
-    // XMLHttpRequest, so no QML_XHR_ALLOW_FILE_READ and they animate on any
-    // system out of the box. The mesh still comes from the .glb.
+    // Bundled models carry their animation chunks in modelBytes.js: no
+    // XHR, so no env gate. The mesh still comes from the .glb.
     const embedded = ModelBytes.bytesFor(holder.modelFile);
     if (embedded !== null) {
       const parsedEmbedded = Gltf.parseGlb(embedded);
@@ -410,16 +383,12 @@ Item {
     onTriggered: holder.readTimedOut()
   }
 
-  // (Re)build the active clip from the CACHED parse. Channels map onto the
-  // loaded nodes by objectName (RuntimeLoader keeps the glTF node names);
-  // unmapped channels drop. No pairs (static model, out-of-range clip,
-  // unsupported channels) = the Timer stays off. Every early return after
-  // the pair reset restores the authored rest pose, so an invalid clip can
-  // never freeze the last animated frame.
+  // (Re)build the active clip from the CACHED parse: channels map onto
+  // loaded nodes by objectName, unmapped ones drop (no pairs = Timer off).
+  // Every early return restores the authored rest pose, never a frozen one.
   function rebuild() {
-    // Remember what the previous clip was writing: on a CLIP SWITCH the pose
-    // must not snap to rest (that reads as a hitch every few seconds). Only
-    // the nodes the new clip drops get their rest pose back.
+    // On a clip switch the pose must not snap to rest: only the nodes the
+    // new clip drops get their rest pose back.
     holder.pairs = [];
     holder.duration = 0;
     holder.clock = 0;
@@ -431,10 +400,9 @@ Item {
     // can be Attack/Death). No swimming clip -> static pose + one warn.
     const named = holder.clipName.length > 0 ? Gltf.resolveSwimClip(holder.parsed, holder.clipName, ["Swimming_Fast", "Swimming_Impulse"]) : holder.clip;
     if (holder.clipName.length > 0 && named < 0) {
-      // Defer the warn one event-loop turn: a holder reused across files can
-      // see the NEW clip name while still holding the PREVIOUS file's parse
-      // (binding order is not defined), and warning there blames the wrong
-      // file. Re-check the settled state before complaining.
+      // Defer the warn one event-loop turn: a reused holder can pair the
+      // new clip name with the previous file's parse (binding order is
+      // undefined); re-check the settled state before complaining.
       const wanted = holder.clipName;
       const file = String(holder.modelFile);
       Qt.callLater(function () {
@@ -478,7 +446,7 @@ Item {
     holder.channelMap = [];
     holder.ambiguousChannels = 0;
     for (const channel of clipData.channels) {
-      // Root translation is IGNORED outright: the Boids owns the position.
+      // Root translation is ignored: Boids owns the position.
       if (Gltf.isRootTranslation(channel.path, channel.name, rootNames)) {
         continue;
       }
@@ -596,10 +564,9 @@ Item {
     }
   }
 
-  // RuntimeLoader leaves baseColor white and hands a BLANK texture when the
-  // glb carries no image: re-apply the authored baseColorFactor (linear ->
-  // sRGB) + roughness/metalness, but ONLY on texture-less materials (textured
-  // files like the clownfish keep their maps untouched).
+  // RuntimeLoader leaves baseColor white with a BLANK texture when the glb
+  // carries no image: re-apply the authored baseColorFactor (linear -> sRGB)
+  // + roughness/metalness, only on texture-less materials.
   function applyMaterialFactors() {
     if (holder.parsed === null) {
       return;
@@ -682,8 +649,8 @@ Item {
   // Walk the loaded subtree and MULTIPLY every Model material's baseColor by
   // the group tint (flora); the authored factor survives as a hue shift.
   function applyTint() {
-    // A QML color is an object: comparing it with the "#ffffff" string never
-    // matched, so every white-tinted block paid the full material walk.
+    // A QML color is an object: Qt.colorEqual, not a string compare, so
+    // white tints skip the full material walk.
     if (Qt.colorEqual(holder.tintColor, "#ffffff")) {
       return;
     }
@@ -716,13 +683,9 @@ Item {
     }
   }
 
-  // Mirror fade: walk the loaded subtree and scale every Model material's
-  // AUTHORED opacity by the mirror strength. Only a mirror copy fades; the
-  // original (mirrorCopy false) is never touched. opacity < 1 makes the
-  // renderer treat the material as semi-transparent regardless of its
-  // authored alphaMode (Qt: Opaque/Mask still blend when opacity < 1), so
-  // cutouts and other authored alpha semantics survive the fade. Answers
-  // true once at least one material is faded (the subtree exists).
+  // Scale every material's AUTHORED opacity by mirror strength (mirror
+  // copies only). opacity < 1 blends regardless of alphaMode, so cutout
+  // semantics survive. True once at least one material faded.
   function applyMirrorFade() {
     if (!holder.mirrorCopy) {
       return false;
@@ -730,12 +693,9 @@ Item {
     return holder.fadeMaterials(loader, holder.mirrorStrength) > 0;
   }
 
-  // Apply the fade now if the subtree is ready; otherwise retry on a short
-  // timer. RuntimeLoader populates its Model/material subtree asynchronously
-  // AFTER status Success, so a single walk at Success (or one Qt.callLater
-  // tick) finds nothing. scheduleFade runs on load/reload and on every live
-  // strength change. A holder that STOPS being a mirror copy restores the
-  // authored opacity of every material it faded and stops the retry timer.
+  // Fade now if the subtree is ready, else retry on a short timer:
+  // RuntimeLoader populates materials asynchronously after Success.
+  // Stopping mirror-copy restores the authored opacity and stops the timer.
   function scheduleFade() {
     if (!holder.mirrorCopy) {
       fadeTimer.stop();
@@ -765,14 +725,9 @@ Item {
     }
   }
 
-  // Walk children AND resources (the indexNodes pattern; either can be
-  // undefined on non-Node QObjects), returning how many materials were faded.
-  // Each material's AUTHORED opacity is recorded once (the first fade) and
-  // every pass multiplies THAT value, so repeated strength changes never
-  // compound. RuntimeLoader creates its OWN materials per instance: the
-  // original holder is a SEPARATE RuntimeLoader with its own material
-  // objects, so writing opacity here never touches the original (two holders
-  // loading the same file fade independently).
+  // Fade every material (children AND resources), returning the count. The
+  // authored opacity is recorded once and each pass multiplies THAT, so
+  // strength never compounds. Each RuntimeLoader owns separate materials.
   function fadeMaterials(object, strength) {
     if (object === null || object === undefined) {
       return 0;
@@ -798,11 +753,9 @@ Item {
           if (mat.lighting !== undefined) {
             mat.lighting = PrincipledMaterial.NoLighting;
           }
-          // The mirror is a negative parent scale, so every triangle winds
-          // the other way: the copy must cull the OPPOSITE face. Culling
-          // nothing showed the far side through the faded copy (hollow fish);
-          // keeping back-face culling hid the outer surface (flat species
-          // looked inside-out). Inverting the side keeps exactly one shell.
+          // The negative mirror scale flips triangle winding: the copy must
+          // cull the OPPOSITE face, or it shows the hollow far side (no
+          // culling) or the inside-out surface (same culling).
           if (holder.mirrorCopy && mat.cullMode !== undefined) {
             if (mat.cullMode === Material.BackFaceCulling) {
               mat.cullMode = Material.FrontFaceCulling;
@@ -840,13 +793,12 @@ Item {
 
   // One frame: glTF [x,y,z,w] -> Qt.quaternion(w,x,y,z); translation/scale
   // -> vector3d. Writing the joints deforms the skinned mesh (the Skin's
-  // joints ARE these nodes). motionGain < 1 slerps each sampled rotation
-  // toward the bone's REST rotation (amplitude control, same clip).
+  // joints ARE these nodes; motionGain slerps them toward rest).
   function applyFrame(t) {
     const gain = Math.min(1, Math.max(0, Number.isFinite(holder.motionGain) ? holder.motionGain : 1));
     const restPoses = holder.restMap();
-    // The sample record is a debug trace only: copying it per frame with the
-    // HUD off wasted a slice per channel per tick.
+    // The sample record is a debug trace only: no per-frame copy while
+    // the HUD stays off.
     for (const pair of holder.pairs) {
       const v = Gltf.sampleChannel(pair.channel, t, pair.out);
       if (v === null) {

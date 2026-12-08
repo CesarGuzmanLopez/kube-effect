@@ -13,27 +13,20 @@ import "constants.js" as Constants
 // SceneEffect, the documented unbound usage for effect QML.
 // qmllint disable unqualified
 
-// Orbit controller of the cube camera: drag + wheel + focus, the
-// turn range, and the close/distant STATES with their radius/azimuth formulas.
-// ScreenView only passes cube, camera and the limits.
+// Orbit controller of the cube camera: drag, wheel, the turn range and the
+// close/distant states with their radius/azimuth formulas. ScreenView passes
+// only the solid and the camera.
 Item {
   id: root
 
   readonly property bool busy: status.useMouse
-  // "Cube is moving" signal: drag or a rotation Behavior's animation — never
-  // the wheel zoom (not a turn) and never the open/close STATE transition,
-  // which moves rotation AND radius together. Keying the fade on it made every
-  // open pulse the faces, the window pile and the skybox for the whole
-  // transition (the layered pile even flipped Blend/Mask twice).
-  // The open/close STATE transition animates radius and rotation together: it
-  // is not a turn, so it must not key the fades (faces, window pile, skybox).
-  // The inhibit window is sized to the animation and ALWAYS self-clears; a
-  // distance test against the state radius would stay stuck if a wheel zoom
-  // interrupted the transition.
+  // Inhibits "turning" during the open/close state transition (radius and
+  // rotation move together; not a turn, so the fades must not pulse). The
+  // timer window always self-clears, surviving an interrupting wheel zoom.
   property bool transitionInhibit: false
-  // True only for the initial snap: the open animation must START at the
-  // close radius, and a Behavior on the same frame would animate from the
-  // construction default instead (the "inverse zoom" the user saw).
+  // True only for the initial snap: the open animation must start at the
+  // close radius; a Behavior on that frame would animate from the
+  // construction default instead.
   property bool instantSnap: false
   onStateChanged: {
     root.transitionInhibit = true;
@@ -50,25 +43,24 @@ Item {
   // The solid the formulas measure (faceSize/faceDistance/safeViewRadius/
   // currentDesktop/desktopAzimuth/angleTick/faceAzimuth/faceCount).
   required property Node solid
-  // "final": intentional quaternion override of QQuickItem.rotation (this
-  // Item is never rendered; the states/handlers below drive the camera).
+  // "final": quaternion override of QQuickItem.rotation; this Item is never
+  // rendered, states and handlers drive the camera.
   final property quaternion rotation: Quaternion.fromEulerAngles(0, 0, 0)
   property real radius: 2000
   property real xSpeed: 10
   property real ySpeed: 10
   property bool xInvert: false
   property bool yInvert: false
-  // Zoom bounds: ScreenView links them to solid.safeViewRadius so
-  // the limits follow the solid size; unclamped wheel steps cross clipNear.
+  // Zoom bounds; ScreenView links them to solid.safeViewRadius so the limits
+  // follow the solid size (unclamped wheel steps would cross clipNear).
   property real minRadius: 100
   property real maxRadius: 20000
   // Distant-state multiplier of safeViewRadius; ScreenView binds the
   // resolved Constants.distanceFactor (the controller reads no config).
   property real distanceFactor: Constants.DISTANCE_FACTOR_DEFAULT
-  // Turn range: null/null = free wrap (two-sided sheet, every
-  // cylinder with the arc mesh); [-80, 80] only for the flat sheet with one
-  // desktop. The drag clamps the raw sum (no wrap — a pull crossing a bound
-  // would teleport); arrows/states clamp via Constants.clampAzimuthRange.
+  // Turn range: null/null = free wrap (two-sided sheet, arc cylinders);
+  // [-80, 80] for the flat one-desktop sheet. Drag clamps the raw sum (a pull
+  // crossing a bound would teleport); arrows/states clamp via Constants.
   property var azimuthMin: null
   property var azimuthMax: null
 
@@ -92,19 +84,9 @@ Item {
     return solid.safeViewRadius * root.distanceFactor + faceFit(); // qmllint disable missing-property
   }
 
-  // KWin builds the SceneView when the effect activates, so the FIRST state
-  // is applied at construction with no transition: the cube used to appear
-  // already at the distant view (the "inverse zoom" jump on open). Start from
-  // the close radius/pitch and flip to the live target one event loop later so
-  // the Behavior animates the real opening move.
-  //
-  // That construction happens while the effect window is still hidden, and
-  // the first painted frame is one to three hundred milliseconds away
-  // (textures, environment light probe, pipelines). Running the move inside
-  // that hole spent the whole animation before a single frame reached the
-  // screen: the cube jump-cut from the close pose to the distant one.
-  // ScreenView arms this on the frame the effect window actually paints (plus
-  // a timeout, so a compositor that paints nothing still opens).
+  // ScreenView arms this on the frame the effect window actually paints
+  // (plus a timeout, so a compositor that paints nothing still opens): the
+  // opening move would burn out before the first frame reaches the screen.
   property bool animationArmed: false
   onAnimationArmedChanged: {
     if (root.animationArmed) {
@@ -115,9 +97,8 @@ Item {
   // The pose the user sees first: one face fills the screen, so the cube
   // opens from what still reads as the flat desktop.
   function holdClosePose() {
-    // The opening move must not read as a user spin: it would shake the
-    // aquarium and wave the water on every open (the state never changes at
-    // construction, so onStateChanged cannot cover it).
+    // Set manually: no state change fires at construction, so onStateChanged
+    // cannot cover it (a spin would shake the aquarium and the water).
     root.transitionInhibit = true;
     inhibitTimer.restart();
     root.instantSnap = true;
@@ -160,8 +141,8 @@ Item {
   // effect stays open: the states' PropertyChanges bindings die on
   // the first interaction. Idempotent while alive; the next flip rebuilds them.
   function resyncToState() {
-    // Before the open move is armed the close pose is all there is: a resync
-    // (desktop change, shape change) would jump to the distant radius unseen.
+    // Unarmed, the close pose is all there is: a resync would jump to the
+    // distant radius unseen.
     if (!root.animationArmed) {
       return;
     }
@@ -172,8 +153,8 @@ Item {
     radius = state === "distant" ? distantRadius() : closeRadius();
   }
 
-  // The live face azimuths from Cube.faceAzimuth (the same function the
-  // delegate places faces with): arrows cycle REAL faces.
+  // Live face azimuths via solid.faceAzimuth, the same function places the
+  // faces with: arrows cycle real faces.
   function faceAzimuthList() {
     const out = [];
     for (let i = 0; i < solid.faceCount; ++i) { // qmllint disable missing-property
@@ -182,9 +163,9 @@ Item {
     return out;
   }
 
-  // Arrow turn (+): limited ranges cycle the real
-  // faces; open ranges with holes (three-slot drum) advance to the next REAL
-  // face with a full wrap; full grids keep the raw tick walk.
+  // Arrow turn: limited ranges cycle real faces; open ranges with holes
+  // advance to the next real face with a full wrap; full grids keep the raw
+  // tick walk.
   function rotateBy(direction) {
     if (rotationAnimation.running)
       return;
@@ -271,8 +252,8 @@ Item {
     target: null
     onWheel: event => {
       let delta = (event.inverted ? -1 : 1) * event.angleDelta.y * 0.01;
-      // Relative step, clamped: the zoom is proportional, so a fast
-      // wheel crosses clipNear without limits.
+      // Proportional clamped step: an unclamped fast wheel would cross
+      // clipNear.
       root.radius = Math.max(root.minRadius, Math.min(root.maxRadius, root.radius + root.radius * 0.1 * delta));
     }
   }
@@ -305,12 +286,11 @@ Item {
           azimuthDelta = -azimuthDelta;
 
         let azimuth;
-        // != null catches undefined too (a not-yet-evaluated binding must
-        // read as "no range", never crash the drag branch).
+        // != null catches undefined too: a not-yet-evaluated binding reads
+        // as "no range" and never crashes the drag.
         if (root.azimuthMin != null && root.azimuthMax != null) {
-          // Limited shape: the drag NEVER wraps — clamp the raw
-          // sum between the bounds so a hard pull cannot reappear on the
-          // other side.
+          // Limited shape: clamp the raw sum between the bounds, the drag
+          // never wraps (a hard pull must not reappear on the other side).
           const target = eulerRotation.y + azimuthDelta;
           azimuth = Math.min(Number(root.azimuthMax), Math.max(Number(root.azimuthMin), target));
         } else {

@@ -13,11 +13,10 @@ import "constants.js" as Constants
 // read hull.* across components (unbound by KWin design).
 // qmllint disable unqualified
 
-// The 2D hull behind the View3D: solid colour, gradient, flat
-// image, the video loader with its diagnosis timer, the dim veil, and the
-// 64-px probe that decides when the 3D SkyBox may take over. One scene per
-// screen: drawOnThisScreen keeps the other outputs from decoding their own
-// copies (probes, MediaPlayer) for views that never paint.
+// The 2D hull behind the View3D: colour, gradient, flat image, the video
+// loader with its diagnosis timer, the dim veil, and the 64-px probe that
+// gates the 3D SkyBox. drawOnThisScreen keeps non-painting views from decoding.
+//
 // Static config (colours, gradient, fit, rotate, dim) is read from
 // effect.configuration directly; resolved/dynamic inputs arrive as properties.
 Item {
@@ -51,8 +50,7 @@ Item {
   readonly property bool videoPainted: hull.videoItem !== null && hull.videoItem.frameAvailable === true
   readonly property bool videoDomePainted: hull.videoSkyBox && hull.videoPainted
   // Texture.sourceItem takes a QQuickItem; VideoOutput is one, so the dome
-  // samples the very same video output (QtQuick3D refuses it as a light
-  // probe, hence the sphere — see VideoDome.qml).
+  // samples the same output (QtQuick3D refuses it as a light probe).
   readonly property Item videoProbeItem: hull.videoItem !== null ? hull.videoItem.videoOutput : null
 
   // --- internal state ------------------------------------------------------
@@ -130,10 +128,8 @@ Item {
     yaw: hull.gradientYaw
   }
 
-  // Flat image: the source is cleared when the layer is hidden, the effect
-  // is off or this output does not draw — Image decodes even while invisible,
-  // and a 360 panorama is already decoded by the SkyBox texture (no double
-  // memory).
+  // Flat image, source cleared when hidden or not drawing: Image decodes
+  // even while invisible, and the SkyBox texture holds the panorama already.
   Rectangle {
     id: flatImageHull
     anchors.fill: parent
@@ -156,11 +152,9 @@ Item {
     }
   }
 
-  // Video (Background == Video): the Loader isolates the QtMultimedia import
-  // — a missing module only ends this Loader in Error (one warning, colour
-  // fallback). The item doubles as the dome's Texture.sourceItem, so it is a
-  // direct child, never inside a hidden container; it stays alive once shown
-  // and pauses with the effect.
+  // The Loader isolates the QtMultimedia import: a missing module ends only
+  // this Loader in Error (colour fallback). The item doubles as the dome's
+  // Texture.sourceItem, so it stays a direct child and lives on, paused.
   Loader {
     id: videoLoader
     anchors.fill: parent
@@ -174,9 +168,8 @@ Item {
       }
     }
     onLoaded: {
-      // Live bindings: the KCM can change the clip or the fit while the
-      // effect is loaded, and the effect must pause it. While the clip wraps
-      // the scene the output shows the full frame (Stretch), not the flat fit.
+      // Live bindings: the KCM can change clip or fit while the effect is
+      // loaded; a wrapping clip shows the full frame (Stretch), not the flat fit.
       item.source = Qt.binding(() => hull.backgroundVideoSource); // qmllint disable missing-property
       item.fit = Qt.binding(() => Constants.imageFit(effect.configuration.BackgroundImageFit)); // qmllint disable missing-property
       item.dome = Qt.binding(() => hull.videoSkyBox); // qmllint disable missing-property
@@ -185,10 +178,9 @@ Item {
     }
   }
 
-  // Loader.Ready only proves the QML built: 3 s after the item appears, if
-  // there is still no frame, report the media status and error text
-  // (mediaStatus: 0 NoMedia, 1 Loading, 2 Loaded, 3 Stalled, 4 Buffering,
-  // 5 Buffered, 6 EndOfMedia, 7 InvalidMedia).
+  // Loader.Ready only proves the QML built: if no frame 3 s after the item
+  // appears, report mediaStatus (0 NoMedia, 1 Loading, 2 Loaded, 3 Stalled,
+  // 4 Buffering, 5 Buffered, 6 EndOfMedia, 7 InvalidMedia) and the error text.
   Timer {
     id: videoDiagnosis
     interval: 3000
@@ -209,10 +201,9 @@ Item {
     }
   }
 
-  // Black veil over the hull (not over the faces) while the cube moves; the
-  // short Behavior keeps a paused drag from strobing. Once a SkyBox paints,
-  // the veil stays off (that background dims through probeExposure — no
-  // frame is dimmed twice).
+  // Black veil over the hull (not the faces) while the cube moves; the short
+  // Behavior keeps a paused drag from strobing. A painted SkyBox dims through
+  // probeExposure instead, so the veil stays off (no frame dimmed twice).
   Rectangle {
     id: hullDim
     anchors.fill: parent

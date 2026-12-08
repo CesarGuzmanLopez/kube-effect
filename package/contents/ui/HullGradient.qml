@@ -9,12 +9,11 @@ import "constants.js" as Constants
 
 // Hull gradient layer (Background == Gradient). Linear = Rectangle+Gradient
 // (no shader); radial = HullRadial.qml behind a Loader because QtQuick.Shapes
-// is OPTIONAL: without it only that Loader errors and the linear
-// gradient paints instead, warning once. Shapes over ShaderEffect:
-// a shipped QML module, no .qsb compile step and no GL context of our own.
-// Rotation: Fixed still, FollowCube/Inverse turn the linear layer
-// with a Rotation transform over a diagonal-sized Rectangle; a centred radial
-// cannot show turning, so it orbits its FOCAL point instead (focalDistance).
+// is OPTIONAL: without it only that Loader errors, linear paints instead.
+
+// Rotation: Fixed stays; FollowCube/Inverse turn the linear layer over a
+// diagonal-sized Rectangle. A centred radial cannot show turning, so it
+// orbits its FOCAL point instead (focalDistance).
 Item {
   id: root
 

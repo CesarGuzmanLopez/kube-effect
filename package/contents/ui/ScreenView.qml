@@ -14,25 +14,20 @@ import "layerGeometry.js" as LayerGeometry
 import "atlantisConstants.js" as Atlantis
 
 // qmllint: effect.* and effect.configuration.* are KWin context properties
-// read across nested loaders (unbound by KWin design). org.kde.kwin
-// resolves via tools/kwin-stub.
+// read across nested loaders; org.kde.kwin resolves via tools/kwin-stub.
 // qmllint disable unqualified
 
 // Scene root: flag resolution, animated opacities, the View3D (environment,
 // camera, VideoDome, Cube with the RAW kcfg wiring) and the camera
-// controller. Hull: HullBackground.qml; overlay:
-// DebugHud.qml; video spheres: VideoDome.qml; camera states and formulas:
-// CubeCameraController.qml.
+// controller (states and formulas live in CubeCameraController.qml).
 Item {
   id: root
   focus: true
 
   readonly property QtObject targetScreen: KWinComponents.SceneView.screen // qmllint disable missing-property
-  // Per-screen current desktop, refreshed imperatively with try/catch: the
-  // per-screen APIs (Workspace.currentDesktopForScreen and the SceneView
-  // attached currentDesktop) exist only since KWin 6.7, so a binding or the
-  // attached property would throw on 6.0-6.6. The catch degrades to the
-  // global Workspace.currentDesktop.
+  // Per-screen current desktop, refreshed imperatively: the per-screen
+  // APIs exist only since KWin 6.7, so a binding would throw on 6.0-6.6;
+  // the catch degrades to the global Workspace.currentDesktop.
   property QtObject currentDesktop: null
 
   function refreshCurrentDesktop() {
@@ -63,9 +58,8 @@ Item {
   }
 
   // --- background flags (Constants.* keeps them pure and testable) -------
-  // Image mode with an empty SkyBox paints the INCLUDED panorama
-  // (contents/backgrounds/default-360.jpg): the KCM requester stays empty
-  // for it, so a fresh install wraps the scene without picking a file.
+  // Image mode with an empty SkyBox paints the included panorama
+  // (Constants.DEFAULT_PANORAMA_PATH): a fresh install needs no file pick.
   readonly property string backgroundImageSource: {
     const source = Constants.backgroundImageSource(effect.configuration.SkyBox);
     if (source.length > 0 || root.backgroundMode !== Constants.Background.Image) {
@@ -84,8 +78,7 @@ Item {
 
   // --- per-screen gating ----------------------------------------
   // KWin creates one SceneView per output; main.qml captures the pointer
-  // output at activation. An empty name (capture failed / no screenAt) draws
-  // on every screen instead of nowhere.
+  // output at activation. An empty name draws on every screen, not nowhere.
   readonly property string sceneScreenName: {
     const screen = KWinComponents.SceneView.screen; // qmllint disable missing-property
     if (screen === null || screen === undefined) {
@@ -102,18 +95,13 @@ Item {
   // showing through, and a click there closes the cube (exit MouseArea).
   visible: true
 
-  // Frames this SceneView has actually PAINTED (the animation driver only
-  // runs while the effect window renders) and frames painted with the 360
-  // sky on screen. KWin builds the SceneView behind a hidden window: nothing
-  // is drawn until `effect.visible` flips, so the open move must wait for the
-  // scene to be on screen, or it spends itself in a hole (see
-  // CubeCameraController.animationArmed).
+  // Frames this SceneView has PAINTED (the animation driver only runs while
+  // the effect window renders) and frames painted with the sky on screen:
+  // KWin builds the SceneView hidden, so the open move waits for paint.
   property int framesSeen: 0
   property int skyFrames: 0
-  // A 360 panorama becomes the environment's SkyBox (and its light probe) a
-  // frame or two after the tiny probe decodes, and THAT frame pays for the
-  // full texture and the prefiltered irradiance. Two painted frames with the
-  // sky on mean the environment is warm enough to animate over.
+  // The SkyBox environment warms a frame or two after the tiny probe
+  // decodes; two painted sky frames mean it is warm enough to animate over.
   readonly property bool skySettled: !root.skyBoxBackground || root.skyFrames >= 2
   property bool openArmedByTimeout: false
   readonly property bool openArmed: (root.framesSeen >= 2 && root.skySettled) || root.openArmedByTimeout
@@ -154,18 +142,13 @@ Item {
   // --- live camera state shared by hull, pile and HUD ---------------------
   readonly property bool cubeMoving: cameraController.turning
 
-  // Only a FAST, USER-DRIVEN spin shakes the tank. Below the threshold
-  // (atlantisConstants.spinDisturbance) the aquarium is untouched, so a slow
-  // drag keeps it calm; the disturbance ramps to 1 and decays in about a
-  // second once the spin stops. Programmatic rotations (the open/close state
-  // transition, resyncToState) are NOT a spin: the target is fed only while
-  // cameraController.turning is true, or opening on a non-zero azimuth would
-  // panic the school.
+  // Only a fast, USER-DRIVEN spin shakes the tank (threshold:
+  // spinDisturbance, decay ~1 s); the target feeds only while
+  // cameraController.turning, so programmatic rotations never panic it.
   property real disturbance: 0
 
-  // Previous sample of the camera quaternion + its wall time (ms): the pair
-  // turns the rotation delta into an angular speed.
-  // Components, not a quaternion object: see spinSpeedDeg.
+  // Previous quaternion sample + wall time (ms): the delta becomes an
+  // angular speed. Components, not a quaternion object: see spinSpeedDeg.
   property real spinPrevScalar: 1
   property real spinPrevX: 0
   property real spinPrevY: 0
@@ -308,13 +291,9 @@ Item {
     visible: root.drawOnThisScreen
     renderMode: View3D.Offscreen
 
-    // ONE SceneEnvironment for the whole lifetime: backgroundMode
-    // toggles Transparent/SkyBox in place. Never bind the window colour here
-    // (it outlives the effect). KWin destroys the SceneView on every
-    // deactivation, so the panorama re-decodes per activation. The floor's
-    // reflection is GEOMETRY (FloorMirror): the
-    // environment stays the plain core one and no QtQuick3D.Helpers is
-    // needed anywhere near it.
+    // ONE SceneEnvironment for the whole lifetime: backgroundMode toggles
+    // in place; never bind the window colour here (it outlives the effect).
+    // The panorama re-decodes per activation (KWin destroys the SceneView).
     environment: SceneEnvironment {
       backgroundMode: hull.skyBoxImageReady ? SceneEnvironment.SkyBox : SceneEnvironment.Transparent
       lightProbe: Texture {
@@ -351,10 +330,9 @@ Item {
       // Constants.shape coerces any hand-edited kwinrc value to Polygon;
       // below 3 desktops Cube picks flat sheet vs three-slot drum.
       shape: Constants.shape(effect.configuration.Shape)
-      // Caps and window layers: RAW config values; Cube
-      // resolves every enum/range through the pure helpers, so a hand-edited
-      // kwinrc cannot reach the paint with a broken index or out-of-range
-      // value. Defaults are off.
+      // Caps and window layers: RAW config values; Cube resolves every
+      // enum/range through the pure helpers, so a hand-edited kwinrc cannot
+      // reach the paint with a broken index or out-of-range value.
       capTop: effect.configuration.CapTop
       capBottom: effect.configuration.CapBottom
       // Independent caps: raw per-side kwinrc values; CapsPair resolves
@@ -496,10 +474,9 @@ Item {
     onClicked: effect.deactivate()
   }
 
-  // Selection is a CLICK, never a drag. The DragHandler rotates with the same
-  // pointer, and a MouseArea still reports clicked on release after a drag, so
-  // letting go of a spin used to select the face under the cursor and close
-  // the cube. A press that moves more than the threshold is a rotation.
+  // Selection is a CLICK, never a drag: a MouseArea reports clicked even
+  // after the DragHandler rotated with the same pointer. A press that moves
+  // more than the threshold (8 px) is a rotation.
   MouseArea {
     id: selectorArea
     anchors.fill: view

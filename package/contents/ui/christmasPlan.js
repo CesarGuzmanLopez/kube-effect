@@ -3,15 +3,13 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Seeded layout of the Christmas snow globe (Fuente = Christmas). Pure JS: it
-// answers plain numbers (px, degrees) and the delegates only read them, so the
-// whole arrangement is testable without a scene. Contract: every piece stands
-// ON the floor (y = -halfY + height/2) and stays inside the solid's footprint;
-// the decorated tree sits at the centre with the star above its apex.
+// Seeded layout of the Christmas globe (pure JS): answers plain numbers
+// (px, degrees), testable without a scene. Contract: every piece stands on
+// the floor (y = -halfY + height/2) inside the solid's footprint.
 
 .import "christmasConstants.js" as Christmas
 
-// Seeded LCG: the same seed draws the same globe, a new seed re-rolls it.
+// Seeded LCG: the same seed always draws the same globe.
 function lcg(seed) {
   let s = (Math.floor(seed) & 0x7fffffff) || 1;
   return function () {
@@ -34,8 +32,7 @@ function christmasPlan(seed, inradius, halfY, trees, gifts, snowman, santa) {
   const nTrees = Christmas.christmasTrees(trees);
   const nGifts = Christmas.christmasGifts(gifts);
 
-  // Central decorated tree: ~55 % of the interior height, always at the origin
-  // so the star has a fixed place above it.
+  // Central decorated tree at the origin: the star has a fixed place above it.
   const centralHeight = full * 0.68;
   const central = {
     path: Christmas.CHRISTMAS_PROPS.centralTree,
@@ -46,8 +43,8 @@ function christmasPlan(seed, inradius, halfY, trees, gifts, snowman, santa) {
     az: draw() * 360,
     hue: 0.5
   };
-  // Snowy pines on a ring, one per slot with a seeded jitter and a minimum
-  // angular separation so they never merge into one mass.
+  // Snowy pines on a ring, one per slot: seeded jitter plus minimum angular
+  // separation so they never merge into one mass.
   const pines = [];
   const slots = Math.max(0, nTrees - 1);
   const step = slots > 0 ? 360 / slots : 0;

@@ -4,8 +4,7 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Atlantis resolvers (Fuente = Atlantis: cardumen + pecera).
-// Pure JS, no KWin, no scene. Imported as a separate namespace so
+// Atlantis resolvers: pure JS, no KWin, no scene. A separate namespace so
 // constants.js stays under 1000 lines.
 
 // Clamped like schema ranges; garbage/null answers the schema default.
@@ -15,9 +14,8 @@ const DEFAULT_ATLANTIS_WATER_LEVEL = 80;
 const DEFAULT_ATLANTIS_WATER_OPACITY = 45;
 const DEFAULT_ATLANTIS_SEED = 0;
 const DEFAULT_ATLANTIS_FISH_SIZE = 9;
-// Speed knob ends: the schema value is a SCALE around its own default, not a
-// straight line, so the factory setting keeps the seeded cruise (1x) instead
-// of silently slowing the school to 0.7x.
+// Speed knob ends: the schema value scales around its own default (not a
+// straight line), so the factory setting is 1x and keeps the seeded cruise.
 const FISH_SPEED_MIN_MULTIPLIER = 0.25;
 const FISH_SPEED_MAX_MULTIPLIER = 2.5;
 // Contain-fit box of every fish: height x (height * FISH_BODY_ASPECT), so the
@@ -31,14 +29,12 @@ const FISH_BODY_ASPECT = 2.4;
 const SPIN_THRESHOLD_DEG = 70;
 const SPIN_FULL_DEG = 260;
 
-// Angular speed (deg/s) between two camera orientations sampled dtMs apart:
-// the delta is 2*acos(min(1, |dot|)). An orientation is {scalar, x, y, z} or
-// the array [scalar, x, y, z]. Components (numbers) are deliberate: a QML
-// value-type property read can alias the live rotation, and the "previous"
-// sample then tracks the current value, making every delta zero. A
-// non-finite, zero or sub-millisecond interval answers 0 (too short to
-// measure), and a non-finite dot too. Pure and unit-tested; ScreenView feeds
-// it the live camera quaternion.
+// deg/s between two orientations (quaternion or [scalar, x, y, z] numbers)
+// dtMs apart: 2*acos(min(1, |dot|)). Plain numbers on purpose: a QML
+// value-type read aliases the live rotation, so every delta would read 0.
+//
+// A non-finite, zero or sub-millisecond interval answers 0 (too short to
+// measure), and so does a non-finite dot. ScreenView feeds the live camera.
 function componentsOf(orientation) {
   if (Array.isArray(orientation)) {
     return orientation;
@@ -87,8 +83,7 @@ function atlantisFishCount(value) {
   return clampNumber(value, 1, 40, DEFAULT_ATLANTIS_FISH_COUNT);
 }
 
-// Fish size: % of the interior height used as the contain-fit budget.
-// Small default keeps the school elegant inside the cube.
+// Fish size: % of the interior height, used as the contain-fit budget.
 function atlantisFishSize(value) {
   return clampNumber(value, 4, 60, DEFAULT_ATLANTIS_FISH_SIZE);
 }
@@ -139,8 +134,8 @@ function atlantisSeed(value) {
   return clampNumber(value, 0, 999999, DEFAULT_ATLANTIS_SEED);
 }
 
-// Wave knobs (KCM, append-last): height % of usable height, speed x,
-// Gerstner sharpness Q (0 = pure sines), mesh quality 0 low / 1 auto / 2 high.
+// Wave knobs: amplitude % of usable height, speed multiplier, mesh quality
+// 0 low / 1 auto / 2 high.
 const DEFAULT_ATLANTIS_WAVE_AMPLITUDE = 0;
 const DEFAULT_ATLANTIS_WAVE_SPEED = 0.65;
 const DEFAULT_ATLANTIS_WATER_QUALITY = 1;
@@ -169,43 +164,20 @@ function atlantisBreachRate(value) {
   return clampNumber(value, 0, 100, DEFAULT_ATLANTIS_BREACH_RATE);
 }
 
-// Volume gate: the aquarium fills any closed solid with 3 OR MORE desktops
-// (triangle included, polygon or drum). Only the flat sheet (1-2 desktops)
-// keeps the virgin-cube parity: nothing paints, even with the source stored
-// as Atlantis. Garbage/null answers false.
+// Volume gate: any closed solid with >= 3 desktops (polygon or drum) paints
+// the aquarium; the flat sheet (1-2 desktops) paints nothing, even with the
+// source stored as Atlantis. Garbage/null answers false.
 function atlantisVolumeOk(faceCount, isSheet) {
   return Number.isFinite(faceCount) && faceCount >= 3 && isSheet !== true;
 }
 
-// Breaching (jumping out of the water) is per species: the shark and both
-// turtles carry `jump: false` (a shark does not leap, a turtle does not
-// leave the water like that), every other species may jump at random.
-// Proximity attacks are DISABLED: a dense school crossed the 1.2-body range
-// constantly, so every fish spent its time in the attack clip and the aquarium
-// read as a brawl. The behaviour code stays (attack: "") for a future opt-in.
-// Fish species pool: 9 distinct models. With 9 fish or fewer no species
-// repeats; past that the pool wraps. Every model is skinned except the three
-// Vinish ones (clownfish, seahorse, reef-fish-vinish: verified no skin).
+// Fish species pool: 9 models, distinct while the index is under the pool,
+// wrapped past it. Skinned except the three Vinish models; jump: false marks
+// species that never breach; attack: "" disables the proximity attack.
 //
-// Licences: all allow redistribution.
-//  - Vuena "Cute Pets & Wildlife: Ocean & Sea Life", CC0 1.0 (explicit waiver
-//    in the pack LICENSE): clownfish-vuena, sea-turtle-vuena.
-//  - tevy / Iñaki Ruiz Salinas, CC0 1.0: reef-fish, reef-shark, manta-ray,
-//    sea-turtle.
-//  - Vinish.dev, CC BY 4.0: clownfish, seahorse, reef-fish-vinish.
-//
-// Assets were re-exported to what Qt's RuntimeLoader reads: the tevy files
-// carried EXT_meshopt_compression + KHR_texture_basisu (unsupported), so the
-// meshopt buffers were decoded, KTX2 textures converted to PNG and the
-// quantized animation rotations rewritten as float32; the Vuena LOD1 scene
-// node was dropped (Qt paints every scene node) and their albedo downsized to
-// 512. Large tevy textures were capped at 256 because the models render at
-// ~100-200 px, keeping every file under 600 KB.
-//
-// axis/roll/pitchOff were measured with isolated renders from +Z and +X: the
-// tevy reef-fish needs a 90-degree roll and faces -Z; the tevy sea-turtle
-// faces -Z; everything else faces +Z, upright and level. turn_L is unused by
-// design (turns stay out of the random swim rotation).
+// The shipped .glb files are RuntimeLoader-readable: float32 rotations, PNG
+// textures, no meshopt or KTX2, and no stray scene nodes (Qt paints every
+// scene node it finds). Licences and provenance live in REUSE.toml.
 const FISH_POOL = [
   { path: "examples/clownfish.glb", axis: "Zp", size: 0, clips: ["Swim", "Idle"], attack: "", roll: 0, pitchOff: 0 },
   { path: "examples/clownfish-vuena.glb", axis: "Zp", size: 0, clips: ["swim", "swim_fast"], attack: "", roll: 0, pitchOff: 0, skinned: true },
@@ -218,11 +190,3 @@ const FISH_POOL = [
   { path: "examples/reef-fish-vinish.glb", axis: "Zp", size: 0, clips: ["Swim"], attack: "", roll: 0, pitchOff: 0 }
 ];
 
-// Species for one fish index: DISTINCT while index < pool length (the schema
-// cap 40 never reaches it); past the pool, wrap and let the per-fish scale
-// variants tell the repeats apart. Garbage index answers the first species.
-function fishPoolEntry(index) {
-  const n = Number(index);
-  const i = Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
-  return FISH_POOL[i % FISH_POOL.length];
-}

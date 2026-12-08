@@ -3,20 +3,16 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Cap mesh holder: ONE flat ProceduralMesh for both caps of the solid; the
-// bottom cap reuses it on a node rotated 180 deg about Z. The PURE generators
-// in capGeometry.js keep y = 0 vertices, +Y normals, CCW seen from +Y,
-// centred UVs and no vertex past the face planes or corners; the arrays
-// rebuild only when the inputs below change, never per frame.
-// `useDisc` picks the silhouette without a second mesh: disc (radius =
-// cylinderRadius, CYLINDER_SEGMENTS like the arc) over the drum, or the
-// inscribed N-gon while the faces touch / face-corner pairs closed by
-// straight gap chords once displacement separates them.
-//
-// The only cap file importing QtQuick3D.Helpers, reached by CapsPair.qml
-// through a Loader source URL (isolation): without the module only this
-// Loader fails, capMesh stays null, both caps stay hidden and the cube
-// renders untouched. Zero-size Item root: a Loader only loads Item-based
+// Cap mesh holder: ONE flat ProceduralMesh for both caps; the bottom reuses
+// it rotated 180 deg about Z. Arrays rebuild only when the inputs change,
+// never per frame.
+
+// capGeometry.js contract: y = 0 vertices, +Y normals, CCW seen from +Y,
+// centred UVs, no vertex past the face planes or corners. useDisc picks the
+// silhouette: disc (CYLINDER_SEGMENTS like the arc) or N-gon with gap chords.
+
+// Only cap file importing QtQuick3D.Helpers, reached by CapsPair through a
+// Loader (isolation). Zero-size Item root: a Loader only loads Item-based
 // components.
 
 import QtQuick
@@ -32,11 +28,9 @@ Item {
   width: 0
   height: 0
 
-  // Cap inputs, bound by CapsPair.qml through the Loader. Polygon branch:
-  // sides + apothem (IS Cube.faceDistance) + faceWidth (IS Cube.faceSize.width,
-  // keeps the ring on the face corners when displacement separates the faces).
-  // Disc branch: radius (IS Cube.cylinderRadius). halfHeight guards the
-  // mesh: while faceSize has not settled the cap renders nothing.
+  // Cap inputs, bound by CapsPair through the Loader. Polygon: sides +
+  // apothem + faceWidth (ring on the face corners under displacement).
+  // Disc: radius. halfHeight guards: unsettled faceSize renders nothing.
   property int sides: 4
   property real apothem: 0
   property real faceWidth: 0

@@ -5,11 +5,10 @@
 */
 
 // Atlantis silhouette mesh holder: ONE ProceduralMesh shared by the water
-// sheet (subdivided flat grid + minimal swell) and the seabed (STATIC relief
-// grid displaced once with seeded noise). Buffers built once per geometry /
-// LOD change; the water tick rewrites position entries in place and publishes
-// the list once; the seabed never mutates per frame.
-// QtQuick3D.Helpers lives ONLY here behind the Loaders (isolation).
+// sheet (flat grid + swell) and the seabed (static relief displaced once).
+// Buffers rebuild only on geometry/LOD change; the tick writes in place.
+
+// QtQuick3D.Helpers lives ONLY here, behind the Loaders (isolation).
 // Zero-size Item root: a Loader only loads Item-based components.
 
 import QtQuick
@@ -103,11 +102,9 @@ Item {
   onCompChanged: waterMeshHolder.retune()
   Component.onCompleted: waterMeshHolder.rebuild()
 
-  // Amplitude/speed-only change (the shake retunes waveAmp): xs/zs, the
-  // per-vertex dots and the wall attenuation are amplitude-independent, and
-  // the ProceduralMesh buffers stay valid, so a full rebuild would allocate
-  // for nothing. The next updateWaves samples the NEW component table. Only a
-  // pre-first-build state needs the full path.
+  // Amplitude/speed-only change: xs/zs, dots and wall attenuation are
+  // amplitude-independent, the buffers stay valid and the next updateWaves
+  // samples the new component table. Only a pre-first-build state rebuilds.
   function retune() {
     if (waterMeshHolder.pre === null) {
       waterMeshHolder.rebuild();

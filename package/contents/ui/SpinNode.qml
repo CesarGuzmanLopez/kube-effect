@@ -3,12 +3,13 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// One slow self-rotation: the spin every interior source rides (preset,
-// image and file model share this node). An animated eulerRotation needs
-// a node without a rotation binding - a binding on the same node wins and
-// the spin never shows. The content drops into this node's children; the
-// caller decides `spinning`. A mirror copy sets copyAngle to the original's
-// live angle instead of animating: one clock, exact phase, no drift.
+// One slow self-rotation: the spin every interior source rides. An animated
+// eulerRotation needs a node WITHOUT a rotation binding: a binding on the
+// same node wins and the spin never shows. The caller decides `spinning`.
+
+// A mirror copy sets copyAngle to the original's live angle instead of
+// animating: one clock, exact phase, no drift. Content drops into this
+// node's children (default property alias).
 
 import QtQuick
 import QtQuick3D

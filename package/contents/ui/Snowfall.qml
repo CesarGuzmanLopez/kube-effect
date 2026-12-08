@@ -3,13 +3,12 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Falling snow of the Christmas snow globe: a FIXED pool of tiny unlit spheres
-// (one per flake, up to 80 at density 100). The state is plain numbers in
-// snowfall.js; this file only registers the nodes and writes their positions
-// from the aquarium clock (Interior.tickAll), so nothing here owns a timer.
-// `disturbance` (a fast cube spin) speeds the whole flurry up and is what
-// makes the globe look shaken; landed flakes feed a thin snow cap on the
-// ground that grows while the snow falls and melts back slowly.
+// Falling snow of the snow globe: a fixed pool of billboarded quads with the
+// six-arm sprite (up to 120 at density 100). Physics live in snowfall.js;
+// this file registers nodes and writes positions from the aquarium clock.
+
+// Disturbance (a fast spin) speeds the flurry up; landed flakes grow a
+// settled cap that melts back slowly. Nothing here owns a timer.
 
 // qmllint: solid is Cube at runtime (declared Node).
 // qmllint disable missing-property
@@ -52,10 +51,9 @@ Node {
   onDensityChanged: snow.rebuild()
   Component.onCompleted: snow.rebuild()
 
-  // Only the DATA is rebuilt here: the nodes belong to the Repeater3D (it
-  // creates and destroys the delegates with the model and they register
-  // themselves). Clearing flakeNodes here would forget live delegates and the
-  // flakes would stay invisible.
+  // Only the DATA is rebuilt: the Repeater3D creates and destroys the
+  // delegates with the model and they register themselves. Clearing
+  // flakeNodes here would forget live delegates and hide the flakes.
   function rebuild() {
     if (!snow.active || snow.flakeCount <= 0) {
       snow.flakeState = [];
@@ -92,8 +90,7 @@ Node {
       return;
     }
     const r = Snow.step(state, dt, snow.disturbance, snow.inradius, snow.topY, snow.floorY, snow.draw);
-    // The settled cap IS the resting pile: its share of the pool drives the
-    // white sheet on the ground, so accumulation reads at a glance.
+    // The settled cap is the resting share of the pool, driving the sheet.
     snow.settled = state.length > 0 ? r.resting / state.length : 0;
     for (let i = 0; i < state.length; ++i) {
       const node = snow.flakeNodes[i];
@@ -105,12 +102,9 @@ Node {
     }
   }
 
-  // One flake: a 2-4 px unlit sphere. Cheap enough for 80 of them and reads as
-  // snow against any wallpaper.
-  // One crystal: a billboarded quad with the generated six-arm sprite. The
-  // billboard euler is ONE binding on the camera quaternion (every flake reads
-  // the same value), and each flake carries its own size from the state, so
-  // the flurry mixes small and large crystals instead of uniform dots.
+  // One flake: a billboarded quad with the six-arm sprite. The billboard
+  // euler is ONE binding on the camera quaternion (all flakes read it); each
+  // flake carries its own size from the state.
   Repeater3D {
     model: snow.active ? snow.flakeCount : 0
     delegate: Node {
@@ -131,7 +125,7 @@ Node {
     }
   }
 
-  // Camera-facing pose, computed once per camera change (the bubble pattern).
+  // Camera-facing pose, computed once per camera change.
   readonly property vector3d billboardEuler: {
     const n = snow.solid.interiorCameraRotation.times(Qt.vector3d(0, 0, 1)); // qmllint disable missing-property
     const yaw = Math.atan2(n.x, n.z) * 180 / Math.PI;
@@ -147,13 +141,10 @@ Node {
     baseColorMap: Texture {
       source: Qt.resolvedUrl("../" + Snow.SPRITE)
     }
-    // A touch over 1: the sprite is mostly thin arms, and at 10-20 px the
-    // crystal needs density to read against a pale ground.
     opacity: 0.95 * snow.fade
   }
 
-  // Settled snow cap: a thin sheet on the ground that fades in as flakes land
-  // (the accumulation) and melts back when the fall stops.
+  // Settled snow cap: fades in as flakes land, melts back when they stop.
   Model {
     visible: snow.active && snow.settled > 0.01
     source: "#Rectangle"

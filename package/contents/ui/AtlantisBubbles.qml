@@ -4,24 +4,17 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Atlantis bubbles: a FIXED pool of camera-facing sprite quads (bubble-1.png,
-// alpha PNG) reused forever. Qt owns the pool: one Repeater3D over the pool
-// size creates one Node per bubble, and one shared Texture + PrincipledMaterial
-// paint them. The physics is plain data in bubbleState (no QML object
-// references), so initBubbles/respawn/tick only compute numbers and the
-// delegates stay untouched.
+// Atlantis bubbles: a fixed pool of camera-facing sprite quads (bubble-1.png)
+// painted by one Repeater3D and one shared Texture. The physics is plain data
+// in bubbleState, so the delegates are never rewritten.
 //
-// Each bubble waits a staggered delay, rises from the seabed to the water
-// surface and respawns at a NEW emission point: the footprint corners (N-gon
-// vertices / drum rim) half the time, a seeded uniform-area interior point the
-// rest. Geometry is read FRESH from the solid on every respawn (desktop count
-// and shape change the footprint live). Nodes hang off THIS block so the floor
-// mirror reflects them under its flip. Only paints when bubblesOn is true.
+// Each bubble rises to the water surface and respawns at a fresh emission
+// point (footprint corner or seeded interior point); geometry is read from
+// the solid every respawn, so footprint changes re-emit the whole pool.
 //
-// Two special launches share the pool. The breach splash sets `jet` with its
-// own short `top` above the surface, so it lingers instead of respawning on
-// the next tick; the panic burst relaunches idle bubbles from the sand like a
-// normal rise, only faster and together (never a jet).
+// The breach splash sets `jet` with its own short ceiling above the surface;
+// the panic burst relaunches idle bubbles from the sand, faster and never as
+// a jet. Nodes hang off this block so the floor mirror reflects them.
 
 // qmllint: solid is Cube at runtime but declared as Node; the pool delegates
 // are generic Nodes. Silence per-site unknowns.
@@ -52,7 +45,7 @@ Node {
 
   // Rise state, one entry per bubble: { x, y, z, speed, phase, amp, delay }.
   property var bubbleState: []
-  // Live bubble nodes by pool index (the Aquarium registration pattern).
+  // Live bubble nodes indexed by pool slot.
   property var nodes: []
   readonly property int poolSize: 12
   // Sprite scale of the shared quad: a fishSize change rescales the pool live
@@ -89,17 +82,12 @@ Node {
   PrincipledMaterial {
     id: bubbleMaterial
     lighting: PrincipledMaterial.NoLighting
-    // MASK, not Blend, for the real bubbles: a Blend sprite is sorted by its
-    // CENTRE, and a bubble near the water surface sits closer to the camera
-    // than a face's centre, so Qt draws it AFTER the face and it appears
-    // painted over the cube. The cutout pass writes depth and is drawn before
-    // the faces, which occlude it. opacity stays 1: Qt treats any opacity < 1
-    // as translucent EVEN under Mask, which would rejoin the sorted Blend pass
-    // and lose the depth-writing cutout.
+    // Mask, not Blend: Blend sprites sort by centre, so a surface bubble would
+    // paint over the face; the cutout pass writes depth and faces occlude it.
+    // Opacity stays 1: below it Qt re-sorts even a Mask material as translucent.
     alphaMode: PrincipledMaterial.Mask
-    // The sprite is a soft blob (12 % of the texture is above 0.5 alpha): a
-    // 0.5 cutoff left a dot so small the bubbles read as gone. 0.18 keeps the
-    // body of the sprite and stays a cutout (depth write, faces occlude it).
+    // The sprite is a soft blob: a 0.5 cutoff would leave a dot too small to
+    // read; 0.18 keeps the body and stays a depth-writing cutout.
     alphaCutoff: 0.18
     cullMode: Material.NoCulling
     baseColorMap: bubbleTexture
@@ -154,12 +142,9 @@ Node {
     }
   }
 
-  // Billboard pose: the quad normal rides the camera quaternion (the image
-  // Billboard pattern); a round sprite makes the in-plane spin irrelevant,
-  // so euler yaw/pitch from the normal is enough (and mirror-compensable).
-  // Computed ONCE per camera/mirror change: this readonly binding is the one
-  // evaluation, and every delegate below binds this value instead of
-  // re-deriving the euler per bubble on every camera step.
+  // Billboard pose: the quad normal rides the camera quaternion; a round
+  // sprite makes the in-plane spin irrelevant, so yaw/pitch suffice (the
+  // mirror Y-flip included). Computed once; delegates bind this value.
   readonly property vector3d billboardEuler: {
     const n = atlantisBubbles.solid.interiorCameraRotation.times(Qt.vector3d(0, 0, 1));   // qmllint disable missing-property
     const v = atlantisBubbles.mirrorCopy ? Qt.vector3d(n.x, -n.y, n.z) : n;
@@ -322,10 +307,8 @@ Node {
   }
 
   // Panic burst (fast cube spin): relaunch up to n idle bubbles from the
-  // SAND with a short delay and a faster rise. It reuses the FIXED pool (the
-  // splash picker), so a burst never creates nodes and never exceeds the pool
-  // size: n above the idle count simply launches every idle bubble. Data
-  // only: the next tick moves their nodes.
+  // sand, faster and together. The fixed pool is reused: no new nodes, never
+  // past poolSize; data only, the next tick moves the nodes.
   function burst(n) {
     const want = Math.max(0, Math.min(atlantisBubbles.poolSize, Math.floor(Number(n) || 0)));
     const picks = GeometrySplash.splashPick(atlantisBubbles.bubbleState, want);

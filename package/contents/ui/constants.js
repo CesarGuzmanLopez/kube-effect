@@ -7,31 +7,28 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Finite coercion lives in layerGeometry.js;
-// these aliases keep the call sites.
+// Finite coercion lives in layerGeometry.js; these are call-site aliases.
 const isFiniteNumber = LayerGeometry.isFiniteNumber;
 const finiteOr = LayerGeometry.finiteOr;
 
-// Pure Constants.* API (no KWin, no scene). Families:
-// - enum tables mirror config/main.xml (name, order, indexes 0..n);
-// check-schema cross-checks every table.
-// - value resolvers map a raw kwinrc entry to a SAFE value: unknown,
-// null/""/whitespace ("never saved") and garbage all -> schema default.
-// - azimuth helpers implement the sheet/drum/arrow rules.
-// Matches Background in config/main.xml; Video is an image whose source is a clip.
+// Pure Constants.* API (no KWin, no scene). Enum tables mirror
+// config/main.xml (name, order, indexes 0..n; check-schema cross-checks);
+// resolvers map a raw kwinrc entry to a safe value (else schema default).
+
+// Background mirrors main.xml; Video is an image whose source is a clip.
 const Background = {
   Color: 0,
   Image: 1,
   Gradient: 2,
   Video: 3
 };
-// Matches BackgroundImageLayout: Equirect wraps the scene as a 360
-// panorama, Flat maps it plain. Shared by the image and the video.
+// BackgroundImageLayout: Equirect wraps the scene as a 360 panorama, Flat
+// maps it plain. Shared by the image and the video.
 const BackgroundImageLayout = {
   Equirect: 0,
   Flat: 1
 };
-// Matches BackgroundImageFit.
+
 const BackgroundImageFit = {
   Cover: 0,
   Contain: 1,
@@ -41,21 +38,20 @@ const BackgroundImageFit = {
 const DEFAULT_IMAGE_FIT = BackgroundImageFit.Cover;
 const DEFAULT_DIM_AMOUNT = 40;
 const DEFAULT_GRADIENT_STOP = 50;
-// Matches BackgroundGradientType.
+
 const BackgroundGradientType = {
   LinearVertical: 0,
   LinearHorizontal: 1,
   Radial: 2
 };
-// Matches BackgroundGradientRotation (it rotates the gradient hull only).
+// BackgroundGradientRotation: rotates the gradient hull only.
 const BackgroundGradientRotation = {
   Fixed: 0,
   FollowCube: 1,
   FollowCubeInverse: 2
 };
-// Matches Shape: Polygon = the virgin KDE cube, Cylinder = the same
-// faces bent into isometric arcs. Below 3 desktops the sheet/drum choice is
-// Cube's, never this table's.
+// Shape: Polygon puts flat faces on the N-gon; Cylinder bends the same
+// faces into isometric arcs. Below 3 desktops the sheet/drum choice is Cube's.
 const Shape = {
   Polygon: 0,
   Cylinder: 1
@@ -63,9 +59,9 @@ const Shape = {
 // CubeFaceDisplacement schema default: 10 px between faces; positive
 // separates them, negative overlaps, 0 glues them together.
 const DEFAULT_CUBE_FACE_DISPLACEMENT = 10;
-// Cap sides: each cap is configured by its own keys. The content tables
-// (0..3), gradient tables (0..2) and fit tables (0..2) share members and
-// indexes across sides; check-schema mirrors every enum name in main.xml.
+// Cap sides: each cap is configured by its own keys. The content, gradient
+// and fit tables share members and indexes across sides; check-schema
+// mirrors every enum name in main.xml.
 const CapTopContent = {
   Color: 0,
   Gradient: 1,
@@ -96,31 +92,24 @@ const CapBottomImageFit = {
   Contain: 1,
   Stretch: 2
 };
-// Per-side schema defaults (Color / LinearVertical / Cover on both sides).
-// Simple shapes instead of the bundled models. The factory default is ON, so
-// the effect needs nothing installed (no assimp); LowQuality off paints the
-// bundled .glb models instead.
+// LowQuality ships ON: simple shapes, nothing extra installed (no assimp);
+// off paints the bundled .glb models. The cap per-side defaults follow.
 const DEFAULT_LOW_QUALITY = true;
 const DEFAULT_CAP_TOP_CONTENT = CapTopContent.Color;
-const DEFAULT_CAP_BOTTOM_CONTENT = CapBottomContent.Color;
 const DEFAULT_CAP_TOP_GRADIENT_TYPE = CapTopGradientType.LinearVertical;
-const DEFAULT_CAP_BOTTOM_GRADIENT_TYPE = CapBottomGradientType.LinearVertical;
 const DEFAULT_CAP_TOP_IMAGE_FIT = CapTopImageFit.Cover;
-const DEFAULT_CAP_BOTTOM_IMAGE_FIT = CapBottomImageFit.Cover;
 // CapTopOpacity/CapBottomOpacity share 80 as their schema default.
 const DEFAULT_CAP_OPACITY = 80;
 // --- interior (file model, presets/image/positioning) ------
-// Matches InteriorObject (main.xml order): the Shape source paints ONE
-// built-in preset, the torus (runtime geometry: no bundled assets).
+// InteriorObject (main.xml order): the Shape source paints ONE built-in
+// preset, the torus (runtime geometry, no bundled assets).
 const InteriorObject = {
   Off: 0,
   Torus: 1
 };
-// Matches InteriorSource: exactly ONE source of the interior object is
-// active. The KCM combo and its QStackedWidget pages share these exact
-// indexes; inactive sources keep their values stored but never paint.
-// ChristmasLightMode (InteriorSource.Christmas): the blink pattern of the
-// lights. Mirrors CHRISTMAS_LIGHT_MODES in christmasConstants.js.
+// InteriorSource: exactly ONE source is active; the KCM combo and its
+// stacked pages share these indexes. ChristmasLightMode: the light blink
+// pattern, mirroring CHRISTMAS_LIGHT_MODES in christmasConstants.js.
 const ChristmasLightMode = {
   Steady: 0,
   Blink: 1,
@@ -138,20 +127,16 @@ const InteriorSource = {
 // InteriorSource ships Atlantis: a clean install paints the aquarium; Off
 // stays an explicit choice and Model paints the example or the manual file.
 const DEFAULT_INTERIOR_SOURCE = InteriorSource.Atlantis;
-// Matches InteriorFrame. Solid: the child hangs off the cube node (turns
-// with the solid; the 2D image still billboards to the camera by default).
-// View: follows the camera orbit, so anchors/offsets read as the viewer's
-// left/right and up/down. Fixed (Quieto): welded to the solid's local axes
-// and NOTHING tracks the camera - the image billboard is forced off and the
-// front-park azimuth is skipped - so the object stays completely still and
-// the only rotation is InteriorSpin.
+// InteriorFrame: Solid hangs off the cube node (the 2D image still
+// billboards by default); View follows the camera orbit; Fixed welds to the
+// solid's axes, nothing tracks the camera; only InteriorSpin turns.
 const InteriorFrame = {
   Solid: 0,
   View: 1,
   Fixed: 2
 };
-// Matches InteriorAnchorX / InteriorAnchorY: the base point inside the inner
-// volume (wall at halfX and the +/-H/2 cap planes).
+// InteriorAnchorX/Y: the base point inside the inner volume (wall at
+// halfX and the +/-H/2 cap planes).
 const InteriorAnchorX = {
   Center: 0,
   Left: 1,
@@ -171,28 +156,23 @@ const InteriorOffsetYUnits = {
   Percent: 0,
   Pixels: 1
 };
-// Matches InteriorImageFacing: Billboard keeps the 2D plane facing the
-// camera; Rigid keeps it in the frame.
+// InteriorImageFacing: Billboard keeps the 2D plane facing the camera;
+// Rigid keeps it in the frame.
 const InteriorImageFacing = {
   Billboard: 0,
   Rigid: 1
 };
-// Matches InteriorSide: where the object sits along the front axis.
-// Auto is the schema default and branches by shape: on the flat sheet
-// (1-2 desktops) it stays behind the plane; on the 3+ solids it keeps the
-// object CENTERED in the volume - seen through the gaps and while turning
-// (the faces keep the virgin look; FaceOpacity already makes them
-// see-through). Front is the opt-in float in front of the current face.
+// InteriorSide: Auto branches by shape: on the flat sheet (1-2 desktops)
+// it stays behind the plane; on 3+ solids it centers the object in the
+// volume, seen through the gaps. Front floats in front of the face.
 const InteriorSide = {
   Auto: 0,
   Behind: 1,
   Front: 2
 };
-// Matches ModelExample: an included example model (contents/examples/)
-// overrides the manual ModelFile; None keeps the user's file. Fox is
-// the schema default (textured and animated, 3 clips). One example per
-// model, all binary .glb (the only format that animates); .gltf/.obj stay
-// supported through the manual ModelFile.
+// ModelExample: an included example (contents/examples/) overrides the
+// manual ModelFile; None keeps the user's file. Default Fox. Only .glb
+// animates; .gltf/.obj stay supported through the manual ModelFile.
 const ModelExample = {
   None: 0,
   Melatonin: 1,
@@ -201,8 +181,7 @@ const ModelExample = {
 };
 const DEFAULT_MODEL_EXAMPLE = ModelExample.Fox;
 // Included example paths relative to contents/, indexes matching
-// ModelExample (None -> ""): the caller in ui/ resolves "../" + path with
-// Qt.resolvedUrl (the DEFAULT_PANORAMA_PATH pattern).
+// ModelExample (None -> ""); the ui/ caller resolves "../" + path.
 const EXAMPLE_PATHS = ["", "examples/melatonin.glb", "examples/clownfish.glb", "examples/fox.glb"];
 const DEFAULT_INTERIOR_OBJECT = InteriorObject.Off;
 const DEFAULT_INTERIOR_FRAME = InteriorFrame.Solid;
@@ -214,8 +193,8 @@ const OFFSET_UNITS = [0, 1];
 const DEFAULT_INTERIOR_IMAGE_FACING = InteriorImageFacing.Billboard;
 const DEFAULT_INTERIOR_SIDE = InteriorSide.Auto;
 const INTERIOR_COLOR_DEFAULT = "#7fd4ff";
-// Auto-fit: the characteristic dimension is 60 % of the inner height before
-// ModelScale multiplies it (the same fit the file model measures bounds with).
+// Auto-fit: the characteristic dimension is 60 % of the inner height
+// before ModelScale multiplies it.
 const INTERIOR_FIT = 0.6;
 const INTERIOR_PERCENT_LIMIT = 100;
 const INTERIOR_PIXEL_LIMIT = 500;
@@ -229,9 +208,7 @@ const MODEL_CLIP_MAX = 99;
 // --- internal shared resolvers -------------------------------------------
 
 // Strict enum guard: includes is SameValueZero, so a string "1" never
-// passes; the known lists hold plain ints (no NaN quirk). Every known list
-// enumerates ALL valid enum values; the fallback is the schema default for
-// unknown/garbage input (a missing valid value would silently remap it).
+// passes; unknown/garbage input falls back to the schema default.
 function pick(value, known, fallback) {
   return known.includes(value) ? value : fallback;
 }
@@ -258,12 +235,12 @@ function backgroundName(value) {
   return Number.isInteger(value) && value >= Background.Color && value <= Background.Video ? ["Color", "Image", "Gradient", "Video"][value] : "Unknown";
 }
 
-// Unknown -> Polygon: the virgin cube look survives a bad entry.
+// Unknown -> Polygon: a bad entry still paints the plain N-gon.
 function shape(value) {
   return value === Shape.Cylinder ? Shape.Cylinder : Shape.Polygon;
 }
 
-// Short overlay form ("shape=poly|cyl"), the backgroundName pattern.
+// Short overlay form ("shape=poly|cyl").
 function shapeName(value) {
   if (value === Shape.Cylinder) {
     return "cyl";
@@ -275,7 +252,7 @@ function shapeName(value) {
 }
 
 // Equirect unless the layout is Flat. hasImage stays in the signature for
-// callers/tests; the result depends only on mapping.
+// callers; the result depends only on the mapping.
 function usesEquirectMapping(mapping, hasImage) {
   return mapping !== BackgroundImageLayout.Flat;
 }
@@ -286,14 +263,14 @@ function imageFit(value) {
 }
 // --- dimming / gradient values --------------------------------------------
 
-// Black-veil alpha over the hull while the cube rotates : 0 when
-// off, otherwise amount/100 clamped (default 40 %).
+// Black-veil alpha over the hull while the cube rotates: 0 when off,
+// otherwise amount/100 clamped (default 40 %).
 function dimOpacity(enabled, amount) {
   return enabled === true ? percent01(amount, DEFAULT_DIM_AMOUNT) : 0;
 }
 
-// SkyBox light-probe exposure: 1 untouched, otherwise 1 - the veil opacity
-// so a 360 background darkens exactly as much as the 2D hull .
+// SkyBox light-probe exposure: 1 untouched, otherwise 1 minus the veil
+// opacity, so the 360 background darkens exactly as much as the hull.
 function skyBoxExposure(enabled, rotating, amount) {
   if (enabled !== true || rotating !== true) {
     return 1;
@@ -302,13 +279,13 @@ function skyBoxExposure(enabled, rotating, amount) {
 }
 
 // Second gradient stop in 0..1 (BackgroundGradientStop is a 0..100 Int;
-// non-finite -> 50 %, so NaN never poisons the stop).
+// non-finite -> 50 %).
 function gradientStopPosition(value) {
   return percent01(value, DEFAULT_GRADIENT_STOP);
 }
 
-// Gradient layer angle : Fixed and garbage -> 0; Follow copies the
-// yaw, Inverse mirrors it; a non-finite yaw -> 0.
+// Gradient layer angle: Fixed and garbage -> 0; Follow copies the yaw,
+// Inverse mirrors it; a non-finite yaw -> 0.
 function gradientRotationAngle(mode, yawDegrees) {
   if (mode !== BackgroundGradientRotation.FollowCube && mode !== BackgroundGradientRotation.FollowCubeInverse) {
     return 0;
@@ -323,8 +300,8 @@ function gradientRotationAngle(mode, yawDegrees) {
   return -yaw;
 }
 
-// Visible span of a w x h area along the gradient axis turned by angleDeg
-// . Horizontal measures X, vertical Y; garbage -> 0.
+// Visible span of a w x h area along the gradient axis turned by angleDeg.
+// Horizontal measures X, vertical Y; garbage -> 0.
 function gradientVisibleSpan(w, h, angleDeg, horizontal) {
   const width = Number(w);
   const height = Number(h);
@@ -337,9 +314,9 @@ function gradientVisibleSpan(w, h, angleDeg, horizontal) {
   return horizontal ? width * cosine + height * sine : width * sine + height * cosine;
 }
 
-// Half the unpainted margin per side of the visible band (0..0.5): the layer
-// is the screen diagonal, the stops remap into [m, 1-m] so the Fixed look
-// survives the turn. Degenerate area -> 0.
+// Half the unpainted margin per side of the visible band (0..0.5): the
+// layer is the screen diagonal, the stops remap into [m, 1-m] so the
+// Fixed look survives the turn. Degenerate area -> 0.
 function gradientStopMargin(w, h, angleDeg, horizontal) {
   const width = Number(w);
   const height = Number(h);
@@ -352,7 +329,6 @@ function gradientStopMargin(w, h, angleDeg, horizontal) {
   return 0.5 - 0.5 * Math.min(1, span / diagonal);
 }
 
-// True when the gradient layer follows the cube .
 function gradientFollows(mode) {
   return mode === BackgroundGradientRotation.FollowCube || mode === BackgroundGradientRotation.FollowCubeInverse;
 }
@@ -362,13 +338,9 @@ const DEFAULT_FACE_OPACITY = 1;
 const DEFAULT_FACE_ROTATION_OPACITY = 0.3;
 const MIN_FACE_OPACITY = 0.1;
 
-// Face material opacity: FaceOpacity at rest, FaceRotationOpacity while
-// rotating (the same "moving" signal as the hull dim). Applied to the
-// material, not the geometry, so the cylinder mesh inherits it. Floor 0.1:
-// a fully invisible face cannot be clicked. Result in [0.1, 1].
-// Per-screen gate: with the flag on, only the output whose name matches the one
-// captured at activation draws; an empty capture (KWin without screenAt) falls
-// back to every output, never to none.
+// Per-screen gate: with the flag on, only the output whose name matches
+// the one captured at activation draws; an empty capture (KWin without
+// screenAt) falls back to every output, never to none.
 function drawOnScreen(cursorScreenOnly, cursorScreenName, sceneScreenName) {
   if (cursorScreenOnly !== true) {
     return true;
@@ -377,6 +349,9 @@ function drawOnScreen(cursorScreenOnly, cursorScreenName, sceneScreenName) {
   return captured === "" || captured === sceneScreenName;
 }
 
+// Face opacity at rest / while rotating. Applied to the MATERIAL, so the
+// cylinder mesh inherits it. Floor 0.1: a fully invisible face cannot be
+// clicked. Result in [0.1, 1].
 function faceOpacity(restOpacity, rotationOpacity, rotating) {
   let value = finiteOr(rotating === true ? rotationOpacity : restOpacity);
   if (value === null) {
@@ -396,9 +371,8 @@ const DISTANCE_FACTOR_DEFAULT = 1.75;
 const DISTANCE_FACTOR_MIN = 0.5;
 const DISTANCE_FACTOR_MAX = 5.0;
 
-// DistanceFactor multiplies safeViewRadius for the distant state; the
-// modelScale pattern: unset/garbage -> the schema default, finite values
-// clamp to the KCM range.
+// DistanceFactor multiplies safeViewRadius for the distant state:
+// unset/garbage -> the schema default, finite values clamp to the KCM range.
 function distanceFactor(raw) {
   const value = finiteOr(raw);
   if (value === null) {
@@ -432,17 +406,16 @@ function normalizeSheetAzimuth(azimuth) {
   return norm;
 }
 
-// Clamp for the paths that SET a target (arrows, states). A null/garbage
-// bound returns the angle VERBATIM (open shapes turn freely; normalizing
-// would flip 288 to -72 and the Behavior slerp could go the long way). A real
-// range normalizes to (-180, 180] then clamps. The DRAG path never uses this.
+// Clamp for paths that SET a target (arrows, states). A null/garbage bound
+// returns the angle VERBATIM: normalizing would flip 288 to -72 and the
+// slerp could go the long way. The drag path never uses this.
 function clampAzimuthRange(azimuth, min, max) {
   const angle = Number(azimuth);
   if (!isFiniteNumber(angle)) {
     return 0;
   }
-  // null BEFORE Number: Number(null) is 0, a finite number — coercing
-  // first would turn the open range into the degenerate [0, 0] .
+// Check null BEFORE Number: Number(null) is 0, so coercing first would
+// turn the open range into the degenerate [0, 0].
   if (min === null || min === undefined || max === null || max === undefined) {
     return angle;
   }
@@ -454,8 +427,8 @@ function clampAzimuthRange(azimuth, min, max) {
   return Math.min(hi, Math.max(lo, normalizeSheetAzimuth(angle)));
 }
 
-// Which sheet face looks at the camera: 0 front, 1 back (2 desktops only);
-// -1 = no sheet or a non-finite azimuth (callers map it to null).
+// Which sheet face looks at the camera: 0 front, 1 back (2 desktops
+// only); -1 = no sheet or a non-finite azimuth (callers map to null).
 function sheetDesktopAt(azimuth, count) {
   if (count !== 1 && count !== 2) {
     return -1;
@@ -477,24 +450,23 @@ function flatAzimuthRange(count) {
   return limit >= 360 ? [null, null] : [-limit, limit];
 }
 
-// The turn range the camera obeys, routed by shape: cylinder +
-// arc mesh (any count, three-slot drum included) -> open; everything else ->
-// the flat-sheet range. Strict enum ints only.
+// The turn range the camera obeys, routed by shape: cylinder + arc mesh
+// (any count, three-slot drum included) -> open; everything else -> the
+// flat-sheet range. Strict enum ints only.
 function azimuthRangeFor(shape, count, hasArcMesh) {
   if (shape === Shape.Cylinder && hasArcMesh === true) {
     return [null, null];
   }
   return flatAzimuthRange(count);
 }
-// --- cylinder geometry (pure: checks run offscreen) -----
+// --- cylinder geometry ---
 
 // Fixed segment count per arc (64; the mesh rebuilds only on (W, H, R)).
 const CYLINDER_SEGMENTS = 64;
 
-// Circumradius of the closed N-arc drum: R = N*(W + g)/(2 PI), g = max(0, gap)
-// — the gap is LINEAR on the surface (isometry), so negative clamps to 0.
-// Same azimuths as the polygon. Unusable inputs -> 0 (the caller's
-// safeViewRadius pins the camera above it).
+// Circumradius of the closed N-arc drum: R = N*(W + g)/(2 PI) with
+// g = max(0, gap): the gap is LINEAR on the surface (isometry), so
+// negatives clamp to 0. Unusable inputs -> 0 (the caller pins the camera).
 function cylinderRadius(count, faceWidth, gap) {
   const faces = Number(count);
   const width = Number(faceWidth);
@@ -507,7 +479,7 @@ function cylinderRadius(count, faceWidth, gap) {
 }
 // --- arrow walking ------------------------------
 
-// Numeric-filtered face list (shared by the face-list branches).
+// Numeric-filtered face list.
 function finiteFaces(list) {
   if (!Array.isArray(list)) {
     return [];
@@ -556,9 +528,9 @@ function wrapFace(faces, step) {
   return best;
 }
 
-// Limited-range answer (the sheet-1 band): skip the standing face, take the
-// nearest ahead, else wrap over the whole list. One face answers itself:
-// the arrow holds.
+// Limited-range answer (the 1-desktop band): skip the standing face, take
+// the nearest ahead, else wrap over the whole list. One face answers
+// itself: the arrow holds.
 function bandedArrowAzimuth(faces, norm, step, threshold, fallback) {
   const ahead = standingFace(faces, norm, threshold);
   const candidates = ahead === null ? faces : faces.filter(f => f !== ahead);
@@ -572,9 +544,7 @@ function bandedArrowAzimuth(faces, norm, step, threshold, fallback) {
 
 // Open-range answer with holes in the grid (the three-slot drum at 1-2
 // desktops): walk the REAL faces circularly so no arrow stop lands on an
-// empty slot. The answer is the chosen face's representative nearest to the
-// current, so the quaternion Behavior slerps the short way. A single real
-// face returns the current verbatim (the arrow holds, n=1 drum).
+// empty slot; a single real face returns the current verbatim.
 function ringArrowAzimuth(faces, current, centre, step, threshold) {
   let ahead = null;
   let wrap = null;
@@ -591,7 +561,7 @@ function ringArrowAzimuth(faces, current, centre, step, threshold) {
       wrap = offset;
     }
   }
-  // Plain Number.isFinite on purpose: null sentinels must not pass as 0.
+// Plain Number.isFinite: null sentinels must not pass as 0.
   const offset = Number.isFinite(ahead) ? ahead : wrap;
   if (offset === null) {
     return current;
@@ -600,12 +570,9 @@ function ringArrowAzimuth(faces, current, centre, step, threshold) {
   return stop + 360 * Math.round((current - stop) / 360);
 }
 
-// The azimuth the ARROWS rotate to (current, direction +1/-1, tick, live
-// [min, max] with null = open, REAL face list):
-// limited -> bandedArrowAzimuth over the faces
-// open + holes (faces < 360/tick) -> ringArrowAzimuth (never an empty slot)
-// open + full grid -> tick walk (450 stays 450: the opposite-sign
-// quaternion would slerp the long way); broken tick/empty list -> current.
+// The azimuth the arrows rotate to: limited -> bandedArrowAzimuth;
+// open with holes (faces < 360/tick) -> ringArrowAzimuth; open full grid
+// -> tick walk. Broken tick or empty list -> current.
 function arrowAzimuth(currentAzimuth, direction, tick, azimuthMin, azimuthMax, faceAzimuths) {
   const current = Number(currentAzimuth);
   if (!isFiniteNumber(current)) {
@@ -643,15 +610,15 @@ function arrowAzimuth(currentAzimuth, direction, tick, azimuthMin, azimuthMax, f
 }
 // --- caps --------------------------------------------------------
 
-// Opacity of either cap side: CapTopOpacity/CapBottomOpacity are Int
-// 0..100; the material needs 0..1. The dimOpacity contract minus the
-// enabled flag: 0 is a REAL transparent cap.
+// Opacity of either cap side: the entries are Int 0..100, the material
+// needs 0..1. Unlike dimOpacity there is no enabled flag: 0 is a REAL
+// transparent cap.
 function capOpacity(value) {
   return percent01(value, DEFAULT_CAP_OPACITY);
 }
 
-// Content of either cap side (the tables share indexes 0..2): known values
-// pass; unknown -> Color, the schema default (the backgroundMode pattern).
+// Content of either cap side (tables share indexes): known values pass;
+// unknown -> Color, the schema default.
 function capContent(value) {
   return pick(value, [CapTopContent.Color, CapTopContent.Gradient, CapTopContent.Image], DEFAULT_CAP_TOP_CONTENT);
 }
@@ -666,21 +633,21 @@ function capImageFit(value) {
   return pick(value, [CapTopImageFit.Cover, CapTopImageFit.Contain, CapTopImageFit.Stretch], DEFAULT_CAP_TOP_IMAGE_FIT);
 }
 
-// Cap image of either side: local resources only, the SAME filter as the
+// Cap image of either side: local resources only, the same filter as the
 // background.
 function capImageSource(value) {
   return localSource(value, ["file", "image"]);
 }
 // --- interior (file, presets/image/positioning) ------------
 
-// Unknown/null -> the schema default (Atlantis), the DEFAULT_* pattern: a
-// clean install paints the aquarium; Off is an explicit choice.
+// Unknown/null -> the schema default (Atlantis): a clean install paints
+// the aquarium; Off stays an explicit choice.
 function interiorSource(value) {
   return pick(value, [InteriorSource.Off, InteriorSource.Model, InteriorSource.Image, InteriorSource.Shape, InteriorSource.Atlantis, InteriorSource.Christmas], DEFAULT_INTERIOR_SOURCE);
 }
 
-// Unknown/null -> the schema default (Fox), the DEFAULT_* pattern: a
-// hand-edited kwinrc always answers a valid example choice.
+// Unknown/null -> the schema default (Fox): a hand-edited kwinrc always
+// answers a valid example choice.
 function modelExample(value) {
   return pick(value, [ModelExample.None, ModelExample.Melatonin, ModelExample.Clownfish, ModelExample.Fox], DEFAULT_MODEL_EXAMPLE);
 }
@@ -723,11 +690,9 @@ function interiorSide(value) {
   return pick(value, [InteriorSide.Auto, InteriorSide.Behind, InteriorSide.Front], DEFAULT_INTERIOR_SIDE);
 }
 
-// One hex guard for every Color entry the KCM may hand as a STRING
-// (hand-edited kwinrc): 3/6/8-digit hex, else the fallback. KConfig writes
-// colors as "#AARRGGBB", so the 8-digit form drops its alpha pair. The
-// runtime KCM path hands a QColor instead: the QML files bind it through a
-// color-typed property (the CapColor pattern) and never reach this.
+// Hex guard for Color entries the KCM may hand as a STRING (hand-edited
+// kwinrc): 3/6/8-digit hex, else the fallback; KConfig writes
+// "#AARRGGBB", so the 8-digit form drops its alpha pair.
 function hexColorOr(rawColor, fallback) {
   if (typeof rawColor !== "string") {
     return fallback;
@@ -842,18 +807,12 @@ function interiorAnchorYOffset(anchor, halfY, objHalfY) {
   return 0;
 }
 
-// Built-in mesh centers (qtquick3d qquick3dmodel.cpp):
-// #Cube/#Sphere/#Cylinder/#Rectangle are centered at the origin; #Cone is the
-// exception (base AT the origin, 100 tall along +Y), so the preset model
-// re-centers it by -50 local units times the fit scale.
-// Depth of the interior node along the front axis.
-// Flat sheet: the faces sit at +/-sheetGap; the node rides one gap
-// further on its side (never coplanar: no z-fight). Auto = Behind.
-// Solid (3+): Auto/Behind keep the node CENTERED in the volume:
-// virgin-cube faces are opaque and the decoration is seen through the
-// inter-face gaps and while turning (more transparency is what FaceOpacity
-// is for). Front is the opt-in float: faceDistance plus half the object
-// plus a pad, riding the current face's azimuth.
+// Built-in mesh centers: #Cube/#Sphere/#Cylinder/#Rectangle are centered
+// at the origin; #Cone has its base AT the origin, 100 tall along +Y.
+
+// Depth of the interior node along the front axis. Flat sheet: the node
+// rides one gap past its face (never coplanar, no z-fight); Auto =
+// Behind. Solid (3+): Auto/Behind center it; Front floats past the face.
 function interiorZ(side, isSheet, faceDistance, sheetGap, halfDepth) {
   const gap = finiteOr(sheetGap);
   const pad = Math.max(2, gap === null || gap <= 0 ? 1 : gap);
@@ -871,7 +830,7 @@ function interiorZ(side, isSheet, faceDistance, sheetGap, halfDepth) {
 // --- floor ---------------------------------------------------------
 
 // Floor ships ON (Bool, default true): only an explicit false turns the
-// mirror floor off (the floorReflectWindows pattern).
+// mirror floor off.
 const DEFAULT_FLOOR = true;
 const FLOOR_DISTANCE_DEFAULT = 120;
 const FLOOR_SIZE_DEFAULT = 150;
@@ -906,15 +865,14 @@ function floorIor(raw) {
   return Math.min(3.0, Math.max(1.0, value));
 }
 
-// FloorOpacity is Int 0..100; the material wants 0..1 (0 = the floor is a
-// pure window onto the mirror below it, 100 = solid mat, mirror invisible).
-// Default 0: the installation floor is a pure mirror, no mat.
+// FloorOpacity is Int 0..100; the material wants 0..1 (0 = a pure window
+// onto the mirror below, 100 = solid mat). Factory 0: pure mirror, no mat.
 function floorOpacity(raw) {
   return percent01(raw, FLOOR_OPACITY_DEFAULT);
 }
 
-// Mirror image strength from the index of refraction, Fresnel-style and
-// linear: ior 1 (air) -> 0 (no reflection), 3 (diamond) -> 1 (full mirror).
+// Mirror strength from the index of refraction, linear: ior 1 (air) -> 0,
+// 3 (diamond) -> 1 (full mirror).
 function floorStrength(ior) {
   const value = finiteOr(ior);
   if (value === null) {
@@ -927,16 +885,14 @@ function floorColor(rawColor) {
   return hexColorOr(rawColor, FLOOR_COLOR_DEFAULT);
 }
 
-// Floor master switch (Bool, default true): the same only-explicit-false
-// rule as the reflection selectors below; unset/garbage keeps the floor on.
+// Floor master switch (Bool, default true): unset/garbage keeps the floor
+// on; only an explicit false drops it.
 function floorEnabled(raw) {
   return raw !== false;
 }
 
-// Floor reflection selectors (Bool, default true): the dual of the
-// default-false flags' "=== true" guard. Only an explicit false drops that
-// part of the mirror; unset/garbage answers the schema default (true), so a
-// hand-edited kwinrc never silently disables the reflection.
+// Floor reflection selectors (Bool, default true): only an explicit false
+// drops that part, so a hand-edited kwinrc never disables the reflection.
 function floorReflectWindows(raw) {
   return raw !== false;
 }
@@ -947,15 +903,12 @@ function floorReflectInterior(raw) {
 // --- source filters ---------------------------------------------------------
 
 // Included 360 HDRI (contents/backgrounds/default-360.exr), relative to
-// the installed ui directory: Image mode with an empty SkyBox paints it, so
-// a fresh install wraps the scene without picking a file. ScreenView.qml
-// resolves it with Qt.resolvedUrl.
+// the installed ui directory: Image mode with an empty SkyBox paints it.
 const DEFAULT_PANORAMA_PATH = "../backgrounds/default-360.exr";
 
 // Background image: local resources only (file:/image: schemes, bare
 // absolute paths kept): the compositor must not fetch anything on
-// activation. Delegates to capImageSource. An empty answer in Image mode
-// is the caller's cue to paint DEFAULT_PANORAMA_PATH.
+// activation. Empty in Image mode means DEFAULT_PANORAMA_PATH.
 function backgroundImageSource(value) {
   return capImageSource(value);
 }
@@ -974,8 +927,8 @@ function modelSource(value) {
 // Interior 2D image: same filter as the background and the cap image.
 function interiorImageSource(value) {
   const source = localSource(value, ["file", "image"]);
-  // A percent-encoded path from a KCM picker ("/home/u/My%20photo.jpg") must
-  // reach QImage decoded; anything else passes untouched.
+// A percent-encoded path from a KCM picker must reach QImage decoded;
+// anything else passes untouched.
   if (source.indexOf("%") >= 0) {
     try {
       return decodeURIComponent(source);
@@ -986,10 +939,9 @@ function interiorImageSource(value) {
   return source;
 }
 
-// Shared scheme filter. A bare path is kept only when absolute; ".." as a
-// whole path segment is rejected (defence in depth against a hand-edited
-// kwinrc, NOT a security boundary: whoever writes the group already owns the
-// session). The documented KDE providers keep working ("image://" is listed).
+// Shared scheme filter: a bare path is kept only when absolute; ".." as a
+// whole segment is rejected (a hand-edited-kwinrc guard, NOT a security
+// boundary). Documented KDE providers like "image://" keep working.
 function localSource(value, schemes) {
   if (value === undefined || value === null) {
     return "";

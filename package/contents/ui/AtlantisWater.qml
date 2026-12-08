@@ -4,13 +4,9 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Atlantis water (option C, texture-dominant): flat translucent sheet at the
-// water level + TWO animated CC0 tiles (soft low-frequency swell + fine
-// specular glints) scrolling at distinct scales/directions via
-// Texture.positionU/V, plus a MINIMAL correct CPU swell (3 long sines,
-// effective amplitude <= 1 % of the column, wall-attenuated, no Gerstner).
-// Slosh tilt on turn stays (smooth, exact settle). No shaders, store-only.
-// QtQuick3D.Helpers stays isolated in AtlantisWaterMesh.qml behind the Loader.
+// Atlantis water: flat translucent sheet + two tiles scrolling via
+// Texture.positionU/V, plus a CPU swell (wall-attenuated, <= 1 % of the
+// column). No shaders; Helpers isolated in AtlantisWaterMesh.qml.
 
 import QtQuick
 import QtQuick3D
@@ -44,13 +40,9 @@ Node {
   property bool meshWarned: false
   property real waveClock: 0
 
-  // Fast-spin swell: the mesh precomputes its component table and the wall
-  // attenuation per rebuild (AtlantisWaterMesh), so the swell changes only
-  // when the amplitude is recomputed and the buffers rebuilt. The add-on is
-  // QUANTISED to four buckets (0 / 25 / 50 / 100 % of 1 % of the water
-  // column): the rebuild allocates buffers, and four steps per shake read as
-  // a growing swell while capping the work. Bucket 0 is also the falling
-  // edge, so the amplitude returns exactly to the knob.
+  // Fast-spin swell add-on, quantised to four buckets (0 / 25 / 50 / 100 %
+  // of 1 % of the water column): rebuilds allocate buffers, so the mesh
+  // retunes only when the bucket changes; bucket 0 returns to the knob.
   property real disturbance: 0
   // Amplitude actually fed to the mesh. Assigned (not bound) so a disturbance
   // tick never rebuilds the buffers on its own; both handlers below recompute
@@ -58,10 +50,9 @@ Node {
   property real swellAmp: ampTotal
   onAmpTotalChanged: atlantisWater.rebuildMesh()
   onDisturbanceChanged: atlantisWater.rebuildMesh()
-  // The shake ADDS up to 1 % of the water column on top of the knob, so the
-  // swell grows even with the factory amplitude at 0 (WaterDynamics.swellAmp
-  // owns the bucket table). The mesh keeps its static buffers: only the
-  // component table changes (AtlantisWaterMesh.retune).
+  // The shake adds up to 1 % of the column on top of the knob
+  // (WaterDynamics.swellAmp owns the bucket table). The mesh keeps its
+  // static buffers: only the component table changes (retune).
   function rebuildMesh() {
     atlantisWater.swellAmp = WaterDynamics.swellAmp(atlantisWater.ampTotal, atlantisWater.usableHeight, atlantisWater.disturbance);
   }

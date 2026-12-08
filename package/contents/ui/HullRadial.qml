@@ -3,12 +3,9 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Radial hull gradient (Background == Gradient, type Radial): one ShapePath
-// filled with a RadialGradient. The ONLY QtQuick.Shapes import in the
-// package, isolated here so HullGradient's Loader degrades to linear
-// without it.
-// Beyond centerRadius the last stop keeps painting, so the radius
-// covers the screen corners; turning moves the FOCAL point.
+// Radial hull gradient: one ShapePath filled with a RadialGradient. The ONLY
+// QtQuick.Shapes import, isolated here so HullGradient's Loader degrades to
+// linear without it. Turning moves the FOCAL point; the radius covers corners.
 import QtQuick
 import QtQuick.Shapes
 

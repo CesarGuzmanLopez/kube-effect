@@ -14,9 +14,8 @@ import org.kde.kwin as KWinComponents
 // qmllint disable unqualified
 
 // Flat grab of one desktop: one WindowThumbnail per row composited into
-// the face's baseColorMap. layeredIds are released (wId = "")
-// leaving transparent holes; the quads behind them live in WindowLayers,
-// fed from the same window model, never from this grab.
+// the face's baseColorMap. Layered ids are released (wId = "") leaving
+// holes; their quads live in WindowLayers, never in this grab.
 Item {
   id: desktopView
 
@@ -31,9 +30,8 @@ Item {
   // id -> true of layered windows (WindowLayers snapshot); with the map
   // empty (WindowLayering off) every window keeps its id in the grab.
   property var layeredIds: ({})
-  // Grab resolution LOD: the whole composite renders at this factor (1, 0.5
-  // or 0.25). Item size, thumbnail positions and thumbnail sizes scale
-  // together, so the face texture is still an exact copy of the face, only
+  // Grab resolution LOD (1, 0.5 or 0.25): item size, positions and thumbnail
+  // sizes scale together, so the grab stays an exact copy of the face, only
   // smaller (the texture is stretched over the face plane).
   property real grabScale: 1
 
@@ -64,10 +62,9 @@ Item {
 
     KWinComponents.WindowThumbnail {
       readonly property QtObject srcWindow: model.window
-      // internalId is a QUuid in KWin 6: the release value is "" (null
-      // QUuid), which detaches the thumbnail and frees its capture; 0 is
-      // not a valid null wId. Layered ids are released too (hole):
-      // the quad behind carries the capture. Null rows guard x/y/z/visible.
+      // internalId is a QUuid in KWin 6: "" (null QUuid) detaches the
+      // thumbnail and frees its capture; 0 is not a valid null wId. Layered
+      // ids are released too: the quad behind carries the capture.
       wId: {
         const win = model.window;
         if (win === null || win === undefined) {
@@ -84,10 +81,9 @@ Item {
       width: desktopView.grabWidth(srcWindow)
       height: desktopView.grabHeight(srcWindow)
       z: model.window !== null && model.window !== undefined ? model.window.stackingOrder : 0
-      // A layered window is released from the grab TWICE: wId "" detaches the
-      // capture and visible false removes the row from the composited face.
-      // Detaching alone left the last painted frame in the face texture (the
-      // window showed twice: frozen flat plus its 3D box).
+      // A layered window is released from the grab TWICE: wId "" detaches
+      // the capture, visible false removes the row; detaching alone would
+      // keep the last painted frame frozen inside the face texture.
       readonly property bool layered: model.window !== null && model.window !== undefined && desktopView.layeredIds[model.window.internalId] === true
       visible: model.window !== null && model.window !== undefined ? !model.window.minimized && !layered : false
     }

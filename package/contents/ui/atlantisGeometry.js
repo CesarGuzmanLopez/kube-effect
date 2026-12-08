@@ -4,15 +4,9 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Atlantis volume geometry: pure containment predicates, uniform-area
-// samplers and the bubble emission corners. No KWin, no scene: testable
-// offscreen. Azimuth convention matches capGeometry.js and Cube.faceAzimuth:
-// x = r*sin(a), z = r*cos(a), angles in DEGREES at the API boundary.
-// walls is one of:
-//   { halfX, halfZ }                  box (legacy / tests)
-//   { sides, apothem, azimuth0 }      convex N-gon, face half-planes
-//   { cylinder: true, radius, azimuth0 }  drum, radial containment
-// Degenerate inputs answer false / empty: the safe mid-sync state.
+// Atlantis volume geometry (pure JS): containment predicates, uniform-area
+// samplers, bubble emission corners. Azimuths are degrees at the API boundary,
+// same convention as capGeometry.js. Degenerate inputs answer false / empty.
 
 .import "layerGeometry.js" as LayerGeometry
 
@@ -23,10 +17,9 @@ function num(value, def) {
   return Number.isFinite(n) ? n : def;
 }
 
-// Face normals of the N-gon in the XZ plane (outward), azimuth0 + k*360/n.
-// Cached by polygon parameters: the swim asks for the same walls per fish and
-// per wall pass, and rebuilding the array allocated ~700 objects per frame at
-// 40 fish. The returned array is SHARED: callers must never mutate it.
+// Outward face normals of the N-gon, cached by (sides, azimuth0): the swim
+// rebuilds them per fish and wall pass. The returned array is SHARED: callers
+// must never mutate it.
 const NORMAL_CACHE = [];
 const NORMAL_CACHE_MAX = 8;
 
@@ -65,8 +58,8 @@ function insideWalls(x, z, walls, margin) {
   if (!Number.isFinite(px) || !Number.isFinite(pz) || walls === null || walls === undefined) {
     return false;
   }
-  // vector3d stores float32: a rim vertex at ~300 px rounds ~1e-5 past its
-  // own face plane; the boundary counts as inside (capGeometry tol pattern).
+  // vector3d stores float32: rim vertices round a hair past their own face
+  // plane, so the boundary counts as inside.
   const tol = 1e-3;
   if (walls.halfX !== undefined) {
     const hx = num(walls.halfX, 0);
@@ -90,9 +83,9 @@ function insideWalls(x, z, walls, margin) {
   return true;
 }
 
-// Project (x, z) back inside the volume shrunk by margin: box clamp, N-gon
-// face half-plane projection (two passes so corners settle) or drum radial
-// clamp. Degenerate walls answer the centre (the safe mid-sync state).
+// Project (x, z) back inside the shrunk volume: box clamp, two passes of
+// N-gon half-plane projection (corners settle) or drum radial clamp.
+// Degenerate walls answer the centre.
 function clampToWalls(x, z, walls, margin) {
   const m = num(margin, 0);
   const px = num(x, 0);
@@ -157,9 +150,9 @@ function boundRadius(walls) {
   return a / Math.cos(Math.PI / n);
 }
 
-// Uniform-IN-AREA point inside the volume (rejection sampling with the
-// caller's seeded draw): no ring bias, corners included. Falls back to the
-// centre after the try cap so a degenerate volume never spins.
+// Uniform-IN-AREA point inside the volume, rejection-sampled with the
+// caller's seeded draw: no ring bias, corners included. Falls back to the
+// centre after the try cap.
 function samplePoint(walls, draw, margin) {
   const bound = boundRadius(walls);
   if (!(bound > 0) || typeof draw !== "function") {
@@ -175,9 +168,8 @@ function samplePoint(walls, draw, margin) {
   return { x: 0, z: 0 };
 }
 
-// Emission corners of the solid footprint: N-gon vertices at
-// rho = apothem/cos(pi/n) on the corner azimuths azimuth0 + step*(k+0.5);
-// drum points on cylinderRadius at azimuth0 + step*k. Degenerate -> [].
+// Emission corners of the footprint: N-gon vertices at apothem/cos(pi/n) on
+// azimuth0 + step*(k+0.5); drum points on cylinderRadius at azimuth0 + step*k.
 function polygonCorners(sides, apothem, cylinderRadius, cylinderActive, azimuth0) {
   const n = Math.floor(num(sides, 0));
   const a0 = num(azimuth0, 0);
@@ -243,22 +235,11 @@ function wallDistance(x, z, walls) {
   return best;
 }
 
-// Is a face at this azimuth front-facing for a camera at camYaw? Both in
-// degrees, same convention as Cube.faceAzimuth / the camera orbit. The
-// mirror only reflects window quads of front-facing faces (back faces would
-// show rear layers through the reflection).
+// Is the face at this azimuth front-facing for a camera at camYaw (both
+// degrees, Cube.faceAzimuth convention)? The mirror only reflects quads of
+// front-facing faces; back faces would show rear layers through it.
 function frontFacing(faceAzDeg, camYawDeg) {
   const a = num(faceAzDeg, 0);
   const c = num(camYawDeg, 0);
   return Math.cos((a - c) * Math.PI / 180) > 0.02;
-}
-
-// The flat sheet's two ends (the gate keeps Atlantis off sheets; the helper
-// completes the footprint vocabulary for tests and defensive callers).
-function sheetEnds(faceWidth) {
-  const w = num(faceWidth, 0);
-  if (!(w > 0)) {
-    return [];
-  }
-  return [{ x: -w / 2, z: 0 }, { x: w / 2, z: 0 }];
 }

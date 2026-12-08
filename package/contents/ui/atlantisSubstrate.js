@@ -4,18 +4,17 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Atlantis substrate: STATIC relief mesh (24x24) displaced ONCE with seeded
-// value noise (dunes + ripples), edge-smoothed so it never pokes the caps.
-// Flora rests on the sampled local height (coherent "physics"), never on a
-// fixed plane. Pure JS, deterministic, offscreen-testable.
+// Atlantis substrate: static relief grid displaced ONCE with seeded value
+// noise (dunes + ripples), edge-smoothed so it never pokes the caps. Flora
+// rests on the sampled local height, never on a fixed plane. Pure JS.
 
 .import "layerGeometry.js" as LayerGeometry
 .import "atlantisGeometry.js" as Geometry
 
 const finiteOr = LayerGeometry.finiteOr;
 
-// Deterministic value noise (hash + smooth interpolation), periodic-free but
-// seeded: same seed, same dunes.
+// Deterministic value noise (hash + smooth interpolation), aperiodic:
+// same seed, same dunes.
 function hash2(ix, iy, seed) {
   let h = (ix * 374761393 + iy * 668265263 + seed * 1442695041) | 0;
   h = (h ^ (h >> 13)) * 1274126177 | 0;
@@ -36,8 +35,8 @@ function vnoise(x, y, seed) {
   return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
 }
 
-// Local substrate height (px) at (x, z): dunes 1-2 cycles/width + ripples
-// 4-8 cycles at lower amplitude, edge-smoothed to zero at the silhouette.
+// Local sand height (px) at (x, z): low-frequency dunes plus finer ripples,
+// smoothed to zero at the silhouette edge.
 function heightAt(x, z, radius, halfY, seed) {
   const r = finiteOr(radius) === null || radius <= 0 ? 100 : radius;
   const h = finiteOr(halfY) === null || halfY <= 0 ? 100 : halfY;
@@ -53,12 +52,9 @@ function heightAt(x, z, radius, halfY, seed) {
   return height * 0.04 * h * 2 * sm;
 }
 
-// Static displaced grid (cells x cells) over the square footprint, clipped
-// radially to the silhouette; normals recomputed ONCE from the heights.
-// useDisc: a CYLINDER's sand is a DISC. The polygon branch clamps to the
-// N-gon face planes (the drum's triangle/square silhouette); with useDisc the
-// clamp is radial, otherwise the seabed under a cylinder shows the polygon of
-// the desktop count instead of filling the drum.
+// Static displaced grid, clipped to the silhouette; normals recomputed ONCE.
+// A cylinder's sand is a DISC (useDisc): the polygon clamp would show the
+// N-gon of the desktop count instead of filling the drum.
 function substrateGeometry(radius, cells, halfY, seed, sides, azimuth0, useDisc) {
   const n = Math.max(4, Math.floor(finiteOr(cells) === null ? 24 : cells));
   const r = finiteOr(radius) === null || radius <= 0 ? 100 : radius;
@@ -97,7 +93,7 @@ function substrateGeometry(radius, cells, halfY, seed, sides, azimuth0, useDisc)
       indexes.push(a, c, b, b, c, d);
     }
   }
-  // central-difference normals from the height field (once)
+  // central-difference normals from the height field
   for (let j = 0; j <= n; j++) {
     for (let i = 0; i <= n; i++) {
       const il = Math.max(0, i - 1);

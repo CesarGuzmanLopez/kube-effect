@@ -1,166 +1,100 @@
 # Kube Effect
 
-Kube Effect hace girar tus escritorios virtuales alrededor de un cubo para
-KWin 6 y Plasma 6 en Wayland. QML puro con QtQuick3D: nada que compilar, sin
-módulo nativo.
+Kube Effect gira tus escritorios virtuales alrededor de un cubo para KWin 6 y
+Plasma 6 en Wayland. QML puro con QtQuick3D.
 
 [Repositorio](https://github.com/CesarGuzmanLopez/kube-effect) ·
-[Releases](https://github.com/CesarGuzmanLopez/kube-effect/releases) ·
-[Issues](https://github.com/CesarGuzmanLopez/kube-effect/issues)
+[Lanzamientos](https://github.com/CesarGuzmanLopez/kube-effect/releases) ·
+[Incidencias](https://github.com/CesarGuzmanLopez/kube-effect/issues)
 
 ## Galería
 
-Todas las capturas usan el HDRI de estudio incluido como casco. Los
-escritorios usan el fondo de Plasma `fondo-1.jpg`.
+Todas las capturas usan el HDRI de estudio incluido en el casco; los
+escritorios usan el fondo de KDE `fondo-1.jpg`.
 
 | | |
 |---|---|
-| **01 · Polígono, acuario en alta calidad**<br>12 peces en tamaño 22, sin capas de ventana, espejo en el suelo, sin tapas<br>![Polígono con el acuario Atlantis](docs/screenshots/01-polygon-aquarium-hd.jpg) | **02 · Polígono, cardumen denso**<br>16 peces en tamaño 26, agua al 72%, sin capas de ventana<br>![Polígono sin capas de ventana](docs/screenshots/02-polygon-aquarium-hd-nolayers.jpg) |
-| **03 · Cilindro**<br>Atlantis en alta calidad, 12 peces en tamaño 22, sin capas de ventana<br>![Cilindro con el acuario Atlantis](docs/screenshots/03-cylinder-aquarium-hd.jpg) | **04 · Calidad baja**<br>12 peces de sprite en tamaño 22, sin .glb cargado<br>![Polígono en calidad baja](docs/screenshots/04-polygon-aquarium-low.jpg) |
-| **05 · Bola de nieve, alta calidad**<br>5 árboles, 6 regalos, muñeco, Papá Noel, luces de persecución, nieve al 70%<br>![Bola de nieve navideña](docs/screenshots/05-christmas-hd.jpg) | **06 · Bola de nieve, calidad baja**<br>Árbol y Papá Noel procedurales, luces de parpadeo<br>![Bola de nieve en calidad baja](docs/screenshots/06-christmas-low.jpg) |
-| **07 · Bola de nieve con tapas**<br>Degradado azul y dorado en la tapa superior al 80%, capas de ventana<br>![Bola de nieve con tapa superior](docs/screenshots/07-christmas-hd-caps.jpg) | **08 · Sin interior, con tapas**<br>Degradados en ambas tapas, tapete del suelo al 30%<br>![Sólido con tapas y tapete](docs/screenshots/08-solid-caps.jpg) |
-| **09 · Preset de toro**<br>Toro cian, capas de ventana<br>![Toro interior](docs/screenshots/09-torus.jpg) | **10 · Zorro incluido**<br>Girando<br>![Modelo de zorro](docs/screenshots/10-fox-model.jpg) |
-| **11 · Pez payaso incluido**<br>Girando<br>![Modelo de pez payaso](docs/screenshots/11-clownfish-model.jpg) | **12 · Melatonina incluida**<br>Girando<br>![Modelo de melatonina](docs/screenshots/12-melatonin-model.jpg) |
-| **13 · Imagen 2D**<br>El JPG de estudio incluido, cartel<br>![Imagen 2D interior](docs/screenshots/13-image-2d.jpg) | **14 · Imagen en la tapa**<br>Tapa superior con la imagen de estudio, tapa inferior de color, tapete al 30%<br>![Imagen en la tapa superior](docs/screenshots/14-caps-image.jpg) |
-| **15 · Sin suelo**<br>Atlantis en alta calidad, reflejo del suelo apagado<br>![Acuario sin el suelo](docs/screenshots/15-no-floor.jpg) | **16 · Sin agua**<br>Atlantis en alta calidad sin agua ni burbujas, 16 peces en tamaño 26<br>![Acuario sin la capa de agua](docs/screenshots/16-no-water.jpg) |
-| **17 · 3 escritorios**<br>Prisma triangular, Atlantis en alta calidad<br>![Prisma triangular con el acuario](docs/screenshots/17-triangle-aquarium-hd.jpg) | **18 · 3 escritorios, bola de nieve**<br>Alta calidad<br>![Prisma triangular con la bola de nieve](docs/screenshots/18-triangle-christmas-hd.jpg) |
-| **19 · 2 escritorios**<br>Hoja plana; Atlantis necesita 3+ escritorios, así que queda oculto<br>![Hoja plana](docs/screenshots/19-sheet-aquarium.jpg) | **20 · Hoja plana con tapas**<br>Ambas tapas y el tapete del suelo<br>![Hoja plana con tapas](docs/screenshots/20-sheet-caps.jpg) |
+| ![Acuario en alta calidad](docs/screenshots/01-polygon-aquarium-hd.jpg)<br>Polígono, acuario Atlantis | ![Cardumen denso](docs/screenshots/02-polygon-aquarium-hd-nolayers.jpg)<br>16 peces, sin capas de ventana |
+| ![Casco cilíndrico](docs/screenshots/03-cylinder-aquarium-hd.jpg)<br>Forma cilindro | ![Baja calidad](docs/screenshots/04-polygon-aquarium-low.jpg)<br>LowQuality: peces sprite, sin .glb |
+| ![Bola de nieve](docs/screenshots/05-christmas-hd.jpg)<br>Escena navideña en alta calidad | ![Bola de nieve baja calidad](docs/screenshots/06-christmas-low.jpg)<br>Atrezo procedural |
+| ![Tapas](docs/screenshots/07-christmas-hd-caps.jpg)<br>Tapas con degradado | ![Tapas y tapete](docs/screenshots/08-solid-caps.jpg)<br>Sin interior, tapete de suelo |
+| ![Toro](docs/screenshots/09-torus.jpg)<br>Preset toro | ![Zorro](docs/screenshots/10-fox-model.jpg)<br>Modelo de zorro incluido |
+| ![Pez payaso](docs/screenshots/11-clownfish-model.jpg)<br>Pez payaso incluido | ![Melatonina](docs/screenshots/12-melatonin-model.jpg)<br>Melatonina incluida |
+| ![Imagen 2D](docs/screenshots/13-image-2d.jpg)<br>Billboard de imagen | ![Imagen en tapa](docs/screenshots/14-caps-image.jpg)<br>Imagen en la tapa superior |
+| ![Sin suelo](docs/screenshots/15-no-floor.jpg)<br>Reflejo apagado | ![Sin agua](docs/screenshots/16-no-water.jpg)<br>Agua y burbujas apagadas |
+| ![Triángulo](docs/screenshots/17-triangle-aquarium-hd.jpg)<br>3 escritorios, acuario | ![Triángulo bola](docs/screenshots/18-triangle-christmas-hd.jpg)<br>3 escritorios, bola de nieve |
+| ![Hoja](docs/screenshots/19-sheet-aquarium.jpg)<br>2 escritorios se aplanan a hoja | ![Hoja con tapas](docs/screenshots/20-sheet-caps.jpg)<br>Hoja con ambas tapas |
 
 ## Instalación
 
-1. Descarga `kube-effect-<version>.tar.gz` de la última release.
-2. Instálalo desde *Preferencias del sistema → Efectos de escritorio →
+1. Descarga `kube-effect-<versión>.tar.gz` del último lanzamiento.
+2. Instálalo desde *Preferencias del sistema → Efectos del escritorio →
    Instalar desde archivo*, o ejecuta
-   `kpackagetool6 --type KWin/Effect --install kube-effect-<version>.tar.gz`.
-3. Activa **Kube Effect**, desactiva el **Cube** integrado y pulsa **Meta+C**.
+   `kpackagetool6 --type KWin/Effect --install kube-effect-<versión>.tar.gz`.
+3. Activa **Kube Effect**, desactiva el **Cubo** integrado y pulsa **Meta+C**.
+   El Cubo integrado también registra Meta+C; con ambos activos, KWin le da la
+   tecla a uno de los dos.
 
-El Cube integrado también registra Meta+C. Si lo dejas activo, KWin da la
-tecla a uno de los dos. El KCM muestra el mismo aviso en *Avanzado*.
+Reasigna el atajo en *Preferencias del sistema → Atajos de teclado → KWin →
+Activar Kube Effect*.
 
-## Arranque rápido
+## Ajustes
 
-- Crea 3 o más escritorios virtuales para ver el acuario y la bola de nieve.
-- Con 1 o 2 escritorios el sólido se aplana en una hoja y ambas escenas
-  quedan ocultas a propósito.
-- El atajo se cambia en *Preferencias del sistema → Atajos → KWin → Toggle
-  Kube Effect*.
-
-## Opciones
-
-Abre *Preferencias del sistema → Efectos de escritorio → Kube Effect*. El KCM
-tiene 6 pestañas y 102 ajustes, traducidos a 6 idiomas.
+*Preferencias del sistema → Efectos del escritorio → Kube Effect*: 6 pestañas,
+102 ajustes, 6 idiomas.
 
 | Pestaña | Qué ajustas |
 |---|---|
-| General | Forma, geometría, calidad, bordes y esquinas de activación, atajo |
+| General | Forma, geometría, calidad, bordes/esquinas de activación, atajo |
 | Fondo | Color, degradado, imagen o vídeo 360°; mapeo, ajuste, rotación |
 | Apariencia | Opacidad de caras, tapas, suelo y reflejo |
-| Ventanas | Capas 3D planas de ventana |
-| Interior | Fuente, acuario, bola de nieve, modelo, imagen, toro |
-| Avanzado | Atenuación, pantalla, diagnóstico, dependencias, comando de modelos animados, Acerca de |
+| Ventanas | Capas 3D planas por ventana |
+| Interior | Fuente (acuario, bola de nieve, modelo, imagen, toro), colocación |
+| Avanzado | Oscurecido, pantalla, diagnóstico, dependencias, comando de entorno para modelos animados |
 
-Valores de fábrica:
+De fábrica: polígono, el HDRI de estudio incluido en el casco, el acuario
+Atlantis con LowQuality activado (no necesita nada extra instalado), suelo
+espejo, tapas activas, capas de ventana apagadas, caras opacas en reposo y muy
+transparentes mientras gira.
 
-- Forma: Polígono. Fondo: Imagen con el HDRI EXR de estudio incluido como
-  casco.
-- Interior: el acuario Atlantis con calidad baja activada, así no necesita
-  nada instalado: 7 peces sprite en tamaño 9, agua, suelo y burbujas activos.
-- Capas de ventana 3D desactivadas. Caras totalmente opacas en reposo
-  (`FaceOpacity` 1) y muy transparentes al girar (`FaceRotationOpacity`
-  0.3; la pila de ventanas la sigue con `WindowLayerRotationOpacity` 0.3).
-  Espejo del suelo activo con opacidad 0 e IOR 1.5. Tapas activas. Ratón
-  invertido en ambos ejes. El interior no gira.
-- Calidad baja apagada carga los peces `.glb` incluidos y necesita assimp.
-  `ModelExample` sigue en Fox; la fuente activa es Atlantis.
+## Funciones
 
-## Tutoriales
-
-### Acuario
-
-1. Pon *Interior → Fuente* en Atlantis.
-2. Ajusta peces (1-40), tamaño, velocidad, nivel y opacidad del agua, suelo,
-   burbujas, salto y semilla.
-3. La alta calidad carga los .glb y necesita assimp. La calidad baja los
-   cambia por un sprite.
-
-### Bola de nieve
-
-1. Pon *Interior → Fuente* en Christmas.
-2. Activa árboles, regalos, muñeco, Papá Noel, el patrón de luces
-   (fija/parpadeo/persecución/titileo), cantidad de nieve y suelo.
-3. La alta calidad usa los props incluidos; la baja dibuja un árbol y un Papá
-   Noel procedurales.
-
-### Tu propio modelo
-
-1. Pon *Interior → Fuente* en Modelo y elige un archivo .glb, .gltf o .obj.
-2. Elige un índice de clip para un .glb animado. .gltf y .obj quedan
-   estáticos.
-3. Tu archivo necesita `QML_XHR_ALLOW_FILE_READ=1` (el KCM muestra el
-   comando). Los modelos incluidos llevan sus clips y no lo necesitan.
-
-### Imagen 2D
-
-1. Pon *Interior → Fuente* en Imagen y elige una imagen local.
-2. Cartel mantiene el plano mirando a la cámara; Rígida lo fija al marco.
-
-### Tapas
-
-1. Abre *Apariencia → Tapa superior* o *Tapa inferior*.
-2. Cada lado tiene su propio encendido, contenido (color, degradado, imagen),
-   color, tipo de degradado, ajuste de imagen y opacidad.
-
-### Espejo del suelo
-
-1. Abre *Apariencia → Suelo*.
-2. Opacidad 0 da un espejo puro; 100 da un tapete sólido. El IOR de 1 a 3 fija
-   la fuerza del reflejo. Elige qué partes se reflejan.
-
-### Capas de ventana
-
-1. Abre la pestaña *Ventanas*.
-2. Cada ventana flota como un quad plano delante de su cara. Ajusta
-   separación, opacidad, sombra, placa y LOD.
-
-### Formas del sólido
-
-1. Abre *General → Forma*.
-2. Elige polígono o cilindro. Con 1-2 escritorios obtienes la hoja plana.
-
-### Fondo
-
-1. Abre la pestaña *Fondo* y elige color, degradado, imagen o vídeo 360°.
-2. El mapeo equirectangular envuelve la imagen como panorama; Plano pinta una
-   capa. Ajusta el encaje y la rotación.
-
-### Activación
-
-1. Abre *General → Activación* y define los bordes y esquinas de pantalla.
-2. El atajo es Meta+C por defecto. Desactiva el Cube integrado para que la
-   tecla llegue a Kube Effect.
-
-### Varias pantallas
-
-1. *Avanzado* dibuja el cubo solo en la pantalla donde lo activaste.
-2. Las otras pantallas no muestran nada, y un clic allí cierra el cubo.
+- **Acuario (Atlantis)**: *Interior → Fuente → Atlantis*. Cardumen Boids de
+  1-40 peces .glb animados (9 especies), superficie de agua, fondo marino,
+  burbujas, deambulación y saltos de pánico con giro rápido. Necesita 3+
+  escritorios; LowQuality cambia los modelos por sprites.
+- **Bola de nieve (Navidad)**: árboles, regalos, muñeco de nieve, Papá Noel,
+  luces y nieve sembrados. Necesita 3+ escritorios.
+- **Modelo propio**: *Interior → Fuente → Modelo*, un archivo
+  .glb/.gltf/.obj. Solo .glb anima (elige el índice del clip). Los archivos
+  del usuario necesitan `QML_XHR_ALLOW_FILE_READ=1`; el KCM muestra el
+  comando en *Avanzado*.
+- **Imagen 2D en el interior**: Billboard mira a la cámara; Rigid queda fija
+  en el marco.
+- **Tapas**: cada lado tiene su contenido (color, degradado, imagen), ajuste
+  y opacidad en *Apariencia*.
+- **Espejo de suelo**: opacidad 0 es espejo puro, 100 un tapete sólido; el
+  IOR fija la fuerza del reflejo; eliges qué partes se reflejan.
+- **Capas de ventana** (pestaña *Ventanas*): cada ventana flota como un quad
+  plano delante de su cara; separación, opacidad, sombra, placa y LOD
+  ajustables.
+- **Activación**: bordes y esquinas en *General*; el cubo sale solo en la
+  pantalla donde lo activaste, y un clic en otra lo cierra.
 
 ## Requisitos
 
-KWin / Plasma 6.0 o superior en Wayland (6.6 o superior recomendado), el
-módulo QtQuick3D de Qt 6 y **assimp**. `qt6-quick3d` declara assimp como
-dependencia opcional, y sin ella Qt rechaza todo .glb con `Unsupported`: el
-interior queda vacío. El fondo 360 incluido es un EXR y necesita el plugin de
-imagen EXR de Qt.
+KWin / Plasma 6.0+ en Wayland (6.6+ recomendado), el módulo QtQuick3D de Qt 6
+y **assimp**. `qt6-quick3d` declara assimp como opcional; sin él Qt rechaza
+todos los .glb y el interior queda vacío. El fondo 360° de fábrica es EXR y
+necesita el plugin de imagen EXR de Qt.
 
-| Distribución | Necesario | Opcional | Plugin EXR |
+| Distro | Necesario | Opcional | Plugin EXR |
 |---|---|---|---|
 | Arch / Manjaro | `qt6-quick3d` (`qt6-declarative`), `assimp` | `qt6-multimedia` | `qt6-imageformats` |
 | Fedora 41+ | `qt6-qtquick3d`, `assimp` | `qt6-qtmultimedia` | `qt6-qtimageformats` |
 | Debian 13+ / Ubuntu 24.04+ | `qml6-module-qtquick3d`, `qml6-module-qtquick3d-helpers`, `qml6-module-qtquick3d-assetutils`, `qml6-module-qtquick-shapes`, `libassimp5` | `qml6-module-qtmultimedia` | `qt6-image-formats-plugins` |
 | KDE Neon | `qml6-module-qtquick3d` (`qml6-module-qtquick`), `libassimp5` | `qml6-module-qtmultimedia` | `qt6-image-formats-plugins` |
 | openSUSE | `qt6-quick3d`, `libassimp5` | `qt6-multimedia-imports` | `qt6-imageformats` |
-
-Usa tu gestor de paquetes, o:
 
 ```sh
 sudo pacman -S qt6-quick3d qt6-declarative assimp qt6-imageformats qt6-multimedia   # Arch
@@ -171,36 +105,24 @@ sudo apt install qml6-module-qtquick3d qml6-module-qtquick3d-helpers \
 sudo zypper install qt6-quick3d libassimp5 qt6-imageformats qt6-multimedia-imports  # openSUSE
 ```
 
-Cada módulo que falte cuesta una función. Sin `qt6-multimedia` no hay fondo
-de vídeo 360°. Sin los helpers de Quick3D no hay tapas ni preset de toro. Sin
-assetutils no hay peces ni modelos incluidos. Sin `qtquick-shapes` el
-degradado radial pasa a lineal. El cubo, las capas de ventana, el acuario, la
-bola de nieve y el espejo siguen funcionando. Sirve cualquier GPU que
-QtQuick3D soporte.
+Un módulo que falta cuesta una función: sin multimedia no hay vídeo 360°, sin
+helpers no hay tapas ni toro, sin assetutils no hay modelos incluidos, sin
+shapes el degradado radial cae a lineal. El cubo siempre funciona.
 
-## Problemas frecuentes
+## Diagnóstico
 
 - **El interior queda vacío**: instala assimp.
-- **El casco muestra un color en vez del HDRI**: instala el plugin de imagen
-  EXR.
-- **Meta+C no abre nada**: desactiva el Cube integrado o cambia el atajo.
+- **El casco muestra un color en vez del HDRI**: instala el plugin EXR.
+- **Meta+C no abre nada**: desactiva el Cubo integrado o reasigna el atajo.
 - **Un cambio de QML no aparece**: KWin cachea el QML del efecto por proceso
-  compositor. Reinicia KWin o la sesión anidada.
-- **Tu modelo se queda en su pose de reposo**: define
-  `QML_XHR_ALLOW_FILE_READ=1` y vuelve a iniciar sesión. El KCM muestra el
-  comando exacto en *Avanzado*.
+  del compositor; reinicia KWin o la sesión anidada.
+- **Tu modelo queda en su pose de reposo**: define
+  `QML_XHR_ALLOW_FILE_READ=1` y vuelve a iniciar sesión (el KCM muestra el
+  comando exacto en *Avanzado*).
 
 ## Créditos y licencia
 
-El código es CC0-1.0, una dedicación al dominio público de Cesar Gerardo
-Guzman Lopez. Úsalo, modifícalo y distribúyelo, con atribución o sin ella.
-Ocho archivos QML parten del ejemplo de efecto QML de KDE y conservan el
-copyright de Vlad Zahorodnii con la misma licencia.
-
-Los assets incluidos conservan sus licencias, todas redistribuibles, y
-aparecen en [docs/ATTRIBUTIONS.md](docs/ATTRIBUTIONS.md). El HDRI de estudio
-y las texturas de nieve y arena de Poly Haven son CC0. Los peces de Vinish son
-CC BY 4.0. Los packs de Vuena y tevy son CC0. El zorro de ejemplo de Khronos
-es CC BY 4.0. El sprite del copo y las cáusticas del agua son trabajo propio,
-CC0. El fondo de escritorio de las capturas es el fondo de Plasma
-`fondo-1.jpg`.
+El código es CC0-1.0 (Cesar Gerardo Guzman Lopez). Ocho archivos QML parten
+del ejemplo QML de KDE y conservan el copyright de Vlad Zahorodnii bajo la
+misma dedicación. Los assets incluidos mantienen su licencia (CC0-1.0 o
+CC BY 4.0) y están listados en [docs/ATTRIBUTIONS.md](docs/ATTRIBUTIONS.md).

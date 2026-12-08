@@ -3,10 +3,9 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Blinking pattern of the Christmas light string. Pure JS: given the bulb
-// index, the string length, the clock phase and a mode, it answers whether the
-// bulb is lit, so the QML delegate only swaps between two shared materials
-// (on/off) and the pattern is testable without a scene.
+// Blinking pattern of the Christmas light string (pure JS, testable
+// without a scene): given bulb index, string length, clock phase and mode,
+// answers whether the bulb is lit.
 
 // ChristmasLightMode: append-last order, mirrored in constants/config.
 const MODE_STEADY = 0;
@@ -15,8 +14,7 @@ const MODE_CHASE = 2;
 const MODE_TWINKLE = 3;
 const MODE_DEFAULT = MODE_CHASE;
 
-// Seconds per cycle: a slow blink, a chase that runs along the string and a
-// twinkle that changes its pattern a few times per second.
+// Blink cycle seconds; chase step seconds; twinkle pattern changes per second.
 const BLINK_PERIOD = 1.6;
 const CHASE_STEP = 0.09;
 const TWINKLE_RATE = 3;
@@ -36,16 +34,14 @@ function lightMode(value) {
   return clampi(value, MODE_STEADY, MODE_TWINKLE, MODE_DEFAULT);
 }
 
-// Deterministic 0..1 hash of one bulb (twinkle), so no RNG state is shared
-// with the rest of the effect.
+// Deterministic 0..1 hash of one bulb (twinkle); no shared RNG state.
 function bulbNoise(index, phase) {
   const x = Math.sin(index * 12.9898 + Math.floor(phase * TWINKLE_RATE) * 78.233) * 43758.5453;
   return x - Math.floor(x);
 }
 
-// Colour slot of one bulb (0..PALETTE_SIZE-1): a seeded mix so the string is
-// multicoloured, the classic Christmas garland. The QML side owns the actual
-// colours (one lit/dim material pair per slot).
+// Colour slot of one bulb (0..PALETTE_SIZE-1), a deterministic mix. The QML
+// side owns the lit/dim material pair for each slot.
 const PALETTE_SIZE = 6;
 
 function bulbPalette(index) {

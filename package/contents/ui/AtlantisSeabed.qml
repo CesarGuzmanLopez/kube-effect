@@ -4,11 +4,9 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Atlantis seabed: flat disc on the cap silhouette, just above the bottom
-// cap plane, painted with the sand texture. Same silhouette as the caps so
-// it never pokes through the face walls.
-// QtQuick3D.Helpers lives ONLY in AtlantisWaterMesh.qml behind this Loader
-// (isolation): without the module the disc stays null, cube untouched.
+// Atlantis seabed: flat disc on the caps' silhouette, just above the bottom
+// cap plane (never pokes through the face walls), painted with the sand
+// texture. Helpers live ONLY in AtlantisWaterMesh.qml behind this Loader.
 
 import QtQuick
 import QtQuick3D
@@ -34,7 +32,7 @@ Node {
   // Seeded dunes/ripples of the static relief.
   property int reliefSeed: 0
 
-  // One warn per holder when the mesh module is missing (the mesh-holder guard).
+  // One warn per holder when the mesh module is missing.
   property bool meshWarned: false
 
   Loader {
@@ -71,19 +69,17 @@ Node {
       id: seabedMaterial
       lighting: PrincipledMaterial.NoLighting
       cullMode: Material.NoCulling
-      // Real tileable sand (CC0, Dimitrios Savva / Poly Haven); 3 repeats
-      // per footprint so the ripples read without obvious tiling.
+      // Tileable sand (CC0, Poly Haven); scaled 2.5x per footprint so the
+      // ripples read without obvious tiling.
       baseColorMap: Texture {
         source: Qt.resolvedUrl("../backgrounds/sand-composite.jpg")
         scaleU: 2.5
         scaleV: 2.5
       }
       roughness: 0.9
-      // Mirror fade: Blend only while fading (the original stays Opaque).
-      // Mirror fade: the sand is the flat ground of the reflection. At the
-      // mirror's own strength (0.25-0.5) a big flat surface stops reading
-      // against the background and the reflection looks like floating plants,
-      // so the ground keeps a floor and still breathes with the strength.
+      // Blend only while fading (the original stays Opaque): the mirrored
+      // ground keeps a floor at the mirror's own strength so the reflection
+      // does not read as floating plants.
       alphaMode: atlantisSeabed.mirrorStrength < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
       opacity: atlantisSeabed.mirrorStrength < 1 ? Math.min(1, 0.45 + 0.55 * atlantisSeabed.mirrorStrength) : 1.0
     }

@@ -12,10 +12,8 @@
 .import "atlantisGeometry.js" as Geometry
 
 const finiteOr = LayerGeometry.finiteOr;
-// Grid-cell fallback. It repeats Swim.PERCEPTION_RADIUS (140) on purpose:
-// atlantisSwim.js imports THIS module, so importing the constant back would
-// be a cycle; a null cellSize still gets a sane cell instead of a
-// ReferenceError.
+// Grid-cell fallback, repeating Swim.PERCEPTION_RADIUS (140): atlantisSwim
+// imports THIS module, so importing the constant back would be a cycle.
 const FALLBACK_CELL = 140;
 
 function clamp(value, min, max) {
@@ -56,12 +54,9 @@ function spawnPoisson(walls, count, bodyLen, draw) {
   return pts;
 }
 
-// Cell key: ONE packed integer instead of an "x|y|z" string (three string
-// concatenations per fish per cell per tick). Each axis is biased by KEY_BIAS
-// cells and packed in KEY_DIM digits, so the key stays inside 2^30 and is a
-// canonical array index. An index beyond +-511 cells (>= 71 000 px from the
-// origin at the 140 px fallback cell) would alias: far outside any solid this
-// effect draws, and the fish containment never leaves the tank.
+// Cell key: ONE packed integer instead of an "x|y|z" string (three
+// concatenations per fish per tick). Each axis is biased by KEY_BIAS and
+// packed in KEY_DIM digits; beyond +-511 cells the key would alias.
 const KEY_BIAS = 512;
 const KEY_DIM = 1024;
 
@@ -83,11 +78,9 @@ function buildGrid(fishes, cellSize) {
   return { cell: cell, map: map };
 }
 
-// Scratch neighbour list: no behaviour needs a distance order (separation,
-// cohesion, alignment and the wall terms are order-independent sums), so the
-// list is neither sorted nor reallocated. It is cleared and refilled per
-// call; the caller must CONSUME it before the next gridNeighbors call (Boids
-// uses it within one fish's step, then calls no other grid query).
+// Scratch neighbour list: no behaviour needs a distance order (the terms
+// are order-independent sums), so it is never sorted nor reallocated.
+// The caller must CONSUME it before the next gridNeighbors call.
 let neighborScratch = [];
 
 function gridNeighbors(grid, position, radius) {
@@ -114,13 +107,12 @@ function gridNeighbors(grid, position, radius) {
 
 function startBreach(fish, surfaceY, usableHeight, draw) {
   const apex = surfaceY + usableHeight * (0.60 + 0.40 * draw());
-  // Airtime: a short arc crosses the tank at >1000 px/s and reads as a blink.
-  // The measured 1.6 s flight peaks at ~1190 px/s; 3.0-4.2 s decelerates the
-  // climb to a readable ~450 px/s with the same apex (gravity does the rest).
+// Airtime 3.0-4.2 s: a short arc would cross the tank so fast it reads
+// as a blink; the slow climb to the same apex keeps the jump readable.
   const T = 3.0 + 1.2 * draw();
   const H = Math.max(20, apex - fish.position.y);
-  // cruise: the speed the fish had before the jump. The fall inflates
-  // fish.speed and leaves a large velocity.y; the re-entry restores both.
+// cruise: the pre-jump speed. The fall inflates fish.speed and velocity.y;
+// the re-entry restores both.
   fish.breach = { vy: 4 * H / T, g: 8 * H / (T * T), out: false, maxY: fish.position.y, t0: 0, cruise: fish.speed };
   return fish.breach;
 }
@@ -135,11 +127,9 @@ function breachStep(fish, dt, surfaceY, topY, walls, body, radius, halfHeight) {
   fish.position.y += b.vy * h;
   fish.position.x += fish.velocity.x * h * 62.5;
   fish.position.z += fish.velocity.z * h * 62.5;
-  // Horizontally the arc keeps the SAME radius as the swim, so the body never
-  // crosses a side face. Vertically it must be free to LEAVE the water (the
-  // water clamp belongs to swimming): only the lid stops it. Passing the half
-  // height to clampPosition would cap y under the surface, the fish never
-  // crossed it and the jump never ended, so it sank and stayed down.
+// The arc keeps the swim's horizontal radius (the body never crosses a
+// side face) but y is free to LEAVE the water: only the lid caps it.
+// Capping y under the surface would leave the jump never-ending.
   const c = clampPosition(fish.position, walls, 0, body, radius);
   fish.position.x = c.x;
   fish.position.z = c.z;
@@ -160,16 +150,15 @@ function breachStep(fish, dt, surfaceY, topY, walls, body, radius, halfHeight) {
   // the fish forever.
   if (b.vy < 0 && fish.position.y < surfaceY - 6) {
     fish.breach = null;
-    // Re-entry: resume the pre-jump cruise ON THE HORIZONTAL PLANE. Keeping
-    // the fall's vertical speed made the fish dive nose-down for the next
-    // frames, which reads as "swimming vertically" the moment it lands.
+// Re-entry: resume the pre-jump cruise ON THE HORIZONTAL PLANE. Keeping
+// the fall's vertical speed reads as a nose-down dive on landing.
     const cruise = finiteOr(b.cruise);
     const sp = cruise === null || cruise <= 0 ? 1 : cruise;
     const hx = finiteOr(fish.velocity.x) === null ? 0 : fish.velocity.x;
     const hz = finiteOr(fish.velocity.z) === null ? 0 : fish.velocity.z;
     const len = Math.sqrt(hx * hx + hz * hz);
-    // A third of the cruise DOWNWARD: a fish that re-enters dead level reads
-    // as a bug, while the fall's own speed (several cruises) read as a dive.
+// A third of the cruise DOWNWARD: a dead-level re-entry reads as a bug;
+// the fall's own speed reads as a dive.
     const drop = sp * 0.35;
     if (len > 1e-6) {
       fish.velocity = Qt.vector3d(hx / len * sp, -drop, hz / len * sp);
@@ -197,9 +186,8 @@ function breachSchedulerTick(state, dt, rate, count, draw) {
   return Math.floor(draw() * count) % count;
 }
 
-// Rise ceiling of one bubble state: a breach splash keeps its own short top
-// above the surface until it respawns, while the normal pool stops at the
-// water surface. Pure so the jet is testable offscreen.
+// Rise ceiling of one bubble state: a breach splash keeps its own short
+// top above the surface until it respawns; the normal pool stops at water.
 function bubbleTop(state, fallbackTop) {
   if (state !== null && state !== undefined && state.jet === true) {
     const top = finiteOr(state.top);
@@ -222,12 +210,10 @@ function splashPick(states, n) {
 }
 
 // In-place clamp: writes the contained x/y/z back into `position` and
-// returns it, so the hot overlap pass and the integrator re-contain without a
-// Qt.vector3d per fish per pass. The scalar math is the single source for
-// clampPosition too.
+// returns it, so the hot passes avoid a Qt.vector3d per fish per pass.
 function clampPositionInPlace(position, walls, levelY, body, radius, halfHeight) {
-  // The margin is the body's own horizontal radius when the holder knows it:
-  // the centre then stays far enough inside the face for the head and tail.
+// The margin is the body's own horizontal radius when the holder knows
+// it: the centre stays far enough inside the face for the head and tail.
   const r = finiteOr(radius);
   const margin = Math.max(6, r !== null ? r : (finiteOr(body) === null ? 0 : body) * 0.55);
   let x = finiteOr(position.x) === null ? 0 : position.x;
@@ -236,8 +222,8 @@ function clampPositionInPlace(position, walls, levelY, body, radius, halfHeight)
   if (walls.halfX !== undefined) {
     const hx = finiteOr(walls.halfX) === null ? 100 : walls.halfX;
     const hz = finiteOr(walls.halfZ) === null ? 100 : walls.halfZ;
-    // Same inset rule as the polygon: the body radius, never less than the
-    // legacy 10 % of the half size.
+// Same inset rule as the polygon: the body radius, never less than 10 %
+// of the half size.
     const ix = Math.max(hx * 0.1, margin);
     const iz = Math.max(hz * 0.1, margin);
     x = clamp(x, -Math.max(0, hx - ix), Math.max(0, hx - ix));
@@ -250,11 +236,9 @@ function clampPositionInPlace(position, walls, levelY, body, radius, halfHeight)
       z *= limit / rho;
     }
   } else {
-    // INSCRIBED CIRCLE, not the per-face half-spaces: both half-spaces admit
-    // the corner between two faces, where the faces are pushed out by
-    // CubeFaceDisplacement and leave a seam. A fish parked at that corner was
-    // visible through the seam, over the desktop. The inscribed circle keeps
-    // every body its margin away from the faces and never near a vertex.
+// INSCRIBED CIRCLE, not the per-face half-spaces: both half-spaces admit
+// the corner between two faces, where CubeFaceDisplacement leaves a seam
+// a parked fish shows through. The circle keeps bodies away from faces.
     const limit = finiteOr(walls.apothem) - margin;
     const rho = Math.sqrt(x * x + z * z);
     if (limit > 0 && rho > limit) {
@@ -288,9 +272,8 @@ function clampPositionInPlace(position, walls, levelY, body, radius, halfHeight)
   return position;
 }
 
-// Value-returning clamp (the public helper, also unit-tested): copies the
-// input into a fresh vector and clamps it in place, so the caller's vector is
-// never mutated.
+// Value-returning clamp (public helper): copies into a fresh vector and
+// clamps in place, so the caller's vector is never mutated.
 function clampPosition(position, walls, levelY, body, radius, halfHeight) {
   return clampPositionInPlace(Qt.vector3d(
     finiteOr(position.x) === null ? 0 : position.x,

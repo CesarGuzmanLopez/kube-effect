@@ -5,16 +5,18 @@
 
 // Cylinder arc mesh holder: ONE ProceduralMesh shared by every face through
 // Model.geometry; Qt requires source "" when custom geometry is set.
-// QtQuick3D.Helpers is imported ONLY here: Cube.qml loads this file through a
-// Loader source URL, so a missing module fails the Loader alone and the
-// faces keep the flat #Rectangle. Zero-size Item root: a Loader only loads
-// Item-based components. ArcGeo.cylinderArcGeometry() data: the arc measures
-// exactly W on the surface or the texture compresses; isometric UVs (u = s/W,
-// v = t/H, #Rectangle bottom-left origin), radial normals, CCW winding seen
-// from outside. Arc centred on its own node (axis at (0, 0, -R)); faces differ
-// only by position/eulerRotation.y, so each has a distinct transparent-pass
-// sort centroid. Bound arrays: the mesh rebuilds only when (faceWidth,
-// faceHeight, radius) change.
+// Zero-size Item root: a Loader only loads Item-based components.
+
+// Helpers imported ONLY here: Cube loads this through a Loader, so a missing
+// module fails the Loader alone and the faces keep the flat #Rectangle.
+
+// arcGeometry.js contract: arc length exactly W or the texture compresses;
+// isometric UVs (u = s/W, v = t/H, bottom-left origin), radial normals, CCW
+// from outside; centred node, axis at (0, 0, -R).
+
+// Faces differ only by position/eulerRotation.y: distinct transparent-pass
+// sort centroids. The mesh rebuilds only when (faceWidth, faceHeight,
+// radius) change.
 
 import QtQuick
 import QtQuick3D.Helpers

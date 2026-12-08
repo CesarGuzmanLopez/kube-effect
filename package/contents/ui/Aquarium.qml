@@ -4,23 +4,9 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Atlantis aquarium. One school of glTF fish inside the solid.
-//
-// Ownership is DECLARATIVE: each school (leader, mirror copy) is a Repeater3D
-// over a model that stays constant for the whole activation, so Qt creates
-// one delegate per fish and never recreates them. Nothing here calls
-// createObject/destroy.
-//
-// The .glb read is the expensive part: one RuntimeLoader per fish in the same
-// frame blocks the compositor for seconds. Every delegate therefore starts
-// with an empty modelFile and a per-delegate Timer flips it to the real URL
-// after a short, growing delay. The Repeater3D model is NEVER changed to grow
-// the scene: a model change destroys and recreates every delegate, which
-// re-parses every file and restarts every clip.
-//
-// The data model (positions, velocities, breach) lives in fishState and is
-// simulated by atlantisSwim.js; the delegates only display it.
-// Sections: properties | data | school | step | mirror | breach.
+// Atlantis aquarium: a glTF school inside the solid, simulated over
+// fishState by atlantisSwim.js. Each school is a Repeater3D over a model
+// fixed per activation; per-delegate Timers stagger the .glb reads.
 
 pragma ComponentBehavior: Bound
 
@@ -43,8 +29,8 @@ Node {
   property int fishCount: 10
   property int fishSize: 14
   property real fishSpeed: 1.0
-  // Fast-spin disturbance 0..1 (ScreenView -> Cube -> Interior): boosts the
-  // cruise, starts panic jumps and, at the water layer, grows the swell.
+  // Fast-spin disturbance 0..1 (ScreenView -> Cube -> Interior): boosts
+  // cruise, starts panic jumps, grows the water swell.
   property real disturbance: 0
   property int seed: 0
   property real waterLevel: 80
@@ -54,18 +40,14 @@ Node {
   property var sceneNodes: []
   property var fishModels: []
   property var fishState: []
-  // Per-fish live clip (the delegates bind this array): replaced ONLY on a
-  // clip change, so a holder rebuild happens at the event, never per tick.
+  // Per-fish live clip (the delegates bind it): replaced on clip changes
+  // only, never per tick.
   property var clipNames: []
-  // Per-fish animation gain (the delegates bind this array): the fish objects
-  // are the SAME references, so a fishState slice would not re-evaluate their
-  // motionGain binding. Replaced only when a rest starts or ends.
+  // Per-fish animation gain: replaced when a rest starts or ends. A
+  // fishState slice would not re-emit (the fish objects keep identity).
   property var fishGains: []
-  // Step scratch, allocated once per Aquarium and reused every tick: the
-  // Boids pass and the node write fill them in place instead of allocating a
-  // handful of arrays (plus one pose object per fish) at 15-30 Hz. Only the
-  // entries below the live fish count are read; the pose objects are consumed
-  // within the same tick (the node write runs before step returns).
+  // Step scratch, allocated once and refilled in place every tick (arrays
+  // and pose objects are consumed within the same tick, at 15-30 Hz).
   property var scratchBodies: []
   property var scratchLengths: []
   property var scratchRadii: []
@@ -73,8 +55,7 @@ Node {
   property var scratchLiveLengths: []
   property var scratchEligible: []
   property var scratchPoses: []
-  // Simulation clock (seconds): seeded clip/attack schedules run over this
-  // clock, independent of wall time.
+  // Simulation clock (seconds): the seeded schedules run on it, not wall time.
   property real simClock: 0
   // Mirror follower input (FloorMirror binds the leader Aquarium).
   property var followAquarium: null
@@ -90,14 +71,13 @@ Node {
   property var splashTarget: null
   property real dtLast: 0.016
   property real dtMax: 0
-  // Does any species carry a non-empty attack clip? Recomputed only when the
-  // pool changes: the shipped pool sets attack "" everywhere, so the O(n^2)
-  // proximity pass would scan every pair each frame for nothing.
+  // Any species ships an attack clip (recomputed on pool changes). The
+  // shipped pool has none, so the O(n^2) proximity pass stays off.
   property bool poolAttacks: false
   // One warning per activation when the model module is missing.
   property bool modelWarned: false
-  // Simple shapes, no .glb: the factory default (see LowQuality). Both
-  // schools paint the sprite fish, so leader and reflection always agree.
+  // Simple shapes, no .glb (LowQuality, the factory default): both schools
+  // paint the sprite fish, so leader and reflection agree.
   property bool lowQuality: false
   readonly property bool simulating: active && !following && fishState.length > 0
 
@@ -133,9 +113,7 @@ Node {
     aquarium.poolAttacks = any;
   }
 
-  // One model-failure message per activation: the fish holders all report the
-  // same missing library, and a warning per holder per open filled the journal
-  // (1771 lines in the field report). The library hint is named once.
+  // One failure message per activation for every fish holder.
   function noteModelFailure(reason) {
     if (aquarium.modelWarned) {
       return;
@@ -174,8 +152,8 @@ Node {
     return walls;
   }
 
-  // Inradius of an ALREADY-BUILT walls object: step() builds the walls once
-  // per tick, so it must not pay a second volumeWalls() through inradius().
+  // Inradius of an already-built walls object: step builds the walls once
+  // per tick and must not pay a second volumeWalls().
   function inradiusFrom(walls) {
     let r = walls.cylinder === true ? walls.radius : walls.apothem;
     if (!Number.isFinite(r) || r <= 0) {
@@ -188,9 +166,8 @@ Node {
     return aquarium.inradiusFrom(volumeWalls());
   }
 
-  // Reused pose slot: one object per fish index, filled by Swim.step (or the
-  // rest branch) and read by the node write in the SAME tick. It is never
-  // handed to a later tick.
+  // Reused pose slot per fish: filled by Swim.step (or the rest branch) and
+  // read by the node write in the same tick, never handed to a later one.
   function poseFor(index) {
     let pose = aquarium.scratchPoses[index];
     if (pose === undefined) {
@@ -221,12 +198,9 @@ Node {
     return "";
   }
 
-  // Drop a fish to the sand: a seeded spot near the rim at the seabed height,
-  // the species rest clip and a reduced animation gain (the holder slerps its
-  // joints toward the rest pose, so a resting fish barely moves). A spot
-  // inside 1.2 body lengths of another resting fish is redrawn (4 tries), and
-  // a skipped event still re-arms the schedule. Answers whether the clip
-  // changed, so the caller refreshes the bindings.
+  // Drop a fish to the sand: seeded spot near the rim, rest clip and a
+  // reduced gain. Spots closer than 1.2 bodies to another rest redraw (4
+  // tries); the schedule re-arms either way. Returns whether the clip changed.
   function startRest(index, fish, walls, halfHeight, now) {
     const rng = fish.behavior.rng;
     const half = Number.isFinite(halfHeight) ? halfHeight : aquarium.budget() * 0.5;
@@ -259,8 +233,7 @@ Node {
       hold: hold,
       holdLeft: hold
     };
-    // Refresh the delegate gain without touching the Repeater3D model: the
-    // gains array is replaced, the model and the fish objects stay.
+    // Replace the gains array only: the model and the fish objects stay.
     const gains = fishGains.slice();
     gains[index] = 0.35;
     aquarium.fishGains = gains;
@@ -272,9 +245,8 @@ Node {
     return true;
   }
 
-  // Leave the sand: back to the scheduled clip, full animation gain and the
-  // keep-your-line window, so the fish rejoins the school on its own heading.
-  // A wake keeps a tighter line (1.0) than a finished hold (1.5).
+  // Leave the sand: scheduled clip, full gain. A wake keeps a tighter line
+  // (regain 1.0) than a finished hold (1.5).
   function endRest(fish, regain) {
     fish.rest = null;
     fish.regain = regain === undefined ? 1.5 : regain;
@@ -302,8 +274,8 @@ Node {
     if (!f) {
       return false;
     }
-    // A jump may only use the air under the lid: the arc is 10-20 % of that
-    // headroom, so the visible body never pokes through the top cap.
+    // The arc takes 10-20 % of the air under the lid, so the visible body
+    // never pokes through the top cap.
     const md = fishModels[index];
     const ey = md !== null && md !== undefined && md.yExtent > 0 ? md.yExtent : 0;
     const vh = f.variant !== null && f.variant !== undefined && Number.isFinite(f.variant.height) && f.variant.height > 0 ? f.variant.height : 1;
@@ -330,8 +302,7 @@ Node {
 
   // Data-only rebuild: spawn points and per-fish state, no QML objects.
   function initFish() {
-    // A rebuild starts a fresh clock: a stale dtLast from the previous
-    // activation would be reported as the current frame.
+    // A rebuild resets the clock: a stale dtLast would read as this frame.
     aquarium.simClock = 0;
     aquarium.dtLast = 0.016;
     aquarium.dtMax = 0;
@@ -356,8 +327,8 @@ Node {
       rs = (rs * 1103515245 + 12345) & 0x7fffffff;
       return rs / 0x80000000;
     }
-    // Spawn spacing uses the BODY estimate (a fish is ~2x its fitted height
-    // long), not the height: overlapping births are never acceptable.
+    // Spawn spacing uses the body estimate (~2x the fitted height) so
+    // births never overlap.
     const pts = Swim.spawnPoisson(walls, n, size * 2.2, draw);
     const states = [];
     for (let i = 0; i < n; i++) {
@@ -371,8 +342,7 @@ Node {
       fish.clipChanges = 0;
       fish.attackCount = 0;
       fish.rest = null;
-      // Surge and banking state: the sprint multiplier (1 = cruise) and the
-      // previous yaw the roll rate reads (null resets the history).
+      // Surge multiplier (1 = cruise) and the bank yaw history (null resets).
       fish.surge = 1;
       fish.surgeLeft = 0;
       fish.bankYaw = null;
@@ -406,8 +376,7 @@ Node {
     fishModels = models;
   }
 
-  // Trailing holes are trimmed so the registration arrays carry no dead tail
-  // (the mirror reads them by index).
+  // Trim trailing holes: the mirror reads the arrays by index.
   function unregister(index, node) {
     if (sceneNodes[index] !== node) {
       return;
@@ -427,19 +396,16 @@ Node {
   }
 
   // --------------------------------------------------------------- school ---
-  // The model is the fish count for the whole activation: Qt creates one
-  // delegate per fish and never recreates them (a model change resets all).
+  // The model is the fish count for the whole activation: a model change
+  // resets every delegate.
   Repeater3D {
     model: aquarium.active && !aquarium.following ? aquarium.fishState.length : 0
     delegate: Node {
       id: fishRoot
       required property int index
-      // Progressive appearance WITHOUT touching the Repeater3D model: the
-      // delegate is created once and only the .glb read is delayed, so Qt
-      // never destroys/recreates the fish (a model change resets them all).
-      // The delay grows with the index on purpose (40 fish spread over ~4.8 s):
-      // a cap would land the remaining loads in one frame, the exact
-      // compositor block the stagger exists to avoid.
+      // Only the .glb read is staggered (delay grows with the index): the
+      // delegate exists from the start, and piling loads into one frame
+      // would block the compositor.
       property bool shown: false
       Timer {
         interval: fishRoot.index * 120
@@ -453,14 +419,12 @@ Node {
           width: 1,
           length: 1
         })
-      // A skeleton-driven mesh must NEVER be scaled non-uniformly: the bones
-      // inherit the scale, so a wide/tall variant shears the skin and the
-      // fins stop matching the clip. Skinned fish get one uniform factor.
+      // Skinned meshes must never scale non-uniformly: the bones inherit
+      // the scale and shear the skin, so they get one uniform factor.
       readonly property bool skinned: entry !== null && entry.skinned === true
       scale: skinned ? Qt.vector3d(variant.height, variant.height, variant.height) : Qt.vector3d(variant.length, 1, variant.width)
-      // ISOLATION: InteriorModel.qml imports QtQuick3D.AssetUtils. Behind a
-      // Loader a missing module ends ONLY this loader; the cube, the caps,
-      // the Hull and the HUD keep painting (no 3D fish, one warning).
+      // Isolation: behind a Loader, a missing QtQuick3D.AssetUtils ends
+      // only this loader; the rest of the scene keeps painting.
       Loader {
         id: fishModelLoader
         source: "InteriorModel.qml"
@@ -491,13 +455,9 @@ Node {
         }
         onItemChanged: aquarium.register(fishRoot.index, fishRoot, fishModelLoader.item)
       }
-      // Zero-dependency fish: a camera-facing sprite quad from the built-in
-      // meshes, the same picture the reflection draws. The inverse scale
-      // cancels the delegate's non-uniform variant scale, so the numbers are
-      // plain pixels. LowQuality never loads the holder at all; a holder that
-      // fails INSIDE (assimp missing, undecodable file) reaches
-      // RuntimeLoader.Error long after this QML Loader reached Ready, so its
-      // own modelFailed flag is what asks for the sprite.
+      // Zero-dependency fallback: camera-facing sprite quad; the inverse
+      // scale cancels the variant scale, so numbers are plain pixels. A
+      // holder failing INSIDE asks for it through its own modelFailed flag.
       readonly property bool fallback: aquarium.lowQuality || fishModelLoader.status === Loader.Error || (fishModelLoader.item !== null && fishModelLoader.item.modelFailed === true)
       readonly property real fbLength: aquarium.budget() * Atlantis.FISH_BODY_ASPECT * fishRoot.variant.height
       Node {
@@ -517,38 +477,33 @@ Node {
           materials: aquarium.fishSpriteMaterial(fishRoot.index)
         }
       }
-      // Register the NODE regardless of the model: the Boids writes the
-      // position into it, and with LowQuality the loader never loads (so its
-      // callbacks never run) — without this every fish sat at the centre.
+      // Register the NODE regardless of the model: Boids writes positions
+      // into it, and with LowQuality the loader callbacks never run.
       Component.onCompleted: aquarium.register(fishRoot.index, fishRoot, fishModelLoader.item)
       Component.onDestruction: aquarium.unregister(index, fishRoot)
     }
   }
 
-  // 2D fallback fish: a camera-facing quad with the generated CC0 sprite.
-  // Three colour variants share three materials.
+  // Fallback fish: a camera-facing quad with the CC0 sprite; three colour
+  // variants share three materials.
   readonly property var fishSpriteEuler: {
     const n = aquarium.solid.interiorCameraRotation.times(Qt.vector3d(0, 0, 1));
     const yaw = Math.atan2(n.x, n.z) * 180 / Math.PI;
     const pitch = -Math.asin(Math.max(-1, Math.min(1, n.y))) * 180 / Math.PI;
     return Qt.vector3d(pitch, yaw, 0);
   }
-  // The reflection lives under the mirror node scaled (1, -1, 1), so a
-  // billboard built for the leader faces the wrong way there. The quad's
-  // normal is the parent flip times the local +Z: to keep it on the camera
-  // direction n the local pitch must be asin(n.y) (the leader's -asin(n.y)
-  // mirrored through the Y flip); the yaw is unchanged.
+  // Under the mirror's (1,-1,1) a leader billboard faces the wrong way:
+  // the quad normal is the parent flip times the local +Z, so the local
+  // pitch is asin(n.y) (the leader uses -asin(n.y)); the yaw is unchanged.
   readonly property var mirrorSpriteEuler: {
     const n = aquarium.solid.interiorCameraRotation.times(Qt.vector3d(0, 0, 1));
     const yaw = Math.atan2(n.x, n.z) * 180 / Math.PI;
     const pitch = Math.asin(Math.max(-1, Math.min(1, n.y))) * 180 / Math.PI;
     return Qt.vector3d(pitch, yaw, 0);
   }
-  // BLEND, with the shared mirrorStrength as the opacity: the same materials
-  // paint the leader (1) and its reflection (the floor fade). An alpha-test
-  // (MASK) pass was tried and the whole school vanished, so the sprite art is
-  // kept in the transparent pass; the corner seam that made a fish show over
-  // the desktop is prevented by the containment (inscribed circle), not here.
+  // One set of materials for both schools: opacity is the shared
+  // mirrorStrength (1 for the leader, the floor fade for the reflection).
+  // Mask makes the sprite a depth-written, depth-tested opaque pass.
   readonly property var fishSpriteMaterials: [fishSpriteMat0, fishSpriteMat1, fishSpriteMat2]
   function fishSpriteMaterial(index) {
     return aquarium.fishSpriteMaterials[Math.abs(Math.floor(Number(index) || 0)) % 3];
@@ -593,10 +548,9 @@ Node {
     baseColorMap: fishSpriteTex2
   }
 
-  // The clock owns dt: Interior.tickAll passes the elapsed time between swim
-  // passes (rdt x swimEvery), so the headcount/LOD stride skips keep px/s
-  // constant. The 200 ms clamp only guards a suspended compositor; the old
-  // self-measured 50 ms clamp silently slowed 13+ fish and LOD 2.
+  // Interior.tickAll owns dt: it passes the elapsed time between swim
+  // passes (rdt x swimEvery), so stride skips keep px/s constant. The
+  // 200 ms clamp only guards a suspended compositor.
   function step(dtIn) {
     if (!simulating) {
       return;
@@ -609,13 +563,11 @@ Node {
     dtMax = Math.max(dtMax, dt);
     aquarium.simClock += dt;
     const simNow = aquarium.simClock;
-    // Per-step constants: budget()/inradius() re-read the walls, so they are
-    // hoisted out of the per-fish loops (the walls object is already built).
+    // Hoisted per step: budget()/inradius() would re-read the walls.
     const budget = aquarium.budget();
     const inradius = aquarium.inradiusFrom(walls);
     const boost = 1 + 1.6 * aquarium.disturbance;
-    // Scratch arrays (see the properties): resized in place, never allocated
-    // per tick.
+    // Scratch arrays: resized in place, never allocated per tick.
     const bodies = aquarium.scratchBodies;
     const lengths = aquarium.scratchLengths;
     const radii = aquarium.scratchRadii;
@@ -627,36 +579,29 @@ Node {
     halfHeights.length = count;
     let maxBody = 0;
     for (let i = 0; i < fishState.length; i++) {
-      // Collision and containment come from the REAL post-fit extents the
-      // holder reports. The contain-fit box is the body (height x
-      // height*FISH_BODY_ASPECT), so a species fills it and the extents cover
-      // head and tail; until the first bounds exist the same box is assumed.
+      // Containment uses the REAL post-fit extents of the holder; before
+      // the first bounds, the contain-fit box (height x FISH_BODY_ASPECT)
+      // is assumed.
       const fish = fishState[i];
       const md = fishModels[i];
       const ex = md !== null && md !== undefined && md.xExtent > 0 ? md.xExtent : 0;
       const ez = md !== null && md !== undefined && md.zExtent > 0 ? md.zExtent : 0;
       const ey = md !== null && md !== undefined && md.yExtent > 0 ? md.yExtent : 0;
-      // The sprite fallback has no holder bounds: use its own square quad
-      // (length x length) and the species height, or the fish leaves the
-      // solid at the walls. The glb path keeps the post-fit extents.
+      // The sprite fallback has no holder bounds, so it sizes from the
+      // budget and the species variant.
       const vh = fish.variant !== null && fish.variant !== undefined && Number.isFinite(fish.variant.height) && fish.variant.height > 0 ? fish.variant.height : 1;
       const spriteSide = budget * Atlantis.FISH_BODY_ASPECT * vh;
-      // Contain the VISIBLE body, not the transparent square around it: the
-      // art spans the quad width and one body height, so the body box is
-      // (side x budget) and its half diagonal is what a yawed fish sweeps.
-      // Using the quad circumradius reserved a sphere 40 % bigger and parked
-      // the school in the middle of the tank.
+      // Contain the VISIBLE body (side x one body height), not the
+      // transparent square around it: its half diagonal is what a yawed
+      // fish sweeps.
       const bodyHeight = budget * vh;
       const spriteRadius = 0.5 * Math.sqrt(spriteSide * spriteSide + bodyHeight * bodyHeight);
-      // Horizontal bounding circle of the body as it is REALLY drawn: the
-      // containment must clear the head and the tail, not just the centre of mass.
+      // Horizontal bounding circle: the containment must clear head and tail.
       const radius = ex > 0 && ez > 0 ? 0.5 * Math.sqrt(ex * ex + ez * ez) : spriteRadius;
-      // Vertical half extent: the species body height. The sprite art fills
-      // one body height of its taller quad, so its own half height is what
-      // must stay between the floor and the lid.
+      // Vertical half extent: the species body height, which must stay
+      // between the floor and the lid.
       const halfHeight = ey > 0 ? 0.5 * ey : bodyHeight * 0.5;
-      // Separation distance: the longest visible side (the body length), or
-      // the sprite side while the holder has no bounds.
+      // Separation distance: the longest visible side.
       const body = ex > 0 || ez > 0 || ey > 0 ? Math.max(ex, ey, ez) : spriteSide;
       bodies[i] = body;
       lengths[i] = body;
@@ -664,9 +609,8 @@ Node {
       halfHeights[i] = halfHeight;
       maxBody = Math.max(maxBody, body);
     }
-    // Crowd cap: a separation nobody can satisfy is worse than a smaller
-    // one (the relaxation would give up and leave overlaps). The tank area
-    // bounds the pair distance each fish can claim.
+    // Crowd cap: the tank area bounds the separation each fish can claim;
+    // an unsatisfiable separation leaves overlaps anyway.
     const area = Math.PI * inradius * inradius;
     const sepCap = fishState.length > 0 ? 0.42 * Math.sqrt(area / fishState.length) : Infinity;
     for (let i = 0; i < bodies.length; i++) {
@@ -674,10 +618,8 @@ Node {
     }
     const grid = fishState.length > 8 ? Swim.buildGrid(fishState, Math.max(Swim.PERCEPTION_RADIUS, maxBody * 3)) : null;
     if (breachOn) {
-      // Eligible indexes only: the shark and both turtles never leave the
-      // water, so an ineligible species can no longer swallow the event (the
-      // old retry loop re-armed the timer on its first call and attempts 2-4
-      // returned -1).
+      // Eligible indexes only: the shark and the turtles never leave the
+      // water, so they cannot swallow a jump event.
       const eligible = aquarium.scratchEligible;
       eligible.length = 0;
       for (let i = 0; i < fishState.length; i++) {
@@ -690,9 +632,8 @@ Node {
         startJump(pick, walls, now);
       }
     }
-    // Fast spin: the school panics. The chance is per second
-    // (disturbance * 0.35) scaled by dt, so the event rate does not depend on
-    // the clock; only a seeded ELIGIBLE fish is picked.
+    // Fast spin: panic jumps at disturbance * 0.35 per second (dt-scaled),
+    // among seeded eligible fish only.
     if (aquarium.disturbance > 0.05 && Swim.frandom() < aquarium.disturbance * 0.35 * dt) {
       const n = fishState.length;
       const start = n > 0 ? Math.floor(Swim.frandom() * n) % n : 0;
@@ -706,16 +647,14 @@ Node {
     }
     const poses = aquarium.scratchPoses;
     let clipChanged = false;
-    // Jacobi update with a seeded shuffled order: every steering term below
-    // reads the PRE-tick snapshot captured here, so a turn cannot propagate
-    // through the school inside one frame (no lockstep headings).
+    // Jacobi update, seeded shuffled order: steering reads the pre-tick
+    // snapshot, so a turn cannot propagate through the school in one frame.
     const order = Swim.beginTick(fishState);
     for (let k = 0; k < order.length; k++) {
       const i = order[k];
       const fish = fishState[i];
-      // Surge schedule (independent of the cube): armed on every due tick so
-      // attempts never queue; the multiplier holds for its seeded window and
-      // decays back to the cruise afterwards.
+      // Surge: armed on every due tick so attempts never queue; the
+      // multiplier holds its seeded window, then decays to the cruise.
       if (Behavior.surgeDue(fish.behavior, simNow)) {
         Behavior.surgeArmed(fish.behavior, simNow, fish.behavior.rng);
         fish.surgeLeft = fish.behavior.surge.hold;
@@ -729,17 +668,15 @@ Node {
       } else {
         fish.surge = 1;
       }
-      // A hard shake wakes the fish; a busy tank never starts a rest. The
-      // sand spot also keeps its distance from the other resting fish
-      // (startRest enforces it).
+      // A hard shake or a strong push wakes a resting fish; a busy tank
+      // never starts a rest.
       if (fish.rest !== null && fish.rest !== undefined && (Swim.restDisturbed(aquarium.disturbance) || Swim.restPushed(fish.position, fish.rest, Swim.REST_PUSH_LIMIT))) {
         endRest(fish, 1.0);
         clipChanged = true;
       }
-      // Rest owns the fish before anything else: the school, the breach and
-      // the clip schedule stay out of its way while it is on the sand. The
-      // schedule is re-armed on every attempt, so a busy frame cannot pile
-      // attempts up; a resting or breaching fish is never eligible.
+      // Rest owns the fish before the school, the breach and the clip
+      // schedule; a resting or breaching fish is never eligible, and the
+      // schedule re-arms on every attempt so busy frames never pile up.
       if ((fish.rest === null || fish.rest === undefined) && !fish.breach && Swim.restAllowed(aquarium.disturbance) && Behavior.restDue(fish.behavior, simNow)) {
         if (startRest(i, fish, walls, halfHeights[i], simNow)) {
           clipChanged = true;
@@ -766,13 +703,11 @@ Node {
       const breachMaxY = wasBreaching ? fish.breach.maxY : 0;
       const breachT0 = wasBreaching ? fish.breach.t0 : 0;
       const breachEntry = wasBreaching ? fish.breach.logEntry : undefined;
-      // Constant cruise: the clip clock wraps, so any speed modulation keyed
-      // to it reads as a repeated surge (small jumps in a loop).
-      // Cruise breathing: a slow per-fish sine (period 6-15 s) so a fish
-      // accelerates and coasts instead of gliding at one frozen speed.
+      // Cruise breathing: a slow per-fish sine (period 6-15 s). Speed is
+      // never keyed to the clip clock, which wraps into repeated surges.
       const phaseMod = 1 + 0.22 * Math.sin(2 * Math.PI * (simNow / Math.max(4, fish.speedPeriod)) + fish.speedPhase);
-      // Cruise x breathing x spin panic x surge: the multipliers only scale
-      // the speed, never the heading or the containment.
+      // Cruise x breathing x panic x surge: speed multipliers only, never
+      // the heading or the containment.
       Swim.step(fish, fishState, walls, levelY, waterLevel, fishSpeed * phaseMod * boost * fish.surge, bodies[i], grid, dt, radii[i], halfHeights[i], aquarium.poseFor(i), true);
       if (wasBreaching && !fish.breach) {
         splash(fish.position.x, fish.position.z, walls.surfaceY);
@@ -781,8 +716,7 @@ Node {
           breachEntry.dur = now / 1000 - breachT0;
         }
       }
-      // A jump invalidates the yaw history: the landing must not bank the
-      // body with the spike of the arc.
+      // A jump resets the yaw history: the landing must not bank on the arc.
       if (wasBreaching || (fish.breach !== null && fish.breach !== undefined)) {
         fish.bankReset = true;
       }
@@ -794,10 +728,9 @@ Node {
     // Hard non-overlap pass before any node write: two fish never share the
     // same space (the soft separation alone can be overruled by cohesion).
     Swim.resolveOverlaps(fishState, walls, bodies, radii, halfHeights);
-    // Clip rotation + proximity attack (data only, seeded): the swimmers are
-    // already integrated and de-overlapped, so a clip event never touches the
-    // trajectories. Bodies fall back to the size budget before model bounds
-    // are valid (so the 1.2-body range still means something).
+    // Clip rotation + proximity attack (data only, seeded): runs after
+    // integration, so a clip event never touches trajectories. Bodies fall
+    // back to the budget before model bounds are valid.
     const liveLengths = aquarium.scratchLiveLengths;
     liveLengths.length = count;
     for (let i = 0; i < count; i++) {
@@ -821,8 +754,8 @@ Node {
         clipChanged = true;
       }
     }
-    // Proximity attack (O(n^2)) runs only when some species carries an
-    // attack clip: tickAttackEnd above still ends an attack that started.
+    // The O(n^2) pass runs only when the pool ships attack clips; attacks
+    // already started still end in tickAttackEnd above.
     if (aquarium.poolAttacks) {
       for (let i = 0; i < fishState.length; i++) {
         const a = fishState[i];
@@ -870,20 +803,16 @@ Node {
       const entry = fishPool[i % fishPool.length];
       const s = poses[i];
       node.position = fish.position;
-      // Quaternion composition, not euler angles: eulerRotation is ordered
-      // YXZ, so a yawed fish would pitch/roll about WORLD axes and its lateral
-      // tail sway would read as up/down. Yaw about world Y, then pitch about
-      // the fish's OWN lateral axis, then the per-species roll.
+      // Quaternion composition, not eulerRotation (fixed order YXZ): yaw
+      // about world Y, pitch about the fish's own lateral axis, then the
+      // per-species roll.
       const yawDeg = Swim.headingToYawDeg(s.yaw * 180 / Math.PI, entry.axis || "Zp");
-      // A rotation about +X maps the model's forward (+Z) to (0, -sin, cos):
-      // a POSITIVE angle points the nose DOWN. fish.pitch is the climb angle
-      // (negative while ascending, see Swim.step/breachStep), so the node needs
-      // the SAME sign: negating it made every breach leave the water tail
-      // first and dive back nose-down.
+      // A rotation about +X maps the model forward (+Z) to (0, -sin, cos):
+      // a positive angle points the nose DOWN. fish.pitch is the climb
+      // angle (negative while ascending), so the node keeps the same sign.
       const pitchDeg = s.pitch * 180 / Math.PI + (entry.pitchOff || 0);
-      // Banking: a sharp turn rolls the body into the turn, so the fish reads
-      // as swimming instead of sliding. The rate comes from the previous yaw;
-      // a jump resets the history (bankReset) so the arc never banks the body.
+      // Banking: a turn rolls the body in, driven by the yaw rate; a jump
+      // resets the history, so the arc never banks the landing.
       let yawRate = 0;
       if (!fish.bankReset && typeof fish.bankYaw === "number") {
         let delta = yawDeg - fish.bankYaw;
@@ -917,15 +846,12 @@ Node {
       readonly property var leaderModel: aquarium.followAquarium !== null && aquarium.followAquarium !== undefined && aquarium.followAquarium.fishModels[index] !== undefined ? aquarium.followAquarium.fishModels[index] : null
       position: leaderNode !== null ? leaderNode.position : Qt.vector3d(0, 0, 0)
       rotation: leaderNode !== null ? leaderNode.rotation : Qt.quaternion(1, 0, 0, 0)
-      // The whole mirrored Interior already hangs under FloorMirror's node
-      // (scale 1, -1, 1 at 2 * planeY): that flip IS the reflection. A second
-      // Y flip here cancelled it and the reflected school swam upright. Copy
-      // the leader's scale verbatim: the body ends upside down, showing the
-      // belly the way a floor mirror must.
+      // FloorMirror's node (scale 1,-1,1 at 2*planeY) is the reflection
+      // itself: copy the leader's scale verbatim. A second Y flip here
+      // would cancel the flip and the reflected school would swim upright.
       scale: leaderNode !== null ? leaderNode.scale : Qt.vector3d(1, 1, 1)
-      // Same isolation as the leader school: one Loader per reflected fish.
-      // Its own file is parsed ONLY while the leader draws a real model: a
-      // .glb copy is never loaded to sit hidden behind a leader fallback.
+      // One Loader per reflected fish, parsed only while the leader draws
+      // a real model: a copy never loads behind a leader fallback.
       Loader {
         id: mirrorModelLoader
         source: "InteriorModel.qml"
@@ -945,33 +871,26 @@ Node {
         }
         onItemChanged: aquarium.register(mirrorRoot.index, mirrorRoot, mirrorModelLoader.item)
       }
-      // Same zero-dependency fish for the reflection: without it the mirror
-      // shows an empty tank while the leader swims.
+      // The reflection draws the same fallback, or the mirror shows an
+      // empty tank while the leader swims.
       readonly property var leaderFish: aquarium.followAquarium !== null && aquarium.followAquarium !== undefined && aquarium.followAquarium.fishState[index] !== undefined ? aquarium.followAquarium.fishState[index] : null
       readonly property var variant: leaderFish !== null ? leaderFish.variant : ({
           height: 1,
           width: 1,
           length: 1
         })
-      // The reflection must show the SAME thing as the leader, never a
-      // stand-in the leader does not paint: it copies the leader delegate's
-      // OWN state instead of re-answering the quality knobs. shown false
-      // covers the 120 ms stagger (leader still loading, so nothing to
-      // reflect yet); fallback true covers LowQuality AND a holder that
-      // failed inside (assimp missing). Both are false while the leader
-      // draws a real .glb, which is what keeps sprite fish out of a
-      // high-quality tank.
+      // The reflection copies the leader delegate's OWN state, never the
+      // quality knobs: fallback needs the leader shown AND falling back, so
+      // a high-quality tank never shows a sprite fish in the mirror.
       readonly property var leaderModelNow: aquarium.followAquarium !== null && aquarium.followAquarium !== undefined && aquarium.followAquarium.fishModels[index] !== undefined ? aquarium.followAquarium.fishModels[index] : null
       readonly property bool fallback: leaderNode !== null && leaderNode.fallback === true && leaderNode.shown === true
-      // Same size as the leader quad: the contain-fit box is the body, so
-      // the sprite reads at the fish's visible height.
+      // Same size as the leader quad (the contain-fit box is the body).
       readonly property real fbLength: aquarium.budget() * Atlantis.FISH_BODY_ASPECT * variant.height
       Node {
         visible: mirrorRoot.fallback
         scale: Qt.vector3d(1 / Math.max(0.01, Math.abs(mirrorRoot.scale.x)), 1, 1 / Math.max(0.01, Math.abs(mirrorRoot.scale.z)))
-        // The SAME camera-facing sprite as the leader, billboarded for the
-        // flipped frame (mirrorSpriteEuler) and faded with the floor through
-        // the shared sprite materials (aquarium.mirrorStrength).
+        // Billboarded for the flipped frame (mirrorSpriteEuler), faded
+        // through the shared sprite materials (mirrorStrength).
         Model {
           source: "#Rectangle"
           pickable: false
@@ -987,7 +906,6 @@ Node {
     }
   }
 
-  // Unit quaternion for a rotation of 'deg' about the given axis.
   function axisAngle(x, y, z, deg) {
     const half = deg * Math.PI / 360;
     const s = Math.sin(half);

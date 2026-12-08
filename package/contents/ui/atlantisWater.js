@@ -4,20 +4,17 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Atlantis water model (option C, texture-dominant): minimal correct CPU
-// swell (3 LONG directional sines, effective amplitude <= 1 % of the column,
-// wall-attenuated, no Gerstner, no lateral deformation) + containment helpers
-// (amplitude budget, per-vertex Y clamp, smoothstep wall attenuation, fish
-// ceiling) + the subdivided sheet grid and its LOD. Pure JS, offscreen-testable.
-// No slosh: the sheet stays level (user decision, less visual noise).
+// Atlantis water model (pure JS): CPU swell of 3 long directional sines (no
+// Gerstner, amplitude <= 1 % of the column, wall-attenuated) + containment
+// helpers + the subdivided sheet grid and its LOD. The sheet stays level.
 
 .import "layerGeometry.js" as LayerGeometry
 .import "atlantisGeometry.js" as Geometry
 
 const finiteOr = LayerGeometry.finiteOr;
 
-// Relative wavelengths (x footprint diameter): 25-50 % of the visible width
-// (short waves alias on the coarse grid); shares sum 0.9.
+// Wavelengths relative to the x footprint diameter (short waves alias on
+// the coarse grid); the sine shares sum 0.9.
 const WAVE_L = [0.40, 0.30, 0.45];
 const WAVE_SHARE = [0.4, 0.3, 0.2];
 const WAVE_DIR = [0, 50, 115];
@@ -33,7 +30,6 @@ function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
-// Component table: k, A, D, omega, phi (no Gerstner Q).
 function waveComponents(diameter, ampTotal, speed) {
   const d = finiteOr(diameter);
   const a = finiteOr(ampTotal);
@@ -58,7 +54,7 @@ function waveComponents(diameter, ampTotal, speed) {
   return out;
 }
 
-// Vertical swell offset at precomputed D_i.p dots.
+// Vertical swell offset at precomputed D_i.p dot products.
 function waveHeight(dots, t, comp) {
   const pt = finiteOr(t);
   const tt = pt === null ? 0 : pt;
@@ -84,11 +80,9 @@ function waveAmplitudeBound(ampTotal) {
   return (a === null || a < 0 ? 0 : a) * 0.9;
 }
 
-// Fast-spin shake add-on, QUANTISED to four buckets (0 / 25 / 50 / 100 % of
-// 1 % of the water column). The mesh buffers do not rebuild per change, but
-// the component table is a fresh object and the swell should read as steps;
-// four buckets keep both costs bounded. Bucket 0 is also the falling edge,
-// so the amplitude returns exactly to the knob.
+// Fast-spin shake add-on, quantised to four buckets (0 / 25 / 50 / 100 % of
+// 1 % of the column): the component table is a fresh object per change, and
+// bucket 0 returns the amplitude exactly to the knob.
 function swellShake(usableHeight, disturbance) {
   const u = finiteOr(usableHeight);
   const d = finiteOr(disturbance);
@@ -153,17 +147,6 @@ function wallAttenuation(x, z, walls, marginWall) {
   return smoothstep(0, mw, wallDistance(x, z, walls));
 }
 
-// Fish ceiling: surface minus fish margin minus the swell bound.
-function fishCeiling(surfaceY, usableHeight, ampBound, fishMarginPct) {
-  const s = finiteOr(surfaceY) === null ? 0 : surfaceY;
-  const u = finiteOr(usableHeight);
-  const uh = u === null || u <= 0 ? 0 : u;
-  const b = finiteOr(ampBound) === null ? 0 : ampBound;
-  const p = finiteOr(fishMarginPct);
-  const pct = p === null ? 6 : clamp(p, 2, 15);
-  return s - Math.max(uh * pct / 100, 4) - b;
-}
-
 // Radial extent of the silhouette at azimuth theta (rad): the drum radius,
 // or the N-gon face-plane intersection a / max_k cos(theta - alpha_k).
 function silhouetteRadius(theta, sides, apothem, radius, useDisc) {
@@ -188,16 +171,12 @@ function silhouetteRadius(theta, sides, apothem, radius, useDisc) {
 
 // Subdivided water surface: rings x segments polar grid clipped to the
 // silhouette, so the swell displaces the WHOLE sheet (a centre+rim fan
-// would stay nearly flat). Same azimuth/UV convention as capGeometry.js:
-// x = r*sin(a), z = r*cos(a), u/v in [0,1] over the bounding radius.
-// Degenerate input answers EMPTY arrays (the safe mid-sync state).
+// stays nearly flat). Same azimuth/UV convention as capGeometry.js.
 function waterGridGeometry(sides, apothem, radius, useDisc, rings, segments) {
   const nr = Math.floor(finiteOr(rings) === null ? 0 : rings);
-  // POLYGON: two samples per side, so the ring lands on every CORNER and on
-  // every face midpoint. A regular angular grid (e.g. 12 around a square)
-  // never samples the corners: the boundary becomes a chord and the sheet
-  // visibly cuts the polygon's tips. The counted LOD keeps governing the
-  // radial rings; the angular count is the silhouette's own.
+  // POLYGON: two samples per side (ring lands on corners and face
+  // midpoints); a regular angular grid misses the corners and the boundary
+  // chords cut the silhouette tips. `segments` governs the disc only.
   const ns = useDisc === true ? Math.floor(finiteOr(segments) === null ? 0 : segments) : 2 * Math.max(3, Math.floor(finiteOr(sides) === null ? 0 : sides));
   const empty = {
     positions: [],
@@ -252,8 +231,8 @@ function waterGridGeometry(sides, apothem, radius, useDisc, rings, segments) {
   };
 }
 
-// --- Mesh LOD with hysteresis (~15 %), decided OUTSIDE the animation tick.
-// Level 0 = 6x20, 1 = 9x32, 2 = 12x40; boundaries 250 / 700 px of face width.
+// --- Mesh LOD (rings x segments) with ~15 % hysteresis, decided OUTSIDE
+// the animation tick; boundaries 250 / 700 px of face width.
 const LOD_RINGS = [4, 6, 8];
 const LOD_SEGS = [8, 12, 16];
 const LOD_BOUNDS = [250, 700];

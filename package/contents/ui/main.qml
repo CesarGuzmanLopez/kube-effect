@@ -67,9 +67,8 @@ KWinComponents.SceneEffect {
     onActivated: effect.toggle()
   }
 
-  // One frame (plus a little) between the state flip and the first painted
-  // frame: enough for the camera to sit at the close radius, short enough to
-  // read as "the desktop unfolds".
+  // One frame between the state flip and the show: the camera sits at the
+  // close radius before the effect window appears.
   Timer {
     id: showTimer
     interval: 40
@@ -82,11 +81,9 @@ KWinComponents.SceneEffect {
     onTriggered: effect.visible = false // qmllint disable missing-property
   }
 
-  // A held key auto-repeats and every repeat used to toggle the cube: two
-  // accepted toggles never sit closer than this gap. The SceneEffect exposes
-  // ONLY its own members (visible, activated, delegate...), never QQuickItem
-  // ones: an unqualified write to e.g. `opacity` resolves to the JS global
-  // object and throws "Invalid write to global property".
+  // A held key auto-repeats: two accepted toggles never sit closer than
+  // this gap. SceneEffect exposes only its own members, never QQuickItem
+  // ones: an unqualified write resolves to the JS global and throws.
   property double lastToggleTime: 0
   readonly property int minToggleGapMs: 300
 
@@ -113,8 +110,7 @@ KWinComponents.SceneEffect {
     return typeof name === "string" && name.length > 0 ? name : "";
   }
 
-  // Name of the output under the pointer (or of the active window's output
-  // when Workspace.screenAt is unavailable).
+  // Output under the pointer, or the active window's output without screenAt.
   function screenUnderCursorName() {
     try {
       return screenName(KWinComponents.Workspace.screenAt(KWinComponents.Workspace.cursorPos)); // qmllint disable missing-property
@@ -134,10 +130,9 @@ KWinComponents.SceneEffect {
       deactivateTimer.stop();
     }
     cursorScreenName = screenUnderCursorName();
-    // State first, window second: `activated` builds the SceneView and starts
-    // the camera at the close radius while the desktop still paints normally.
-    // Showing the view in the same frame instead exposed one frame of the
-    // bare hull (the wallpaper filling the screen) before the cube appeared.
+    // State first, window second: `activated` builds the SceneView and parks
+    // the camera at the close radius while the desktop still paints. Showing
+    // the view in the same frame would expose one frame of bare hull.
     activated = true;
     showTimer.restart();
   }
