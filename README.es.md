@@ -27,11 +27,11 @@ escritorios usan el fondo de KDE `fondo-1.jpg`.
 
 ## Vídeo
 
-[![Demostración de Kube Effect](docs/screenshots/01-polygon-aquarium-hd.jpg)](https://github.com/CesarGuzmanLopez/kube-effect/releases/download/v0.1/kube-effect-0.1-demo.mp4)
+![El acuario nadando dentro del cubo](docs/video/demo.gif)
 
-Cinco minutos de recorrido: el cubo, el acuario, la bola de nieve, las capas de
-ventana y el módulo de ajustes. La imagen abre el vídeo;
-[descarga la demostración (~18 MB)](https://github.com/CesarGuzmanLopez/kube-effect/releases/download/v0.1/kube-effect-0.1-demo.mp4).
+Siete segundos del acuario dentro del cubo (GIF, 2,6 MB). El recorrido completo
+de cinco minutos cubre la bola de nieve, las capas de ventana y el módulo de
+ajustes: [descarga la demostración (~18 MB)](https://github.com/CesarGuzmanLopez/kube-effect/releases/download/v0.1.1/kube-effect-0.1.1-demo.mp4).
 
 ## Instalación
 

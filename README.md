@@ -27,11 +27,11 @@ wallpaper `fondo-1.jpg`.
 
 ## Video
 
-[![Kube Effect demo](docs/screenshots/01-polygon-aquarium-hd.jpg)](https://github.com/CesarGuzmanLopez/kube-effect/releases/download/v0.1/kube-effect-0.1-demo.mp4)
+![The aquarium swimming inside the cube](docs/video/demo.gif)
 
-A five minute walkthrough of the effect: the cube, the aquarium, the snow globe,
-the window layers and the settings module. The still above opens the clip;
-[download the demo (~18 MB)](https://github.com/CesarGuzmanLopez/kube-effect/releases/download/v0.1/kube-effect-0.1-demo.mp4).
+Seven seconds of the aquarium inside the cube (GIF, 2.6 MB). The full five
+minute walkthrough covers the snow globe, the window layers and the settings
+module: [download the demo (~18 MB)](https://github.com/CesarGuzmanLopez/kube-effect/releases/download/v0.1.1/kube-effect-0.1.1-demo.mp4).
 
 ## Install
 
