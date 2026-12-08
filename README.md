@@ -33,6 +33,10 @@ wallpaper `fondo-1.jpg`.
 
 ## Install
 
+From the KDE Store: [https://store.kde.org/p/2383743/](https://store.kde.org/p/2383743/)
+
+Or manually:
+
 1. Download `kube-effect-<version>.tar.gz` from the latest release.
 2. Install it from *System Settings → Desktop Effects → Install from file*, or
    run `kpackagetool6 --type KWin/Effect --install kube-effect-<version>.tar.gz`.

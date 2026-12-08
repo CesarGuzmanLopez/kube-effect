@@ -33,6 +33,10 @@ escritorios usan el fondo de KDE `fondo-1.jpg`.
 
 ## Instalación
 
+Desde la KDE Store: [https://store.kde.org/p/2383743/](https://store.kde.org/p/2383743/)
+
+O a mano:
+
 1. Descarga `kube-effect-<versión>.tar.gz` del último lanzamiento.
 2. Instálalo desde *Preferencias del sistema → Efectos del escritorio →
    Instalar desde archivo*, o ejecuta
