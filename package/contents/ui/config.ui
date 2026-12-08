@@ -3504,7 +3504,7 @@ echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</st
                                         <item>
                                             <widget class="QLabel" name="versionLabel">
                                                 <property name="text">
-                                                    <string notr="true">kube-effect 0.1</string>
+                                                    <string notr="true">kube-effect 0.1.1</string>
                                                 </property>
                                                 <property name="sizePolicy">
                                                     <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
