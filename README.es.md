@@ -29,9 +29,7 @@ escritorios usan el fondo de KDE `fondo-1.jpg`.
 
 ![El acuario nadando dentro del cubo](docs/video/demo.gif)
 
-Siete segundos del acuario dentro del cubo (GIF, 2,6 MB). El recorrido completo
-de cinco minutos cubre la bola de nieve, las capas de ventana y el módulo de
-ajustes: [descarga la demostración (~18 MB)](https://github.com/CesarGuzmanLopez/kube-effect/releases/download/v0.1.1/kube-effect-0.1.1-demo.mp4).
+[![Recorrido de Kube effect](https://img.youtube.com/vi/q2pRkBp-pHw/maxresdefault.jpg)](https://www.youtube.com/watch?v=q2pRkBp-pHw)
 
 ## Instalación
 
@@ -134,3 +132,7 @@ El código es CC0-1.0 (Cesar Gerardo Guzman Lopez). Ocho archivos QML parten
 del ejemplo QML de KDE y conservan el copyright de Vlad Zahorodnii bajo la
 misma dedicación. Los assets incluidos mantienen su licencia (CC0-1.0 o
 CC BY 4.0) y están listados en [docs/ATTRIBUTIONS.md](docs/ATTRIBUTIONS.md).
+
+---
+
+[Read in English](README.md)

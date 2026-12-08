@@ -29,9 +29,7 @@ wallpaper `fondo-1.jpg`.
 
 ![The aquarium swimming inside the cube](docs/video/demo.gif)
 
-Seven seconds of the aquarium inside the cube (GIF, 2.6 MB). The full five
-minute walkthrough covers the snow globe, the window layers and the settings
-module: [download the demo (~18 MB)](https://github.com/CesarGuzmanLopez/kube-effect/releases/download/v0.1.1/kube-effect-0.1.1-demo.mp4).
+[![Kube effect walkthrough](https://img.youtube.com/vi/q2pRkBp-pHw/maxresdefault.jpg)](https://www.youtube.com/watch?v=q2pRkBp-pHw)
 
 ## Install
 
@@ -129,3 +127,7 @@ The code is CC0-1.0 (Cesar Gerardo Guzman Lopez). Eight QML files start from
 KDE's QML effect example and keep Vlad Zahorodnii's copyright under the same
 grant. Bundled assets keep their own licences (CC0-1.0 or CC BY 4.0) and
 appear in [docs/ATTRIBUTIONS.md](docs/ATTRIBUTIONS.md).
+
+---
+
+[Leer en español](README.es.md)
