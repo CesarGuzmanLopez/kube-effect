@@ -25,6 +25,14 @@ wallpaper `fondo-1.jpg`.
 | ![Triangle](docs/screenshots/17-triangle-aquarium-hd.jpg)<br>3 desktops, aquarium | ![Triangle globe](docs/screenshots/18-triangle-christmas-hd.jpg)<br>3 desktops, snow globe |
 | ![Sheet](docs/screenshots/19-sheet-aquarium.jpg)<br>2 desktops flatten to a sheet | ![Sheet with caps](docs/screenshots/20-sheet-caps.jpg)<br>Sheet, both caps |
 
+## Video
+
+[![Kube Effect demo](docs/screenshots/01-polygon-aquarium-hd.jpg)](https://github.com/CesarGuzmanLopez/kube-effect/releases/download/v0.1/kube-effect-0.1-demo.mp4)
+
+A five minute walkthrough of the effect: the cube, the aquarium, the snow globe,
+the window layers and the settings module. The still above opens the clip;
+[download the demo (~18 MB)](https://github.com/CesarGuzmanLopez/kube-effect/releases/download/v0.1/kube-effect-0.1-demo.mp4).
+
 ## Install
 
 1. Download `kube-effect-<version>.tar.gz` from the latest release.

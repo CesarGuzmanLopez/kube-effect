@@ -25,6 +25,14 @@ escritorios usan el fondo de KDE `fondo-1.jpg`.
 | ![Triángulo](docs/screenshots/17-triangle-aquarium-hd.jpg)<br>3 escritorios, acuario | ![Triángulo bola](docs/screenshots/18-triangle-christmas-hd.jpg)<br>3 escritorios, bola de nieve |
 | ![Hoja](docs/screenshots/19-sheet-aquarium.jpg)<br>2 escritorios se aplanan a hoja | ![Hoja con tapas](docs/screenshots/20-sheet-caps.jpg)<br>Hoja con ambas tapas |
 
+## Vídeo
+
+[![Demostración de Kube Effect](docs/screenshots/01-polygon-aquarium-hd.jpg)](https://github.com/CesarGuzmanLopez/kube-effect/releases/download/v0.1/kube-effect-0.1-demo.mp4)
+
+Cinco minutos de recorrido: el cubo, el acuario, la bola de nieve, las capas de
+ventana y el módulo de ajustes. La imagen abre el vídeo;
+[descarga la demostración (~18 MB)](https://github.com/CesarGuzmanLopez/kube-effect/releases/download/v0.1/kube-effect-0.1-demo.mp4).
+
 ## Instalación
 
 1. Descarga `kube-effect-<versión>.tar.gz` del último lanzamiento.
