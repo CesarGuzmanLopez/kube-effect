@@ -86,6 +86,6 @@ Every file was checked on download: binary glTF 2.0, no `extensionsRequired`
 
 Eight files (`main.qml`, `ScreenView.qml`, `DesktopView.qml`, `Cube.qml`,
 `CubeFace.qml`, `CubeCameraController.qml`, `HullBackground.qml`,
-`constants.js`) start from the KWin QML effect example by Vlad Zahorodnii,
+`domain/common/constants/core.js`) start from the KWin QML effect example by Vlad Zahorodnii,
 published under CC0-1.0 (2023-02) and later MIT. The CC0 grant is irrevocable,
 so those files stay CC0-1.0, with his copyright line preserved.

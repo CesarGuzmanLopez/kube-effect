@@ -51,6 +51,25 @@ Un cambio por vez, verificado antes del siguiente.
 
 ### `contents/ui/` — escena
 
+Estructura (sin duplicados; una sola copia por archivo):
+`main.qml` (raíz, único entry point de KWin) + `modelBytes.js` (generado),
+`domain/` (JS puro por feature: `aquarium/` —`atlantisSwim.js` fachada sobre
+`atlantisSwimState/Rest/World.js`, `atlantisBehavior/Constants/Flora/Substrate/
+Water.js`, `atlantisBubbles.js`, `atlantisVolume.js`, `atlantisGeometry.js`
+(solo `wallDistance`)—; `christmas/`; `interior/`; `windowlayers/edges.js`;
+`common/scalars.js`, `common/geometry/{layerGeometry,hullGeometry}.js`,
+`common/constants/{helpers,background,camera,cylinder,caps,interior,floor,
+sources}.js` con `core.js` como fachada `Constants.*`),
+`scene/` (nodos/controles QML: `camera/`, `cube/`, `background/`, `floor/`,
+`windowlayers/`, `debug/`, `model/` —`InteriorModel.qml`, compartido—) y
+`views/` (composición por feature: `aquarium/`, `christmas/`,
+`interior/` —`Interior.qml` + `InteriorTorus.qml`—). Dirección de dependencias:
+`views → scene/model`, `scene → views/interior` solo vía `Cube`/`FloorMirror`
+(al interior como propiedad/tipo); `domain` no importa QML de escena.
+Los imports QML entre carpetas son por directorio (`import "../cube"`); los JS,
+por fichero. Las rutas de assets (`Qt.resolvedUrl`, `Loader.source`) se
+resuelven desde la carpeta del QML que las declara.
+
 - `main.qml` — SceneEffect raíz; UN `ShortcutHandler` (`Meta+C`,
   reasignable). `Meta+Shift+C` es solo el atajo del arnés anidado.
 - `Cube.qml` / `CubeFace.qml` / `CapsPair.qml` / `Cap*.qml` — sólido
@@ -59,10 +78,10 @@ Un cambio por vez, verificado antes del siguiente.
   vista por pantalla/escritorio y cámara.
 - `HullBackground.qml` (+`HullGradient/Radial/Video.qml`) — fondo del
   casco: color/gradiente/imagen/vídeo, degrada con Loader.
-- `Interior.qml` — objeto interior; una sola fuente activa
+- `Interior.qml` (`views/interior/`) — objeto interior; una sola fuente activa
   (`InteriorSource`); los gates de volumen Atlantis (`atlantisVolumeOk`:
   `faceCount >= 3 && !isSheet`) también aplican a Christmas.
-- `InteriorModel.qml` — .glb/.gltf/.obj (único import de AssetUtils, tras
+- `InteriorModel.qml` (`scene/model/`, compartido) — .glb/.gltf/.obj (único import de AssetUtils, tras
   Loader). Player de clips propio: `clipName` por nombre (nunca cae al
   índice 0), `motionGain`, `playback` (pose estática), `mirrorCopy`. Los
   modelos incluidos leen `modelBytes.js`; solo un archivo del usuario pasa
@@ -84,10 +103,10 @@ Un cambio por vez, verificado antes del siguiente.
   volteada, fade por material Blend propio). El espejo del acuario invierte
   el culling (`BackFace`↔`FrontFace`: la escala negativa invierte el
   winding) y corre un LOD más grueso (`lodBias: 1`).
-- `WindowLayers.qml` / `LayerQuad.qml` / `edges.js` / `layerGeometry.js` —
+- `WindowLayers.qml` / `LayerQuad.qml` (`scene/windowlayers/`), `edges.js` (`domain/windowlayers/`) / `layerGeometry.js` (`domain/common/geometry/`) —
   capas 3D planas opcionales por ventana; parser de bordes KCM 1..8 →
   enum KWin 0-based.
-- `constants.js` — enums y escalares; `DEFAULT_*` = defaults NO-enum del
+- `domain/common/constants/core.js` — fachada `Constants.*`; enums y escalares viven en los módulos por sección de `domain/common/constants/`; `DEFAULT_*` = defaults NO-enum del
   esquema. `arcGeometry.js`, `capGeometry.js`, `gltfAnimation.js`,
   `interiorGeometry.js`, `modelBytes.js` (generado) son JS puro sin KWin.
 - `DebugHud.qml`, `SpinNode.qml`, `VideoDome.qml`, `InteriorTorus.qml`.
@@ -96,13 +115,13 @@ Un cambio por vez, verificado antes del siguiente.
 
 - Cada entry tiene exactamente un widget `kcfg_*` y viceversa; la clase de
   widget casa con el tipo del entry; cada entry vive en un `<group>`.
-- `constants.js` refleja `main.xml`: mismos nombres de enum, orden e
+- Los módulos de `domain/common/constants/` (vía la fachada `core.js`) reflejan `main.xml`: mismos nombres de enum, orden e
   índices 0..n-1. Defaults Enum válidos entre sus choices.
 - Los combos Enum listan choices en orden; cada combo que maneja un
   QStackedWidget tiene una página por choice y la página i menciona el
   choice i; `<connections>` referencian widgets existentes.
 - Defaults NO-enum: el valor del esquema debe coincidir con la constante
-  `DEFAULT_<ENTRY>` / `<ENTRY>_DEFAULT` de `constants.js` (alias en
+  `DEFAULT_<ENTRY>` / `<ENTRY>_DEFAULT` del módulo que lo define en `domain/common/constants/` (alias en
   `DEFAULT_CONSTANT_ALIASES`). Si la constante no existe, la entrada no se
   valida: no borrar `DEFAULT_*` en uso.
 - `versionLabel` == `"kube-effect "` + `KPlugin.Version`.
@@ -217,7 +236,7 @@ tarball.
 ## Licencia
 
 Código, docs, capturas y texturas procedurales: CC0-1.0 (Cesar Guzman).
-Los 8 archivos derivados del ejemplo QML de KDE conservan el copyright de
+Los archivos derivados del ejemplo QML de KDE conservan el copyright de
 Vlad Zahorodnii bajo CC0-1.0. Assets externos: CC0-1.0 o CC BY 4.0, con
 atribución en `REUSE.toml`, `docs/ATTRIBUTIONS.md` y los README;
 `metadata.json` declara `CC0-1.0 AND CC-BY-4.0`.
@@ -244,7 +263,7 @@ atribución en `REUSE.toml`, `docs/ATTRIBUTIONS.md` y los README;
   `InteriorModel` llama `runReady()` también desde `Component.onCompleted`.
 - **glTF de terceros**: meshopt, KTX2 y rotaciones normalizadas no los lee
   `gltfAnimation.js` (solo float32): re-decodificar antes de incluir.
-- **Tick del nado**: reloj único de `Interior` (16 ms con ≤7 peces, 30 ms
+- **Tick del nado**: reloj único de `Interior` (16 ms con ≤7 peces, 33 ms
   con más; Boids cada 2 ticks con >12). Solo líder, efecto visible y
   pantalla dibujada.
 - **Requisitos**: Plasma 6.0+ (6.6+ recomendado), `qt6-quick3d`. Sin

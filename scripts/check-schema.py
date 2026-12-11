@@ -3,7 +3,7 @@
 
 The generic scripted KCM binds config.ui widgets to config/main.xml entries by
 name, and a non-editable QComboBox to the *stored integer index* of an Enum.
-kwinrc therefore keeps the enum index, so a reordered choice or a constants.js
+kwinrc therefore keeps the enum index, so a reordered choice or a core.js
 table out of sync silently changes what every user sees. The KCM also picks the
 widget by the KConfigXT type: KConfigDialogManager writes the widget's user
 property through the skeleton item, so a mismatched pair either drops the value
@@ -12,7 +12,7 @@ int widget for a Color). These checks catch exactly that drift, plus the layout
 mistakes the KCM cannot report:
 
   * every Enum default is one of its choices, and choice names are unique;
-  * constants.js mirrors main.xml: same enum names, same order, indexes 0..n;
+  * core.js mirrors main.xml: same enum names, same order, indexes 0..n;
   * every entry has exactly one kcfg_* widget and vice versa;
   * each widget class matches the entry type (Url -> KUrlRequester,
     Color -> KColorButton, Int -> QSlider/QSpinBox, Double -> QDoubleSpinBox,
@@ -48,15 +48,21 @@ if sys.version_info < (3, 11):  # noqa: UP036 (guard for older interpreters)
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "package/contents/config/main.xml"
 UI = ROOT / "package/contents/ui/config.ui"
-CONSTANTS = ROOT / "package/contents/ui/constants.js"
-# Atlantis kept its defaults in its own namespace so constants.js stays small:
+CONSTANTS = ROOT / "package/contents/ui/domain/common/constants/core.js"
+# core.js is a facade: the enum tables and defaults live in the per-section
+# modules, so both readers below must scan them or every check is skipped.
+CONSTANT_MODULES = tuple(
+    ROOT / f"package/contents/ui/domain/common/constants/{name}.js"
+    for name in ("helpers", "background", "camera", "cylinder", "caps", "interior", "floor", "sources")
+)
+# Atlantis kept its defaults in its own namespace so core.js stays small:
 # read_scalar_constants must read BOTH or every DEFAULT_ATLANTIS_* is skipped
 # in silence and the schema gate validates nothing of the aquarium.
-ATLANTIS_CONSTANTS = ROOT / "package/contents/ui/atlantisConstants.js"
-CHRISTMAS_CONSTANTS = ROOT / "package/contents/ui/christmasConstants.js"
+ATLANTIS_CONSTANTS = ROOT / "package/contents/ui/domain/aquarium/atlantisConstants.js"
+CHRISTMAS_CONSTANTS = ROOT / "package/contents/ui/domain/christmas/christmasConstants.js"
 # The WindowLayer* defaults live with their pure geometry helpers: read this
 # file too or every layer default is skipped in silence.
-LAYER_GEOMETRY = ROOT / "package/contents/ui/layerGeometry.js"
+LAYER_GEOMETRY = ROOT / "package/contents/ui/domain/common/geometry/layerGeometry.js"
 METADATA = ROOT / "package/metadata.json"
 
 KCFG = "{http://www.kde.org/standards/kcfg/1.0}"
@@ -83,7 +89,7 @@ WIDGET_CLASSES = {
 }
 
 # Most value defaults use either DEFAULT_<ENTRY> or <ENTRY>_DEFAULT. These
-# aliases cover the intentionally shorter names used by constants.js and the
+# aliases cover the intentionally shorter names used by core.js and the
 # window-layer geometry module (GAP_DEFAULT, SHADOW_DEFAULT, ...): without them
 # those entries were silently skipped instead of validated.
 DEFAULT_CONSTANT_ALIASES = {
@@ -134,12 +140,15 @@ def check_group_nesting(problems):
 
 
 def read_constants():
-    """Enum name -> [(member, index)], from the const tables in constants.js."""
-    source = CONSTANTS.read_text(encoding="utf-8")
-    return {
-        match.group(1): [(k, int(v)) for k, v in JS_FIELD.findall(match.group(2))]
-        for match in JS_ENUM.finditer(source)
-    }
+    """Enum name -> [(member, index)], from the const tables in core.js modules."""
+    tables = {}
+    for path in (CONSTANTS, *CONSTANT_MODULES):
+        source = path.read_text(encoding="utf-8")
+        for match in JS_ENUM.finditer(source):
+            tables[match.group(1)] = [
+                (k, int(v)) for k, v in JS_FIELD.findall(match.group(2))
+            ]
+    return tables
 
 
 def _parse_scalar(raw, constants):
@@ -160,11 +169,12 @@ def _parse_scalar(raw, constants):
 def read_scalar_constants(constants):
     """Scalar constant name -> value, resolving enum-member references.
 
-    Reads constants.js, atlantisConstants.js AND layerGeometry.js: the Atlantis
-    defaults and the WindowLayer* defaults live in those modules, and skipping
-    one used to make the check pass without validating any of its entries."""
+    Reads the core.js section modules, atlantisConstants.js,
+    christmasConstants.js AND layerGeometry.js: the Atlantis, Christmas and
+    WindowLayer* defaults live in those modules, and skipping one used to
+    make the check pass without validating any of its entries."""
     values = {}
-    for path in (CONSTANTS, ATLANTIS_CONSTANTS, CHRISTMAS_CONSTANTS, LAYER_GEOMETRY):
+    for path in (CONSTANTS, *CONSTANT_MODULES, ATLANTIS_CONSTANTS, CHRISTMAS_CONSTANTS, LAYER_GEOMETRY):
         source = path.read_text(encoding="utf-8")
         for match in JS_SCALAR.finditer(source):
             name, raw = match.groups()
@@ -175,7 +185,7 @@ def read_scalar_constants(constants):
 
 
 def default_constant_names(name):
-    """Possible constants.js names for a non-enum schema entry."""
+    """Possible core.js names for a non-enum schema entry."""
     stem = re.sub(r"(?<!^)([A-Z])", r"_\1", name).upper()
     names = [DEFAULT_CONSTANT_ALIASES.get(name), f"DEFAULT_{stem}", f"{stem}_DEFAULT"]
     return [candidate for candidate in names if candidate]
@@ -214,7 +224,7 @@ def check_non_enum_defaults(entries, constants, problems):
         actual = scalar_constants[constant_name]
         if not _same_default(info["default"], actual, info["type"]):
             problems.append(
-                f"constants.js {constant_name} for {name}: default {actual!r} "
+                f"core.js {constant_name} for {name}: default {actual!r} "
                 f"does not match main.xml {info['default']!r}"
             )
     return validated
@@ -321,17 +331,17 @@ def check_enums(entries, constants, problems):
             )
         table = constants.get(name)
         if table is None:
-            problems.append(f"constants.js: missing enum table {name}")
+            problems.append(f"core.js: missing enum table {name}")
             continue
         members = [member for member, _ in table]
         values = [value for _, value in table]
         if members != choices:
             problems.append(
-                f"constants.js {name}: {members} does not match main.xml {choices}"
+                f"core.js {name}: {members} does not match main.xml {choices}"
             )
         elif values != list(range(len(choices))):
             problems.append(
-                f"constants.js {name}: values {values} must be indexes 0..{len(choices) - 1}"
+                f"core.js {name}: values {values} must be indexes 0..{len(choices) - 1}"
             )
 
 
@@ -512,7 +522,7 @@ def main():
         # A virgin cube (e.g. the upstream KDE cube) ships no config.ui: it
         # relies on the generic scripted KCM, which auto-generates the form from
         # main.xml. There is no UI to cross-check then, so only the enum/schema
-        # and constants.js checks run.
+        # and core.js checks run.
         print(
             f"schema: {len(entries)} entries, {non_enum_defaults} non-enum defaults "
             "validated, no config.ui (generic KCM); UI checks skipped"
@@ -522,7 +532,7 @@ def main():
             for problem in problems:
                 print(f" - {problem}")
             return 1
-        print("OK: enum defaults/order, constants.js (no config.ui)")
+        print("OK: enum defaults/order, core.js (no config.ui)")
         return 0
 
     widgets, duplicates, cells_by_layout, names, connections, root = read_ui()
@@ -544,7 +554,7 @@ def main():
             print(f" - {problem}")
         return 1
     print(
-        "OK: enum defaults/order, constants.js, widgets, form cells, connections, "
+        "OK: enum defaults/order, core.js, widgets, form cells, connections, "
         "version label and stack page order"
     )
     return 0

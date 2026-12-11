@@ -1,5 +1,5 @@
 import QtTest 1.3
-import "../package/contents/ui/layerGeometry.js" as G
+import "../package/contents/ui/domain/common/geometry/layerGeometry.js" as G
 
 TestCase {
   name: "LayerGeometry"
@@ -11,6 +11,8 @@ TestCase {
     verify(G.layerWithinLod(3, 0, 4, 2));
     verify(!G.layerWithinLod(0, -1, 4, 1));
     compare(G.layerWithinLod(0, 0, 4, null), true);
+    compare(G.finiteOr(null), null);
+    compare(G.finiteOr(undefined), null);
     compare(G.fittedGap(100, 4), 30);
     compare(G.fittedGap(100, 9), 15);
     compare(G.layerDepthOut(2, 10), 30.01);

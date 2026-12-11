@@ -8,7 +8,8 @@
 import QtQuick
 import org.kde.kwin as KWinComponents
 
-import "edges.js" as Edges
+import "./domain/windowlayers/edges.js" as Edges
+import "scene/camera"
 
 // qmllint: modelData/i18nd/effect-qualified members come from the KWin
 // context of the SceneEffect (unbound by KWin design). org.kde.kwin itself

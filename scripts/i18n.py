@@ -11,7 +11,7 @@ of config.ui is English; the QML runtime string uses i18nd with the same domain.
 
 Subcommands:
   extract  regenerate po/messages.pot from config.ui <string> elements plus the
-           i18nd/i18ndc calls in package/contents/ui/*.qml (msgctxt only when a
+           i18nd/i18ndc calls in package/contents/ui/**/*.qml (msgctxt only when a
            comment is present). notr="true" strings are skipped.
            --output FILE writes that path instead (empty FILE is a usage error).
   build    compile every po/<lang>.po with msgfmt --check into
@@ -76,7 +76,7 @@ def _collect_ui(add):
 
 
 def _collect_qml(add):
-    for qml in sorted(QML_DIR.glob("*.qml")):
+    for qml in sorted(QML_DIR.rglob("*.qml")):
         rel = str(qml.relative_to(ROOT))
         for match in QML_I18N.finditer(qml.read_text(encoding="utf-8")):
             if match.group("domain") != DOMAIN:

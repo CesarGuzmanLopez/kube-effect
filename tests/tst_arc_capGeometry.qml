@@ -1,6 +1,6 @@
 import QtTest 1.3
-import "../package/contents/ui/arcGeometry.js" as Arc
-import "../package/contents/ui/capGeometry.js" as Cap
+import "../package/contents/ui/domain/interior/arcGeometry.js" as Arc
+import "../package/contents/ui/domain/interior/capGeometry.js" as Cap
 
 TestCase {
   name: "ArcAndCapGeometry"

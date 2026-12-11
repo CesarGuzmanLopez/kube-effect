@@ -49,7 +49,6 @@ tar --sort=name --owner=0 --group=0 --numeric-owner --mtime='2020-01-01' \
 rm -rf "$STAGE"
 
 COUNT="$(tar tzf "$TAR" | wc -l)"
-RAW="$(du -h --apparent-size "$STAGE" 2>/dev/null | cut -f1 || true)"
 SIZE="$(du -h "$TAR" | cut -f1)"
 BYTES="$(stat -c %s "$TAR")"
 SHA="$(sha256sum "$TAR" | cut -d" " -f1)"

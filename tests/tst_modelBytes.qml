@@ -3,7 +3,7 @@
 import QtQuick
 import QtTest 1.0
 import "../package/contents/ui/modelBytes.js" as ModelBytes
-import "../package/contents/ui/gltfAnimation.js" as Gltf
+import "../package/contents/ui/domain/interior/gltfAnimation.js" as Gltf
 
 TestCase {
   name: "ModelBytes"

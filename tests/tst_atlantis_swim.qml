@@ -1,8 +1,8 @@
 import QtQuick
 import QtTest 1.0
-import "../package/contents/ui/atlantisSwim.js" as Swim
+import "../package/contents/ui/domain/aquarium/atlantisSwim.js" as Swim
 
-// Classic Boids (the original feel): px/tick at 62.5 Hz, three soft forces,
+// Classic Boids (the original feel): px/tick at 62.5 Hz, weighted behaviours,
 // continuous wall repulsion, smooth turn limit. Pure JS, offscreen.
 TestCase {
   name: "AtlantisSwim"
@@ -188,6 +188,29 @@ TestCase {
     const down = Swim.clampPosition(Qt.vector3d(0, -1000, 0), walls, 0, 0, undefined, 40);
     compare(up.y, 160);
     compare(down.y, -360);
+  }
+
+  function test_facade_seed_fish_traits_and_rest_execution() {
+    Swim.setSeed(1234);
+    const first = [Swim.frandom(), Swim.frandom(), Swim.frandom()];
+    Swim.setSeed(1234);
+    compare(Swim.frandom(), first[0]);
+    compare(Swim.frandom(), first[1]);
+    compare(Swim.frandom(), first[2]);
+    const fish = new Swim.Fish(2, 99, 100, 100, 0, 60, 1);
+    for (const key of ["seek", "sep", "ali", "coh", "wall", "turn", "speed"])
+      verify(fish.traits[key] >= 0.8 && fish.traits[key] <= 1.2);
+    const proportions = Swim.fishProportions(2, 99);
+    verify(proportions.height > 0 && proportions.width > 0 && proportions.length > 0);
+    const walls = { sides: 4, apothem: 100, azimuth0: 0, yMin: -80, yMax: 80,
+      surfaceY: 60, topY: 80 };
+    const rest = { x: 0, y: -40, z: 0, hold: 1 };
+    const before = fish.position.y;
+    verify(Swim.restStep(fish, rest, walls, 5, 0.1));
+    verify(fish.position.y < before);
+    verify(Swim.restAllowed(0.2));
+    verify(!Swim.restAllowed(0.21));
+    verify(Swim.restDisturbed(0.61));
   }
 
 }

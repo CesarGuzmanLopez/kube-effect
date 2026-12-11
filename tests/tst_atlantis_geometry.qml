@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest 1.0
-import "../package/contents/ui/atlantisGeometry.js" as Geo
+import "../package/contents/ui/domain/common/geometry/hullGeometry.js" as Hull
 
 // Atlantis footprint geometry: containment predicates, uniform-area sampler
 // and emission corners. Pure JS, no KWin, no scene.
@@ -9,7 +9,7 @@ TestCase {
 
 
   function test_face_normals_square() {
-    const n = Geo.faceNormals(4, 0);
+    const n = Hull.faceNormals(4, 0);
     compare(n.length, 4);
     compare(Math.abs(n[0].x - 0) < 1e-9 && Math.abs(n[0].z - 1) < 1e-9, true);
     compare(Math.abs(n[1].x - 1) < 1e-9 && Math.abs(n[1].z - 0) < 1e-9, true);
@@ -17,14 +17,14 @@ TestCase {
 
 
   function test_polygon_corners_square() {
-    const c = Geo.polygonCorners(4, 100, 0, false, 0);
+    const c = Hull.polygonCorners(4, 100, 0, false, 0);
     compare(c.length, 4);
     // rho = a/cos(pi/4); corners at 45 deg azimuths: (±100, ±100).
     compare(Math.abs(c[0].x - 100) < 1e-6, true);
     compare(Math.abs(c[0].z - 100) < 1e-6, true);
     // Every corner lies ON two face planes, never past them.
     for (const p of c) {
-      compare(Geo.insideWalls(p.x, p.z, {
+      compare(Hull.insideWalls(p.x, p.z, {
         sides: 4,
         apothem: 100,
         azimuth0: 0
@@ -45,8 +45,8 @@ TestCase {
     };
     let far = 0;
     for (let i = 0; i < 200; i++) {
-      const p = Geo.samplePoint(walls, draw, 10);
-      compare(Geo.insideWalls(p.x, p.z, walls, 10), true);
+      const p = Hull.samplePoint(walls, draw, 10);
+      compare(Hull.insideWalls(p.x, p.z, walls, 10), true);
       far = Math.max(far, Math.sqrt(p.x * p.x + p.z * p.z));
     }
     compare(far > 0.7 * (300 / Math.cos(Math.PI / 6)), true);

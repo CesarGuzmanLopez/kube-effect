@@ -1,10 +1,10 @@
 import QtQuick
 import QtTest 1.0
-import "../package/contents/ui/atlantisWater.js" as W
-import "../package/contents/ui/atlantisSubstrate.js" as Sub
-import "../package/contents/ui/atlantisGeometry.js" as Geo
+import "../package/contents/ui/domain/aquarium/atlantisWater.js" as W
+import "../package/contents/ui/domain/aquarium/atlantisSubstrate.js" as Sub
+import "../package/contents/ui/domain/aquarium/atlantisGeometry.js" as Geo
 
-// Atlantis water dynamics: traveling swell + slosh spring-damper. Pure JS,
+// Atlantis water dynamics: traveling swell (CPU sines, wall-attenuated). Pure JS,
 // deterministic, offscreen (no KWin, no scene).
 TestCase {
   name: "AtlantisWater"
@@ -23,4 +23,16 @@ TestCase {
     compare(W.clampWaveY(-50, -200, 0, 14), -50);
   }
 
+
+  function test_substrate_geometry() {
+    const g = Sub.substrateGeometry(200, 4, 100, 1, 4, 0, true);
+    compare(g.positions.length, 25);
+    compare(g.normals.length, 25);
+    compare(g.uvs.length, 25);
+    compare(g.indexes.length, 96);
+    for (let i = 0; i < g.positions.length; i++)
+      verify(Number.isFinite(g.positions[i].x) && Number.isFinite(g.positions[i].y) && Number.isFinite(g.positions[i].z));
+    const flat = Sub.substrateGeometry(0, NaN, 0, 0, 0, 0, false);
+    verify(flat.positions.length > 0);
+  }
 }

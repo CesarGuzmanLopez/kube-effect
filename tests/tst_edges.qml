@@ -1,5 +1,5 @@
 import QtTest 1.3
-import "../package/contents/ui/edges.js" as E
+import "../package/contents/ui/domain/windowlayers/edges.js" as E
 
 TestCase {
   name: "Edges"

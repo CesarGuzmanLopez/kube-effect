@@ -85,7 +85,7 @@ xmllint --noout package/contents/config/main.xml && note "xmllint main.xml: OK" 
 # 4. JSON del paquete
 python3 -c "import json;json.load(open('package/metadata.json'))" && note "metadata.json: OK" || bad "metadata.json"
 
-# 5. contrato KCM: main.xml <-> config.ui <-> constants.js
+# 5. contrato KCM: main.xml <-> config.ui <-> core.js
 python3 scripts/check-schema.py || bad "check-schema"
 
 # 5b. cuerpos JS de QML y .js: un identificador libre o un const/let leído
@@ -115,18 +115,18 @@ else
 fi
 
 # 7b. los assets incluidos deben viajar: el panorama por defecto y cada
-# ruta de EXAMPLE_PATHS (constants.js es la fuente única de la tabla).
+# ruta de EXAMPLE_PATHS (core.js es la fuente única de la tabla).
 test -s package/contents/backgrounds/default-360.exr || bad "backgrounds: falta o vacío package/contents/backgrounds/default-360.exr"
 example_list=$(python3 -c '
 import re
-src = open("package/contents/ui/constants.js", encoding="utf-8").read()
+src = open("package/contents/ui/domain/common/constants/interior.js", encoding="utf-8").read()
 m = re.search(r"const EXAMPLE_PATHS\s*=\s*\[(.*?)\];", src, re.S)
-assert m, "EXAMPLE_PATHS missing from constants.js"
+assert m, "EXAMPLE_PATHS missing from core.js"
 for item in m.group(1).split(","):
     path = item.strip().strip(chr(34))
     if path:
         print(path)
-') || bad "examples: no se pudo leer EXAMPLE_PATHS de constants.js"
+') || bad "examples: no se pudo leer EXAMPLE_PATHS de core.js"
 while IFS= read -r rel; do
   [ -n "$rel" ] || continue
   [ -f "package/contents/$rel" ] || bad "examples: falta package/contents/$rel (EXAMPLE_PATHS)"
@@ -142,14 +142,14 @@ import re
 from pathlib import Path
 ui = Path("package/contents/ui")
 paths = []
-for m in re.finditer(r"Qt\.resolvedUrl\(\"\.\./(examples/[^\"]+)\"\)", (ui / "AtlantisBubbles.qml").read_text(encoding="utf-8")):
+for m in re.finditer(r"Qt\.resolvedUrl\(\"(?:\.\./)+(examples/[^\"]+)\"\)", (ui / "views/aquarium/AtlantisBubbles.qml").read_text(encoding="utf-8")):
     paths.append(m.group(1))
-pool_src = (ui / "atlantisConstants.js").read_text(encoding="utf-8")
+pool_src = (ui / "domain/aquarium/atlantisConstants.js").read_text(encoding="utf-8")
 m = re.search(r"const FISH_POOL\s*=\s*\[(.*?)\];", pool_src, re.S)
 assert m, "FISH_POOL missing from atlantisConstants.js"
 for item in re.finditer(r"path:\s*\"([^\"]+)\"", m.group(1)):
     paths.append(item.group(1))
-flora_src = (ui / "atlantisFlora.js").read_text(encoding="utf-8")
+flora_src = (ui / "domain/aquarium/atlantisFlora.js").read_text(encoding="utf-8")
 for key in ("GRASS_PATHS", "ROCK_PATHS", "CORAL_PATHS"):
     m = re.search(r"const " + key + r"\s*=\s*\[(.*?)\];", flora_src, re.S)
     assert m, f"{key} missing from atlantisFlora.js"
@@ -157,11 +157,11 @@ for key in ("GRASS_PATHS", "ROCK_PATHS", "CORAL_PATHS"):
         p = item.strip().strip(chr(34))
         if p:
             paths.append(p)
-for m in re.finditer(r"Qt\.resolvedUrl\(\"\.\./(backgrounds/[^\"]+)\"\)", (ui / "AtlantisWater.qml").read_text(encoding="utf-8")):
+for m in re.finditer(r"Qt\.resolvedUrl\(\"(?:\.\./)+(backgrounds/[^\"]+)\"\)", (ui / "views/aquarium/AtlantisWater.qml").read_text(encoding="utf-8")):
     paths.append(m.group(1))
-for m in re.finditer(r"Qt\.resolvedUrl\(\"\.\./(backgrounds/[^\"]+)\"\)", (ui / "AtlantisSeabed.qml").read_text(encoding="utf-8")):
+for m in re.finditer(r"Qt\.resolvedUrl\(\"(?:\.\./)+(backgrounds/[^\"]+)\"\)", (ui / "views/aquarium/AtlantisSeabed.qml").read_text(encoding="utf-8")):
     paths.append(m.group(1))
-xmas_src = (ui / "christmasConstants.js").read_text(encoding="utf-8")
+xmas_src = (ui / "domain/christmas/christmasConstants.js").read_text(encoding="utf-8")
 m = re.search(r"const XMAS_DIR\s*=\s*" + chr(34) + r"([^" + chr(34) + r"]+)" + chr(34), xmas_src)
 assert m, "XMAS_DIR missing from christmasConstants.js"
 xmas_dir = m.group(1)

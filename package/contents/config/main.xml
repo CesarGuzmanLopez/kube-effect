@@ -175,7 +175,7 @@
              (CapTop*/CapBottom*). CapTop/CapBottom only switch each cap on.
              Enums are stored as INTEGER indexes in kwinrc (a string value
              breaks the KCM environment); the opacity keys are Int 0-100
-             like DimWhileRotatingAmount, constants.js capOpacity converts
+             like DimWhileRotatingAmount, core.js capOpacity converts
              them to 0..1. Cap images accept local resources only (file: or
              bare paths, same filter as the background image): the
              compositor must not fetch content when the effect activates.
@@ -189,7 +189,7 @@
       <default>true</default>
     </entry>
     <!-- Color is each cap's content DEFAULT. Unknown kwinrc values fall
-             back to Color through constants.js capContent.-->
+             back to Color through core.js capContent.-->
     <entry name="CapTopContent" type="Enum">
       <default>Color</default>
       <choices>
@@ -223,7 +223,7 @@
     </entry>
     <entry name="CapTopImage" type="Url">
       <!-- Local file only (file: or a bare path); remote URLs are
-                 dropped by constants.js capImageSource.-->
+                 dropped by core.js capImageSource.-->
       <default/>
     </entry>
     <entry name="CapTopImageFit" type="Enum">
@@ -236,7 +236,7 @@
       </choices>
     </entry>
     <entry name="CapTopOpacity" type="Int">
-      <!-- Top cap opacity 0-100; constants.js capOpacity converts it to
+      <!-- Top cap opacity 0-100; core.js capOpacity converts it to
                  0..1.-->
       <default>80</default>
       <min>0</min>
@@ -275,7 +275,7 @@
     </entry>
     <entry name="CapBottomImage" type="Url">
       <!-- Local file only (file: or a bare path); remote URLs are
-                 dropped by constants.js capImageSource.-->
+                 dropped by core.js capImageSource.-->
       <default/>
     </entry>
     <entry name="CapBottomImageFit" type="Enum">
@@ -288,7 +288,7 @@
       </choices>
     </entry>
     <entry name="CapBottomOpacity" type="Int">
-      <!-- Bottom cap opacity 0-100; constants.js capOpacity converts it to
+      <!-- Bottom cap opacity 0-100; core.js capOpacity converts it to
                  0..1.-->
       <default>80</default>
       <min>0</min>

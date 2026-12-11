@@ -1,0 +1,111 @@
+/*
+    SPDX-FileCopyrightText: 2026 Cesar Guzman
+    SPDX-License-Identifier: CC0-1.0
+*/
+
+// Seeded layout of the Christmas globe (pure JS): answers plain numbers
+// (px, degrees), testable without a scene. Contract: every piece stands on
+// the floor (y = -halfY + height/2) inside the solid's footprint.
+
+.import "christmasConstants.js" as Christmas
+.import "../common/scalars.js" as Scalars
+
+// Seeded LCG: the same seed always draws the same globe.
+function lcg(seed) {
+  let s = (Math.floor(seed) & 0x7fffffff) || 1;
+  return function () {
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    return s / 0x80000000;
+  };
+}
+
+const finiteOr = Scalars.finiteOrDef;
+
+function christmasPlan(seed, inradius, halfY, trees, gifts, snowman, santa) {
+  const r = Math.max(20, finiteOr(inradius, 100));
+  const h = Math.max(20, finiteOr(halfY, 100));
+  const full = 2 * h;
+  const floorY = -h;
+  const draw = lcg(seed);
+  const nTrees = Christmas.christmasTrees(trees);
+  const nGifts = Christmas.christmasGifts(gifts);
+
+  // Central decorated tree at the origin: the star has a fixed place above it.
+  const centralHeight = full * 0.68;
+  const central = {
+    path: Christmas.CHRISTMAS_PROPS.centralTree,
+    x: 0,
+    z: 0,
+    y: floorY + centralHeight / 2,
+    height: centralHeight,
+    az: draw() * 360,
+    hue: 0.5
+  };
+  // Snowy pines on a ring, one per slot: seeded jitter plus minimum angular
+  // separation so they never merge into one mass.
+  const pines = [];
+  const slots = Math.max(0, nTrees - 1);
+  const step = slots > 0 ? 360 / slots : 0;
+  for (let i = 0; i < slots; ++i) {
+    const radius = r * (0.55 + 0.25 * draw());
+    const az = i * step + (draw() - 0.5) * step * 0.5;
+    const rad = az * Math.PI / 180;
+    const height = full * (0.16 + 0.14 * draw());
+    pines.push({
+      path: Christmas.CHRISTMAS_PROPS.snowyPines[i % Christmas.CHRISTMAS_PROPS.snowyPines.length],
+      x: Math.cos(rad) * radius,
+      z: Math.sin(rad) * radius,
+      y: floorY + height / 2,
+      height: height,
+      az: draw() * 360,
+      hue: 0.5 + 0.5 * draw()
+    });
+  }
+
+  // Gifts scattered around the base of the central tree.
+  const giftList = [];
+  for (let i = 0; i < nGifts; ++i) {
+    const radius = r * (0.25 + 0.30 * draw());
+    const az = draw() * 2 * Math.PI;
+    const height = full * (0.06 + 0.06 * draw());
+    giftList.push({
+      path: Christmas.CHRISTMAS_PROPS.gifts[i % Christmas.CHRISTMAS_PROPS.gifts.length],
+      x: Math.cos(az) * radius,
+      z: Math.sin(az) * radius,
+      y: floorY + height / 2,
+      height: height,
+      az: draw() * 360,
+      hue: 0.5 + 0.5 * draw()
+    });
+  }
+
+  function rimPiece(path, heightFrac) {
+    const radius = r * (0.78 + 0.08 * draw());
+    const az = draw() * 2 * Math.PI;
+    const height = full * heightFrac;
+    return {
+      path: path,
+      x: Math.cos(az) * radius,
+      z: Math.sin(az) * radius,
+      y: floorY + height / 2,
+      height: height,
+      az: draw() * 360,
+      hue: 0.5 + 0.5 * draw()
+    };
+  }
+
+  const snowmanPiece = snowman === true ? rimPiece(Christmas.CHRISTMAS_PROPS.snowmen[0], 0.22) : null;
+  const santaPiece = santa === true ? rimPiece(Christmas.CHRISTMAS_PROPS.santas[0], 0.20) : null;
+
+  // The decorated tree carries its OWN star on the apex, so no extra topper.
+  return {
+    central: central,
+    pines: pines,
+    gifts: giftList,
+    snowman: snowmanPiece,
+    santa: santaPiece,
+    floorY: floorY,
+    halfHeight: h,
+    inradius: r
+  };
+}

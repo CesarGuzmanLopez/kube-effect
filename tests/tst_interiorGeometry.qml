@@ -1,5 +1,5 @@
 import QtTest 1.3
-import "../package/contents/ui/interiorGeometry.js" as G
+import "../package/contents/ui/domain/interior/interiorGeometry.js" as G
 
 // Contain-fit scale behind InteriorModel.fitScale: the largest uniform scale
 // keeping a file model inside the inner volume on ALL three axes. Pure logic

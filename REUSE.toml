@@ -16,7 +16,6 @@ path = [
   "package/contents/config/main.xml",
   "package/contents/ui/config.ui",
   "tests/*.qml",
-  "tests/README.md",
   "scripts/*.sh",
   "scripts/*.py",
   "po/*.po",

@@ -1,5 +1,5 @@
 import QtTest 1.3
-import "../package/contents/ui/gltfAnimation.js" as G
+import "../package/contents/ui/domain/interior/gltfAnimation.js" as G
 
 TestCase {
   name: "GltfAnimation"
