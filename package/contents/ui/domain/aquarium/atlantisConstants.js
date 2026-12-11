@@ -35,20 +35,26 @@ const SPIN_FULL_DEG = 260;
 //
 // A non-finite, zero or sub-millisecond interval answers 0 (too short to
 // measure), and so does a non-finite dot. ScreenView feeds the live camera.
-function componentsOf(orientation) {
+function componentsOf(orientation, out) {
   if (Array.isArray(orientation)) {
     return orientation;
   }
-  return [orientation.scalar, orientation.x, orientation.y, orientation.z];
+  const target = Array.isArray(out) ? out : [];
+  target.length = 4;
+  target[0] = orientation.scalar;
+  target[1] = orientation.x;
+  target[2] = orientation.y;
+  target[3] = orientation.z;
+  return target;
 }
 
-function spinSpeedDeg(prev, cur, dtMs) {
+function spinSpeedDeg(prev, cur, dtMs, prevOut, curOut) {
   const ms = Number(dtMs);
   if (prev === null || prev === undefined || cur === null || cur === undefined || !Number.isFinite(ms) || ms < 1) {
     return 0;
   }
-  const a = componentsOf(prev);
-  const b = componentsOf(cur);
+  const a = componentsOf(prev, prevOut);
+  const b = componentsOf(cur, curOut);
   const dot = Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]));
   if (!Number.isFinite(dot)) {
     return 0;

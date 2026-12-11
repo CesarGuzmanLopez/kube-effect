@@ -93,7 +93,7 @@ transparentes mientras gira.
 
 ## Requisitos
 
-KWin / Plasma 6.0+ en Wayland (6.6+ recomendado), el módulo QtQuick3D de Qt 6
+KWin / Plasma 6.5+ en Wayland (Qt 6.9; 6.7+ recomendado por las APIs por pantalla), el módulo QtQuick3D de Qt 6
 y **assimp**. `qt6-quick3d` declara assimp como opcional; sin él Qt rechaza
 todos los .glb y el interior queda vacío. El fondo 360° de fábrica es EXR y
 necesita el plugin de imagen EXR de Qt.

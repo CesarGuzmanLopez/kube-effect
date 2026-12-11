@@ -11,6 +11,7 @@ import QtQuick
 import QtQuick3D
 
 import "../../domain/common/constants/core.js" as Constants
+import "../../domain/interior/interiorPlacement.js" as Placement
 import "../../domain/aquarium/atlantisConstants.js" as Atlantis
 import "../../domain/christmas/christmasConstants.js" as Christmas
 import "../../domain/aquarium/atlantisWater.js" as WaterDynamics
@@ -47,7 +48,10 @@ Node {
   property var facingRaw: null
   property var sideRaw: null
   property bool spin: false
-  // Mirror copy input: the original's live spin angle (-1 = animate own spin).
+  // Mirror copies freeze the clip pose (playback false on the holder): the
+  // reflection never runs a second clip clock.
+  property bool modelPlayback: true
+  // Mirror copy input: the original's live angle (-1 = animate own spin).
   property real spinCopyAngle: -1
   // Mirror swim feed: FloorMirror binds the ORIGINAL Aquarium here so the
   // copy shares its transforms instead of simulating a second school.
@@ -146,6 +150,7 @@ Node {
   Component.onCompleted: {
     interior.checkEmptyModelSource();
     interior.checkAtlantisVolume();
+    interior.checkImageSource();
     interior.updateClock();
   }
   // Atlantis volume warn: once per holder while Atlantis encloses no
@@ -288,31 +293,17 @@ Node {
     if (!interior.imageActive) {
       return Qt.size(0, 0);
     }
-    let w = 1;
-    let h = 1;
-    if (imageReader.status === Image.Ready) {
-      w = imageReader.implicitWidth;
-      h = imageReader.implicitHeight;
-    }
-    if (w <= 0 || h <= 0) {
-      w = 1;
-      h = 1;
-    }
-    let fitH = interior.fit;
-    let fitW = fitH * w / h;
-    const maxW = 2 * interior.halfX;
-    if (maxW > 0 && fitW > maxW) {
-      fitW = maxW;
-      fitH = maxW * h / w;
-    }
-    return Qt.size(fitW, fitH);
+    const w = imageReader.status === Image.Ready ? imageReader.implicitWidth : 1;
+    const h = imageReader.status === Image.Ready ? imageReader.implicitHeight : 1;
+    const s = Placement.imageFitSize(interior.fit, interior.halfX, w, h);
+    return Qt.size(s.width, s.height);
   }
 
   // Half-extents the anchor inset subtracts from the walls: the torus spans
   // exactly the fit, the file model reports its post-fit bounds and the
   // image its Contain size (0 while pending keeps the anchor centered).
-  readonly property real objHalfX: interior.presetActive ? interior.fit / 2 : interior.imageActive ? interior.imageFitSize.width / 2 : interior.modelLoaderItem !== null ? interior.modelLoaderItem.xExtent / 2 : 0
-  readonly property real objHalfY: interior.presetActive ? interior.fit / 2 : interior.imageActive ? interior.imageFitSize.height / 2 : interior.modelLoaderItem !== null ? interior.modelLoaderItem.yExtent / 2 : 0
+  readonly property real objHalfX: Placement.objHalf(interior.presetActive, interior.fit, interior.imageActive, interior.imageFitSize.width, interior.modelLoaderItem !== null ? interior.modelLoaderItem.xExtent : 0)
+  readonly property real objHalfY: Placement.objHalf(interior.presetActive, interior.fit, interior.imageActive, interior.imageFitSize.height, interior.modelLoaderItem !== null ? interior.modelLoaderItem.yExtent : 0)
   // Half-depth along the front axis: the file model reports its post-fit Z
   // extent, so a Front park clears the face plane by its real depth; presets
   // and the image keep fit/2 (rest-pose measure, no spin/clip sweep).
@@ -419,6 +410,7 @@ Node {
       item.poseRotation = Qt.binding(() => interior.viewFrame ? interior.solid.interiorCameraRotation : Qt.quaternion(1, 0, 0, 0));
       item.spinActive = Qt.binding(() => interior.spin);
       item.spinCopyAngle = Qt.binding(() => interior.spinCopyAngle);
+      item.playback = Qt.binding(() => interior.modelPlayback);
       item.mirrorCopy = Qt.binding(() => interior.isMirrorCopy);
       item.mirrorStrength = Qt.binding(() => interior.mirrorOpacity);
     }

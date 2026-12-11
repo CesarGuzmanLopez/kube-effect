@@ -172,7 +172,6 @@ const PARSE_CACHE_MAX = 4;
 const parseCache = Object.create(null);
 // Oldest -> newest key order of parseCache.
 const parseOrder = [];
-let readCount = 0;
 
 function cachedParse(url) {
   const key = String(url);
@@ -200,11 +199,6 @@ function storeParse(url, parsed) {
     const oldest = parseOrder.shift();
     delete parseCache[oldest];
   }
-}
-
-// Read counter lives inside the library (QML cannot write library globals).
-function noteRead() {
-  readCount++;
 }
 
 // A translation channel on a top-level node advances the model inside the

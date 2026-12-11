@@ -1,3 +1,5 @@
+.pragma library
+
 /*
     SPDX-FileCopyrightText: 2026 Cesar Guzman
     SPDX-License-Identifier: CC0-1.0
@@ -7347,7 +7349,7 @@ function keyFor(url) {
 
 function bytesFor(url) {
   const key = keyFor(url);
-  if (key === "" || DATA[key] === undefined) {
+  if (key === "" || !Object.prototype.hasOwnProperty.call(DATA, key)) {
     return null;
   }
   if (CACHE[key] === undefined) {

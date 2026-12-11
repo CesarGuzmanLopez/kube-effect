@@ -6,6 +6,7 @@
 // Falling snow of the Christmas globe (pure JS, testable without a scene).
 
 .import "../common/scalars.js" as Scalars
+.import "../common/rng.js" as Rng
 // A flake falls, rests on the floor a few seconds (the pool IS the pile),
 // then respawns at the top; `disturbance` relaunches the pile and speeds up.
 
@@ -27,13 +28,7 @@ function flakeCount(density) {
   return Math.round(clamp(finiteOr(density, DEFAULT_DENSITY), 0, 100) / 100 * MAX_FLAKES);
 }
 
-function lcg(seed) {
-  let s = (Math.floor(seed) & 0x7fffffff) || 1;
-  return function () {
-    s = (s * 1103515245 + 12345) & 0x7fffffff;
-    return s / 0x80000000;
-  };
-}
+const lcg = Rng.makeLcg;
 
 // Seeded spot inside the footprint.
 function spot(draw, inradius) {

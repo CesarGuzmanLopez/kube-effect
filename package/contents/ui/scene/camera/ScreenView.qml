@@ -41,6 +41,7 @@ Item {
     }
   }
   Component.onCompleted: root.refreshCurrentDesktop()
+  onTargetScreenChanged: root.refreshCurrentDesktop()
 
   function switchTo(desktop) {
     // desktopAt yields null while the model is mid-sync (guard in
@@ -171,6 +172,9 @@ Item {
       y: 0,
       z: 0
     })
+  // Reused component arrays for spinSpeedDeg (same no-allocation rule).
+  property var spinPrevArr: []
+  property var spinCurArr: []
   function sampleSpin() {
     const now = Date.now();
     const q = cameraController.rotation;
@@ -186,7 +190,7 @@ Item {
     cur.x = q.x;
     cur.y = q.y;
     cur.z = q.z;
-    const speed = Atlantis.spinSpeedDeg(prev, cur, dtMs);
+    const speed = Atlantis.spinSpeedDeg(prev, cur, dtMs, root.spinPrevArr, root.spinCurArr);
     root.spinLastMs = now;
     root.spinPrevScalar = q.scalar;
     root.spinPrevX = q.x;

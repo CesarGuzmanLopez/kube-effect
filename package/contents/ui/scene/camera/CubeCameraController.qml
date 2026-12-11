@@ -43,9 +43,9 @@ Item {
   // The solid the formulas measure (faceSize/faceDistance/safeViewRadius/
   // currentDesktop/desktopAzimuth/angleTick/faceAzimuth/faceCount).
   required property Node solid
-  // "final": quaternion override of QQuickItem.rotation; this Item is never
+  // Quaternion override of QQuickItem.rotation; this Item is never
   // rendered, states and handlers drive the camera.
-  final property quaternion rotation: Quaternion.fromEulerAngles(0, 0, 0)
+  property quaternion rotation: Quaternion.fromEulerAngles(0, 0, 0)
   property real radius: 2000
   property real xSpeed: 10
   property real ySpeed: 10

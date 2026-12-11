@@ -25,7 +25,6 @@ import QtQuick
 import QtQuick3D
 
 import "../../domain/aquarium/atlantisFlora.js" as Flora
-import "../../scene/model"
 
 Node {
   id: atlantisFlora
@@ -40,6 +39,22 @@ Node {
   // Mirror copy inputs: the reflection fades with the floor strength.
   property bool mirrorCopy: false
   property real mirrorStrength: 1
+  // One warning per activation when the model module is missing.
+  property bool modelWarned: false
+
+  // Shared failure sink of every flora holder: one message per activation.
+  function noteModelFailure(reason) {
+    if (atlantisFlora.modelWarned) {
+      return;
+    }
+    atlantisFlora.modelWarned = true;
+    const text = String(reason);
+    if (text.indexOf("Unsupported") >= 0) {
+      console.warn("kube-effect: flora models unavailable: install assimp (optional dependency of qt6-quick3d). Arch \"sudo pacman -S assimp\", Fedora \"sudo dnf install assimp\", Debian/Ubuntu \"sudo apt install libassimp5\", openSUSE \"sudo zypper install libassimp5\". Log in again afterwards; the flora stays hidden until then.");
+    } else {
+      console.warn("kube-effect: interior model failed (" + text + "); the flora stays hidden");
+    }
+  }
 
   readonly property real seabedY: -solid.faceSize.height / 2 + 2
   readonly property real inradius: solid.cylinderActive === true ? solid.cylinderRadius : solid.faceDistance
@@ -79,6 +94,9 @@ Node {
       required property var modelData
       readonly property var piece: modelData !== undefined ? modelData : null
       readonly property bool hasPiece: pieceRoot.piece !== null && pieceRoot.piece !== undefined
+      // The loaded holder (null until the Loader is ready): position reads
+      // its bounds, so the guards below stay null-safe.
+      readonly property var floraModel: floraModelLoader.item !== null && floraModelLoader.item !== undefined ? floraModelLoader.item : null
       // Progressive appearance without touching the model: the delay grows
       // with the index so the .glb reads do not all land in one frame.
       property bool shown: false
@@ -88,20 +106,32 @@ Node {
         onTriggered: pieceRoot.shown = true
       }
       eulerRotation: Qt.vector3d(0, pieceRoot.hasPiece ? pieceRoot.piece.az : 0, 0)
-      position: Qt.vector3d(pieceRoot.hasPiece ? pieceRoot.piece.x : 0, atlantisFlora.seabedY + (pieceRoot.hasPiece ? pieceRoot.piece.y : 0) + 0.5 + (floraModel.boundsValid ? floraModel.yExtent / 2 : 0), pieceRoot.hasPiece ? pieceRoot.piece.z : 0)
-      InteriorModel {
-        id: floraModel
-        sceneParent: pieceRoot
-        modelFile: pieceRoot.shown && pieceRoot.hasPiece ? Qt.resolvedUrl("../../../" + pieceRoot.piece.path) : ""
-        // Static pose: no clip, no byte read, no animation timer.
-        playback: false
-        spinActive: false
-        mirrorCopy: atlantisFlora.mirrorCopy
-        mirrorStrength: atlantisFlora.mirrorStrength
-        fitHeight: pieceRoot.hasPiece ? pieceRoot.piece.height : 0
-        fitWidth: pieceRoot.hasPiece ? pieceRoot.piece.width : 0
-        fitDepth: pieceRoot.hasPiece ? pieceRoot.piece.width : 0
-        tintColor: pieceRoot.hasPiece ? pieceRoot.piece.tint : "#ffffff"
+      position: Qt.vector3d(pieceRoot.hasPiece ? pieceRoot.piece.x : 0, atlantisFlora.seabedY + (pieceRoot.hasPiece ? pieceRoot.piece.y : 0) + 0.5 + (pieceRoot.floraModel !== null && pieceRoot.floraModel.boundsValid ? pieceRoot.floraModel.yExtent / 2 : 0), pieceRoot.hasPiece ? pieceRoot.piece.z : 0)
+      // Isolation: behind a Loader, a missing AssetUtils ends only this
+      // piece; the rest of the scene keeps painting.
+      Loader {
+        id: floraModelLoader
+        source: "../../scene/model/InteriorModel.qml"
+        onStatusChanged: {
+          if (status === Loader.Error && !atlantisFlora.modelWarned) {
+            atlantisFlora.modelWarned = true;
+            console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils missing?); the flora stays hidden");
+          }
+        }
+        onLoaded: {
+          item.sceneParent = Qt.binding(() => pieceRoot);
+          item.warningSink = Qt.binding(() => atlantisFlora);
+          item.modelFile = Qt.binding(() => pieceRoot.shown && pieceRoot.hasPiece ? Qt.resolvedUrl("../../../" + pieceRoot.piece.path) : "");
+          // Static pose: no clip, no byte read, no animation timer.
+          item.playback = Qt.binding(() => false);
+          item.spinActive = Qt.binding(() => false);
+          item.mirrorCopy = Qt.binding(() => atlantisFlora.mirrorCopy);
+          item.mirrorStrength = Qt.binding(() => atlantisFlora.mirrorStrength);
+          item.fitHeight = Qt.binding(() => pieceRoot.hasPiece ? pieceRoot.piece.height : 0);
+          item.fitWidth = Qt.binding(() => pieceRoot.hasPiece ? pieceRoot.piece.width : 0);
+          item.fitDepth = Qt.binding(() => pieceRoot.hasPiece ? pieceRoot.piece.width : 0);
+          item.tintColor = Qt.binding(() => pieceRoot.hasPiece ? pieceRoot.piece.tint : "#ffffff");
+        }
       }
     }
   }

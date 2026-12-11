@@ -221,6 +221,8 @@ Node {
     facingRaw: mirror.interiorSource.facingRaw
     sideRaw: mirror.interiorSource.sideRaw
     spin: false
+    // Frozen clip pose: the copy follows transforms, never its own clock.
+    modelPlayback: false
     spinCopyAngle: mirror.interiorOn ? mirror.interiorSource.spinAngle : -1
     // Swim leader: the copy's aquarium follows the original's transforms
     // (one Boids simulation, static holders, no second .glb read).

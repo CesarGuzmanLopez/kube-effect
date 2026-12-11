@@ -74,10 +74,17 @@ Node {
   // ONE mesh for both caps, behind a Loader (ProceduralMesh lives in
   // QtQuick3D.Helpers: without the module only this Loader errors). The
   // generators answer empty arrays while any input is degenerate.
+  property bool meshWarned: false
   Loader {
     id: capMeshLoader
     active: pair.capsActive
     source: "CapMesh.qml"
+    onStatusChanged: {
+      if (status === Loader.Error && !pair.meshWarned) {
+        pair.meshWarned = true;
+        console.warn("kube-effect: cap mesh unavailable (QtQuick3D.Helpers missing?); the caps stay hidden");
+      }
+    }
     onLoaded: {
       // Bind, do not assign: the inputs can change while the caps are
       // open. faceWidth reads faceSize only, never viewRadius, so the

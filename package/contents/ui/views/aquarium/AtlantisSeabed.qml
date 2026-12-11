@@ -42,7 +42,7 @@ Node {
     onLoaded: {
       item.bindSolid(atlantisSeabed.solid);
       item.relief = true;
-      item.reliefSeed = atlantisSeabed.reliefSeed;
+      item.reliefSeed = Qt.binding(() => atlantisSeabed.reliefSeed);
       item.segments = Qt.binding(() => Constants.CYLINDER_SEGMENTS);
     }
     onStatusChanged: {

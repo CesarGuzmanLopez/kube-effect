@@ -22,8 +22,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick3D
 
-import "../../domain/common/geometry/hullGeometry.js" as Hull
 import "../../domain/christmas/lights.js" as Lights
+import "../../domain/christmas/garlandPlan.js" as Garland
 
 Node {
   id: garland
@@ -31,7 +31,6 @@ Node {
   required property Node solid
   property bool active: false
   property int mode: Lights.MODE_DEFAULT
-  property int seed: 0
   // Mirror copy fade: the reflected string glows faintly instead of lighting
   // the whole reflection like the real one.
   property real mirrorStrength: 1
@@ -50,23 +49,7 @@ Node {
   readonly property real sag: garland.halfY * 0.12
   // Corners of the solid: a polygon's vertices, or a fine ring around the
   // drum (the drum has no corners, and a coarse chord would cross the tree).
-  readonly property var rimCorners: {
-    const solid = garland.solid;
-    if (solid.cylinderActive === true) {
-      const n = 8;
-      const r = Math.max(20, solid.cylinderRadius * garland.rimInset);
-      const out = [];
-      for (let i = 0; i < n; ++i) {
-        const a = 2 * Math.PI * i / n;
-        out.push({
-          x: Math.cos(a) * r,
-          z: Math.sin(a) * r
-        });
-      }
-      return out;
-    }
-    return Hull.polygonCorners(solid.geometryCount, solid.faceDistance, solid.cylinderRadius, false, solid.faceAzimuth(0));
-  }
+  readonly property var rimCorners: Garland.rimCorners(garland.solid.cylinderActive === true, garland.solid.cylinderRadius, garland.rimInset, garland.solid.geometryCount, garland.solid.faceDistance, garland.solid.faceAzimuth(0))
   // Two garlands on a 3+ desktop polygon (opposite rims), one on a drum.
   readonly property int rowCount: garland.rimCorners.length >= 4 ? 2 : garland.rimCorners.length >= 2 ? 1 : 0
   // Pulled in from the wall so the poles stand inside the solid.
@@ -121,53 +104,35 @@ Node {
   // follows the CONE: widest at the base and narrowing to the tip, so the
   // string hugs the tree instead of floating in a cylinder of air.
   function helixPos(index) {
-    const t = index / Math.max(1, garland.helixBulbs);
-    const az = Math.PI * 5 * t;
-    const radius = garland.treeHeight * 0.30 * (1 - 0.82 * t);
-    return Qt.vector3d(Math.cos(az) * radius, garland.floorY + garland.treeHeight * (0.10 + 0.80 * t), Math.sin(az) * radius);
+    const p = Garland.helixPos(index, garland.helixBulbs, garland.treeHeight, garland.floorY);
+    return Qt.vector3d(p.x, p.y, p.z);
   }
 
   // One row spans two ADJACENT corners (the wall between them): a chord to
   // the opposite corner would cut straight through the tree.
   function rowCorner(row, which) {
-    const n = garland.rimCorners.length;
-    if (n < 2) {
-      return Qt.vector3d(0, 0, 0);
-    }
-    const start = Math.floor(n * Math.max(0, Math.min(garland.rowCount - 1, row)) / Math.max(1, garland.rowCount));
-    const idx = (start + (which === 0 ? 0 : 1)) % n;
-    const c = garland.rimCorners[idx];
-    return Qt.vector3d(c.x * garland.rimInset, 0, c.z * garland.rimInset);
+    const p = Garland.rowCorner(row, which, garland.rimCorners, garland.rowCount, garland.rimInset);
+    return Qt.vector3d(p.x, p.y, p.z);
   }
 
   // Row frame: centre at the chord midpoint, local +X along the chord.
   function rowCenterX(row) {
-    const a = garland.rowCorner(row, 0);
-    const b = garland.rowCorner(row, 1);
-    return (a.x + b.x) / 2;
+    return Garland.rowCenterX(row, garland.rimCorners, garland.rowCount, garland.rimInset);
   }
   function rowCenterZ(row) {
-    const a = garland.rowCorner(row, 0);
-    const b = garland.rowCorner(row, 1);
-    return (a.z + b.z) / 2;
+    return Garland.rowCenterZ(row, garland.rimCorners, garland.rowCount, garland.rimInset);
   }
   function rowHalfSpan(row) {
-    const a = garland.rowCorner(row, 0);
-    const b = garland.rowCorner(row, 1);
-    return Math.max(20, Math.hypot(b.x - a.x, b.z - a.z) / 2);
+    return Garland.rowHalfSpan(row, garland.rimCorners, garland.rowCount, garland.rimInset);
   }
   function rowYaw(row) {
-    const a = garland.rowCorner(row, 0);
-    const b = garland.rowCorner(row, 1);
-    // A Y rotation maps local +X to (cos, 0, -sin): yaw = -chord angle.
-    return -Math.atan2(b.z - a.z, b.x - a.x) * 180 / Math.PI;
+    return Garland.rowYaw(row, garland.rimCorners, garland.rowCount, garland.rimInset);
   }
   function rowTop(row) {
-    return garland.floorY + garland.poleHeight;
+    return Garland.rowTop(garland.floorY, garland.poleHeight);
   }
-  // Local Y of the cable at fraction t (0..1 along the row).
   function cableY(tt) {
-    return garland.rowTop(0) - garland.sag * Math.sin(Math.PI * tt);
+    return Garland.cableY(tt, garland.rowTop(0), garland.sag);
   }
 
   // The helix: bulbs wound around the tree.

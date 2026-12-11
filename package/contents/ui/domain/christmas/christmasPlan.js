@@ -9,15 +9,9 @@
 
 .import "christmasConstants.js" as Christmas
 .import "../common/scalars.js" as Scalars
+.import "../common/rng.js" as Rng
 
-// Seeded LCG: the same seed always draws the same globe.
-function lcg(seed) {
-  let s = (Math.floor(seed) & 0x7fffffff) || 1;
-  return function () {
-    s = (s * 1103515245 + 12345) & 0x7fffffff;
-    return s / 0x80000000;
-  };
-}
+const lcg = Rng.makeLcg;
 
 const finiteOr = Scalars.finiteOrDef;
 

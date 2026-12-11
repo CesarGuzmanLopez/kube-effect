@@ -9,6 +9,7 @@
 // stays planted and still: no clock, no rotation, rim band clear of the school.
 
 .import "../common/geometry/layerGeometry.js" as LayerGeometry
+.import "../common/rng.js" as Rng
 
 const finiteOr = LayerGeometry.finiteOr;
 
@@ -36,13 +37,7 @@ const CORAL_TINTS = {
   "examples/table-coral.glb": "#b98ac9"
 };
 
-function lcg(seed) {
-  let s = (Math.floor(finiteOr(seed) === null ? 0 : seed) & 0x7fffffff) || 1;
-  return function () {
-    s = (s * 1103515245 + 12345) & 0x7fffffff;
-    return s / 0x80000000;
-  };
-}
+const lcg = Rng.makeLcg;
 
 function pick(list, draw) {
   return list[Math.min(list.length - 1, Math.floor(draw() * list.length))];

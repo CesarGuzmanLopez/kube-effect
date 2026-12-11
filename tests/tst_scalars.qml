@@ -19,4 +19,11 @@ TestCase {
     compare(Scalars.finiteOrDef("12.5", 7), 12.5);
     compare(Scalars.finiteOrDef("not-a-number", 7), 7);
   }
+
+  function test_num_preserves_number_coercion_contract() {
+    compare(Scalars.num(null, 7), 0);
+    compare(Scalars.num("12.5", 7), 12.5);
+    compare(Scalars.num(NaN, 7), 7);
+    compare(Scalars.num("bad", 7), 7);
+  }
 }

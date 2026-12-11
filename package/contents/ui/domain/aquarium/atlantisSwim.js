@@ -686,15 +686,25 @@ function stepAll(pool, walls, levelY, waterLevel, speedMultiplier, bodies, grid,
 // breaching or resting fish is exempt. O(n^2) on <= MAX_FISH.
 const MAX_OVERLAP_PASSES = 6;
 
+// Reused per-call scalars: JS is single-threaded and this pass never recurses.
+const _overlapSep = [];
+const _overlapBb = [];
+const _overlapRr = [];
+const _overlapHh = [];
+
 function resolveOverlaps(pool, walls, bodies, radii, halfHeights) {
   const n = pool ? pool.length : 0;
   let fixed = 0;
   // Per-fish scalars resolved ONCE per call: the pair loop and every
   // containment pass would otherwise re-run finiteOr per fish.
-  const sep = new Array(n);
-  const bb = new Array(n);
-  const rr = new Array(n);
-  const hh = new Array(n);
+  const sep = _overlapSep;
+  const bb = _overlapBb;
+  const rr = _overlapRr;
+  const hh = _overlapHh;
+  sep.length = n;
+  bb.length = n;
+  rr.length = n;
+  hh.length = n;
   for (let i = 0; i < n; i++) {
     const bi = bodies && bodies[i] !== undefined ? finiteOr(bodies[i]) : 0;
     const b = bi === null ? 0 : bi;

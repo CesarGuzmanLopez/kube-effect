@@ -43,9 +43,23 @@ Node {
   property bool lowQuality: false
   // One-shot journal warning when the model Loader cannot reach AssetUtils.
   property bool modelWarned: false
+  property bool groundWarned: false
   property bool mirrorCopy: false
   property real mirrorStrength: 1
   readonly property real fade: scene.mirrorCopy ? Constants.clamp01(scene.mirrorStrength) : 1
+  // Shared holder failure sink: one message per activation, not per prop.
+  function noteModelFailure(reason) {
+    if (scene.modelWarned) {
+      return;
+    }
+    scene.modelWarned = true;
+    const text = String(reason);
+    if (text.indexOf("Unsupported") >= 0) {
+      console.warn("kube-effect: no .glb can be read: install assimp (optional dependency of qt6-quick3d); the snow-globe props stay hidden");
+    } else {
+      console.warn("kube-effect: interior model failed (" + text + "); the snow-globe props stay hidden");
+    }
+  }
   function snowTick(dt) {
     snowFall.tick(dt);
   }
@@ -66,6 +80,14 @@ Node {
       required property int index
       required property var modelData
       readonly property var piece: modelData
+      // Progressive appearance: the delay grows with the index so the .glb
+      // reads do not all land in one frame (the flora pattern).
+      property bool shown: false
+      Timer {
+        interval: propRoot.index * 80
+        running: scene.active
+        onTriggered: propRoot.shown = true
+      }
       // The plan stores the CENTRE (floor + height/2), but contain-fit may be
       // capped by width or depth, so the model rises by half its fitted
       // yExtent and stands on the floor.
@@ -90,7 +112,7 @@ Node {
           }
           onLoaded: {
             item.sceneParent = Qt.binding(() => propPivot);
-            item.modelFile = Qt.binding(() => propRoot.piece !== null ? Qt.resolvedUrl("../../../" + propRoot.piece.path) : "");
+            item.modelFile = Qt.binding(() => propRoot.shown && propRoot.piece !== null ? Qt.resolvedUrl("../../../" + propRoot.piece.path) : "");
             item.playback = Qt.binding(() => false);
             item.spinActive = Qt.binding(() => false);
             item.fitHeight = Qt.binding(() => propRoot.piece !== null ? propRoot.piece.height : 0);
@@ -110,10 +132,16 @@ Node {
     id: groundMeshLoader
     active: scene.active && scene.groundOn
     source: "../aquarium/AtlantisWaterMesh.qml"
+    onStatusChanged: {
+      if (status === Loader.Error && !scene.groundWarned) {
+        scene.groundWarned = true;
+        console.warn("kube-effect: snow ground mesh unavailable (QtQuick3D.Helpers missing?); the snow ground stays hidden");
+      }
+    }
     onLoaded: {
       item.bindSolid(scene.solid);
       item.relief = true;
-      item.reliefSeed = scene.seed;
+      item.reliefSeed = Qt.binding(() => scene.seed);
       item.segments = Qt.binding(() => Constants.CYLINDER_SEGMENTS);
     }
   }
@@ -154,9 +182,17 @@ Node {
       position: Qt.vector3d(0, centralModelLoader.item !== null && centralModelLoader.item.yExtent > 0 ? centralModelLoader.item.yExtent / 2 : (scene.plan !== null ? scene.plan.central.height / 2 : 0), 0)
       Loader {
         id: centralModelLoader
+        active: scene.active && scene.plan !== null && !scene.lowQuality
         source: "../../scene/model/InteriorModel.qml"
+        onStatusChanged: {
+          if (status === Loader.Error && !scene.modelWarned) {
+            scene.modelWarned = true;
+            console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils missing?); the snow-globe props stay hidden");
+          }
+        }
         onLoaded: {
           item.sceneParent = Qt.binding(() => centralPivot);
+          item.warningSink = Qt.binding(() => scene);
           item.modelFile = Qt.binding(() => scene.plan !== null ? Qt.resolvedUrl("../../../" + scene.plan.central.path) : "");
           item.playback = Qt.binding(() => false);
           item.spinActive = Qt.binding(() => false);
@@ -434,7 +470,6 @@ Node {
     solid: scene.solid
     active: scene.active && scene.lightsOn
     mode: scene.lightMode
-    seed: scene.seed
     mirrorStrength: scene.fade
   }
 }

@@ -18,7 +18,7 @@ jobs:
         # qt6-multimedia: the optional 360 video module (its import must
         # resolve or qmllint fails the battery); for the KCM.
         run: pacman -Syu --noconfirm --needed git bash python qt6-declarative qt6-quick3d qt6-multimedia libxml2 gettext reuse
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: scripts/verify.sh
         run: bash scripts/verify.sh

@@ -136,7 +136,7 @@ resuelven desde la carpeta del QML que las declara.
   `Background=Image` con `SkyBox` vacío → HDRI incluido,
   `CubeFaceDisplacement=10`, `WindowLayering=false`, `FaceOpacity=1`,
   `FaceRotationOpacity`/`WindowLayerRotationOpacity=0.3`,
-  `InteriorSpin=false`, `LowQuality=true` (sprites: no necesita assimp),
+  `InteriorSpin=false`, `LowQuality=true` (peces sprite; la flora sigue leyendo .glb y necesita assimp),
   `InteriorSource=Atlantis`, `ModelExample=Fox`, `ModelScale=0.8`,
   `AtlantisFishCount=7`, `AtlantisFishSize=9`, `AtlantisFishSpeed=1.0`,
   `attack: ""` en todas las especies (evento de proximidad implementado y
@@ -253,8 +253,8 @@ atribución en `REUSE.toml`, `docs/ATTRIBUTIONS.md` y los README;
 - **assimp es opcional en qt6-quick3d y sin él Qt rechaza todo .glb**:
   `pacman -S assimp` / `dnf install assimp` / `apt install libassimp5` /
   `zypper install libassimp5`. `InteriorModel` nombra la causa en journal.
-- **Degradación**: ProceduralMesh exige Qt 6.6+; TorusGeometry 6.9+; APIs
-  per-screen de KWin 6.7+ (fallback 6.0–6.6).
+- **Degradación**: ProceduralMesh exige Qt 6.6+; preset Torus Qt 6.9+ con
+  fallback #Cube; APIs per-screen de KWin 6.7+ (fallback en 6.5-6.6).
 - **XHR file://**: los modelos del usuario necesitan
   `QML_XHR_ALLOW_FILE_READ=1` en el entorno de KWin
   (`~/.config/environment.d/kube-effect.conf` + re-login); los incluidos
@@ -266,5 +266,5 @@ atribución en `REUSE.toml`, `docs/ATTRIBUTIONS.md` y los README;
 - **Tick del nado**: reloj único de `Interior` (16 ms con ≤7 peces, 33 ms
   con más; Boids cada 2 ticks con >12). Solo líder, efecto visible y
   pantalla dibujada.
-- **Requisitos**: Plasma 6.0+ (6.6+ recomendado), `qt6-quick3d`. Sin
-  restricción por GPU.
+- **Requisitos**: Plasma 6.5+ / Qt 6.9 (6.7+ recomendado por las APIs
+  per-screen), `qt6-quick3d`. Sin restricción por GPU.

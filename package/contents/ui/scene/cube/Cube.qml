@@ -73,7 +73,7 @@ Node {
   // Distance to the face plane: polygon apothem + displacement (can go
   // negative, see safeViewRadius), sheet = sheetGap, drum = R. Without a
   // mesh the polygon/sheet values match the fallback faces.
-  readonly property real faceDistance: isSheet ? sheetGap : cylinderActive ? cylinderRadius : 0.5 * faceSize.width / Math.tan(angleTick * Math.PI / 360) + faceDisplacement
+  readonly property real faceDistance: isSheet ? sheetGap : cylinderActive ? cylinderRadius : 0.5 * faceSize.width / Math.tan(angleTick * Math.PI / 360) + (LayerGeometry.finiteOr(faceDisplacement) !== null ? LayerGeometry.finiteOr(faceDisplacement) : Constants.DEFAULT_CUBE_FACE_DISPLACEMENT)
   // viewRadius pinned positive: a displacement below -apothem turns the
   // polygon apothem negative and would put the camera inside the solid.
   readonly property real safeViewRadius: Math.max(1, viewRadius)
@@ -121,10 +121,17 @@ Node {
   // One ProceduralMesh shared by all arcs (they differ only by placement);
   // the Loader keeps the Helpers import out of compile-time deps and a
   // missing module degrades to the flat fallback. Rebuilds only on (W, H, R).
+  property bool arcWarned: false
   Loader {
     id: arcMeshLoader
     active: cube.isCylinder
     source: "CylinderArcMesh.qml"
+    onStatusChanged: {
+      if (status === Loader.Error && !cube.arcWarned) {
+        cube.arcWarned = true;
+        console.warn("kube-effect: cylinder arc mesh unavailable (QtQuick3D.Helpers missing?); the drum falls back to faces");
+      }
+    }
     onLoaded: {
       // Bind, not assign: KCM/resize can change (W, H, R) while open.
       item.faceWidth = Qt.binding(() => cube.faceSize.width);

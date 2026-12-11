@@ -16,7 +16,7 @@ jobs:
     steps:
       - name: install the Qt stack
         run: pacman -Syu --noconfirm --needed git bash python qt6-declarative qt6-quick3d qt6-multimedia libxml2 gettext reuse
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: scripts/verify.sh
         run: bash scripts/verify.sh
@@ -28,7 +28,7 @@ jobs:
           VERSION=$(python3 -c 'import json;print(json.load(open("package/metadata.json"))["KPlugin"]["Version"])')
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - name: publish the release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.pkg.outputs.version }}
           name: Kube Effect ${{ steps.pkg.outputs.version }}

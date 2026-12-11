@@ -125,6 +125,8 @@ Item {
   // bound to their RuntimeLoader nodes; clock wraps by duration.
   property var parsed: null
   property var pairs: []
+  // Reused slerp buffer: one holder scratch, refilled per sampled frame.
+  property var slerpScratch: []
   property real duration: 0
   property real clock: 0
   // Start the clip at this fraction of its duration (0..1): a school of the
@@ -172,6 +174,7 @@ Item {
   onModelFileChanged: {
     holder.warned = false;
     holder.gateWarned = false;
+    holder.colorEntries = [];
     readWatchdog.stop();
     fadeTimer.stop();
     holder.discardRequest();
@@ -193,6 +196,7 @@ Item {
     readWatchdog.stop();
     fadeTimer.stop();
     holder.discardRequest();
+    holder.colorEntries = [];
   }
   // RuntimeLoader can reach Success before the Connections below is wired:
   // without this fallback the bytes are never read. runReady is idempotent
@@ -294,7 +298,6 @@ Item {
         return;
       }
     }
-    Gltf.noteRead();
     holder.discardRequest();
     const request = new XMLHttpRequest(); // qmllint disable unqualified
     holder.activeRequest = request;
@@ -480,8 +483,9 @@ Item {
     // restoreDropped below drops the ones the new clip does not cover.
     const rest = holder.restMap();
     for (const pair of pairs) {
-      if (rest[pair.channel.name] === undefined) {
-        rest[pair.channel.name] = {
+      const restKey = pair.channel.name + "|" + pair.channel.path;
+      if (rest[restKey] === undefined) {
+        rest[restKey] = {
           node: pair.node,
           position: pair.node.position,
           rotation: pair.node.rotation,
@@ -503,7 +507,7 @@ Item {
   function restoreDropped(newPairs) {
     const keep = Object.create(null);
     for (const p of newPairs) {
-      keep[p.channel.name] = true;
+      keep[p.channel.name + "|" + p.channel.path] = true;
     }
     const rest = holder.restMap();
     for (const name in rest) {
@@ -521,7 +525,6 @@ Item {
   }
 
   function stopPlayback() {
-    const watched = holder.pairs.length > 0 ? holder.pairs[0].channel.name : "";
     // Clear the playback state FIRST: the animTimer binding stops on the
     // empty pairs, so no tick can write a joint mid-restoration.
     holder.pairs = [];
@@ -720,6 +723,9 @@ Item {
         if (entry.lighting !== undefined) {
           entry.mat.lighting = entry.lighting;
         }
+        if (entry.cullMode !== undefined) {
+          entry.mat.cullMode = entry.cullMode;
+        }
       }
     }
   }
@@ -741,7 +747,8 @@ Item {
             entry = {
               mat: mat,
               opacity: mat.opacity,
-              lighting: mat.lighting
+              lighting: mat.lighting,
+              cullMode: mat.cullMode
             };
             holder.fadedMaterials.push(entry);
           }
@@ -755,10 +762,10 @@ Item {
           // The negative mirror scale flips triangle winding: the copy must
           // cull the OPPOSITE face, or it shows the hollow far side (no
           // culling) or the inside-out surface (same culling).
-          if (holder.mirrorCopy && mat.cullMode !== undefined) {
-            if (mat.cullMode === Material.BackFaceCulling) {
+          if (holder.mirrorCopy && entry.cullMode !== undefined) {
+            if (entry.cullMode === Material.BackFaceCulling) {
               mat.cullMode = Material.FrontFaceCulling;
-            } else if (mat.cullMode === Material.FrontFaceCulling) {
+            } else if (entry.cullMode === Material.FrontFaceCulling) {
               mat.cullMode = Material.BackFaceCulling;
             }
           }
@@ -809,9 +816,9 @@ Item {
         let qz = v[2];
         let qw = v[3];
         if (gain < 1) {
-          const rest = restPoses[pair.channel.name];
+          const rest = restPoses[pair.channel.name + "|" + pair.channel.path];
           const rq = rest !== undefined ? rest.rotation : Qt.quaternion(1, 0, 0, 0);
-          const blended = Gltf.slerp([rq.x, rq.y, rq.z, rq.scalar], [qx, qy, qz, qw], gain, []);
+          const blended = Gltf.slerp([rq.x, rq.y, rq.z, rq.scalar], [qx, qy, qz, qw], gain, holder.slerpScratch);
           qx = blended[0];
           qy = blended[1];
           qz = blended[2];

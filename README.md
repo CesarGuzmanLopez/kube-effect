@@ -89,7 +89,7 @@ turning.
 
 ## Requirements
 
-KWin / Plasma 6.0+ on Wayland (6.6+ recommended), the QtQuick3D module of Qt 6
+KWin / Plasma 6.5+ on Wayland (Qt 6.9; 6.7+ recommended for the per-screen APIs), the QtQuick3D module of Qt 6
 and **assimp**. `qt6-quick3d` lists assimp as optional; without it Qt rejects
 every .glb and the interior stays empty. The default 360 background is an EXR
 and needs Qt's EXR image plugin.

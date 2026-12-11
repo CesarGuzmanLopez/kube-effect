@@ -39,7 +39,9 @@ MODELS = [
     "examples/seahorse.glb",
 ]
 
-HEADER = """/*
+HEADER = """.pragma library
+
+/*
     SPDX-FileCopyrightText: 2026 Cesar Guzman
     SPDX-License-Identifier: CC0-1.0
 */
@@ -113,7 +115,7 @@ function keyFor(url) {
 
 function bytesFor(url) {
   const key = keyFor(url);
-  if (key === "" || DATA[key] === undefined) {
+  if (key === "" || !Object.prototype.hasOwnProperty.call(DATA, key)) {
     return null;
   }
   if (CACHE[key] === undefined) {
@@ -134,8 +136,8 @@ def read_glb(path):
     js = None
     binc = None
     while offset < total:
-        length, kind = struct.unpack("<II", raw[offset:offset + 8])
-        chunk = raw[offset + 8:offset + 8 + length]
+        length, kind = struct.unpack("<II", raw[offset : offset + 8])
+        chunk = raw[offset + 8 : offset + 8 + length]
         if kind == 0x4E4F534A:
             js = json.loads(chunk.decode("utf-8"))
         elif kind == 0x004E4942:
@@ -166,7 +168,12 @@ def compact_buffers(js, binc, used):
         binary.extend(b"\x00" * ((8 - len(binary) % 8) % 8))
         copied = dict(view)
         copied["byteOffset"] = len(binary)
-        binary.extend(binc[view.get("byteOffset", 0):view.get("byteOffset", 0) + view["byteLength"]])
+        binary.extend(
+            binc[
+                view.get("byteOffset", 0) : view.get("byteOffset", 0)
+                + view["byteLength"]
+            ]
+        )
         remap[index] = len(views)
         views.append(copied)
     return views, remap, binary
@@ -178,9 +185,13 @@ def pack_glb(js, binary):
     json_bytes += b" " * ((4 - len(json_bytes) % 4) % 4)
     bin_bytes = bytes(binary) + b"\x00" * ((4 - len(binary) % 4) % 4)
     total = 12 + 8 + len(json_bytes) + 8 + len(bin_bytes)
-    return (struct.pack("<III", 0x46546C67, 2, total)
-            + struct.pack("<II", len(json_bytes), 0x4E4F534A) + json_bytes
-            + struct.pack("<II", len(bin_bytes), 0x004E4942) + bin_bytes)
+    return (
+        struct.pack("<III", 0x46546C67, 2, total)
+        + struct.pack("<II", len(json_bytes), 0x4E4F534A)
+        + json_bytes
+        + struct.pack("<II", len(bin_bytes), 0x004E4942)
+        + bin_bytes
+    )
 
 
 def strip_glb(path):
