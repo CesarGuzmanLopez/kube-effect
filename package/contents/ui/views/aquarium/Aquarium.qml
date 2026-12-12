@@ -68,7 +68,6 @@ Node {
   property var breachState: ({
       in: 4
     })
-  property var breachLog: []
   property var splashTarget: null
   property real dtLast: 0.016
   property real dtMax: 0
@@ -268,11 +267,6 @@ Node {
       apex: 0,
       dur: 0
     };
-    breachLog.push(b.logEntry);
-    // Diagnostics only: keep the most recent 64 jumps.
-    if (breachLog.length > 64) {
-      breachLog.splice(0, breachLog.length - 64);
-    }
     f.bankReset = true;
     return true;
   }
@@ -311,7 +305,8 @@ Node {
     for (let i = 0; i < n; i++) {
       const entry = fishPool[i % fishPool.length];
       const variant = Swim.fishProportions(i, seed);
-      const fish = new Swim.Fish(i, seed + i, inradius(), inradius(), (walls.yMin + walls.yMax) / 2, waterLevel, entry.size);
+      const r = inradius();
+      const fish = new Swim.Fish(i, seed + i, r, r, (walls.yMin + walls.yMax) / 2, waterLevel, entry.size);
       fish.variant = variant;
       // Seeded clip rotation / attack cooldown: data only (no QML objects).
       fish.behavior = Behavior.init(seed, i, entry.clips, 0);
@@ -374,90 +369,11 @@ Node {
 
   // --------------------------------------------------------------- school ---
   // The model is the fish count for the whole activation: a model change
-  // resets every delegate.
+  // resets every delegate. The delegate is the school view (own file).
   Repeater3D {
     model: aquarium.active && !aquarium.following ? aquarium.fishState.length : 0
-    delegate: Node {
-      id: fishRoot
-      required property int index
-      // Only the .glb read is staggered (delay grows with the index): the
-      // delegate exists from the start, and piling loads into one frame
-      // would block the compositor.
-      property bool shown: false
-      Timer {
-        interval: fishRoot.index * 120
-        running: aquarium.active
-        onTriggered: fishRoot.shown = true
-      }
-      readonly property var fish: aquarium.fishState[index] !== undefined ? aquarium.fishState[index] : null
-      readonly property var entry: aquarium.fishPool.length > 0 ? aquarium.fishPool[index % aquarium.fishPool.length] : null
-      readonly property var variant: fish !== null ? fish.variant : ({
-          height: 1,
-          width: 1,
-          length: 1
-        })
-      // Skinned meshes must never scale non-uniformly: the bones inherit
-      // the scale and shear the skin, so they get one uniform factor.
-      readonly property bool skinned: entry !== null && entry.skinned === true
-      scale: skinned ? Qt.vector3d(variant.height, variant.height, variant.height) : Qt.vector3d(variant.length, 1, variant.width)
-      // Isolation: behind a Loader, a missing QtQuick3D.AssetUtils ends
-      // only this loader; the rest of the scene keeps painting.
-      Loader {
-        id: fishModelLoader
-        source: "../../scene/model/InteriorModel.qml"
-        // Low quality never loads the mesh at all.
-        active: !aquarium.lowQuality
-        onStatusChanged: {
-          if (status === Loader.Error && !aquarium.modelWarned) {
-            aquarium.modelWarned = true;
-            console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils missing?); the school paints the sprite fish");
-          }
-        }
-        onLoaded: {
-          // Bindings, not assignments: the KCM and the schedule change the
-          // clip and the gain while the fish swims.
-          item.sceneParent = Qt.binding(() => fishRoot);
-          item.warningSink = Qt.binding(() => aquarium);
-          item.modelFile = Qt.binding(() => fishRoot.shown && fishRoot.entry !== null ? Qt.resolvedUrl("../../../" + fishRoot.entry.path) : "");
-          item.clipName = Qt.binding(() => aquarium.clipNames[fishRoot.index] !== undefined ? aquarium.clipNames[fishRoot.index] : (fishRoot.entry !== null && fishRoot.entry.clips !== undefined && fishRoot.entry.clips.length > 0 ? fishRoot.entry.clips[0] : ""));
-          item.motionGain = Qt.binding(() => aquarium.fishGains[fishRoot.index] !== undefined ? aquarium.fishGains[fishRoot.index] : 1);
-          item.playback = Qt.binding(() => fishRoot.entry !== null ? fishRoot.entry.static !== true : false);
-          item.fitHeight = Qt.binding(() => aquarium.budget() * fishRoot.variant.height);
-          item.fitWidth = Qt.binding(() => aquarium.budget() * Atlantis.FISH_BODY_ASPECT * fishRoot.variant.height);
-          item.fitDepth = Qt.binding(() => aquarium.budget() * Atlantis.FISH_BODY_ASPECT * fishRoot.variant.height);
-          item.spinActive = Qt.binding(() => false);
-          item.mirrorCopy = Qt.binding(() => false);
-          item.phaseOffset = Qt.binding(() => aquarium.fishState.length > 0 ? fishRoot.index / aquarium.fishState.length : 0);
-          aquarium.register(fishRoot.index, fishRoot, fishModelLoader.item);
-        }
-        onItemChanged: aquarium.register(fishRoot.index, fishRoot, fishModelLoader.item)
-      }
-      // Zero-dependency fallback: camera-facing sprite quad; the inverse
-      // scale cancels the variant scale, so numbers are plain pixels. A
-      // holder failing INSIDE asks for it through its own modelFailed flag.
-      readonly property bool fallback: aquarium.lowQuality || fishModelLoader.status === Loader.Error || (fishModelLoader.item !== null && fishModelLoader.item.modelFailed === true)
-      readonly property real fbLength: aquarium.budget() * Atlantis.FISH_BODY_ASPECT * fishRoot.variant.height
-      Node {
-        id: fallbackFish
-        visible: fishRoot.fallback && fishRoot.shown
-        scale: Qt.vector3d(1 / Math.max(0.01, Math.abs(fishRoot.scale.x)), 1, 1 / Math.max(0.01, Math.abs(fishRoot.scale.z)))
-        // 2D sprite: the quad always faces the camera, so the fish keeps its
-        // size and never turns edge-on. The reflection draws the same quad
-        // with mirrorSpriteEuler, so both schools show one picture.
-        Model {
-          source: "#Rectangle"
-          pickable: false
-          castsShadows: false
-          receivesShadows: false
-          eulerRotation: aquarium.fishSpriteEuler
-          scale: Qt.vector3d(fishRoot.fbLength / 100, fishRoot.fbLength / 100, 1)
-          materials: aquarium.fishSpriteMaterial(fishRoot.index)
-        }
-      }
-      // Register the NODE regardless of the model: Boids writes positions
-      // into it, and with LowQuality the loader callbacks never run.
-      Component.onCompleted: aquarium.register(fishRoot.index, fishRoot, fishModelLoader.item)
-      Component.onDestruction: aquarium.unregister(index, fishRoot)
+    delegate: AquariumSchoolFish {
+      school: aquarium
     }
   }
 
@@ -812,75 +728,11 @@ Node {
   }
 
   // --------------------------------------------------------------- mirror ---
-  // The reflected school copies the leader transforms (no second Boids, no
-  // second file read): bindings only, Qt owns the delegates.
-  Repeater3D {
-    model: aquarium.active && aquarium.following && aquarium.followAquarium !== null && aquarium.followAquarium !== undefined ? aquarium.followAquarium.fishState.length : 0
-    delegate: Node {
-      id: mirrorRoot
-      required property int index
-      readonly property var leaderNode: aquarium.followAquarium !== null && aquarium.followAquarium !== undefined && aquarium.followAquarium.sceneNodes[index] !== undefined ? aquarium.followAquarium.sceneNodes[index] : null
-      readonly property var leaderModel: aquarium.followAquarium !== null && aquarium.followAquarium !== undefined && aquarium.followAquarium.fishModels[index] !== undefined ? aquarium.followAquarium.fishModels[index] : null
-      position: leaderNode !== null ? leaderNode.position : Qt.vector3d(0, 0, 0)
-      rotation: leaderNode !== null ? leaderNode.rotation : Qt.quaternion(1, 0, 0, 0)
-      // FloorMirror's node (scale 1,-1,1 at 2*planeY) is the reflection
-      // itself: copy the leader's scale verbatim. A second Y flip here
-      // would cancel the flip and the reflected school would swim upright.
-      scale: leaderNode !== null ? leaderNode.scale : Qt.vector3d(1, 1, 1)
-      // One Loader per reflected fish, parsed only while the leader draws
-      // a real model: a copy never loads behind a leader fallback.
-      Loader {
-        id: mirrorModelLoader
-        source: "../../scene/model/InteriorModel.qml"
-        active: !aquarium.lowQuality && !mirrorRoot.fallback && mirrorRoot.leaderModelNow !== null
-        onLoaded: {
-          item.sceneParent = Qt.binding(() => mirrorRoot);
-          item.warningSink = Qt.binding(() => aquarium);
-          item.modelFile = Qt.binding(() => mirrorRoot.leaderModel !== null && mirrorRoot.leaderModel !== undefined ? mirrorRoot.leaderModel.modelFile : "");
-          item.playback = Qt.binding(() => false);
-          item.mirrorCopy = Qt.binding(() => true);
-          item.mirrorStrength = Qt.binding(() => aquarium !== undefined && aquarium !== null ? aquarium.mirrorStrength : 1);
-          item.fitHeight = Qt.binding(() => mirrorRoot.leaderModel !== null ? mirrorRoot.leaderModel.fitHeight : 0);
-          item.fitWidth = Qt.binding(() => mirrorRoot.leaderModel !== null ? mirrorRoot.leaderModel.fitWidth : 0);
-          item.fitDepth = Qt.binding(() => mirrorRoot.leaderModel !== null ? mirrorRoot.leaderModel.fitDepth : 0);
-          item.spinActive = Qt.binding(() => false);
-          aquarium.register(mirrorRoot.index, mirrorRoot, mirrorModelLoader.item);
-        }
-        onItemChanged: aquarium.register(mirrorRoot.index, mirrorRoot, mirrorModelLoader.item)
-      }
-      // The reflection draws the same fallback, or the mirror shows an
-      // empty tank while the leader swims.
-      readonly property var leaderFish: aquarium.followAquarium !== null && aquarium.followAquarium !== undefined && aquarium.followAquarium.fishState[index] !== undefined ? aquarium.followAquarium.fishState[index] : null
-      readonly property var variant: leaderFish !== null ? leaderFish.variant : ({
-          height: 1,
-          width: 1,
-          length: 1
-        })
-      // The reflection copies the leader delegate's OWN state, never the
-      // quality knobs: fallback needs the leader shown AND falling back, so
-      // a high-quality tank never shows a sprite fish in the mirror.
-      readonly property var leaderModelNow: aquarium.followAquarium !== null && aquarium.followAquarium !== undefined && aquarium.followAquarium.fishModels[index] !== undefined ? aquarium.followAquarium.fishModels[index] : null
-      readonly property bool fallback: leaderNode !== null && leaderNode.fallback === true && leaderNode.shown === true
-      // Same size as the leader quad (the contain-fit box is the body).
-      readonly property real fbLength: aquarium.budget() * Atlantis.FISH_BODY_ASPECT * variant.height
-      Node {
-        visible: mirrorRoot.fallback
-        scale: Qt.vector3d(1 / Math.max(0.01, Math.abs(mirrorRoot.scale.x)), 1, 1 / Math.max(0.01, Math.abs(mirrorRoot.scale.z)))
-        // Billboarded for the flipped frame (mirrorSpriteEuler), faded
-        // through the shared sprite materials (mirrorStrength).
-        Model {
-          source: "#Rectangle"
-          pickable: false
-          castsShadows: false
-          receivesShadows: false
-          eulerRotation: aquarium.mirrorSpriteEuler
-          scale: Qt.vector3d(mirrorRoot.fbLength / 100, mirrorRoot.fbLength / 100, 1)
-          materials: aquarium.fishSpriteMaterial(mirrorRoot.index)
-        }
-      }
-      Component.onCompleted: aquarium.register(index, mirrorRoot, mirrorModelLoader.item)
-      Component.onDestruction: aquarium.unregister(index, mirrorRoot)
-    }
+  // The reflected school copies the leader transforms (own file; bindings
+  // only, no second Boids, no second file read).
+  AquariumMirror {
+    school: aquarium
+    leader: aquarium.followAquarium
   }
 
   function axisAngle(x, y, z, deg) {

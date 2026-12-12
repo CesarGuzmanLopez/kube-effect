@@ -24,6 +24,7 @@ Item {
   height: 0
 
   // Scene node this model decorates (the Interior block).
+  // === Inputs: scene, file, fit, pose, spin, tint, mirror ===
   property Node sceneParent: null
   // Shared failure sink: one message per activation, not per holder.
   property var warningSink: null
@@ -80,6 +81,7 @@ Item {
 
   // 0-based glTF clip index (Constants.modelClip output). An index past the
   // file's clip count keeps the static pose.
+  // --- Clip selection: name wins over index ---
   property int clip: 0
   onClipChanged: holder.rebuild()
   // Clip requested BY NAME (the aquarium asks for "Swim"): wins over the
@@ -95,9 +97,6 @@ Item {
     holder.applyFrame(holder.clock)
   // Opt-in clip trace (harness): clip build line + one frame line per second.
   // Never enabled by the effect itself, so the journal stays quiet.
-  // The loaded file's clip names (empty until the bytes parse): diagnostics
-  // and name-based callers read the real table, never a guessed order.
-  readonly property var clipNames: holder.parsed === null ? [] : Gltf.clipNames(holder.parsed)
   // Resolved swimming clip index (-1 = none / static), for diagnostics.
   property int clipResolved: -1
   property bool clipWarned: false
@@ -105,14 +104,7 @@ Item {
   readonly property int pairCount: holder.pairs.length
   // One-line clip/pose summary for the DebugOverlay HUD.
   readonly property string debugSummary: "clip=" + (holder.clipName.length > 0 ? holder.clipName : "-") + " idx=" + holder.clipResolved + " pairs=" + holder.pairs.length + " gain=" + holder.motionGain.toFixed(2) + " play=" + (holder.playback ? 1 : 0) + " file=" + String(holder.modelFile).split("/").pop()
-  // channel name -> resolved node name (harness prints the mapping).
-  property var channelMap: []
-  property int ambiguousChannels: 0
-  // Root-motion report of the active clip (ignored translations + range).
-  property var rootReport: ({
-      channels: 0,
-      range: 0
-    })
+  // --- Parse state: pairs and scratch (per rebuild) ---
   // Live floor strength (KCM FloorIOR): reapply the fade on the loaded
   // subtree; strength 1 restores the authored opacity exactly.
   onMirrorStrengthChanged: holder.scheduleFade()
@@ -146,6 +138,7 @@ Item {
   // RuntimeLoader bounds exist only after the first render: an invalid
   // size keeps the node invisible (no half-scaled model flashing).
   // QQuick3DBounds3 exposes minimum/maximum; size and center derive from them.
+  // --- Bounds + contain-fit (read-only geometry) ---
   readonly property vector3d boundsSize: Qt.vector3d(loader.bounds.maximum.x - loader.bounds.minimum.x, loader.bounds.maximum.y - loader.bounds.minimum.y, loader.bounds.maximum.z - loader.bounds.minimum.z)
   readonly property vector3d boundsCenter: Qt.vector3d((loader.bounds.maximum.x + loader.bounds.minimum.x) * 0.5, (loader.bounds.maximum.y + loader.bounds.minimum.y) * 0.5, (loader.bounds.maximum.z + loader.bounds.minimum.z) * 0.5)
   readonly property bool boundsValid: loader.status === RuntimeLoader.Success && boundsSize.y > 0 && holder.fitHeight > 0
@@ -170,6 +163,7 @@ Item {
   // Warn once per load attempt per holder instance (KWin recreates the
   // view per activation): a broken or Draco-compressed .glb reaches the
   // journal.
+  // --- Load state: warn once, ready gate ---
   property bool warned: false
   onModelFileChanged: {
     holder.warned = false;
@@ -243,6 +237,7 @@ Item {
   // Lazy rest map: Object.create lives in a function, not a property
   // initializer: KWin re-evaluates bindings during teardown, when the
   // engine globals are gone (TypeError). Calls run only from live paths.
+  // --- Rest poses + async glTF read ---
   function restMap() {
     if (holder.restPoses === null) {
       // Null-prototype map: a node named "constructor"/"toString" must not
@@ -388,6 +383,7 @@ Item {
   // (Re)build the active clip from the CACHED parse: channels map onto
   // loaded nodes by objectName, unmapped ones drop (no pairs = Timer off).
   // Every early return restores the authored rest pose, never a frozen one.
+  // --- Pairing: loader nodes to glTF joints ---
   function rebuild() {
     // On a clip switch the pose must not snap to rest: only the nodes the
     // new clip drops get their rest pose back.
@@ -443,10 +439,7 @@ Item {
         rootNames.push(ch.objectName);
       }
     }
-    holder.rootReport = Gltf.rootTranslationReport(holder.parsed, named, rootNames, clipData);
     const pairs = [];
-    holder.channelMap = [];
-    holder.ambiguousChannels = 0;
     for (const channel of clipData.channels) {
       // Root translation is ignored: Boids owns the position.
       if (Gltf.isRootTranslation(channel.path, channel.name, rootNames)) {
@@ -456,15 +449,9 @@ Item {
       // cannot be resolved safely, so it drops (counted, never misapplied).
       const node = nodes[channel.name];
       if (nameCount[channel.name] > 1) {
-        holder.ambiguousChannels++;
         continue;
       }
       if (node !== undefined) {
-        holder.channelMap.push({
-          node: channel.name,
-          path: channel.path,
-          keys: channel.times.length
-        });
         pairs.push({
           channel: channel,
           node: node,
@@ -544,6 +531,7 @@ Item {
 
   // Walk the loaded subtree: children AND resources (either can be
   // undefined on non-Node QObjects). Only Nodes carry joint names.
+  // --- Materials: authored colors, tint, mirror fade ---
   function indexNodes(object, map, nameCount) {
     if (object === null || object === undefined) {
       return;
@@ -800,6 +788,7 @@ Item {
   // One frame: glTF [x,y,z,w] -> Qt.quaternion(w,x,y,z); translation/scale
   // -> vector3d. Writing the joints deforms the skinned mesh (the Skin's
   // joints ARE these nodes; motionGain slerps them toward rest).
+  // --- Playback: frames, tick, timers ---
   function applyFrame(t) {
     const gain = Math.min(1, Math.max(0, Number.isFinite(holder.motionGain) ? holder.motionGain : 1));
     const restPoses = holder.restMap();
@@ -857,6 +846,7 @@ Item {
     }
   }
 
+  // --- Scene nodes: pivot, spin, loader ---
   Node {
     id: pivot
     // Object3D.parent: scene parent, independent of the QObject parent.

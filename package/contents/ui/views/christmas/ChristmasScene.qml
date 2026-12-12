@@ -64,6 +64,10 @@ Node {
     snowFall.tick(dt);
   }
   function tickLights(dt) {
+    // 64-bulb refresh only while lit (re-enable refreshes via onActiveChanged).
+    if (!lights.active) {
+      return;
+    }
     lights.tick(dt);
   }
 
@@ -73,58 +77,6 @@ Node {
   readonly property var plan: scene.active ? Plan.christmasPlan(scene.seed, scene.inradius, scene.halfY, scene.trees, scene.gifts, scene.snowmanOn, scene.santaOn) : null
 
   // One prop: a Node at the plan position plus the static model holder.
-  Component {
-    id: propDelegate
-    Node {
-      id: propRoot
-      required property int index
-      required property var modelData
-      readonly property var piece: modelData
-      // Progressive appearance: the delay grows with the index so the .glb
-      // reads do not all land in one frame (the flora pattern).
-      property bool shown: false
-      Timer {
-        interval: propRoot.index * 80
-        running: scene.active
-        onTriggered: propRoot.shown = true
-      }
-      // The plan stores the CENTRE (floor + height/2), but contain-fit may be
-      // capped by width or depth, so the model rises by half its fitted
-      // yExtent and stands on the floor.
-      position: Qt.vector3d(propRoot.piece !== null ? propRoot.piece.x : 0, propRoot.piece !== null ? propRoot.piece.y - propRoot.piece.height / 2 : 0, propRoot.piece !== null ? propRoot.piece.z : 0)
-      eulerRotation: Qt.vector3d(0, propRoot.piece !== null ? propRoot.piece.az : 0, 0)
-      // InteriorModel is a zero-size Item (a Loader only loads Item-based
-      // components), so the vertical offset lives on this pivot Node.
-      Node {
-        id: propPivot
-        position: Qt.vector3d(0, propModelLoader.item !== null && propModelLoader.item.yExtent > 0 ? propModelLoader.item.yExtent / 2 : (propRoot.piece !== null ? propRoot.piece.height / 2 : 0), 0)
-        // ISOLATION: InteriorModel.qml imports QtQuick3D.AssetUtils. Behind a
-        // Loader a missing module ends ONLY the props; the snow ground, the
-        // lights, the snowfall and the cube keep painting.
-        Loader {
-          id: propModelLoader
-          source: "../../scene/model/InteriorModel.qml"
-          onStatusChanged: {
-            if (status === Loader.Error && !scene.modelWarned) {
-              scene.modelWarned = true;
-              console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils missing?); the snow-globe props stay hidden");
-            }
-          }
-          onLoaded: {
-            item.sceneParent = Qt.binding(() => propPivot);
-            item.modelFile = Qt.binding(() => propRoot.shown && propRoot.piece !== null ? Qt.resolvedUrl("../../../" + propRoot.piece.path) : "");
-            item.playback = Qt.binding(() => false);
-            item.spinActive = Qt.binding(() => false);
-            item.fitHeight = Qt.binding(() => propRoot.piece !== null ? propRoot.piece.height : 0);
-            item.fitWidth = Qt.binding(() => propRoot.piece !== null ? propRoot.piece.height * 1.6 : 0);
-            item.fitDepth = Qt.binding(() => propRoot.piece !== null ? propRoot.piece.height * 1.6 : 0);
-            item.mirrorCopy = Qt.binding(() => scene.mirrorCopy);
-            item.mirrorStrength = Qt.binding(() => scene.fade);
-          }
-        }
-      }
-    }
-  }
 
   // Snow ground: the same silhouette mesh the seabed uses (disc on a cylinder,
   // N-gon on a polygon) with the CC0 snow texture.
@@ -160,7 +112,7 @@ Node {
       alphaMode: scene.fade < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
       opacity: scene.fade < 1 ? 0.25 + 0.45 * scene.fade : 1
       baseColorMap: Texture {
-        source: Qt.resolvedUrl("../../../" + Christmas.CHRISTMAS_PROPS.groundTexture)
+        source: scene.active && scene.groundOn && scene.groundMesh !== null ? Qt.resolvedUrl("../../../" + Christmas.CHRISTMAS_PROPS.groundTexture) : ""
         scaleU: 2.5
         scaleV: 2.5
       }
@@ -207,19 +159,27 @@ Node {
   }
   Repeater3D {
     model: scene.active && scene.plan !== null && !scene.lowQuality ? scene.plan.pines : []
-    delegate: propDelegate
+    delegate: ChristmasProp {
+      globe: scene
+    }
   }
   Repeater3D {
     model: scene.active && scene.plan !== null && !scene.lowQuality ? scene.plan.gifts : []
-    delegate: propDelegate
+    delegate: ChristmasProp {
+      globe: scene
+    }
   }
   Repeater3D {
     model: scene.active && scene.plan !== null && !scene.lowQuality && scene.plan.snowman !== null ? [scene.plan.snowman] : []
-    delegate: propDelegate
+    delegate: ChristmasProp {
+      globe: scene
+    }
   }
   Repeater3D {
     model: scene.active && scene.plan !== null && !scene.lowQuality && scene.plan.santa !== null ? [scene.plan.santa] : []
-    delegate: propDelegate
+    delegate: ChristmasProp {
+      globe: scene
+    }
   }
 
   // Low quality: the seeded plan positions filled with Qt's own meshes. The
@@ -239,7 +199,7 @@ Node {
         readonly property real trunk: h * 0.30
         position: Qt.vector3d(0, scene.plan !== null ? scene.plan.floorY + trunk * 0.5 : 0, 0)
         scale: Qt.vector3d(h * 0.075 / 100, trunk / 100, h * 0.075 / 100)
-        materials: simpleTrunkMaterial
+        materials: simpleMats.trunk
       }
       Repeater3D {
         model: 3
@@ -253,7 +213,7 @@ Node {
           readonly property real k: 1 - 0.24 * index
           position: Qt.vector3d(0, scene.plan !== null ? scene.plan.central.y - h * 0.36 + h * 0.24 * index : 0, 0)
           scale: Qt.vector3d(h * 0.46 * k / 100, h * 0.55 / 100, h * 0.46 * k / 100)
-          materials: simpleTreeMaterial
+          materials: simpleMats.tree
         }
       }
       Model {
@@ -264,7 +224,7 @@ Node {
         readonly property real h: scene.plan !== null ? scene.plan.central.height : 0
         position: Qt.vector3d(0, scene.plan !== null ? scene.plan.central.y + h * 0.52 : 0, 0)
         scale: Qt.vector3d(h * 0.10 / 100, h * 0.12 / 100, h * 0.10 / 100)
-        materials: simpleStarMaterial
+        materials: simpleMats.star
       }
     }
 
@@ -282,7 +242,7 @@ Node {
           readonly property real trunk: pineRoot.modelData.height * 0.40
           position: Qt.vector3d(0, pineRoot.modelData.y - pineRoot.modelData.height * 0.5 + trunk * 0.5, 0)
           scale: Qt.vector3d(pineRoot.modelData.height * 0.06 / 100, trunk / 100, pineRoot.modelData.height * 0.06 / 100)
-          materials: simpleTrunkMaterial
+          materials: simpleMats.trunk
         }
         Model {
           source: "#Cone"
@@ -291,7 +251,7 @@ Node {
           receivesShadows: false
           position: Qt.vector3d(0, pineRoot.modelData.y, 0)
           scale: Qt.vector3d(pineRoot.modelData.height * 0.42 / 100, pineRoot.modelData.height / 100, pineRoot.modelData.height * 0.42 / 100)
-          materials: simpleTreeMaterial
+          materials: simpleMats.tree
         }
       }
     }
@@ -307,7 +267,7 @@ Node {
         position: Qt.vector3d(modelData.x, modelData.y, modelData.z)
         eulerRotation: Qt.vector3d(0, modelData.az, 0)
         scale: Qt.vector3d(modelData.height * 0.7 / 100, modelData.height / 100, modelData.height * 0.7 / 100)
-        materials: simpleGiftMaterial
+        materials: simpleMats.gift
       }
     }
 
@@ -325,7 +285,7 @@ Node {
           readonly property real h: snowmanRoot.modelData.height
           position: Qt.vector3d(0, -h * 0.22, 0)
           scale: Qt.vector3d(h * 0.42 / 100, h * 0.42 / 100, h * 0.42 / 100)
-          materials: simpleSnowMaterial
+          materials: simpleMats.snow
         }
         Model {
           source: "#Sphere"
@@ -335,7 +295,7 @@ Node {
           readonly property real h: snowmanRoot.modelData.height
           position: Qt.vector3d(0, h * 0.20, 0)
           scale: Qt.vector3d(h * 0.28 / 100, h * 0.28 / 100, h * 0.28 / 100)
-          materials: simpleSnowMaterial
+          materials: simpleMats.snow
         }
       }
     }
@@ -358,7 +318,7 @@ Node {
           receivesShadows: false
           position: Qt.vector3d(0, -santaRoot.h * 0.225, 0)
           scale: Qt.vector3d(santaRoot.h * 0.36 / 100, santaRoot.h * 0.55 / 100, santaRoot.h * 0.36 / 100)
-          materials: simpleSantaMaterial
+          materials: simpleMats.santa
         }
         Model {
           source: "#Cylinder"
@@ -367,7 +327,7 @@ Node {
           receivesShadows: false
           position: Qt.vector3d(0, -santaRoot.h * 0.10, 0)
           scale: Qt.vector3d(santaRoot.h * 0.11 / 100, santaRoot.h * 0.05 / 100, santaRoot.h * 0.11 / 100)
-          materials: simpleBeltMaterial
+          materials: simpleMats.belt
         }
         Model {
           source: "#Sphere"
@@ -376,7 +336,7 @@ Node {
           receivesShadows: false
           position: Qt.vector3d(0, santaRoot.h * 0.13, 0)
           scale: Qt.vector3d(santaRoot.h * 0.17 / 100, santaRoot.h * 0.17 / 100, santaRoot.h * 0.17 / 100)
-          materials: simpleSnowMaterial
+          materials: simpleMats.snow
         }
         Model {
           source: "#Cone"
@@ -385,7 +345,7 @@ Node {
           receivesShadows: false
           position: Qt.vector3d(0, santaRoot.h * 0.23, 0)
           scale: Qt.vector3d(santaRoot.h * 0.19 / 100, santaRoot.h * 0.16 / 100, santaRoot.h * 0.19 / 100)
-          materials: simpleSantaMaterial
+          materials: simpleMats.santa
         }
         Model {
           source: "#Sphere"
@@ -394,7 +354,7 @@ Node {
           receivesShadows: false
           position: Qt.vector3d(0, santaRoot.h * 0.32, 0)
           scale: Qt.vector3d(santaRoot.h * 0.06 / 100, santaRoot.h * 0.06 / 100, santaRoot.h * 0.06 / 100)
-          materials: simpleSnowMaterial
+          materials: simpleMats.snow
         }
       }
     }
@@ -402,54 +362,10 @@ Node {
 
   // Low-quality shapes: the leader (fade 1) stays opaque, the mirror blends
   // by the same fade as the floor instead of showing a solid duplicate.
-  PrincipledMaterial {
-    id: simpleTreeMaterial
-    alphaMode: scene.fade < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
-    opacity: scene.fade
-    baseColor: "#2f7d3a"
-    roughness: 0.8
-  }
-  PrincipledMaterial {
-    id: simpleTrunkMaterial
-    alphaMode: scene.fade < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
-    opacity: scene.fade
-    baseColor: "#6b4a2f"
-    roughness: 0.9
-  }
-  PrincipledMaterial {
-    id: simpleGiftMaterial
-    alphaMode: scene.fade < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
-    opacity: scene.fade
-    baseColor: "#b8323a"
-    roughness: 0.6
-  }
-  PrincipledMaterial {
-    id: simpleSnowMaterial
-    alphaMode: scene.fade < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
-    opacity: scene.fade
-    baseColor: "#f2f5f8"
-    roughness: 0.9
-  }
-  PrincipledMaterial {
-    id: simpleStarMaterial
-    alphaMode: scene.fade < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
-    opacity: scene.fade
-    baseColor: "#ffd447"
-    roughness: 0.4
-  }
-  PrincipledMaterial {
-    id: simpleSantaMaterial
-    alphaMode: scene.fade < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
-    opacity: scene.fade
-    baseColor: "#c62828"
-    roughness: 0.7
-  }
-  PrincipledMaterial {
-    id: simpleBeltMaterial
-    alphaMode: scene.fade < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
-    opacity: scene.fade
-    baseColor: "#2b2f33"
-    roughness: 0.6
+  // Low-quality palette (own file): one fade drives every alpha.
+  ChristmasMaterials {
+    id: simpleMats
+    fade: scene.fade
   }
 
   // Falling snow: fixed pool, driven by the aquarium clock.
