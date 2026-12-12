@@ -198,7 +198,14 @@ verde de la suite no sustituye `hunt-free-vars.py` ni la prueba en el
 anidado; los journal del compositor son la fuente de verdad para
 ReferenceError/TypeError.
 
-Formas ya vistas de romper la escena con suite verde: identificador libre
+Formas ya vistas de romper la escena con suite verde: extraer un componente
+deja colgando una ref cruzada (`Cube` leía `modelLoaderItem` tras moverlo:
+alias de compat en el dueño + revisión cruzada de bindings `item.*` contra
+props del destino); `QtObject` inline borra tipos para qmllint
+(`missing-property` en cada uso: agrupar con componentes tipados, no con
+`QtObject`); `hunt-free-vars.py` no cubre cuerpos de handlers QML
+(`onLoaded:`/`onStatusChanged:`: el owner-scope no está modelado, revisar
+a mano); identificador libre
 o TDZ en un cuerpo QML (guarda `hunt-free-vars.py` + journal), fallback de
 extents mal asumido y defaults de tamaño/enum desalineados (guarda tests +
 captura del anidado).
@@ -248,7 +255,8 @@ token.
 
 ## Build & release
 
-`scripts/build-release.sh` (tras `verify.sh`) empaqueta
+`scripts/build-release.sh` (tras `verify.sh`, valida `KPlugin.Id`
+`[A-Za-z0-9._-]` antes del `rm -rf`/`tar`) empaqueta
 `dist/kube-effect-<version>.tar.gz` (carpeta `kube-effect/` con
 `metadata.json` + `contents/`). CI: `verify.yml` (dev/PRs) corre
 `verify.sh`; `release.yml` (push a main) verify → build → release con el
