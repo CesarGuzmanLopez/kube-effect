@@ -62,8 +62,14 @@ Water.js`, `atlantisBubbles.js`, `atlantisVolume.js`, `atlantisGeometry.js`
 sources}.js` con `core.js` como fachada `Constants.*`),
 `scene/` (nodos/controles QML: `camera/`, `cube/`, `background/`, `floor/`,
 `windowlayers/`, `debug/`, `model/` —`InteriorModel.qml`, compartido—) y
-`views/` (composición por feature: `aquarium/`, `christmas/`,
-`interior/` —`Interior.qml` + `InteriorTorus.qml`—). Dirección de dependencias:
+`views/` (composición por feature: `aquarium/` —`Aquarium.qml` +
+`AquariumSchoolFish.qml` (delegate) + `AquariumMirror.qml` (reflejo)—, `christmas/`
+—`ChristmasScene.qml` + `ChristmasProp.qml` (delegate) +
+`ChristmasMaterials.qml` (paleta low-quality) + `Snowfall.qml` +
+`ChristmasLights.qml`—, `interior/` —`Interior.qml` (controller) +
+`InteriorModelBranch.qml` (holder .glb + torus) + `InteriorImageBranch.qml`
+(card + probe + textura) + `InteriorMaterials.qml` (tint + mirror fade) +
+`InteriorTorus.qml`—). Dirección de dependencias:
 `views → scene/model`, `scene → views/interior` solo vía `Cube`/`FloorMirror`
 (al interior como propiedad/tipo); `domain` no importa QML de escena.
 Los imports QML entre carpetas son por directorio (`import "../cube"`); los JS,
@@ -75,27 +81,40 @@ resuelven desde la carpeta del QML que las declara.
 - `Cube.qml` / `CubeFace.qml` / `CapsPair.qml` / `Cap*.qml` — sólido
   N-gono/cilindro con huecos de ventana, capas de cara y tapas.
 - `ScreenView.qml` / `DesktopView.qml` / `CubeCameraController.qml` —
-  vista por pantalla/escritorio y cámara.
+  vista por pantalla/escritorio y cámara. `ScreenCube.qml` (`scene/camera/`,
+  raíz `Cube`) concentra el wiring estático (RAW kcfg + resolvers);
+  `ScreenView` solo alimenta bindings vivos (pose, gate, LOD, opacidades).
+  El sampler de spin no corre en outputs que no dibujan y salta en idle.
 - `HullBackground.qml` (+`HullGradient/Radial/Video.qml`) — fondo del
   casco: color/gradiente/imagen/vídeo, degrada con Loader.
-- `Interior.qml` (`views/interior/`) — objeto interior; una sola fuente activa
-  (`InteriorSource`); los gates de volumen Atlantis (`atlantisVolumeOk`:
-  `faceCount >= 3 && !isSheet`) también aplican a Christmas.
+- `Interior.qml` (`views/interior/`, controller) — objeto interior; una sola fuente
+  activa (`InteriorSource`); los gates de volumen Atlantis (`atlantisVolumeOk`:
+  `faceCount >= 3 && !isSheet`) también aplican a Christmas. Conserva TODAS
+  las props (contrato de aliases con `Cube.qml`); las ramas son vistas
+  tontas con inputs resueltos. Reintenta el warn de volumen con
+  `Connections` a `solid.faceCount` (el modelo asienta tras el check).
 - `InteriorModel.qml` (`scene/model/`, compartido) — .glb/.gltf/.obj (único import de AssetUtils, tras
   Loader). Player de clips propio: `clipName` por nombre (nunca cae al
   índice 0), `motionGain`, `playback` (pose estática), `mirrorCopy`. Los
   modelos incluidos leen `modelBytes.js`; solo un archivo del usuario pasa
-  por XMLHttpRequest.
+  por XMLHttpRequest. Secciones MVC con banners (inputs, clips, parse,
+  bounds, load, read, pairing, materiales, playback, nodos).
 - `Aquarium.qml` (+`atlantis*.js`) — cardumen Boids de `InteriorModel`
   animado; espejo sigue los transforms del líder (una sola simulación).
   Contención con extents reales post-fit; la huella horizontal es el
   círculo inscrito (las esquinas entre caras dejan costura); el empuje de
   pared usa ese mismo círculo, o el pez queda pegado al cristal.
   `disturbance` (giro rápido) escala crucero, dispara saltos y oleaje.
+  `AquariumMirror.qml` (reflejo: `school` + `leader`) y
+  `AquariumSchoolFish.qml` (delegate: `school`) reciben el objeto entero,
+  el patrón que `Aquarium` ya usa con `solid`. Texturas con
+  `source: cond ? url : ""` (agua/arena solo si su flag).
 - `ChristmasScene.qml` (+`christmas*.js`, `Snowfall.qml`,
   `ChristmasLights.qml`, `lights.js`) — bola de nieve; guirnaldas entre
   esquinas adyacentes; pool fijo de billboardes; todo estático salvo el
-  reloj del acuario.
+  reloj del acuario. `ChristmasProp.qml` (delegate: `globe`) y
+  `ChristmasMaterials.qml` (paleta, un `fade`). `tickLights` no corre
+  con luces apagadas; texturas con gate (`groundOn`, `snow.active`).
 - `AtlantisBubbles.qml` / `AtlantisFlora.qml` / `AtlantisWater*.qml` /
   `AtlantisSeabed.qml` — burbujas (pool fijo de 12), flora seeded estática
   y láminas de agua/suelo sobre el mesh de tapa (`capGeometry.js`).
@@ -193,10 +212,12 @@ llega (el host se lo queda): usa `Meta+Shift+C`
 (`KUBE_NESTED_SHORTCUT`). Env: `KUBE_NESTED_DESKTOPS`,
 `KUBE_NESTED_CONFIG=clean|host`, `KUBE_NESTED_INHERIT_EFFECT_SECTION=1`,
 `KUBE_NESTED_WALLPAPER`, `KUBE_NESTED_APPS`, `KUBE_NESTED_LOG_RULES`,
-`KUBE_NESTED_WAYLAND_DEBUG=1`, `KUBE_NESTED_KEEP_EFFECTS`. Flags:
-`--no-plasma`, `--no-apps`, `--all`, `--no-follow`, `--help`. No toma
+`KUBE_NESTED_WAYLAND_DEBUG=1`, `KUBE_NESTED_IMPORT_TRACE=1`,
+`KUBE_NESTED_KEEP_EFFECTS`, `KUBE_NESTED_OUTPUTS` (salidas extra, def. 1).
+Flags: `--no-plasma`, `--no-apps`, `--all`, `--with-plasma`,
+`--no-test-wallpaper`, `--no-follow`, `--help`. No toma
 capturas. Journal: `journalctl --user
-_PID=$(cat /tmp/kube-effect-nested-$UID/nested.pid)`.
+_PID=$(cat `${TMPDIR:-/tmp}`/kube-effect-nested-$UID/nested.pid)`.
 
 ## i18n
 
