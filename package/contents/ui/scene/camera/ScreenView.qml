@@ -14,15 +14,15 @@ import "../../domain/common/geometry/layerGeometry.js" as LayerGeometry
 import "../../domain/aquarium/atlantisConstants.js" as Atlantis
 import "../background"
 import "../debug"
-import "../cube"
 
 // qmllint: effect.* and effect.configuration.* are KWin context properties
 // read across nested loaders; org.kde.kwin resolves via tools/kwin-stub.
 // qmllint disable unqualified
 
 // Scene root: flag resolution, animated opacities, the View3D (environment,
-// camera, VideoDome, Cube with the RAW kcfg wiring) and the camera
+// camera, VideoDome, ScreenCube with the live bindings) and the camera
 // controller (states and formulas live in CubeCameraController.qml).
+// Static Cube wiring (RAW kcfg) lives in ScreenCube.qml.
 Item {
   id: root
   focus: true
@@ -58,7 +58,7 @@ Item {
   }
   function switchToSelected() {
     const eulerRotation = cameraController.rotation.toEulerAngles();
-    switchTo(cube.desktopAt(eulerRotation.y));
+    switchTo(screenCube.desktopAt(eulerRotation.y));
   }
 
   // --- background flags (Constants.* keeps them pure and testable) -------
@@ -178,6 +178,17 @@ Item {
   function sampleSpin() {
     const now = Date.now();
     const q = cameraController.rotation;
+    // Idle outputs do no maths: refresh the baseline so the next gesture
+    // measures from now, not from minutes ago.
+    if (!cameraController.turning && root.disturbance <= 0.001) {
+      root.disturbance = 0;
+      root.spinLastMs = now;
+      root.spinPrevScalar = q.scalar;
+      root.spinPrevX = q.x;
+      root.spinPrevY = q.y;
+      root.spinPrevZ = q.z;
+      return;
+    }
     const dtMs = root.spinLastMs > 0 ? now - root.spinLastMs : 0;
     const elapsed = dtMs > 0 ? Math.max(1, dtMs) / 1000 : 0;
     const prev = root.spinPrevScratch;
@@ -206,16 +217,17 @@ Item {
     root.disturbance = Math.max(root.disturbance * Math.exp(-elapsed / 0.9), target);
   }
   // 16 ms sampler: no allocation per tick beyond the quaternion maths.
+  // Non-drawing outputs never sample (one SceneView per output).
   Timer {
     interval: 16
     repeat: true
-    running: root.visible && effect.visible === true
+    running: root.visible && effect.visible === true && root.drawOnThisScreen
     onTriggered: root.sampleSpin()
   }
 
   // [min, max] degrees or [null, null] = free wrap; computed ONCE through
   // Constants.azimuthRangeFor so controller, states and HUD agree.
-  readonly property var azimuthRange: Constants.azimuthRangeFor(cube.shape, cube.faceCount, cube.cylinderMesh !== null)
+  readonly property var azimuthRange: Constants.azimuthRangeFor(screenCube.shape, screenCube.faceCount, screenCube.cylinderMesh !== null)
   // Quaternion decomposed ONCE per change, only while the overlay is on
   // AND this screen draws (gating); Cube reads .y, the HUD reads .x.
   readonly property vector3d debugEuler: effect.configuration.DebugOverlay === true && root.drawOnThisScreen ? cameraController.rotation.toEulerAngles() : Qt.vector3d(0, 0, 0)
@@ -269,7 +281,7 @@ Item {
   }
 
   DebugHud {
-    solid: cube
+    solid: screenCube
     cameraRadius: cameraController.radius
     debugEuler: root.debugEuler
     backgroundMode: root.backgroundMode
@@ -286,8 +298,8 @@ Item {
     drawOnThisScreen: root.drawOnThisScreen
     faceOpacity: root.faceOpacity
     azimuthRange: root.azimuthRange
-    aquariumText: cube.debugAquariumText
-    modelText: cube.debugModelText
+    aquariumText: screenCube.debugAquariumText
+    modelText: screenCube.debugModelText
   }
 
   View3D {
@@ -329,93 +341,17 @@ Item {
       viewCamera: camera
     }
 
-    Cube {
-      id: cube
-      faceDisplacement: effect.configuration.CubeFaceDisplacement
+    ScreenCube {
+      id: screenCube
+
       faceOpacity: root.faceOpacity
       layerOpacity: root.layerOpacity
-      // Constants.shape coerces any hand-edited kwinrc value to Polygon;
-      // below 3 desktops Cube picks flat sheet vs three-slot drum.
-      shape: Constants.shape(effect.configuration.Shape)
-      // Caps and window layers: RAW config values; Cube resolves every
-      // enum/range through the pure helpers, so a hand-edited kwinrc cannot
-      // reach the paint with a broken index or out-of-range value.
-      capTop: effect.configuration.CapTop
-      capBottom: effect.configuration.CapBottom
-      // Independent caps: raw per-side kwinrc values; CapsPair resolves
-      // them per cap (the same raw pattern above).
-      capTopContent: effect.configuration.CapTopContent
-      capBottomContent: effect.configuration.CapBottomContent
-      capTopColor: effect.configuration.CapTopColor
-      capBottomColor: effect.configuration.CapBottomColor
-      capTopColor2: effect.configuration.CapTopColor2
-      capBottomColor2: effect.configuration.CapBottomColor2
-      capTopGradientType: effect.configuration.CapTopGradientType
-      capBottomGradientType: effect.configuration.CapBottomGradientType
-      capTopGradientStop: effect.configuration.CapTopGradientStop
-      capBottomGradientStop: effect.configuration.CapBottomGradientStop
-      capTopImage: effect.configuration.CapTopImage
-      capBottomImage: effect.configuration.CapBottomImage
-      capTopImageFit: effect.configuration.CapTopImageFit
-      capBottomImageFit: effect.configuration.CapBottomImageFit
-      capTopOpacity: effect.configuration.CapTopOpacity
-      capBottomOpacity: effect.configuration.CapBottomOpacity
-      windowLayering: effect.configuration.WindowLayering !== false
-      windowLayerGap: effect.configuration.WindowLayerGap
-      windowLayerLodFaces: effect.configuration.WindowLayerLodFaces
-      windowLayerPlateOpacity: effect.configuration.WindowLayerPlateOpacity
-      windowLayerShadow: effect.configuration.WindowLayerShadow
       currentDesktop: root.currentDesktop
       // Interior: RAW kwinrc values, resolved inside
       // Interior.qml; the camera quaternion drives the View frame and the
       // billboard pose (a quaternion binding, no per-frame decomposition).
       interiorCameraRotation: cameraController.rotation
       floorCameraY: camera.position.y
-      interiorSource: effect.configuration.InteriorSource
-      interiorModelFile: effect.configuration.ModelFile
-      interiorModelExample: effect.configuration.ModelExample
-      interiorModelScale: effect.configuration.ModelScale
-      interiorModelClip: effect.configuration.ModelClip
-      interiorImage: effect.configuration.InteriorImage
-      interiorObject: effect.configuration.InteriorObject
-      interiorFrame: effect.configuration.InteriorFrame
-      interiorAnchorX: effect.configuration.InteriorAnchorX
-      interiorAnchorY: effect.configuration.InteriorAnchorY
-      interiorOffsetX: effect.configuration.InteriorOffsetX
-      interiorOffsetY: effect.configuration.InteriorOffsetY
-      interiorOffsetXUnits: effect.configuration.InteriorOffsetXUnits
-      interiorOffsetYUnits: effect.configuration.InteriorOffsetYUnits
-      interiorImageFacing: effect.configuration.InteriorImageFacing
-      interiorSide: effect.configuration.InteriorSide
-      interiorSpin: effect.configuration.InteriorSpin
-      interiorColor: effect.configuration.InteriorColor
-      interiorLightYaw: effect.configuration.InteriorLightYaw
-      interiorLightPitch: effect.configuration.InteriorLightPitch
-      interiorLowQuality: effect.configuration.LowQuality
-      interiorAtlantisFishOn: effect.configuration.AtlantisFishOn
-      interiorAtlantisFishCount: effect.configuration.AtlantisFishCount
-      interiorAtlantisFishSize: effect.configuration.AtlantisFishSize
-      interiorAtlantisFishSpeed: effect.configuration.AtlantisFishSpeed
-      interiorAtlantisWaterOn: effect.configuration.AtlantisWaterOn
-      interiorAtlantisWaterLevel: effect.configuration.AtlantisWaterLevel
-      interiorAtlantisWaterOpacity: effect.configuration.AtlantisWaterOpacity
-      interiorAtlantisSeabedOn: effect.configuration.AtlantisSeabedOn
-      interiorAtlantisBubblesOn: effect.configuration.AtlantisBubblesOn
-      interiorAtlantisSeed: effect.configuration.AtlantisSeed
-      interiorAtlantisWaveAmplitude: effect.configuration.AtlantisWaveAmplitude
-      interiorAtlantisWaveSpeed: effect.configuration.AtlantisWaveSpeed
-      interiorAtlantisWaterQuality: effect.configuration.AtlantisWaterQuality
-      interiorAtlantisBreachOn: effect.configuration.AtlantisBreachOn
-      interiorAtlantisBreachRate: effect.configuration.AtlantisBreachRate
-      interiorChristmasTrees: effect.configuration.ChristmasTrees
-      interiorChristmasGifts: effect.configuration.ChristmasGifts
-      interiorChristmasSnow: effect.configuration.ChristmasSnow
-      interiorChristmasSnowman: effect.configuration.ChristmasSnowman
-      interiorChristmasSanta: effect.configuration.ChristmasSanta
-      interiorChristmasLights: effect.configuration.ChristmasLights
-      interiorChristmasGround: effect.configuration.ChristmasGround
-      interiorChristmasSeed: effect.configuration.ChristmasSeed
-      interiorChristmasLightMode: effect.configuration.ChristmasLightMode
       drawOnThisScreen: root.drawOnThisScreen
       interiorScreenVisible: root.drawOnThisScreen
       interiorSceneActive: effect.visible
@@ -424,23 +360,13 @@ Item {
       interiorDisturbance: root.disturbance
       // Aquarium LOD: camera distance in solid radii. The cube's own geometry
       // never reads it.
-      interiorViewRatio: cameraController.radius / cube.safeViewRadius
+      interiorViewRatio: cameraController.radius / screenCube.safeViewRadius
       // Face-grab LOD: the same distance ratio. The grab texture is stretched
       // over the face plane, so a smaller capture only softens it; picking,
       // window layers and caps keep faceSize.
-      grabScale: LayerGeometry.grabScale(cameraController.radius / cube.safeViewRadius, cube.faceSize.width, cube.faceSize.height)
+      grabScale: LayerGeometry.grabScale(cameraController.radius / screenCube.safeViewRadius, screenCube.faceSize.width, screenCube.faceSize.height)
       interiorDebugDump: effect.configuration.DebugOverlay === true
-      floorEnabled: Constants.floorEnabled(effect.configuration.Floor)
-      floorDistance: effect.configuration.FloorDistance
-      floorSize: effect.configuration.FloorSize
-      floorColor: effect.configuration.FloorColor
-      floorIOR: effect.configuration.FloorIOR
-      floorOpacity: effect.configuration.FloorOpacity
-      // Reflection selectors: only an explicit false drops that part of the
-      // mirror (default true); the hull always reflects while the floor shows.
-      floorReflectWindows: Constants.floorReflectWindows(effect.configuration.FloorReflectWindows)
-      floorReflectInterior: Constants.floorReflectInterior(effect.configuration.FloorReflectInterior)
-      mirrorYaw: cube.mirrorReflecting ? cameraController.rotation.toEulerAngles().y : 0
+      mirrorYaw: screenCube.mirrorReflecting ? cameraController.rotation.toEulerAngles().y : 0
       faceSize: Qt.size(root.width, root.height)
       // Only the debug overlay reads cameraYaw (debugEuler, gated on the
       // DebugOverlay key).
@@ -457,7 +383,7 @@ Item {
       id: cameraController
       anchors.fill: parent
       viewCamera: camera
-      solid: cube
+      solid: screenCube
       // Distant-state zoom factor: resolved here, never raw in the controller.
       distanceFactor: Constants.distanceFactor(effect.configuration.DistanceFactor)
       xInvert: effect.configuration.MouseInvertedX
@@ -467,8 +393,8 @@ Item {
       // Zoom limits relative to the solid: safeViewRadius is
       // positive by construction (the displacement can be negative, KCM
       // range -500..500).
-      minRadius: cube.safeViewRadius * 0.6
-      maxRadius: cube.safeViewRadius * 8
+      minRadius: screenCube.safeViewRadius * 0.6
+      maxRadius: screenCube.safeViewRadius * 8
       animationArmed: root.openArmed
     }
   }
@@ -525,7 +451,7 @@ Item {
   // interaction, so resyncToState rewrites rotation/radius from the live
   // Cube inputs. The cylinder conditions keep polygon/sheet on their exact paths.
   Connections {
-    target: cube
+    target: screenCube
     function onFaceCountChanged() {
       cameraController.resyncToState();
     }
@@ -533,12 +459,12 @@ Item {
       cameraController.resyncToState();
     }
     function onCylinderRadiusChanged() {
-      if (cube.cylinderActive) {
+      if (screenCube.cylinderActive) {
         cameraController.resyncToState();
       }
     }
     function onFaceSizeChanged() {
-      if (cube.cylinderActive) {
+      if (screenCube.cylinderActive) {
         cameraController.resyncToState();
       }
     }
