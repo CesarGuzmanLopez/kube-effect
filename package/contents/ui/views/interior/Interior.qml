@@ -17,7 +17,6 @@ import "../../domain/christmas/christmasConstants.js" as Christmas
 import "../../domain/aquarium/atlantisWater.js" as WaterDynamics
 import "../aquarium"
 import "../christmas"
-import "../../scene/debug"
 
 // qmllint: solid is Cube and the loader items concrete holders at runtime;
 // the declared base types hide those members.
@@ -29,6 +28,7 @@ Node {
   // The solid this object decorates (read-only geometry source).
   required property Node solid
 
+  // === Inputs: RAW kcfg (Cube aliases bind here; resolvers below) ===
   // RAW config values (var, not typed: an unsaved null must not coerce past
   // the resolvers, the windowLayer contract).
   property var sourceRaw: null
@@ -118,6 +118,7 @@ Node {
   // Exactly one source is active, chosen by InteriorSource: the KCM combo
   // and its stacked pages share these indexes; inactive sources keep their
   // values stored but never paint.
+  // --- Resolved: source selection (exactly one paints) ---
   readonly property int sourceResolved: Constants.interiorSource(sourceRaw)
   // Included example override: a picked example replaces the manual file;
   // None answers "". Paths are relative to contents/ and this caller
@@ -147,6 +148,14 @@ Node {
     interior.checkImageSource();
   }
   onAtlantisActiveChanged: interior.checkAtlantisVolume()
+  // The desktop model settles after us (faceCount 0 -> N): re-run the warn
+  // check, or a 1-2 desktop start stays silent with an empty tank.
+  Connections {
+    target: interior.solid
+    function onFaceCountChanged() {
+      interior.checkAtlantisVolume();
+    }
+  }
   Component.onCompleted: {
     interior.checkEmptyModelSource();
     interior.checkAtlantisVolume();
@@ -210,6 +219,7 @@ Node {
   }
   readonly property bool interiorActive: modelActive || imageActive || presetActive || atlantisActive || christmasActive
   // Christmas resolved knobs (defensive resolvers, garbage -> schema default).
+  // --- Resolved: Christmas (pure helpers, testable) ---
   readonly property int christmasTrees: Christmas.christmasTrees(christmasTreesRaw)
   readonly property int christmasGifts: Christmas.christmasGifts(christmasGiftsRaw)
   readonly property int christmasSnow: Christmas.christmasSnow(christmasSnowRaw)
@@ -220,6 +230,7 @@ Node {
   readonly property int christmasSeed: Christmas.christmasSeed(christmasSeedRaw)
   readonly property int christmasLightMode: Christmas.christmasLightMode(christmasLightModeRaw)
   // Atlantis resolved knobs (defensive resolvers, garbage -> schema default).
+  // --- Resolved: Atlantis tank (pure helpers, testable) ---
   readonly property bool lowQuality: interior.lowQualityRaw !== false
   readonly property bool atlantisFishOn: Atlantis.atlantisFishOn(atlantisFishOnRaw)
   readonly property int atlantisFishCount: Atlantis.atlantisFishCount(atlantisFishCountRaw)
@@ -253,9 +264,10 @@ Node {
   readonly property real mirrorOpacity: isMirrorCopy ? mirrorStrength : 1
   // Live spin angle of the ACTIVE source: the floor mirror binds its copy to
   // this so both turn in phase (one clock, never two drifting animations).
-  readonly property real spinAngle: modelActive ? (modelLoaderItem !== null ? modelLoaderItem.spinAngle : 0) : imageActive ? imageSpin.eulerRotation.y : atlantisActive ? 0 : shapeSpin.eulerRotation.y
+  readonly property real spinAngle: modelActive ? (modelBranch.loaderItem !== null ? modelBranch.loaderItem.spinAngle : 0) : imageActive ? imageBranch.spinY : atlantisActive ? 0 : modelBranch.spinY
 
   // Resolved knobs (core.js).
+  // --- Resolved: placement (anchors, offsets, fit) ---
   readonly property int anchorXResolved: Constants.interiorAnchorX(anchorXRaw)
   readonly property int anchorYResolved: Constants.interiorAnchorY(anchorYRaw)
   readonly property int unitsX: Constants.interiorOffsetUnits(offsetXUnitsRaw)
@@ -293,8 +305,8 @@ Node {
     if (!interior.imageActive) {
       return Qt.size(0, 0);
     }
-    const w = imageReader.status === Image.Ready ? imageReader.implicitWidth : 1;
-    const h = imageReader.status === Image.Ready ? imageReader.implicitHeight : 1;
+    const w = imageBranch.probeReady ? imageBranch.probeW : 1;
+    const h = imageBranch.probeReady ? imageBranch.probeH : 1;
     const s = Placement.imageFitSize(interior.fit, interior.halfX, w, h);
     return Qt.size(s.width, s.height);
   }
@@ -302,12 +314,12 @@ Node {
   // Half-extents the anchor inset subtracts from the walls: the torus spans
   // exactly the fit, the file model reports its post-fit bounds and the
   // image its Contain size (0 while pending keeps the anchor centered).
-  readonly property real objHalfX: Placement.objHalf(interior.presetActive, interior.fit, interior.imageActive, interior.imageFitSize.width, interior.modelLoaderItem !== null ? interior.modelLoaderItem.xExtent : 0)
-  readonly property real objHalfY: Placement.objHalf(interior.presetActive, interior.fit, interior.imageActive, interior.imageFitSize.height, interior.modelLoaderItem !== null ? interior.modelLoaderItem.yExtent : 0)
+  readonly property real objHalfX: Placement.objHalf(interior.presetActive, interior.fit, interior.imageActive, interior.imageFitSize.width, interior.modelBranch.loaderItem !== null ? interior.modelBranch.loaderItem.xExtent : 0)
+  readonly property real objHalfY: Placement.objHalf(interior.presetActive, interior.fit, interior.imageActive, interior.imageFitSize.height, interior.modelBranch.loaderItem !== null ? interior.modelBranch.loaderItem.yExtent : 0)
   // Half-depth along the front axis: the file model reports its post-fit Z
   // extent, so a Front park clears the face plane by its real depth; presets
   // and the image keep fit/2 (rest-pose measure, no spin/clip sweep).
-  readonly property real objHalfZ: interior.modelLoaderItem !== null ? interior.modelLoaderItem.zExtent / 2 : fit / 2
+  readonly property real objHalfZ: interior.modelBranch.loaderItem !== null ? interior.modelBranch.loaderItem.zExtent / 2 : fit / 2
   // One object: anchor base + signed offset in the FRAME's axes; depth
   // comes from interiorZ (sheet: one gap off the plane, never coplanar;
   // solid: centered under Auto/Behind, Front parks in front of the face).
@@ -374,168 +386,55 @@ Node {
 
   // One failure message per activation, shared by every holder: the fix
   // is named once and the journal does not fill.
-  property bool modelWarned: false
-  function noteModelFailure(reason) {
-    if (interior.modelWarned) {
-      return;
-    }
-    interior.modelWarned = true;
-    const text = String(reason);
-    if (text.indexOf("Unsupported") >= 0) {
-      console.warn("kube-effect: no .glb can be read: install assimp (optional dependency of qt6-quick3d): Arch \"sudo pacman -S assimp\", Fedora \"sudo dnf install assimp\", Debian/Ubuntu \"sudo apt install libassimp5\", openSUSE \"sudo zypper install libassimp5\"; otherwise use LowQuality or a sprite source.");
-    } else {
-      console.warn("kube-effect: interior model failed (" + text + "); the interior stays empty");
-    }
+  // --- Model branch (own file): user .glb holder + preset torus ----------
+  InteriorModelBranch {
+    id: modelBranch
+    modelActive: interior.modelActive
+    screenVisible: interior.screenVisible
+    sceneParent: interior
+    modelSource: interior.modelSource
+    modelClip: Constants.modelClip(interior.modelClipRaw)
+    fitHeight: interior.fit
+    fitWidth: 2 * interior.halfX
+    fitDepth: 2 * interior.halfX
+    cameraRotation: interior.solid.interiorCameraRotation
+    viewFrame: interior.viewFrame
+    spin: interior.spin
+    spinCopyAngle: interior.spinCopyAngle
+    playback: interior.modelPlayback
+    mirrorCopy: interior.isMirrorCopy
+    mirrorOpacity: interior.mirrorOpacity
+    presetActive: interior.presetActive
+    unitScale: interior.unitScale
+    presetMaterial: interiorMaterials.preset
   }
 
-  // User file model: the holder hangs its Node subtree into the scene
-  // through Object3D.parent. Loader.Ready can hand a transient null item
-  // (guard); zero extents keep the anchors centered until bounds are valid.
-  Loader {
-    id: modelLoader
-    // Hidden outputs load no model (screenVisible follows ScreenView's gate).
-    active: interior.modelActive && interior.screenVisible
-    source: "../../scene/model/InteriorModel.qml"
-    onLoaded: {
-      item.sceneParent = Qt.binding(() => interior);
-      item.warningSink = Qt.binding(() => interior);
-      item.modelFile = Qt.binding(() => interior.modelSource);
-      item.clip = Qt.binding(() => Constants.modelClip(interior.modelClipRaw));
-      item.fitHeight = Qt.binding(() => interior.fit);
-      // Contain-fit limits: width/depth are the inner wall span (the
-      // imageFitSize maxW convention); the mirror copy reads the SAME solid,
-      // so it gets the SAME limits and the SAME fit.
-      item.fitWidth = Qt.binding(() => 2 * interior.halfX);
-      item.fitDepth = Qt.binding(() => 2 * interior.halfX);
-      item.poseRotation = Qt.binding(() => interior.viewFrame ? interior.solid.interiorCameraRotation : Qt.quaternion(1, 0, 0, 0));
-      item.spinActive = Qt.binding(() => interior.spin);
-      item.spinCopyAngle = Qt.binding(() => interior.spinCopyAngle);
-      item.playback = Qt.binding(() => interior.modelPlayback);
-      item.mirrorCopy = Qt.binding(() => interior.isMirrorCopy);
-      item.mirrorStrength = Qt.binding(() => interior.mirrorOpacity);
-    }
-  }
-  readonly property var modelLoaderItem: modelLoader.status === Loader.Ready ? modelLoader.item : null
+  // Compat export: Cube.qml reads the holder for the debug overlay.
+  property alias modelLoaderItem: modelBranch.loaderItem
 
-  // Preset: the ONE built-in shape, the torus (Helpers geometry behind a
-  // Loader, #Cube fallback with a single warn).
-  Node {
-    id: shapePivot
-    // View frame pose: the shape keeps the camera's orientation, so it
-    // stands visually still while the cube turns behind it.
-    rotation: interior.viewFrame ? interior.solid.interiorCameraRotation : Qt.quaternion(1, 0, 0, 0)
-    visible: interior.presetActive
-    // The spin lives in a SpinNode: a rotation binding on the same node
-    // wins over the animation, so the spin needs an unbound node. Torus
-    // bookkeeping sits here; Loader.Ready can hand a transient null item.
-    readonly property var torusGeometry: torusLoader.status === Loader.Ready && torusLoader.item !== null ? torusLoader.item.mesh : null
-    property bool torusWarned: false
-    // The mesh holder is an Item (Loaders only load Items) so it lives
-    // OUTSIDE the SpinNode's Node list. Helpers is isolated behind this
-    // Loader: without it the torus falls back to #Cube with a single warn.
-    Loader {
-      id: torusLoader
-      // Hidden outputs load no Helpers geometry either.
-      active: interior.presetActive && interior.screenVisible
-      source: "InteriorTorus.qml"
-      // radius/tubeRadius keep the authored 40/10 defaults (100-unit span).
-      onStatusChanged: {
-        // Distinguish a broken holder from missing Helpers (one warn guard).
-        if (status === Loader.Error && !shapePivot.torusWarned) {
-          shapePivot.torusWarned = true;
-          console.warn("kube-effect: torus mesh unavailable (QtQuick3D.Helpers missing or InteriorTorus.qml broken?); the torus preset falls back to a cube (status=" + status + ")");
-        }
-      }
-    }
-    SpinNode {
-      id: shapeSpin
-      spinning: interior.presetActive && interior.spin
-      copyAngle: interior.spinCopyAngle
-      // The authored ring lies on XZ, so it stands up with a 90 deg X
-      // rotation. pickable false: clicks stay with the faces, never the
-      // decoration.
-      Model {
-        source: shapePivot.torusGeometry === null ? "#Cube" : ""
-        geometry: shapePivot.torusGeometry
-        eulerRotation: Qt.vector3d(90, 0, 0)
-        scale: Qt.vector3d(interior.unitScale, interior.unitScale, interior.unitScale)
-        pickable: false
-        materials: interiorPresetMaterial
-      }
-    }
+  // --- Image branch (own file): billboard card + probe + texture -----------
+  InteriorImageBranch {
+    id: imageBranch
+    imageActive: interior.imageActive
+    screenVisible: interior.screenVisible
+    imageSource: interior.imageSource
+    fitWidth: interior.imageFitSize.width
+    fitHeight: interior.imageFitSize.height
+    fixedFrame: interior.fixedFrame
+    facing: interior.facingResolved
+    cameraRotation: interior.solid.interiorCameraRotation
+    spin: interior.spin
+    spinCopyAngle: interior.spinCopyAngle
+    imageMaterial: interiorMaterials.image
   }
 
-  // Interior 2D image: an unlit Blend #Rectangle (alpha PNGs stay
-  // see-through). Facing is absolute, not frame-relative: Billboard =
-  // normal to the camera; Rigid = the solid's own front (+Z at azimuth 0).
-  Node {
-    id: imagePivot
-    visible: interior.imageActive && interior.screenVisible && interior.imageFitSize.width > 0
-    // Fixed forces the billboard off too: nothing in the subtree ever
-    // tracks the camera.
-    rotation: !interior.fixedFrame && interior.facingResolved === Constants.InteriorImageFacing.Billboard ? interior.solid.interiorCameraRotation : Qt.quaternion(1, 0, 0, 0)
-    // Spin rides every source: its own node inside the pose. Billboard
-    // turns the card about the viewer's vertical axis (it faces away at
-    // 90 deg, that IS the spin); Rigid spins in the solid's axes.
-    SpinNode {
-      id: imageSpin
-      spinning: interior.imageActive && interior.spin
-      copyAngle: interior.spinCopyAngle
-      Model {
-        source: "#Rectangle"
-        scale: Qt.vector3d(interior.imageFitSize.width / 100, interior.imageFitSize.height / 100, 1)
-        pickable: false
-        materials: interiorImageMaterial
-      }
-    }
-  }
-
-  // Aspect probe: decodes the filtered source at 64 px wide; imageFitSize
-  // reads only the ratio (the full-size Texture below is the visible map).
-  // Probe and Texture load only while the Image source is active.
-  Image {
-    id: imageReader
-    // Hidden outputs decode nothing: the probe follows the screen gate.
-    source: interior.imageActive && interior.screenVisible ? interior.imageSource : ""
-    sourceSize.width: 64
-    visible: false
-    // A 2D image that cannot be decoded leaves the cube empty with no clue;
-    // say so once per source instead.
-    onStatusChanged: {
-      if (status === Image.Error && interior.imageActive && !interior.imageWarned) {
-        interior.imageWarned = true;
-        console.warn("kube-effect: 2D interior image failed to decode (" + interior.imageSource + "); the interior stays empty. Check the path in the KCM");
-      }
-    }
-  }
-  property bool imageWarned: false
-  // A corrected path must be able to warn again.
-  onImageChanged: interior.imageWarned = false
-
-  Texture {
-    id: imageTexture
-    source: interior.imageActive && interior.screenVisible ? interior.imageSource : ""
-  }
-
-  PrincipledMaterial {
-    id: interiorPresetMaterial
+  // --- Shared materials (own file): tint + mirror fade ---------------------
+  InteriorMaterials {
+    id: interiorMaterials
     baseColor: interior.colorResolved
-    roughness: 0.5
-    cullMode: Material.NoCulling
-    // Mirror fade: the copy blends at the floor strength (the hull mirror
-    // pattern); the original stays Opaque at opacity 1.
-    alphaMode: interior.isMirrorCopy ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
-    opacity: interior.mirrorOpacity
-  }
-
-  PrincipledMaterial {
-    id: interiorImageMaterial
-    lighting: PrincipledMaterial.NoLighting
-    cullMode: Material.NoCulling
-    alphaMode: PrincipledMaterial.Blend
-    baseColorMap: imageTexture
-    // Mirror fade: already Blend; the copy's alpha rides the floor strength.
-    opacity: interior.mirrorOpacity
+    mirrorCopy: interior.isMirrorCopy
+    mirrorOpacity: interior.mirrorOpacity
+    colorMap: imageBranch.texture
   }
 
   // Atlantis aquarium: N real fish swimming inside the solid. It is created
@@ -568,7 +467,6 @@ Node {
     waterLevel: interior.atlantisWaterLevel
     waterOpacity: interior.atlantisWaterOpacity
     mirrorStrength: interior.mirrorOpacity
-    screenVisible: interior.screenVisible
     waveAmplitudePct: interior.atlantisWaveAmplitude
     waveSpeed: interior.atlantisWaveSpeed
     waterQuality: interior.atlantisWaterQuality
@@ -581,7 +479,6 @@ Node {
     solid: interior.solid
     seabedOn: interior.atlantisWarm && interior.atlantisReady && interior.atlantisSeabedOn
     mirrorStrength: interior.mirrorOpacity
-    screenVisible: interior.screenVisible
     reliefSeed: interior.atlantisSeed
   }
 
@@ -612,6 +509,7 @@ Node {
   // Rising edge over the shake gate: a short bubble burst from the sand.
   // The water retunes its swell from the same disturbance (no second edge
   // detector); the mirror copy shows the leader's same burst.
+  // --- Runtime: disturbance gate, swim clock, debug ---
   readonly property bool disturbed: disturbance > 0.4
   onDisturbedChanged: {
     if (interior.disturbed) {
@@ -636,7 +534,7 @@ Node {
     if (atlantisBubbles.bubblesOn || atlantisWater.waterOn) {
       return true;
     }
-    const model = interior.modelLoaderItem;
+    const model = interior.modelBranch.loaderItem;
     return model !== null && model.playback && model.pairCount > 0;
   }
   // Christmas snow globe: static props plus snow and lights driven by the
@@ -705,8 +603,8 @@ Node {
         }
       }
     }
-    if (interior.modelLoaderItem !== null && interior.modelLoaderItem.playback) {
-      interior.modelLoaderItem.tick(rdt);
+    if (interior.modelBranch.loaderItem !== null && interior.modelBranch.loaderItem.playback) {
+      interior.modelBranch.loaderItem.tick(rdt);
     }
     const bubbleEvery = level >= 1 ? 4 : 3;
     const waterEvery = level >= 1 ? 4 : 2;
