@@ -27,7 +27,6 @@ Item {
   // Silhouette inputs, bound by AtlantisWater / AtlantisSeabed.
   property int sides: 4
   property real apothem: 0
-  property real faceWidth: 0
   property real radius: 0
   property real halfHeight: 0
   property int segments: 12
@@ -59,7 +58,6 @@ Item {
   function bindSolid(s) {
     sides = Qt.binding(() => s.geometryCount);
     apothem = Qt.binding(() => s.faceDistance);
-    faceWidth = Qt.binding(() => s.faceSize.width);
     radius = Qt.binding(() => s.cylinderRadius);
     halfHeight = Qt.binding(() => s.faceSize.height / 2);
     useDisc = Qt.binding(() => s.cylinderActive === true);

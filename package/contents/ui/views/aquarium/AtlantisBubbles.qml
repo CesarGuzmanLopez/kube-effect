@@ -147,6 +147,9 @@ Node {
   // sprite makes the in-plane spin irrelevant, so yaw/pitch suffice (the
   // mirror Y-flip included). Computed once; delegates bind this value.
   readonly property vector3d billboardEuler: {
+    if (!atlantisBubbles.bubblesOn) {
+      return Qt.vector3d(0, 0, 0);
+    }
     const n = atlantisBubbles.solid.interiorCameraRotation.times(Qt.vector3d(0, 0, 1));   // qmllint disable missing-property
     const v = atlantisBubbles.mirrorCopy ? Qt.vector3d(n.x, -n.y, n.z) : n;
     const yaw = Math.atan2(v.x, v.z) * 180 / Math.PI;

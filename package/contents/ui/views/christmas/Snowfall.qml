@@ -127,6 +127,9 @@ Node {
 
   // Camera-facing pose, computed once per camera change.
   readonly property vector3d billboardEuler: {
+    if (!snow.active) {
+      return Qt.vector3d(0, 0, 0);
+    }
     const n = snow.solid.interiorCameraRotation.times(Qt.vector3d(0, 0, 1)); // qmllint disable missing-property
     const yaw = Math.atan2(n.x, n.z) * 180 / Math.PI;
     const pitch = -Math.asin(Math.max(-1, Math.min(1, n.y))) * 180 / Math.PI;
@@ -139,7 +142,7 @@ Node {
     cullMode: Material.NoCulling
     alphaMode: PrincipledMaterial.Blend
     baseColorMap: Texture {
-      source: Qt.resolvedUrl("../../../" + Snow.SPRITE)
+      source: snow.active ? Qt.resolvedUrl("../../../" + Snow.SPRITE) : ""
     }
     opacity: 0.95 * snow.fade
   }

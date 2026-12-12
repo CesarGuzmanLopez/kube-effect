@@ -77,6 +77,10 @@ function relaunch(f, draw, inradius, top, floor) {
   f.restLeft = 0;
 }
 
+// step()'s result object, never handed to a later tick.
+// Declared before step(): QML warns on use-before-declaration (TDZ).
+const STEP_RESULT = { landed: 0, resting: 0, shaken: 0 };
+
 // One tick. Answers {landed, resting, shaken}: the caller drives the
 // settled cap and knows whether the pile was thrown.
 function step(state, dt, disturbance, inradius, top, floor, draw) {
@@ -123,9 +127,6 @@ function step(state, dt, disturbance, inradius, top, floor, draw) {
   STEP_RESULT.shaken = shaken;
   return STEP_RESULT;
 }
-
-// step()'s result object, never handed to a later tick.
-const STEP_RESULT = { landed: 0, resting: 0, shaken: 0 };
 
 // Horizontal position with the sway applied; the caller writes it to the node.
 function swayX(f) {

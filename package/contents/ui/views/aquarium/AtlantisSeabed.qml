@@ -27,8 +27,6 @@ Node {
   property bool seabedOn: false
   // Mirror fade: the copy rides the floor strength (original stays 1).
   property real mirrorStrength: 1
-  // Screen gate: hidden outputs run no clocks.
-  property bool screenVisible: true
   // Seeded dunes/ripples of the static relief.
   property int reliefSeed: 0
 
@@ -72,7 +70,7 @@ Node {
       // Tileable sand (CC0, Poly Haven); scaled 2.5x per footprint so the
       // ripples read without obvious tiling.
       baseColorMap: Texture {
-        source: Qt.resolvedUrl("../../../backgrounds/sand-composite.jpg")
+        source: atlantisSeabed.seabedOn ? Qt.resolvedUrl("../../../backgrounds/sand-composite.jpg") : ""
         scaleU: 2.5
         scaleV: 2.5
       }

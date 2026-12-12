@@ -31,6 +31,13 @@ VERSION="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["KPlu
   echo "error: KPlugin.Id vacío" >&2
   exit 1
 }
+# El Id viaja en rutas (rm -rf/tar): solo [A-Za-z0-9._-] o podría escapar de dist/.
+case "$PKG_ID" in
+*[!A-Za-z0-9._-]* | "")
+  echo "error: KPlugin.Id inválido: $PKG_ID" >&2
+  exit 1
+  ;;
+esac
 
 # El base64 de los .glb se genera AQUÍ: lo que se publica siempre lleva los
 # clips al día aunque el árbol venga de un checkout viejo.
@@ -52,6 +59,5 @@ COUNT="$(tar tzf "$TAR" | wc -l)"
 SIZE="$(du -h "$TAR" | cut -f1)"
 BYTES="$(stat -c %s "$TAR")"
 SHA="$(sha256sum "$TAR" | cut -d" " -f1)"
-[ -n "$RAW" ] || RAW="n/a"
 echo "$TAR  ($PKG_ID $VERSION, $COUNT entradas, $SIZE / $BYTES bytes)"
 echo "sha256: $SHA"

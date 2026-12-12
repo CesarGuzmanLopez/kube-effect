@@ -26,7 +26,6 @@ Node {
   property int waterLevel: 60
   property int waterOpacity: 45
   property real mirrorStrength: 1
-  property bool screenVisible: true
 
   // Wave knobs: height % of the column (mapped x0.12 internally, hard-capped
   // at 1 % of the column), phase speed multiplier, mesh quality
@@ -141,7 +140,7 @@ Node {
       baseColor: "#2a7fa8"
       baseColorMap: Texture {
         id: waterTexture
-        source: Qt.resolvedUrl("../../../backgrounds/water-surface.png")
+        source: atlantisWater.waterOn ? Qt.resolvedUrl("../../../backgrounds/water-surface.png") : ""
         scaleU: 1.0
         scaleV: 1.0
       }
