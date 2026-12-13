@@ -135,7 +135,7 @@ Node {
   // Inradius of an already-built walls object: step builds the walls once
   // per tick and must not pay a second volumeWalls().
   function inradiusFrom(walls) {
-    return Volume.inradiusFrom(walls, aquarium.solid.faceSize.width / 2);
+    return Volume.inradiusFrom(walls, aquarium.solid.wallRadius);
   }
 
   function inradius() {
@@ -160,7 +160,7 @@ Node {
   }
 
   function budget() {
-    return Volume.budget(aquarium.solid.faceSize.height, aquarium.fishSize);
+    return Volume.budget(aquarium.solid.wallHalfHeight * 2, aquarium.fishSize);
   }
 
   // The species' own rest clip, when the pack ships one.
@@ -258,7 +258,8 @@ Node {
     const half = ey > 0 ? 0.5 * ey : budget() * vh * 0.5;
     const headroom = Math.max(10, walls.topY - walls.surfaceY - half);
     const usable = Math.max(10, Math.min(walls.surfaceY - walls.yMin, headroom));
-    const b = Swim.startBreach(f, walls.surfaceY, usable, Swim.frandom);
+    // walls carries the envelope: the lid and, on a live globe, the ball.
+    const b = Swim.startBreach(f, walls.surfaceY, usable, Swim.frandom, walls);
     b.t0 = nowMs / 1000;
     // Keep the ENTRY, not an index: trimming the log would shift it.
     b.logEntry = {

@@ -9,6 +9,7 @@
 // helpers + the subdivided sheet grid and its LOD. The sheet stays level.
 
 .import "../common/geometry/layerGeometry.js" as LayerGeometry
+.import "../common/geometry/wallGeometry.js" as WallGeo
 .import "../common/scalars.js" as Scalars
 
 const finiteOr = LayerGeometry.finiteOr;
@@ -165,6 +166,26 @@ function silhouetteRadius(theta, sides, apothem, radius, useDisc) {
     }
   }
   return best > 1e-9 ? a / best : 0;
+}
+
+// Walls the sheet is clipped to (single source): the drum radius, the point
+// star's inscribed disc, the ball circle at the sheet level, or the N-gon
+// half-planes (Polygon and the folded star). globeRadiusAtSheet is
+// globeGeometry.sphereRadiusAt(solid.globeRadius, sheetY).
+function sheetWalls(solid, globeRadiusAtSheet) {
+  const s = solid;
+  if (WallGeo.footprintDisc(s)) {
+    return {
+      cylinder: true,
+      radius: s.globeActive === true ? globeRadiusAtSheet : s.wallRadius,
+      azimuth0: 0
+    };
+  }
+  return {
+    sides: s.geometryCount,
+    apothem: s.wallRadius,
+    azimuth0: s.faceAzimuth(0)
+  };
 }
 
 // Subdivided water surface: rings x segments polar grid clipped to the

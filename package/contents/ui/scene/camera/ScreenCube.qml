@@ -20,17 +20,43 @@ Cube {
   id: cube
 
   // --- solid (RAW kcfg; resolved in Cube.qml) ---
-  faceDisplacement: effect.configuration.CubeFaceDisplacement
+  // A factory preset overlays these solid keys while set; None/Custom
+  // answer the manual KCM values (all ScreenCube RAW keys resolve in Cube).
+  faceDisplacement: Constants.presetPick(effect.configuration.Preset, "CubeFaceDisplacement", effect.configuration.CubeFaceDisplacement)
   // Constants.shape coerces any hand-edited kwinrc value to Polygon;
   // below 3 desktops Cube picks flat sheet vs three-slot drum.
-  shape: Constants.shape(effect.configuration.Shape)
+  shape: Constants.shape(Constants.presetPick(effect.configuration.Preset, "Shape", effect.configuration.Shape))
+  // GlobeCapShare: plain range key (no preset overlays it), a share of the
+  // sphere's area; Cube resolves it and the cap pair capsOn gate.
+  globeCapShare: effect.configuration.GlobeCapShare
+  // StarPointDepth: plain range key for the even-count star outline; Cube
+  // clamps it and only the point-per-panel branch reads it.
+  starPointDepthRaw: effect.configuration.StarPointDepth
+
+  // --- background: the hull's, reused by the cap Background content ---
+  // Same resolution as ScreenView's 2D hull: an empty SkyBox in Image mode
+  // paints the bundled panorama (DEFAULT_PANORAMA_PATH), never a new path.
+  backgroundMode: Constants.backgroundMode(Constants.presetPick(effect.configuration.Preset, "Background", effect.configuration.Background))
+  backgroundImageSource: {
+    const source = Constants.backgroundImageSource(effect.configuration.SkyBox);
+    if (source.length > 0 || backgroundMode !== Constants.Background.Image) {
+      return source;
+    }
+    return Qt.resolvedUrl("../../../" + Constants.DEFAULT_PANORAMA_PATH);
+  }
+  backgroundEquirect: Constants.usesEquirectMapping(effect.configuration.BackgroundImageLayout, backgroundImageSource.length > 0)
+  backgroundImageFit: Constants.imageFit(effect.configuration.BackgroundImageFit)
+  backgroundColor: effect.configuration.BackgroundColor
+  backgroundColor2: effect.configuration.BackgroundColor2
+  backgroundGradientType: effect.configuration.BackgroundGradientType
+  backgroundGradientStop: effect.configuration.BackgroundGradientStop
 
   // --- caps: RAW per-side kwinrc (resolved per cap in CapsPair) ---
   // Caps and window layers: RAW config values; Cube resolves every
   // enum/range through the pure helpers, so a hand-edited kwinrc cannot
   // reach the paint with a broken index or out-of-range value.
-  capTop: effect.configuration.CapTop
-  capBottom: effect.configuration.CapBottom
+  capTop: Constants.presetPick(effect.configuration.Preset, "CapTop", effect.configuration.CapTop)
+  capBottom: Constants.presetPick(effect.configuration.Preset, "CapBottom", effect.configuration.CapBottom)
   // Independent caps: raw per-side kwinrc values; CapsPair resolves
   // them per cap (the same raw pattern above).
   capTopContent: effect.configuration.CapTopContent
@@ -56,7 +82,8 @@ Cube {
   windowLayerLodFaces: effect.configuration.WindowLayerLodFaces
   windowLayerPlateOpacity: effect.configuration.WindowLayerPlateOpacity
   windowLayerShadow: effect.configuration.WindowLayerShadow
-  interiorSource: effect.configuration.InteriorSource
+  windowLayerDeform: effect.configuration.WindowLayerDeform
+  interiorSource: Constants.presetPick(effect.configuration.Preset, "InteriorSource", effect.configuration.InteriorSource)
   interiorModelFile: effect.configuration.ModelFile
   interiorModelExample: effect.configuration.ModelExample
   interiorModelScale: effect.configuration.ModelScale
@@ -107,7 +134,7 @@ Cube {
   interiorChristmasLightMode: effect.configuration.ChristmasLightMode
 
   // --- floor + mirror: RAW keys (resolved in Floor/FloorMirror) ---
-  floorEnabled: Constants.floorEnabled(effect.configuration.Floor)
+  floorEnabled: Constants.floorEnabled(Constants.presetPick(effect.configuration.Preset, "Floor", effect.configuration.Floor))
   floorDistance: effect.configuration.FloorDistance
   floorSize: effect.configuration.FloorSize
   floorColor: effect.configuration.FloorColor

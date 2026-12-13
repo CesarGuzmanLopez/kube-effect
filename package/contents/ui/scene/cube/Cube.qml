@@ -10,7 +10,11 @@ import QtQuick3D
 import org.kde.kwin as KWinComponents
 
 import "../../domain/common/constants/core.js" as Constants
+import "../../domain/interior/globeGeometry.js" as GlobeGeo
+import "../../domain/interior/starGeometry.js" as StarGeo
 import "../../domain/common/geometry/layerGeometry.js" as LayerGeometry
+import "../../domain/common/geometry/floorGeometry.js" as FloorGeo
+import "../../domain/common/geometry/wallGeometry.js" as WallGeo
 import "../../views/interior"
 import "../floor"
 
@@ -31,11 +35,28 @@ Node {
   // Resolved upstream by Constants.shape: >= 3 desktops pick drum vs
   // polygon; below 3, three-slot drum vs flat sheet.
   property int shape: Constants.Shape.Polygon
+  // RAW GlobeCapShare: percentage of the SPHERE'S AREA both polar caps take
+  // together. Resolved below; 0 closes the band at the poles.
+  property var globeCapShare: null
+  // RAW StarPointDepth (%): inner/outer point ratio of the even-count star
+  // outline. Resolved below; only the point-per-panel branch reads it.
+  property var starPointDepthRaw: null
   required property size faceSize
   // Screen identity passed to every DesktopView: delegates must not
   // resolve the target screen through dynamic scope.
   required property string screenName
   required property rect screenGeometry
+  // Hull background, reused by the cap Background content. Static kcfg wired
+  // in ScreenCube; Video paints as the background colour on the caps (no
+  // second decoder).
+  property int backgroundMode: Constants.Background.Image
+  property string backgroundImageSource: ""
+  property bool backgroundEquirect: true
+  property int backgroundImageFit: Constants.DEFAULT_IMAGE_FIT
+  property color backgroundColor: "#1b3fd8"
+  property color backgroundColor2: "#ff8a00"
+  property int backgroundGradientType: Constants.BackgroundGradientType.LinearVertical
+  property int backgroundGradientStop: Constants.DEFAULT_GRADIENT_STOP
   // One global WindowModel (whole workspace) feeds every face: the grab
   // filter (DesktopView) and the layer filter (WindowLayers) do the
   // desktop/screen selection themselves.
@@ -50,16 +71,31 @@ Node {
   readonly property int faceCount: faceRepeater.count
   // Cylinder intent at any count: gates the arc Loader and the turn range.
   readonly property bool isCylinder: shape === Constants.Shape.Cylinder
+  // Globe intent at any count: gates the lune Loader. The spherical caps
+  // follow globeActive (CapsPair), never the raw intent.
+  readonly property bool isGlobe: shape === Constants.Shape.Globe
+  // Star intent: 3-4 desktops and every ODD count fold the panels into an
+  // inverted V; EVEN counts from 6 up fold ONE panel over each star point, so
+  // all 2N outline sides are covered. Two layouts, never a crossing star.
+  readonly property bool isStar: shape === Constants.Shape.Star
   // Flat sheet: Polygon below 3 desktops, or the fallback when Cylinder
-  // has no mesh. 0 faces = empty group node.
-  readonly property bool isSheet: faceRepeater.count < 3 && !cylinderActive
-  // Slot tick: polygon 360/N, three-slot drum 120, fixed sheet values;
-  // 360/count can never yield Infinity/NaN mid-sync.
-  readonly property real angleTick: isSheet ? (faceRepeater.count === 2 ? 180 : 360) : 360 / geometryCount
-  // Distant/zoom radius: drum R, sheet half a face, polygon apothem.
-  // Branch order is the contract: cylinderActive FIRST, or faceDistance
+  // or Globe has no mesh. 0 faces = empty group node.
+  readonly property bool isSheet: faceRepeater.count < 3 && !cylinderActive && !globeActive && !isStar
+  // True only when the solid really closes at the current count: the sheet
+  // and the 1-2 desktop star (part of the three-slot ring) are open, so the
+  // tank and the caps stay off there. Everything else encloses a volume.
+  readonly property bool volumeClosed: WallGeo.volumeClosed(cylinderActive, globeActive, faceRepeater.count)
+  // Sphere lunes: one per desktop (no 3-slot floor), so 1 desktop wraps
+  // the whole ball and 2 split it into hemispheres.
+  readonly property int globeCount: Math.max(1, faceRepeater.count)
+  // Slot tick: polygon 360/N, drum 120, sphere 360/desktops, fixed sheet;
+  // the divisors are floored at 1 and never yield Infinity/NaN mid-sync.
+  readonly property real angleTick: isSheet ? (faceRepeater.count === 2 ? 180 : 360) : globeActive ? 360 / globeCount : 360 / geometryCount
+  // Distant/zoom radius: drum/sphere R, the star's outer points (fold ring
+  // corners or star points), sheet half a face, polygon apothem. Branch
+  // order is the contract: cylinderActive/globeActive FIRST, or faceDistance
   // and sheetGap form a binding loop when isSheet flips mid-evaluation.
-  readonly property real viewRadius: cylinderActive ? cylinderRadius : isSheet ? 0.5 * faceSize.width : faceDistance
+  readonly property real viewRadius: cylinderActive || globeActive ? solidRadius : isStar ? starOuterRadius : isSheet ? 0.5 * faceSize.width : faceDistance
   // Half-separation of the sheet quads: 0.5 % of half a face, floor 1 (a
   // fixed 1 px Z-fights at 4K depth). Computed from faceSize, NOT from
   // viewRadius: that breaks the sheetGap/viewRadius/faceDistance cycle.
@@ -70,10 +106,125 @@ Node {
   readonly property real cylinderGap: Math.max(0, isFinite(faceDisplacement) ? faceDisplacement : 0)
   // R = N*(W + g)/2pi with N = geometryCount and the user gap included.
   readonly property real cylinderRadius: Constants.cylinderRadius(geometryCount, faceSize.width, cylinderGap)
-  // Distance to the face plane: polygon apothem + displacement (can go
-  // negative, see safeViewRadius), sheet = sheetGap, drum = R. Without a
-  // mesh the polygon/sheet values match the fallback faces.
-  readonly property real faceDistance: isSheet ? sheetGap : cylinderActive ? cylinderRadius : 0.5 * faceSize.width / Math.tan(angleTick * Math.PI / 360) + (LayerGeometry.finiteOr(faceDisplacement) !== null ? LayerGeometry.finiteOr(faceDisplacement) : Constants.DEFAULT_CUBE_FACE_DISPLACEMENT)
+  // Sphere radius: R = N*(W + g)/2pi with N = globeCount (no 3-slot floor).
+  readonly property real globeRadius: Constants.globeRadius(globeCount, faceSize.width, cylinderGap)
+  // GlobeCapShare: the only knob of the reserved polar zone, a share of the
+  // sphere's area (capHalf = acos(1 - share/100), no per-desktop clamp).
+  // Each side follows its own switch like the flat caps: an off side leaves
+  // its polar area a hole (the band does not extend, no cap is drawn).
+  readonly property int globeCapShareResolved: Constants.globeCapSharePercent(globeCapShare)
+  // StarPointDepth: one clamp for the geometry below (40..95, factory 70).
+  readonly property int starPointDepth: Constants.starPointDepth(starPointDepthRaw)
+  readonly property bool globeCapsOn: capTop || capBottom
+  // Latitude half-span of one lune and the polar cap half-angle: they add up
+  // to the quarter turn (band + 2 caps = 180 deg). globeGeometry.js owns the
+  // area share and the tessellation.
+  readonly property real globeHalfSpan: GlobeGeo.globeLuneHalfSpan(globeCapShareResolved)
+  readonly property real globeCapHalf: GlobeGeo.globeCapHalfAngle(globeCapShareResolved)
+  readonly property int globeSegU: GlobeGeo.globeSegU(globeCount)
+  readonly property int globeCapSegU: GlobeGeo.globeCapSegU(globeCount)
+  // Radius the camera and the solid measure: the drum/sphere R.
+  readonly property real solidRadius: globeActive ? globeRadius : cylinderRadius
+  // Star layout by parity (starGeometry.js owns the rule): 3-4 and every ODD
+  // count FOLD each panel into an inverted V (crease towards the axis, outer
+  // corners on the ring N-gon vertices). EVEN counts from 6 up fold ONE panel
+  // per star point: the desktop spans the two sides meeting at an outer
+  // vertex, so all 2N sides are covered, the wall has no gaps and no desktop
+  // can cross a neighbour (each panel owns its sector and only the inner
+  // vertices meet).
+  readonly property int starSlots: Math.max(3, faceRepeater.count)
+  readonly property bool starPointPanels: isStar && StarGeo.starPointPanels(starSlots)
+  readonly property bool starFolded: isStar && !starPointPanels
+  // Fold branch: the angle shrinks with few desktops so the ring closes and
+  // the crease leaves room for the interior. The node sits on the ring
+  // APOTHEM (panel corners on the N-gon vertices) and the camera frames the
+  // circumradius.
+  readonly property real starTent: StarGeo.starTentDegrees(faceSize.width, starSlots, Constants.STAR_TENT_DEG)
+  readonly property real starRingRadius: StarGeo.starRingRadius(faceSize.width, starSlots, starTent)
+  readonly property real starFoldOuterRadius: StarGeo.starOuterRadius(faceSize.width, starSlots, starTent)
+  readonly property real starCreaseRadius: StarGeo.starInnerRadius(faceSize.width, starSlots, starTent)
+  // Point branch: the 2N-vertex outline is solved from StarPointDepth so each
+  // side is exactly half a face wide; the panel's fold is the point angle and
+  // the camera frames the outer points.
+  readonly property real starPointOuterRadius: starPointPanels ? StarGeo.starPointOuterRadius(faceSize.width, starSlots, starPointDepth) : 0
+  readonly property real starPointInnerRadius: starPointPanels ? StarGeo.starPointInnerRadius(faceSize.width, starSlots, starPointDepth) : 0
+  readonly property real starPointAngle: starPointPanels ? StarGeo.starPointAngle(faceSize.width, starSlots, starPointDepth) : 0
+  // Layout-resolved values every consumer reads. Core = the surface the
+  // panels touch (fold crease / closest approach of a point side, usually
+  // its inner vertex); the tank keeps the same STAR_WALL_MARGIN off it on
+  // both branches.
+  readonly property real starCoreRadius: starFolded ? starCreaseRadius : StarGeo.starPointWallRadius(faceSize.width, starSlots, starPointDepth)
+  readonly property real starWallRadius: WallGeo.starTankRadius(starCoreRadius)
+  readonly property real starOuterRadius: starFolded ? starFoldOuterRadius : starPointOuterRadius
+  // Panel node distance: the fold ring apothem or the point crease.
+  readonly property real starPanelRadius: starFolded ? starRingRadius : starPointOuterRadius
+  // Tank of every shape, single source (wallGeometry.js): the star keeps a
+  // tangency margin off its core, the drum its radius, the globe the ball
+  // ONLY while its lune mesh exists (globeActive). A failed sphere falls back
+  // to the polygon wall (apothem, half a face), so the tank never keeps ball
+  // sizing over flat faces. Caps and every interior consumer size from these.
+  readonly property var wall: WallGeo.solidWall({
+    globeActive: cube.globeActive,
+    cylinderActive: cube.cylinderActive,
+    globeRadius: cube.globeRadius,
+    cylinderRadius: cube.cylinderRadius,
+    faceDistance: cube.isStar ? cube.starWallRadius : cube.faceDistance,
+    faceHeight: cube.faceSize.height
+  })
+  readonly property real wallRadius: wall.radius
+  readonly property real wallHalfHeight: wall.halfHeight
+  // Floor plate footprint: the shape's closing surface, shared by the plate
+  // and the mirrored caps. floorGeometry.js owns the mapping. The point star
+  // passes its 2N outline and the SAME polygon the lid draws, so the plate
+  // follows the walls; every other shape draws a disc (the drum and the ball
+  // their radius, the folded star its gear lid, the polygon the cap corner
+  // radius, the sheet half a face) and a globe without its mesh returns the
+  // polygon plate.
+  readonly property var floorShape: FloorGeo.shapeFootprint({
+    wallRadius: cube.wallRadius,
+    faceWidth: cube.faceSize.width,
+    starPoints: cube.starPointPanels ? cube.starSlots : 0,
+    starOuter: cube.starPointOuterRadius,
+    starInner: cube.starPointInnerRadius,
+    cylinderActive: cube.cylinderActive,
+    globeActive: cube.globeActive,
+    starFolded: cube.starFolded,
+    starFoldOuter: cube.starFoldOuterRadius,
+    sheet: cube.isSheet
+  })
+  readonly property real floorFootprint: floorShape.radius
+  // Star polygon handed to floorGeometry.js: point count plus the outline
+  // radii. Null for every disc footprint (null = no star).
+  readonly property var floorStar: floorShape.star
+  // Tank floor footprint (floorGeometry.tankFootprint): the seabed, the snow
+  // ground and the garlands read this SAME mapping. On the globe it is the
+  // equatorial band disc the tank floor sits on (globeBandRadius), not the
+  // ball radius the plate uses below it. Both star layouts carry their 2N
+  // outline: the point star the lid polygon, the folded star the gear of its
+  // bottom (crease radius included), never the inscribed N-gon.
+  readonly property var tankShape: FloorGeo.tankFootprint({
+    wallRadius: cube.wallRadius,
+    globeFloorRadius: cube.globeActive ? GlobeGeo.globeBandRadius(cube.globeRadius) : cube.wallRadius,
+    faceWidth: cube.faceSize.width,
+    starPoints: cube.isStar ? cube.starSlots : 0,
+    starOuter: cube.starPointOuterRadius,
+    starInner: cube.starPointInnerRadius,
+    cylinderActive: cube.cylinderActive,
+    globeActive: cube.globeActive,
+    starFolded: cube.starFolded,
+    starFoldOuter: cube.starFoldOuterRadius,
+    starFoldInner: cube.starCreaseRadius,
+    sheet: cube.isSheet
+  })
+  // Polygon apothem + displacement (can go negative, see safeViewRadius):
+  // the flat face plane uses it; the star has its own wall.
+  readonly property real polygonGap: LayerGeometry.finiteOr(faceDisplacement) !== null ? LayerGeometry.finiteOr(faceDisplacement) : Constants.DEFAULT_CUBE_FACE_DISPLACEMENT
+  readonly property real polygonDistance: 0.5 * faceSize.width / Math.tan(angleTick * Math.PI / 360) + polygonGap
+  // Distance to the face plane: sheet = sheetGap, drum/sphere = R, point
+  // star = the crease (its panel is folded off the ring), else the polygon
+  // apothem. The folded star keeps the apothem so its close pose does not
+  // move. Without a mesh the flat values match the fallback faces.
+  readonly property real faceDistance: isSheet ? sheetGap : cylinderActive || globeActive ? solidRadius : isStar && starPointPanels ? starPanelRadius : polygonDistance
   // viewRadius pinned positive: a displacement below -apothem turns the
   // polygon apothem negative and would put the camera inside the solid.
   readonly property real safeViewRadius: Math.max(1, viewRadius)
@@ -89,9 +240,13 @@ Node {
       const face = faceRepeater.objectAt(index);
       return face !== null && face !== undefined ? face.desktop : null;
     }
-    let index = Math.round(azimuth / angleTick) % geometryCount;
+    // The globe has one slot per desktop (no 3-slot floor), so the modulo
+    // must follow the same count the tick came from. Both star layouts aim
+    // on the slot grid (the point panel is symmetric about its outer point).
+    const count = cube.globeActive ? cube.globeCount : geometryCount;
+    let index = Math.round(azimuth / angleTick) % count;
     if (index < 0) {
-      index += geometryCount;
+      index += count;
     }
     // The delegate may not exist mid-sync: objectAt returns null and the
     // click handler must not dereference it.
@@ -99,8 +254,11 @@ Node {
     return face !== null && face !== undefined ? face.desktop : null;
   }
 
-  // Single source of face azimuths: sheet 0/180; drum and polygon follow
-  // the tick grid (slot 1 of the 1-2 drum sits at 120).
+  // Single source of the AIM azimuths (camera, clicks, arrows, states):
+  // sheet 0/180; every ring layout follows the tick grid (slot 1 of the 1-2
+  // drum sits at 120). The star's grid IS its panel grid on both layouts: the
+  // folded ring rides the apothems and the point panel is symmetric about the
+  // outer vertex, so every stop lands on a real panel face.
   function faceAzimuth(index) {
     return cube.isSheet ? index * 180 : cube.angleTick * index;
   }
@@ -145,6 +303,81 @@ Node {
   // Drum in effect = asked AND mesh exists (three-slot at 1-2 desktops).
   // Without mesh the flat sheet/polygon values and rectangles return.
   readonly property bool cylinderActive: isCylinder && cylinderMesh !== null
+  // Sphere in effect: same equatorial ring as the drum, faces curved on
+  // both axes; CapsPair closes the reserved polar area with the sphere's own
+  // spherical caps (a side that is off leaves its polar area a hole).
+  property bool globeWarned: false
+  Loader {
+    id: globeMeshLoader
+    active: cube.isGlobe
+    source: "GlobePatchMesh.qml"
+    onStatusChanged: {
+      if (status === Loader.Error && !cube.globeWarned) {
+        cube.globeWarned = true;
+        console.warn("kube-effect: globe patch mesh unavailable (QtQuick3D.Helpers missing?); the sphere falls back to faces");
+      }
+    }
+    onLoaded: {
+      // Bind, not assign: KCM/resize can change (W, H, R) while open.
+      item.faceWidth = Qt.binding(() => cube.faceSize.width);
+      item.radius = Qt.binding(() => cube.globeRadius);
+      item.segmentsU = Qt.binding(() => cube.globeSegU);
+      item.gap = Qt.binding(() => cube.cylinderGap);
+      item.sharePercent = Qt.binding(() => cube.globeCapShareResolved);
+    }
+  }
+  // Loader.Ready can still hand a transient null item (guard).
+  readonly property Geometry globeMesh: globeMeshLoader.status === Loader.Ready && globeMeshLoader.item !== null && globeMeshLoader.item !== undefined ? globeMeshLoader.item.mesh : null
+  // Sphere in effect = asked AND mesh exists. Without mesh the flat
+  // sheet/polygon values and rectangles return.
+  readonly property bool globeActive: isGlobe && globeMesh !== null
+  // Star mesh (folded inverted-V branch): one buffer shared by every panel.
+  property bool starWarned: false
+  Loader {
+    id: starMeshLoader
+    active: cube.starFolded
+    source: "StarPanelMesh.qml"
+    onStatusChanged: {
+      if (status === Loader.Error && !cube.starWarned) {
+        cube.starWarned = true;
+        console.warn("kube-effect: star panel mesh unavailable (QtQuick3D.Helpers missing?); the star falls back to flat faces");
+      }
+    }
+    onLoaded: {
+      item.faceWidth = Qt.binding(() => cube.faceSize.width);
+      item.faceHeight = Qt.binding(() => cube.faceSize.height);
+      item.tentDegrees = Qt.binding(() => cube.starTent);
+    }
+  }
+  readonly property Geometry starMesh: starMeshLoader.status === Loader.Ready && starMeshLoader.item !== null && starMeshLoader.item !== undefined ? starMeshLoader.item.mesh : null
+  readonly property bool starFoldActive: starFolded && starMesh !== null
+  // Point-star mesh (even counts 6+): one desktop folded over each star point.
+  property bool starPointWarned: false
+  Loader {
+    id: starPointMeshLoader
+    active: cube.starPointPanels
+    source: "StarPointMesh.qml"
+    onStatusChanged: {
+      if (status === Loader.Error && !cube.starPointWarned) {
+        cube.starPointWarned = true;
+        console.warn("kube-effect: star point mesh unavailable (QtQuick3D.Helpers missing?); the star falls back to flat faces");
+      }
+    }
+    onLoaded: {
+      item.faceWidth = Qt.binding(() => cube.faceSize.width);
+      item.faceHeight = Qt.binding(() => cube.faceSize.height);
+      item.pointDegrees = Qt.binding(() => cube.starPointAngle);
+    }
+  }
+  readonly property Geometry starPointMesh: starPointMeshLoader.status === Loader.Ready && starPointMeshLoader.item !== null && starPointMeshLoader.item !== undefined ? starPointMeshLoader.item.mesh : null
+  readonly property bool starPointActive: starPointPanels && starPointMesh !== null
+  // Geometry every face draws: curved drum/globe mesh, either star mesh or
+  // null for the flat rectangle (Polygon and the sheet).
+  readonly property Geometry faceMesh: cylinderMesh !== null ? cylinderMesh : globeMesh !== null ? globeMesh : starFoldActive ? starMesh : starPointActive ? starPointMesh : null
+
+  // Face scale: the arc/globe/star meshes are already in px; the flat
+  // #Rectangle path multiplies by faceSize/100.
+  readonly property vector3d faceScale: cylinderActive || globeActive || starFoldActive || starPointActive ? Qt.vector3d(1, 1, 1) : Qt.vector3d(faceSize.width / 100, faceSize.height / 100, 1)
   // Caps live in CapsPair.qml; the aliases keep the raw ScreenView wiring.
   // The pair only reads this node's geometry, never writes it.
   property alias capTop: capsPair.capTop
@@ -279,9 +512,11 @@ Node {
   // paint order (centroids + alphaMode), never culling.
   readonly property int faceCullMode: Material.NoCulling
 
-  // Each window becomes a flat quad pushed outwards by stacking rank; the
-  // face grab releases exactly those ids (a plate at z=-2 veils the holes).
-  // Resolved via layerGeometry.js; nothing here feeds the geometry radii.
+  // Each window becomes a quad pushed outwards by stacking rank (flat on the
+  // tangent plane, or following the face surface while WindowLayerDeform is
+  // on); the face grab releases exactly those ids (a plate at z=-2 veils the
+  // holes on flat faces). Resolved via layerGeometry.js; nothing here feeds
+  // the geometry radii.
   property bool windowLayering: false
   property int windowLayerGap: LayerGeometry.GAP_DEFAULT
   property int windowLayerLodFaces: LayerGeometry.LOD_FACES_DEFAULT
@@ -289,11 +524,34 @@ Node {
   // Shadow band 0-120 px carried by the capture. Raw here, resolved below.
   property var windowLayerShadow: LayerGeometry.SHADOW_DEFAULT
   readonly property real windowLayerShadowResolved: LayerGeometry.shadowUnits(cube.windowLayerShadow)
+  // WindowLayerDeform (Bool, factory ON): the window becomes the surface — a
+  // subdivided patch on the sphere and the drum (radial normals) and two
+  // flat halves on the star; OFF keeps every quad on the plane tangent to the
+  // face centre (the classic look).
+  property var windowLayerDeform: LayerGeometry.DEFORM_DEFAULT
+  readonly property bool windowLayerDeformResolved: LayerGeometry.deformEnabled(cube.windowLayerDeform)
   // Calibration seam: null at runtime; a test stub injects a contentRect
   // so the measurement state machine runs offscreen (no live window).
   property var layerBboxProbe: null
   // Effective pile opacity, animated in ScreenView like faceOpacity.
   property real layerOpacity: 1
+  // Surface the quads follow while WindowLayerDeform is on: "sphere",
+  // "cylinder", "star" or "flat". The star counts only once its panel mesh is
+  // mounted (a failed mesh really is a flat face).
+  readonly property string layerSurfaceKind: cube.globeActive ? "sphere" : cube.cylinderActive ? "cylinder" : cube.starFoldActive || cube.starPointActive ? "star" : "flat"
+  // Globe lune placement: the ball radius and the band's latitude half-span
+  // every quad centre reads (layerGeometry.globeLayerPlacement). 0 on every
+  // other shape, where the flat pile keeps the face plane.
+  readonly property real layerSphereRadius: cube.globeActive ? cube.globeRadius : 0
+  readonly property real layerBandHalfSpan: cube.globeActive ? cube.globeHalfSpan : 0
+  // The lune chord grows with the face gap (the mesh's longitude span too):
+  // the placement reads the SAME gap the globe mesh does.
+  readonly property real layerFaceGap: cube.globeActive ? cube.cylinderGap : 0
+  // Drum arc placement radius and the star fold: the tent (inverted-V
+  // branch) or the outline point angle (one panel per star point).
+  readonly property real layerCylinderRadius: cube.cylinderActive ? cube.cylinderRadius : 0
+  readonly property bool layerStarPoint: cube.starPointActive
+  readonly property real layerStarAngle: cube.starPointActive ? cube.starPointAngle : cube.starTent
   // Aimed desktop, for the LOD distance. Compare by desktop NUMBER, not
   // wrapper identity: different APIs hand out different wrapper objects.
   property var currentDesktop: null
@@ -322,6 +580,9 @@ Node {
     if (!cube.windowLayering) {
       return false;
     }
+    // Curved and folded faces keep layering on: sphere and drum windows are
+    // bent patches on their surface, each star window is bent at the crease
+    // (WindowLayerDeform off falls back to the flat tangent plane).
     // Past ~5 radii the quads are a handful of pixels: cut this extra
     // capture pass. Faces, caps and hull are the content and never reduce.
     if (cube.interiorViewRatio > 5) {
@@ -360,14 +621,14 @@ Node {
       screenName: cube.screenName
       screenGeometry: cube.screenGeometry
       windowModel: cube.windowModel
-      // Arc mesh while the drum is active; null = flat rectangle.
-      cylinderMesh: cube.cylinderMesh
+      // Arc/patch/star mesh while that layout is active; null = flat rectangle.
+      cylinderMesh: cube.faceMesh
       // NoCulling always: overlap is paint-order, not culling.
       cullMode: cube.faceCullMode
       // Every face always renders: the inner wall shows through the gaps.
       // The arc mesh is already in face units; the scale
       // lives on the face Model inside CubeFace so quads inherit it once.
-      faceScale: cube.cylinderActive ? Qt.vector3d(1, 1, 1) : Qt.vector3d(faceSize.width / 100, faceSize.height / 100, 1)
+      faceScale: cube.faceScale
       // Window layers: LOD decision + resolved numbers, forwarded untouched.
       layersActive: cube.layerFaceActive(index)
       layerGap: cube.layerGapResolved
@@ -375,20 +636,30 @@ Node {
       layerOpacity: cube.layerOpacity
       layerShadow: cube.windowLayerShadowResolved
       layerBboxProbe: cube.layerBboxProbe
+      // Surface placement while WindowLayerDeform is on, and its numbers.
+      layerSurface: cube.layerSurfaceKind
+      layerDeform: cube.windowLayerDeformResolved
+      layerSphereRadius: cube.layerSphereRadius
+      layerBandHalfSpan: cube.layerBandHalfSpan
+      layerFaceGap: cube.layerFaceGap
+      layerCylinderRadius: cube.layerCylinderRadius
+      layerStarPoint: cube.layerStarPoint
+      layerStarAngle: cube.layerStarAngle
       // Sheet: faces at +/-sheetGap (no Z-fight), the first facing the
-      // resting camera. Slots: angleTick * index with the 3-slot floor
-      // (1-2 desktops at 0/120).
+      // resting camera. The node turns to its aim azimuth and rides it at its
+      // distance (drum/polygon: angleTick * index, 3-slot floor on 1-2
+      // desktops; star: the ring apothem or the point crease).
       eulerRotation.y: cube.faceAzimuth(index)
       position: {
         if (cube.isSheet) {
           return Qt.vector3d(0, 0, index === 0 ? cube.sheetGap : -cube.sheetGap);
         }
-        // One placement rule for every solid: the node sits faceDistance
-        // along its azimuth. The arc generates around the node (axis at
-        // -R), so each face gets a distinct world sort centroid.
+        // Star: folded nodes ride the ring apothem, point nodes the crease.
+        // Other solids put the node on their face plane.
+        const radius = cube.isStar ? cube.starPanelRadius : cube.faceDistance;
         const transform = Qt.matrix4x4();
-        transform.rotate(cube.angleTick * index, Qt.vector3d(0, 1, 0));
-        return transform.times(Qt.vector3d(0, 0, cube.faceDistance));
+        transform.rotate(cube.faceAzimuth(index), Qt.vector3d(0, 1, 0));
+        return transform.times(Qt.vector3d(0, 0, radius));
       }
     }
   }

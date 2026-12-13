@@ -23,7 +23,9 @@ mistakes the KCM cannot report:
   * Enum combos list the choices in schema order;
   * range widgets (QSlider, spin boxes) use the schema min/max when declared;
   * <connections> sender/receiver name existing widgets (QUiLoader drops a
-    connection to a typo silently, and the generic KCM has no other logic);
+    connection to a typo silently, and the generic KCM has no other logic) and
+    the signal/slot pair agrees: toggled(bool) -> setEnabled/setVisible,
+    valueChanged/currentIndexChanged(int) -> setValue/setCurrentIndex;
   * <entry> names are unique in main.xml (a duplicate silently collapses);
   * versionLabel matches "kube-effect " + metadata.json KPlugin.Version;
   * every enum combo driving a QStackedWidget has one page per choice, and
@@ -53,13 +55,25 @@ CONSTANTS = ROOT / "package/contents/ui/domain/common/constants/core.js"
 # modules, so both readers below must scan them or every check is skipped.
 CONSTANT_MODULES = tuple(
     ROOT / f"package/contents/ui/domain/common/constants/{name}.js"
-    for name in ("helpers", "background", "camera", "cylinder", "caps", "interior", "floor", "sources")
+    for name in (
+        "helpers",
+        "background",
+        "camera",
+        "cylinder",
+        "caps",
+        "interior",
+        "floor",
+        "presets",
+        "sources",
+    )
 )
 # Atlantis kept its defaults in its own namespace so core.js stays small:
 # read_scalar_constants must read BOTH or every DEFAULT_ATLANTIS_* is skipped
 # in silence and the schema gate validates nothing of the aquarium.
 ATLANTIS_CONSTANTS = ROOT / "package/contents/ui/domain/aquarium/atlantisConstants.js"
-CHRISTMAS_CONSTANTS = ROOT / "package/contents/ui/domain/christmas/christmasConstants.js"
+CHRISTMAS_CONSTANTS = (
+    ROOT / "package/contents/ui/domain/christmas/christmasConstants.js"
+)
 # The WindowLayer* defaults live with their pure geometry helpers: read this
 # file too or every layer default is skipped in silence.
 LAYER_GEOMETRY = ROOT / "package/contents/ui/domain/common/geometry/layerGeometry.js"
@@ -78,6 +92,15 @@ JS_FIELD = re.compile(r"(\w++)\s*+:\s++(-?\d++)")
 SPIN_CLASSES = {"QSpinBox", "QDoubleSpinBox"}
 RANGE_CLASSES = SPIN_CLASSES | {"QSlider"}
 # KConfigXT type -> widget classes the generic KCM can bind to it.
+# A <connection> only works when the slot takes the signal's argument type:
+# an int signal into setEnabled(bool) is dropped at load, so the KCM looks
+# alive but the gated widget never follows its switch.
+SET_CURRENT_INDEX = "setCurrentIndex(int)"
+SIGNAL_SLOTS = {
+    "toggled(bool)": {"setEnabled(bool)", "setVisible(bool)"},
+    "valueChanged(int)": {"setValue(int)", SET_CURRENT_INDEX},
+    "currentIndexChanged(int)": {"setValue(int)", SET_CURRENT_INDEX},
+}
 WIDGET_CLASSES = {
     "Bool": {"QCheckBox"},
     "Enum": {"QComboBox"},
@@ -101,6 +124,7 @@ DEFAULT_CONSTANT_ALIASES = {
     "WindowLayerPlateOpacity": "PLATE_OPACITY_DEFAULT",
     "WindowLayerRotationOpacity": "ROTATION_OPACITY_DEFAULT",
     "WindowLayerShadow": "SHADOW_DEFAULT",
+    "WindowLayerDeform": "DEFORM_DEFAULT",
 }
 
 
@@ -174,7 +198,13 @@ def read_scalar_constants(constants):
     WindowLayer* defaults live in those modules, and skipping one used to
     make the check pass without validating any of its entries."""
     values = {}
-    for path in (CONSTANTS, *CONSTANT_MODULES, ATLANTIS_CONSTANTS, CHRISTMAS_CONSTANTS, LAYER_GEOMETRY):
+    for path in (
+        CONSTANTS,
+        *CONSTANT_MODULES,
+        ATLANTIS_CONSTANTS,
+        CHRISTMAS_CONSTANTS,
+        LAYER_GEOMETRY,
+    ):
         source = path.read_text(encoding="utf-8")
         for match in JS_SCALAR.finditer(source):
             name, raw = match.groups()
@@ -424,6 +454,18 @@ def check_connections(names, connections, problems):
         if not signal or not slot:
             problems.append(
                 f"config.ui connections: {sender} -> {receiver} without a signal/slot pair"
+            )
+            continue
+        allowed = SIGNAL_SLOTS.get(signal)
+        if allowed is None:
+            problems.append(
+                f"config.ui connections: {sender} -> {receiver} uses unsupported "
+                f"signal {signal!r} (add it to SIGNAL_SLOTS)"
+            )
+        elif slot not in allowed:
+            problems.append(
+                f"config.ui connections: {sender} -> {receiver}: {signal} needs "
+                f"{'/'.join(sorted(allowed))}, not {slot!r}"
             )
 
 

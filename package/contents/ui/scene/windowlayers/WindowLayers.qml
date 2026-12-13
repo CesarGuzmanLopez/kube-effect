@@ -9,10 +9,15 @@ import org.kde.kwin as KWinComponents
 
 import "../../domain/common/geometry/layerGeometry.js" as LayerGeometry
 
-// Window layers of ONE face: flat quads pushed outwards (+z, face normal) by
-// stacking rank, derived from the live delegates at each flush; the grab
-// releases exactly layeredIds as holes and never shrinks. Plate at z=-2,
-// always Blend; quads and plate fade with layerOpacity, never face opacity.
+// Window layers of ONE face: quads pushed outwards by stacking rank, derived
+// from the live delegates at each flush; the grab releases exactly
+// layeredIds as holes and never shrinks. LayerQuad owns the geometry: the
+// flat quad on the tangent plane at the face centre (WindowLayerDeform off)
+// or the face surface itself (a bent patch on the ball and the drum, halves
+// split at the crease on the star). The plate sits at z=-2 and is ALWAYS
+// Blend; it only exists on a
+// truly flat face (a flat rectangle would cut a curved or folded one), and
+// quads/plate fade with layerOpacity, never face opacity.
 //
 // Qt trap: the id must not be "layers": Node has an int member "layers" and
 // unqualified refs resolve members before ids, so id "layers" reads as 1.
@@ -23,6 +28,8 @@ Node {
   // global window rects into face-local px (same screenGeometry the grab uses).
   required property QtObject desktop
   required property size faceSize
+  // The pile lives on the face plane: quads, plate and their px offsets are
+  // in face units, so no extra scale or depth offset is needed.
   property rect screenGeometry: Qt.rect(0, 0, faceSize.width, faceSize.height)
   property string screenName: ""
   // Shared global window list from Cube (via CubeFace); the filter reads it
@@ -47,6 +54,20 @@ Node {
   // Effective pile opacity (ScreenView animates): 1 at rest, rotation key while
   // turning. alphaMode reads THIS: >= 0.99 Mask (depth writes), below Blend.
   property real layerOpacity: 1
+  // Surface placement, resolved by Cube from the ACTIVE meshes: "sphere",
+  // "cylinder", "star" or "flat". deform OFF keeps every quad on the plane
+  // tangent to the face centre; 0 radius/angle inputs degrade to that plane.
+  property string surface: "flat"
+  property bool deform: true
+  property real sphereRadius: 0
+  property real bandHalfSpan: 0
+  property real faceGap: 0
+  property real cylinderRadius: 0
+  property bool starPoint: false
+  property real starAngle: 0
+  // Set once by the first bent quad whose patch holder cannot load (one
+  // journal line per face; the quads themselves fall back to the flat quad).
+  property bool bendWarned: false
 
   // internalId -> stackingOrder for this face only, derived from the live
   // quads on each flush (internalId is global and never recycled; rows are).
@@ -164,9 +185,12 @@ Node {
   // Veil just behind the face plane (z=-2): covers the grab holes so the solid
   // interior never shows, strictly behind every quad (those start at +epsilon).
   // Blend ALWAYS (uniform veil, nothing to depth-order); fades with the pile.
+  // TRULY FLAT faces only: a flat rectangle would cut a lune, the drum's arc
+  // or a folded star panel, so those faces keep their grab holes bare (the
+  // interior shows through them) with deform on or off.
   Model {
     id: plate
-    visible: root.active && root.plateOpacity > 0.001
+    visible: root.active && root.surface === "flat" && root.plateOpacity > 0.001
     source: "#Rectangle"
     position: Qt.vector3d(0, 0, -LayerGeometry.plateDepth())
     scale: Qt.vector3d(root.faceSize.width / 100, root.faceSize.height / 100, 1)

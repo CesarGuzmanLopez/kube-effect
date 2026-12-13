@@ -170,11 +170,13 @@ function atlantisBreachRate(value) {
   return clampNumber(value, 0, 100, DEFAULT_ATLANTIS_BREACH_RATE);
 }
 
-// Volume gate: any closed solid with >= 3 desktops (polygon or drum) paints
-// the aquarium; the flat sheet (1-2 desktops) paints nothing, even with the
-// source stored as Atlantis. Garbage/null answers false.
-function atlantisVolumeOk(faceCount, isSheet) {
-  return Number.isFinite(faceCount) && faceCount >= 3 && isSheet !== true;
+// Volume gate: the interior (aquarium or snow globe) paints only when the
+// solid really closes at the current desktop count. Cube.volumeClosed is the
+// single source (the flat sheet and the 1-2 desktop star are open; the drum
+// keeps its 3 slots, Globe is a ball and Star closes from 3 panels up).
+// Garbage input answers false (no interior behind an unknown shape).
+function atlantisVolumeOk(volumeClosed) {
+  return volumeClosed === true;
 }
 
 // Fish species pool: 9 models, distinct while the index is under the pool,

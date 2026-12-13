@@ -6,6 +6,9 @@
 // True mirror: the solid duplicated under a node scaled (1,-1,1) at
 // 2*planeY. Each copy paints with its OWN Blend material over the SHARED
 // captures (zero extra grabs); Blend + NoCulling handles the negative scale.
+// Face and cap planes read the interior wall (wallHalfHeight) and the caps
+// share the real mesh, so the reflection follows the solid exactly and never
+// outgrows the plate Floor.qml draws under it.
 
 import QtQuick
 import QtQuick3D
@@ -145,7 +148,11 @@ Node {
           // opacity, never reused wholesale.
           readonly property var srcFront: haveQuad && quadNode.materials.length > 0 ? quadNode.materials[0] : null
           visible: haveQuad && quadNode.visible
-          source: "#Rectangle"
+          // Flat quads copy the #Rectangle; a bent layer copies its patch
+          // (same ProceduralMesh) so the reflection follows the curve or the
+          // fold instead of a plane.
+          source: haveQuad ? quadNode.mirrorSource : "#Rectangle"
+          geometry: haveQuad ? quadNode.mirrorGeometry : null
           position: haveQuad ? quadNode.position : Qt.vector3d(0, 0, 0)
           eulerRotation: haveQuad ? quadNode.eulerRotation : Qt.vector3d(0, 0, 0)
           scale: haveQuad ? quadNode.scale : Qt.vector3d(1, 1, 1)
@@ -170,18 +177,25 @@ Node {
     // qmllint enable missing-property
   }
 
-  // Caps reflection: both caps under the SAME flip, sharing capMesh and the
-  // pair's resolved values. The bottom keeps the real z-180: the parent's
-  // (1,-1,1) mirrors it again, so inverting here would undo the reflection.
+  // Caps reflection: each side under the SAME flip, sharing the REAL active
+  // mesh (flat lid, folded gear or the globe's spherical caps) and that
+  // side's resolved values — the reflection copies the real silhouette and
+  // deformed material, radius included. The bottom keeps the real z-180: the
+  // parent's (1,-1,1) mirrors it again, so inverting here would undo the
+  // reflection.
   // qmllint disable missing-property unqualified
   Repeater3D {
-    model: mirror.reflecting && mirror.capsSource.capsActive ? 2 : 0
+    model: mirror.reflecting && (mirror.capsSource.capTopVisible || mirror.capsSource.capBottomVisible) ? 2 : 0
     Cap {
       required property int index
       readonly property bool isTop: index === 0
-      visible: (isTop ? capsSource.capTop : capsSource.capBottom) && capsSource.capsActive && capsSource.capMesh !== null
-      mesh: capsSource.capMesh
-      position: Qt.vector3d(0, (isTop ? 1 : -1) * mirror.facesSource.faceSize.height / 2, 0)
+      // Same per-side gate as CapsPair: each side draws only while its own
+      // switch is on.
+      visible: isTop ? capsSource.capTopVisible : capsSource.capBottomVisible
+      mesh: capsSource.activeCapMesh
+      // Spherical caps sit on the sphere (origin), flat caps on the +/-H/2
+      // planes: the same cap plan the real pair uses.
+      position: Qt.vector3d(0, (isTop ? 1 : -1) * mirror.capsSource.plan.y, 0)
       eulerRotation.z: isTop ? 0 : 180
       content: isTop ? capsSource.topContentType : capsSource.bottomContentType
       color1: isTop ? capsSource.capTopColor : capsSource.capBottomColor
@@ -192,6 +206,19 @@ Node {
       imageFit: isTop ? capsSource.topImageFitResolved : capsSource.bottomImageFitResolved
       // The cap's resolved opacity times the shared mirror strength.
       opacityValue: (isTop ? capsSource.topOpacityValue : capsSource.bottomOpacityValue) * mirror.strength
+      // Deformed material: the sphere wraps the image/background with its
+      // equirect UVs and the flat lids keep their planar UVs.
+      spherical: capsSource.globeCaps
+      north: isTop
+      capHalf: capsSource.globeCaps ? capsSource.solid.globeCapHalf : 0
+      backgroundMode: capsSource.solid.backgroundMode
+      backgroundImageSource: capsSource.solid.backgroundImageSource
+      backgroundEquirect: capsSource.solid.backgroundEquirect
+      backgroundFit: capsSource.solid.backgroundImageFit
+      backgroundColor1: capsSource.solid.backgroundColor
+      backgroundColor2: capsSource.solid.backgroundColor2
+      backgroundGradientType: capsSource.solid.backgroundGradientType
+      backgroundGradientStop: capsSource.solid.backgroundGradientStop
       onImageUnavailable: reason => capsSource.reportCapImageFailure(isTop, reason)
     }
   }

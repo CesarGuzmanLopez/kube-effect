@@ -37,8 +37,8 @@ Node {
   // at rest writes depth (nothing paints over the face), Blend below 0.99
   // fades while turning. alphaCutoff is pinned: Qt's default moves the edge.
   property real faceOpacity: 1
-  // Shared arc mesh or null = flat rectangle; Qt wants an empty source
-  // with custom geometry.
+  // Shared arc/globe mesh or null = flat rectangle; Qt wants an empty
+  // source with custom geometry.
   property Geometry cylinderMesh: null
   // NoCulling always (the inner wall shows through the gaps);
   // Cube.faceCullMode is the single source.
@@ -55,6 +55,17 @@ Node {
   // Pile opacity (1 at rest, animated in ScreenView). The face material
   // never reads it: face rendering stays independent of the layers.
   property real layerOpacity: 1
+  // Surface the quads follow while WindowLayerDeform is on ("sphere",
+  // "cylinder", "star", else "flat") plus the shape numbers it needs; with
+  // deform off every quad stays on the tangent plane at the face centre.
+  property string layerSurface: "flat"
+  property bool layerDeform: true
+  property real layerSphereRadius: 0
+  property real layerBandHalfSpan: 0
+  property real layerFaceGap: 0
+  property real layerCylinderRadius: 0
+  property bool layerStarPoint: false
+  property real layerStarAngle: 0
 
   // Face grab of the desktop minus the layered windows (wId = "" marks
   // holes). pickable + desktop on the hit Model for ScreenView's click.
@@ -107,6 +118,14 @@ Node {
     layerOpacity: faceRoot.layerOpacity
     layerShadow: faceRoot.layerShadow
     bboxProbe: faceRoot.layerBboxProbe
+    surface: faceRoot.layerSurface
+    deform: faceRoot.layerDeform
+    sphereRadius: faceRoot.layerSphereRadius
+    bandHalfSpan: faceRoot.layerBandHalfSpan
+    faceGap: faceRoot.layerFaceGap
+    cylinderRadius: faceRoot.layerCylinderRadius
+    starPoint: faceRoot.layerStarPoint
+    starAngle: faceRoot.layerStarAngle
   }
 
   // --- mirror feed --------------------------------------------------

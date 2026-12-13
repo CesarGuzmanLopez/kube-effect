@@ -9,10 +9,9 @@ TestCase {
   name: "Christmas"
 
   function test_plan_counts_floor_and_footprint() {
-    const plan = Plan.christmasPlan(5, 200, 150, 3, 2, true, false);
+    // (seed, inradius, floorY, interiorHeight, trees, gifts, snowman, santa)
+    const plan = Plan.christmasPlan(5, 200, -150, 300, 3, 2, true, false);
     compare(plan.pines.length, 2);
-    compare(Plan.finiteOr(null, 7), 7);
-    compare(Plan.finiteOr(undefined, 7), 7);
     compare(plan.gifts.length, 2);
     verify(plan.snowman !== null && plan.santa === null);
     for (const piece of [plan.central].concat(plan.pines).concat(plan.gifts).concat([plan.snowman])) {
@@ -20,11 +19,27 @@ TestCase {
       verify(Math.hypot(piece.x, piece.z) <= plan.inradius + 1e-6);
       compare(piece.y, plan.floorY + piece.height / 2);
     }
-    const off = Plan.christmasPlan(5, 200, 150, 0, 0, false, false);
+    const off = Plan.christmasPlan(5, 200, -150, 300, 0, 0, false, false);
     compare(off.pines.length, 0);
     compare(off.gifts.length, 0);
     compare(off.snowman, null);
     compare(off.santa, null);
+  }
+
+  function test_globe_plan_stands_on_the_band() {
+    // The globe caller passes the equatorial band (globeBandY/-Radius), so
+    // the props start half a radius down, not on the south pole.
+    const radius = 200;
+    const floor = -radius / 2;
+    const inradius = Math.sqrt(radius * radius - floor * floor);
+    const plan = Plan.christmasPlan(7, inradius, floor, 2 * radius, 4, 2, true, true);
+    compare(plan.floorY, floor);
+    verify(plan.central.height > 0 && plan.central.y > floor);
+    for (const piece of [plan.central].concat(plan.pines).concat(plan.gifts).concat([plan.snowman, plan.santa])) {
+      verify(piece !== null);
+      verify(Math.hypot(piece.x, piece.z) <= inradius + 1e-6);
+      verify(piece.y - piece.height / 2 >= floor - 1e-6);
+    }
   }
 
   function test_light_modes_change_with_time() {

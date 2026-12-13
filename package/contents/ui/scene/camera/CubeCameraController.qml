@@ -19,6 +19,11 @@ import "../../domain/common/constants/core.js" as Constants
 Item {
   id: root
 
+  onBusyChanged: {
+    if (root.busy) {
+      root.touchIdle();
+    }
+  }
   readonly property bool busy: status.useMouse
   // Inhibits "turning" during the open/close state transition (radius and
   // rotation move together; not a turn, so the fades must not pulse). The
@@ -37,7 +42,53 @@ Item {
     interval: effect.animationDuration + 50
     onTriggered: root.transitionInhibit = false
   }
-  readonly property bool turning: root.busy || (rotationAnimation.running && !root.transitionInhibit)
+  Timer {
+    id: idleTimer
+    interval: 200
+    repeat: true
+    running: effect.activated
+    onTriggered: root.idleTick()
+  }
+
+  // Any pointer or key turn retouches the idle clock; the open/close
+  // transitions never do (the orbit starts Delay after the opening move).
+  function touchIdle() {
+    root.lastInteractMs = Date.now();
+    root.lastIdleMs = 0;
+    root.idleDriving = false;
+  }
+
+  // Slow orbit after the delay without input, through the rotation Behavior.
+  // The step follows the real tick so a disabled animation/duration cannot
+  // pile up one huge jump, and the target honours the turn range (the sheet
+  // must never show its back face). A running turn owns the rotation: a 0 s
+  // delay must not start the drift on top of the opening/arrow animation.
+  function idleTick() {
+    const now = Date.now();
+    if (!root.autoRotate || root.busy || !effect.activated || rotationAnimation.running) {
+      // Keep the step base fresh: the first drift tick after a blocked run
+      // starts from the timer interval, not from a stale gap.
+      root.lastIdleMs = now;
+      root.idleDriving = false;
+      return;
+    }
+    if (root.lastInteractMs === 0) {
+      root.lastInteractMs = now;
+    }
+    if ((now - root.lastInteractMs) / 1000 < Math.max(0, root.autoRotateDelay)) {
+      root.lastIdleMs = now;
+      root.idleDriving = false;
+      return;
+    }
+    const dt = root.lastIdleMs > 0 ? Math.min(0.5, Math.max(0.05, (now - root.lastIdleMs) / 1000)) : 0.2;
+    root.lastIdleMs = now;
+    const euler = root.rotation.toEulerAngles();
+    // deg/s = turns per 10 s * 36.
+    const next = Constants.clampAzimuthRange(euler.y + root.autoRotateSpeed * 36 * dt, root.azimuthMin, root.azimuthMax);
+    root.idleDriving = true;
+    root.rotation = Quaternion.fromEulerAngles(euler.x, next, euler.z);
+  }
+  readonly property bool turning: root.busy || (rotationAnimation.running && !root.transitionInhibit && !root.idleDriving)
 
   required property Camera viewCamera
   // The solid the formulas measure (faceSize/faceDistance/safeViewRadius/
@@ -55,6 +106,17 @@ Item {
   // follow the solid size (unclamped wheel steps would cross clipNear).
   property real minRadius: 100
   property real maxRadius: 20000
+  // Idle orbit: after autoRotateDelay seconds without input the camera
+  // drifts at 6 deg/s until the next drag, wheel or arrow turn. idleDriving
+  // keeps the drift out of `turning`, so faces do not fade and the aquarium
+  // never reads it as a fast spin.
+  property bool autoRotate: false
+  property real autoRotateDelay: 5
+  // Turns per 10 s (real value; 0.15 = slow drift).
+  property real autoRotateSpeed: 0.15
+  property bool idleDriving: false
+  property double lastInteractMs: 0
+  property double lastIdleMs: 0
   // Distant-state multiplier of safeViewRadius; ScreenView binds the
   // resolved Constants.distanceFactor (the controller reads no config).
   property real distanceFactor: Constants.DISTANCE_FACTOR_DEFAULT
@@ -167,6 +229,7 @@ Item {
   // advance to the next real face with a full wrap; full grids keep the raw
   // tick walk.
   function rotateBy(direction) {
+    root.touchIdle();
     if (rotationAnimation.running)
       return;
 
@@ -251,6 +314,7 @@ Item {
     orientation: Qt.Vertical
     target: null
     onWheel: event => {
+      root.touchIdle();
       let delta = (event.inverted ? -1 : 1) * event.angleDelta.y * 0.01;
       // Proportional clamped step: an unclamped fast wheel would cross
       // clipNear.
@@ -278,6 +342,9 @@ Item {
 
     function processInput(dt) {
       if (useMouse) {
+        // Every drag frame retouches the idle clock: a long drag must not
+        // leave the orbit armed right after the release.
+        root.touchIdle();
         const eulerRotation = root.rotation.toEulerAngles();
         const pixelDelta = Qt.vector2d(lastPos.x - currentPos.x, lastPos.y - currentPos.y);
         lastPos = currentPos;
@@ -311,8 +378,11 @@ Item {
     }
   }
 
+  // The idle drift writes a new target every 200 ms: animating each step with
+  // animationDuration would restart the easing and pulse the orbit, so the
+  // drift snaps while idleDriving and every other move keeps the Behavior.
   Behavior on rotation {
-    enabled: !root.busy && !root.instantSnap
+    enabled: !root.busy && !root.instantSnap && !root.idleDriving
 
     QuaternionAnimation {
       id: rotationAnimation

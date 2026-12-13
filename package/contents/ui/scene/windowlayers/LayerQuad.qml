@@ -13,9 +13,13 @@ import "../../domain/common/geometry/layerGeometry.js" as LayerGeometry
 // base types and the qmltypes-less KWin module hide those members.
 // qmllint disable missing-property incompatible-type
 
-// One layered window of a face: a flat "#Rectangle" quad (100 units = 100 px)
-// pushed outwards along the face normal by its stacking rank; position.z is
-// always the rank depth. One material carries one WindowThumbnail capture.
+// One layered window of a face, pushed outwards by its stacking rank. With
+// WindowLayerDeform off (or on a flat face) it is the "#Rectangle" quad on
+// the plane tangent to the face centre (+z normal). ON, the window BECOMES the
+// surface: a subdivided patch on the lune or the arc (radial normals, so the
+// content bends with the face) and two flat halves on a star panel, one per
+// panel side (LayerQuadMesh). One material carries one WindowThumbnail
+// capture.
 Model {
   id: quad
 
@@ -29,6 +33,50 @@ Model {
   // row-centre formula (face.rowCenterX/Y).
   readonly property real localX: face.rowCenterX(win)
   readonly property real localY: face.rowCenterY(win)
+  // Surface mode, resolved by Cube from the ACTIVE meshes; deform OFF keeps
+  // every quad on the tangent plane even on a curved face.
+  readonly property bool deformOn: face.deform === true
+  // Globe lune: the quad centre on the ball (sphere centre at (0, 0, -R) in
+  // the face frame) plus the outward normal there; null on the tangent plane.
+  // The flat quad reads the point, the bent patch only the normal (ladder).
+  readonly property bool onSphere: deformOn && face.surface === "sphere" && face.sphereRadius > 0
+  readonly property var spherePose: {
+    if (!quad.onSphere) {
+      return null;
+    }
+    return LayerGeometry.globeLayerPlacement(quad.localX, quad.localY, face.faceSize.width, face.faceSize.height, face.sphereRadius, face.bandHalfSpan, face.faceGap);
+  }
+  // Drum: phi = x/R on the arc, radial normal; null on the tangent plane.
+  readonly property bool onArc: deformOn && face.surface === "cylinder" && face.cylinderRadius > 0
+  readonly property var arcPose: {
+    if (!quad.onArc) {
+      return null;
+    }
+    return LayerGeometry.cylinderLayerPlacement(quad.localX, quad.localY, face.cylinderRadius);
+  }
+  // Bent patch on any curved/folded face: the mesh holder builds the surface
+  // patch (lune, arc) or the two flat star halves, all with window-relative
+  // UVs. A failed holder (Helpers missing) falls back to the flat tangent
+  // quad, which on the ball/drum still rides the surface at its centre, so
+  // the released grab hole always has a window in it.
+  property bool bendFailed: false
+  readonly property bool bent: !quad.bendFailed && deformOn && (face.surface === "sphere" && face.sphereRadius > 0 && face.bandHalfSpan > 0 || face.surface === "cylinder" && face.cylinderRadius > 0 || face.surface === "star" && face.starAngle > 0)
+  // Classic look (deform off, or a flat face): the row centre on the plane
+  // tangent to the face centre, +Z normal. Read only by the flat branch.
+  readonly property var tangentPose: LayerGeometry.planeLayerPlacement(quad.localX, quad.localY)
+  // Face-local centre: flat = row centre; sphere/drum = the surface point
+  // pushed out by the SAME rank depth along the normal (the ladder follows
+  // the curve); bent = the patch already lives in face px, so only the rank
+  // depth along the SAME outward normal (radial on the ball/drum, +Z on the
+  // star): one shared direction per quad, so layers sort and never cross.
+  readonly property real placeX: quad.spherePose !== null ? quad.spherePose.position.x + quad.spherePose.normal.x * quad.layerDepthOut : quad.arcPose !== null ? quad.arcPose.position.x + quad.arcPose.normal.x * quad.layerDepthOut : quad.tangentPose.position.x
+  readonly property real placeY: quad.spherePose !== null ? quad.spherePose.position.y + quad.spherePose.normal.y * quad.layerDepthOut : quad.arcPose !== null ? quad.arcPose.position.y + quad.arcPose.normal.y * quad.layerDepthOut : quad.tangentPose.position.y
+  readonly property real placeZ: quad.spherePose !== null ? quad.spherePose.position.z + quad.spherePose.normal.z * quad.layerDepthOut : quad.arcPose !== null ? quad.arcPose.position.z + quad.arcPose.normal.z * quad.layerDepthOut : quad.layerDepthOut
+  // Bent ladder: the patch carries the surface point itself, so the Model
+  // holds only the rank depth along the outward normal at the window centre.
+  readonly property real offsetX: quad.spherePose !== null ? quad.spherePose.normal.x * quad.layerDepthOut : quad.arcPose !== null ? quad.arcPose.normal.x * quad.layerDepthOut : 0
+  readonly property real offsetY: quad.spherePose !== null ? quad.spherePose.normal.y * quad.layerDepthOut : quad.arcPose !== null ? quad.arcPose.normal.y * quad.layerDepthOut : 0
+  readonly property real offsetZ: quad.spherePose !== null ? quad.spherePose.normal.z * quad.layerDepthOut : quad.arcPose !== null ? quad.arcPose.normal.z * quad.layerDepthOut : quad.layerDepthOut
   // Pure provenance (geometry never branches on it): usable frameGeometry?
   readonly property bool framePropAgrees: win !== null && win.frameGeometry !== undefined && win.frameGeometry !== null && win.frameGeometry.width > 0 && win.frameGeometry.height > 0
   readonly property string frameSource: framePropAgrees ? "frameGeometry" : "grab"
@@ -141,15 +189,61 @@ Model {
   // both sides read the same map, so a window is never drawn twice (flat in
   // the grab and as a quad) in one frame.
   readonly property bool released: quad.trackedId !== null && quad.trackedId !== undefined && quad.face.layeredIds[quad.trackedId] === true
-  visible: quad.showLayer && quad.released
+  // A bent quad paints only once its patch exists (Helpers Loader Ready): a
+  // model with no geometry would draw nothing anyway and log per frame.
+  visible: quad.showLayer && quad.released && (!quad.bent || quad.geometry !== null)
   pickable: true
   castsShadows: false
   receivesShadows: false
-  // Flat quad: the built-in #Rectangle primitive, one window capture per layer.
-  source: "#Rectangle"
-  scale: Qt.vector3d(win !== null && win.width > 0 ? win.width / 100 : 1, win !== null && win.height > 0 ? win.height / 100 : 1, 1)
-  // x/y = the row centre, z = ALWAYS the ladder (the only state influence).
-  position: Qt.vector3d(quad.localX, quad.localY, quad.layerDepthOut)
+  // Flat/tangent: the built-in #Rectangle primitive. Bent: the custom patch
+  // (Qt wants source "" with custom geometry), still one capture per layer.
+  source: quad.bent ? "" : "#Rectangle"
+  geometry: quad.bent && bendLoader.item !== null ? bendLoader.item.mesh : null
+  // Mirror feed: the floor copies this geometry instead of a rectangle when
+  // the quad is bent.
+  readonly property string mirrorSource: quad.bent ? "" : "#Rectangle"
+  readonly property var mirrorGeometry: quad.bent ? quad.geometry : null
+  scale: quad.bent ? Qt.vector3d(1, 1, 1) : Qt.vector3d(win !== null && win.width > 0 ? win.width / 100 : 1, win !== null && win.height > 0 ? win.height / 100 : 1, 1)
+  // Flat: the row centre (on the ball/arc when deformed). Bent: only the
+  // ladder offset, the patch carries its own px.
+  position: Qt.vector3d(quad.bent ? quad.offsetX : quad.placeX, quad.bent ? quad.offsetY : quad.placeY, quad.bent ? quad.offsetZ : quad.placeZ)
+  // Tangent plane: identity. Globe: YXZ pitch(-lat) then yaw(lon). Drum:
+  // yaw(phi), so +Z is the radial normal. Bent: identity (geometry in px).
+  eulerRotation: quad.bent ? Qt.vector3d(0, 0, 0) : quad.spherePose !== null ? Qt.vector3d(-quad.spherePose.latitude * 180 / Math.PI, quad.spherePose.azimuth * 180 / Math.PI, 0) : quad.arcPose !== null ? Qt.vector3d(0, quad.arcPose.azimuth * 180 / Math.PI, 0) : Qt.vector3d(0, 0, 0)
+
+  // Bent window patch (lune / arc / star halves): one ProceduralMesh per
+  // window. Helpers live ONLY in LayerQuadMesh.qml behind this Loader, so a
+  // missing module fails this Loader alone and every layer falls back to its
+  // flat quad (one journal line per face). Rows that never paint (docks,
+  // minimized, empty) build no patch.
+  Loader {
+    id: bendLoader
+    active: quad.bent && quad.showLayer
+    source: "LayerQuadMesh.qml"
+    onStatusChanged: {
+      if (status === Loader.Error) {
+        quad.bendFailed = true;
+        if (!quad.face.bendWarned) {
+          quad.face.bendWarned = true;
+          console.warn("kube-effect: window layer mesh unavailable (QtQuick3D.Helpers missing?); layered windows fall back to the flat quad");
+        }
+      }
+    }
+    onLoaded: {
+      item.faceX = Qt.binding(() => quad.localX);
+      item.faceY = Qt.binding(() => quad.localY);
+      item.windowWidth = Qt.binding(() => quad.win !== null && quad.win.width > 0 ? quad.win.width : 0);
+      item.windowHeight = Qt.binding(() => quad.win !== null && quad.win.height > 0 ? quad.win.height : 0);
+      item.faceWidth = Qt.binding(() => quad.face.faceSize.width);
+      item.faceHeight = Qt.binding(() => quad.face.faceSize.height);
+      item.pointPanels = Qt.binding(() => quad.face.starPoint === true);
+      item.angleDegrees = Qt.binding(() => quad.face.starAngle);
+      item.surface = Qt.binding(() => quad.face.surface);
+      item.radius = Qt.binding(() => quad.face.surface === "sphere" ? quad.face.sphereRadius : quad.face.cylinderRadius);
+      item.bandHalfSpan = Qt.binding(() => quad.face.bandHalfSpan);
+      item.faceGap = Qt.binding(() => quad.face.faceGap);
+    }
+  }
   // The ONE material: unlit capture, two-sided (a flat quad seen from behind
   // is the same window), crop from the shadow-band rect.
   property PrincipledMaterial frontMat: PrincipledMaterial {

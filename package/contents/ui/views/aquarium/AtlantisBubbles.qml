@@ -58,7 +58,17 @@ Node {
   property int lcg: 1
   // Live footprint identity: a desktop-count / shape / displacement change
   // re-emits the whole pool inside the NEW walls (no stale mid-column rise).
-  readonly property string footprintKey: solid.faceCount + "|" + (solid.cylinderActive === true) + "|" + solid.faceDistance.toFixed(1) + "|" + solid.cylinderRadius.toFixed(1)   // qmllint disable missing-property
+  // Sphere-active only: a failed globe mesh keeps the flat solid sizing.
+  readonly property bool sphere: solid.globeActive === true   // qmllint disable missing-property
+  readonly property real halfY: solid.wallHalfHeight   // qmllint disable missing-property
+  // Water surface of the column and the highest point a normal bubble
+  // reaches: the globe footprint is clamped by the sphere at that ceiling, so
+  // the top bubble stays inside the ball.
+  readonly property real surfaceY: -atlantisBubbles.halfY + (atlantisBubbles.waterLevel / 100) * 2 * atlantisBubbles.halfY
+  // Pool floor: the band floor on the globe (never -R, under the seabed).
+  readonly property real bubbleStartY: Bubbles.poolStartY(atlantisBubbles.halfY, atlantisBubbles.sphere, atlantisBubbles.solid.globeRadius)   // qmllint disable missing-property
+  readonly property real bubbleTopY: Bubbles.poolTopY(atlantisBubbles.bubbleStartY, atlantisBubbles.surfaceY)
+  readonly property string footprintKey: solid.faceCount + "|" + (solid.cylinderActive === true) + "|" + (solid.starPointPanels === true) + "|" + sphere + "|" + solid.wallRadius.toFixed(1) + "|" + solid.wallHalfHeight.toFixed(1)   // qmllint disable missing-property
   onFootprintKeyChanged: {
     if (atlantisBubbles.bubblesOn) {
       for (const st of atlantisBubbles.bubbleState) {
@@ -182,9 +192,10 @@ Node {
     return atlantisBubbles.lcg / 0x80000000;
   }
 
-  // Fresh footprint walls (read-only): drum radius or N-gon half-planes.
+  // Fresh footprint walls (read-only): drum radius or N-gon half-planes,
+  // narrowed to the ball at the water surface.
   function footprintWalls() {
-    return Bubbles.footprintWalls(atlantisBubbles.solid);
+    return Bubbles.footprintWalls(atlantisBubbles.solid, atlantisBubbles.bubbleTopY);
   }
 
   // One emission point: a corner (inset off the wall) or a uniform interior
@@ -197,13 +208,12 @@ Node {
   // delegates of the Repeater3D).
   function initBubbles() {
     atlantisBubbles.lcg = (atlantisBubbles.seed & 0x7fffffff) || 1;
-    const h = atlantisBubbles.solid.faceSize.height / 2;   // qmllint disable missing-property
     const states = [];
     for (let i = 0; i < atlantisBubbles.poolSize; i++) {
       const st = {
         x: 0,
         z: 0,
-        y: -h + 4,
+        y: atlantisBubbles.bubbleStartY,
         speed: 40,
         phase: 0,
         amp: 2,
@@ -218,8 +228,7 @@ Node {
 
   // Re-arm one bubble at a NEW emission point with a fresh staggered delay.
   function respawn(st) {
-    const halfY = atlantisBubbles.solid.faceSize.height / 2; // qmllint disable missing-property
-    return Bubbles.respawn(st, halfY, atlantisBubbles.waterLevel, atlantisBubbles.footprintWalls(), atlantisBubbles.halfDiag, atlantisBubbles.draw);
+    return Bubbles.respawn(st, atlantisBubbles.bubbleStartY, atlantisBubbles.surfaceY, atlantisBubbles.footprintWalls(), atlantisBubbles.halfDiag, atlantisBubbles.draw);
   }
 
   // One clock for the whole pool: rise, wobble, respawn at the surface. The
@@ -229,9 +238,7 @@ Node {
     if (!Number.isFinite(dt) || dt <= 0) {
       return;
     }
-    const h = atlantisBubbles.solid.faceSize.height / 2;   // qmllint disable missing-property
-    const surfaceY = -h + (atlantisBubbles.waterLevel / 100) * 2 * h;
-    const topY = Math.max(-h + 8, surfaceY - 2);
+    const topY = atlantisBubbles.bubbleTopY;
     // One walls object + margin per tick, not per bubble.
     const walls = atlantisBubbles.footprintWalls();
     const margin = atlantisBubbles.halfDiag + 2;
@@ -273,15 +280,13 @@ Node {
   function burst(n) {
     const want = Math.max(0, Math.min(atlantisBubbles.poolSize, Math.floor(Number(n) || 0)));
     const picks = SwimWorld.splashPick(atlantisBubbles.bubbleState, want);
-    const h = atlantisBubbles.solid.faceSize.height / 2;   // qmllint disable missing-property
-    const surfaceY = -h + (atlantisBubbles.waterLevel / 100) * 2 * h;
-    const column = Math.max(20, surfaceY - 2 - (-h + 4));
+    const column = Math.max(20, atlantisBubbles.surfaceY - 2 - atlantisBubbles.bubbleStartY);
     for (let p = 0; p < picks.length; p++) {
       const st = atlantisBubbles.bubbleState[picks[p]];
       const e = atlantisBubbles.emissionPoint();
       st.x = e.x;
       st.z = e.z;
-      st.y = -h + 4;
+      st.y = atlantisBubbles.bubbleStartY;
       // Faster rise and a short stagger: the jet leaves together.
       st.speed = column / (1.1 + 0.4 * atlantisBubbles.draw());
       st.phase = atlantisBubbles.draw() * 2 * Math.PI;

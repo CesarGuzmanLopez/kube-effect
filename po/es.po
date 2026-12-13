@@ -20,20 +20,103 @@ msgid "General"
 msgstr "General"
 
 #: package/contents/ui/config.ui
+msgid "Preset (overrides the groups below)"
+msgstr "Preajuste (sustituye los grupos de abajo)"
+
+#: package/contents/ui/config.ui
+msgid ""
+"While a factory preset is selected it REPLACES these keys: shape, face "
+"displacement, camera distance, both caps, background mode, interior source "
+"and floor. Your manual values stay stored and come back with None or Custom."
+msgstr ""
+"Mientras haya un preajuste de fábrica seleccionado SUSTITUYE estas claves: "
+"forma, separación de caras, distancia de cámara, ambas tapas, modo de fondo, "
+"fuente del interior y suelo. Tus valores manuales siguen guardados y vuelven "
+"con Ninguno o Personalizado."
+
+#: package/contents/ui/config.ui
+msgid "None (use my settings)"
+msgstr "Ninguno (usar mis ajustes)"
+
+#: package/contents/ui/config.ui
+msgid "Classic (flat cube, 10 px gap, no interior)"
+msgstr "Clásico (cubo plano, 10 px de separación, sin interior)"
+
+#: package/contents/ui/config.ui
+msgid "Glued (flat cube, faces touching, aquarium)"
+msgstr "Pegado (cubo plano, caras juntas, acuario)"
+
+#: package/contents/ui/config.ui
+msgid "Cylinder (isometric drum, aquarium)"
+msgstr "Cilindro (tambor isométrico, acuario)"
+
+#: package/contents/ui/config.ui
+msgid "Atlantis (open drum, no caps, aquarium)"
+msgstr "Atlantis (tambor abierto, sin tapas, acuario)"
+
+#: package/contents/ui/config.ui
+msgid "Snow (globe, caps are the sphere, snow globe)"
+msgstr "Nieve (globo con tapas esféricas, bola de nieve)"
+
+#: package/contents/ui/config.ui
+msgid "Custom (use my settings)"
+msgstr "Personalizado (usar mis ajustes)"
+
+#: package/contents/ui/config.ui
+msgid ""
+"A preset wins over Shape, Face displacement, Camera distance, caps, "
+"Background mode, Interior source and Floor. Everything else in this dialog "
+"keeps applying. The manual groups keep showing your stored values while the "
+"preset wins on screen."
+msgstr ""
+"Un preajuste manda sobre Forma, Separación de caras, Distancia de cámara, "
+"Tapas, Modo de fondo, Fuente del interior y Suelo. El resto de este diálogo "
+"sigue aplicándose. Los grupos manuales siguen mostrando tus valores "
+"guardados mientras el preajuste manda en pantalla."
+
+#: package/contents/ui/config.ui
 msgid "Shape:"
 msgstr "Forma:"
 
 #: package/contents/ui/config.ui
 msgid ""
 "Polygon: N flat faces on an N-gon (the virgin cube). Cylinder: the same "
-"faces curved over isometric arcs, with no content distortion. With 1-2 desktops: "
-"Polygon uses the flat sheet and Cylinder a 3-position drum with the missing "
-"ones empty; the background shows through there."
+"faces curved over isometric arcs. Globe: one latitude band per desktop, "
+"closed by two spherical polar caps that together take the cap share below of "
+"the sphere's area; the desktop is stretched vertically on purpose and the "
+"stretch grows with the desktop count. With both caps off the reserved polar "
+"area stays a hole (the band does not extend and no cap is drawn); a 0 % "
+"share closes the band at the poles. Star: with 3 or 4 desktops, and with "
+"every odd count, each face folds into an inverted V whose outer corners meet "
+"on the ring, the ring closes through the fold chord and the lid follows that "
+"crease. With an even count of 6 or more each face is folded over one star "
+"point: one desktop spans the two sides meeting at an outer vertex, so every "
+"side of the 2N-point outline carries a desktop half, the lid and the floor "
+"follow that outline and the interior stays inside it. No layout lets a "
+"desktop cross another: each one only shares its border with its neighbours. "
+"With 1-2 desktops Polygon uses the flat sheet and Cylinder a 3-position drum "
+"with the missing ones empty; the background shows through there and the "
+"interior stays empty."
 msgstr ""
-"Polígono: N caras planas en un N-gono (el cubo virgen). Cilindro: las mismas "
-"caras curvadas sobre arcos isométricos, sin distorsión del contenido. Con "
-"1-2 escritorios: Polígono usa la hoja plana y Cilindro un tambor de 3 "
-"posiciones con las que faltan vacías; se ve el fondo por ahí."
+"Polígono: N caras planas sobre un N-gono (el cubo virgen). Cilindro: las "
+"mismas caras curvadas sobre arcos isométricos. Globo: una banda de latitud "
+"por escritorio, cerrada por dos casquetes esféricos polares que juntos "
+"ocupan el reparto de casquete de abajo del área de la esfera; el escritorio "
+"se estira en vertical a propósito y el estiramiento crece con el número de "
+"escritorios. Con los dos casquetes apagados el área polar reservada queda "
+"como un hueco (la banda no se extiende y no se dibuja ningún casquete); un "
+"reparto del 0 % cierra la banda en los polos. Estrella: con 3 o 4 "
+"escritorios, y con todo número impar, cada cara se pliega en V invertida con "
+"las esquinas exteriores uniéndose en el anillo, el anillo cierra por la "
+"cuerda del pliegue y la tapa sigue esa arista. Con un número par de 6 o más "
+"cada cara se pliega sobre una punta de la estrella: un escritorio abarca los "
+"dos lados que se unen en un vértice exterior, así que cada lado del contorno "
+"de 2N puntas lleva media cara de escritorio, la tapa y el suelo siguen ese "
+"contorno y el interior queda dentro. Ningún diseño deja que un escritorio "
+"cruce a otro: cada uno comparte solo su borde con sus vecinos. Con 1-2 "
+"escritorios Polígono usa la lámina plana y Cilindro un tambor de 3 "
+"posiciones con las faltantes vacías; el fondo se ve a través de ellas y el "
+"interior queda vacío."
 
 #: package/contents/ui/config.ui
 msgid "Polygon"
@@ -42,6 +125,35 @@ msgstr "Polígono (Polygon)"
 #: package/contents/ui/config.ui
 msgid "Cylinder"
 msgstr "Cilindro (Cylinder)"
+
+#: package/contents/ui/config.ui
+msgid "Globe"
+msgstr "Globo"
+
+#: package/contents/ui/config.ui
+msgid "Star"
+msgstr "Estrella"
+
+#: package/contents/ui/config.ui
+msgid "Globe cap share (% of sphere area):"
+msgstr "Reparto de casquete del globo (% del área de la esfera):"
+
+#: package/contents/ui/config.ui
+msgid ""
+"The two polar caps take this percentage of the sphere's area together; the "
+"desktop band keeps the rest. 35 % = 49.5 deg per cap, 50 % = 60 deg, 90 % = "
+"84.3 deg. 0 % closes the band at the poles. With both caps off the polar "
+"area stays open as a hole and the band does not grow into it."
+msgstr ""
+"Los dos casquetes polares ocupan juntos este porcentaje del área de la "
+"esfera; la banda de escritorio conserva el resto. 35 % = 49,5° por casquete, "
+"50 % = 60°, 90 % = 84,3°. El 0 % cierra la banda en los polos. Con los dos "
+"casquetes apagados el área polar queda abierta como un hueco y la banda no "
+"crece hacia ella."
+
+#: package/contents/ui/config.ui
+msgid "Only used by the Globe shape."
+msgstr "Solo lo usa la forma Globo."
 
 #: package/contents/ui/config.ui
 msgid "Geometry"
@@ -56,15 +168,58 @@ msgid ""
 "In Polygon (3+): separates the faces (negative = they overlap); with 1-2 it "
 "is the sheet and does not apply. In Cylinder it is the gap between arcs "
 "measured along the surface, ALWAYS (drum and 1-2 drum with 3 positions; "
-"negative = 0)."
+"negative = 0). In Globe it is the gap between the desktop bands, measured "
+"along the surface (negative = 0)."
 msgstr ""
 "En Polígono (3+): separa las caras (negativo = se solapan); con 1-2 es la "
 "hoja y no aplica. En Cilindro es el hueco entre arcos medido sobre la "
-"superficie, SIEMPRE (tambor y tambor de 1-2 con 3 posiciones; negativo = 0)."
+"superficie, SIEMPRE (tambor y tambor de 1-2 con 3 posiciones; negativo = 0). "
+"En Globo es el hueco entre las bandas de escritorio, medido sobre la "
+"superficie (negativo = 0)."
 
 #: package/contents/ui/config.ui
 msgid "Camera distance:"
 msgstr "Distancia de la cámara:"
+
+#: package/contents/ui/config.ui
+msgid "Screen"
+msgstr "Pantalla"
+
+#: package/contents/ui/config.ui
+msgid "Only on the screen with the pointer"
+msgstr "Solo en la pantalla con el puntero"
+
+#: package/contents/ui/config.ui
+msgid ""
+"On: the cube opens only where the pointer is. Off: it draws on every output "
+"at once."
+msgstr ""
+"Activado: el cubo se abre solo donde está el puntero. Desactivado: se dibuja "
+"en todas las salidas a la vez."
+
+#: package/contents/ui/config.ui
+msgid "Motion"
+msgstr "Movimiento"
+
+#: package/contents/ui/config.ui
+msgid "Slowly orbit when idle"
+msgstr "Orbitar lentamente al estar inactivo"
+
+#: package/contents/ui/config.ui
+msgid ""
+"After the delay without drag, wheel or arrow input, the camera orbits slowly "
+"until the next input."
+msgstr ""
+"Tras la espera sin arrastrar, rueda o teclas de flecha, la cámara orbita "
+"lentamente hasta la siguiente acción."
+
+#: package/contents/ui/config.ui
+msgid "Idle delay (s):"
+msgstr "Espera inactiva (s):"
+
+#: package/contents/ui/config.ui
+msgid "Turns per 10 s:"
+msgstr "Vueltas por 10 s:"
 
 #: package/contents/ui/config.ui
 msgid "Quality"
@@ -229,10 +384,11 @@ msgstr "Seguir al cubo, invertido"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Linear or radial gradient; “Rotate with the camera” moves the focus with the "
-"cube."
+"Linear or radial gradient. Background orientation is Fixed, Follow cube or "
+"Follow cube (inverse)."
 msgstr ""
-"Degradado lineal o radial; «Girar con la cámara» mueve el foco con el cubo."
+"Degradado lineal o radial. La orientación del fondo es Fija, Seguir al cubo "
+"o Seguir al cubo, invertido."
 
 #: package/contents/ui/config.ui
 msgid "Background video:"
@@ -240,11 +396,11 @@ msgstr "Vídeo de fondo:"
 
 #: package/contents/ui/config.ui
 msgid ""
-"MP4/WebM; 2:1 = 360 panorama. Uses the mapping, fit and rotation of “Image "
-"or video”."
+"MP4/WebM; 2:1 = 360 panorama. Uses the mapping, fit and rotation of the "
+"“Image/video display” group."
 msgstr ""
-"MP4/WebM; 2:1 = panorámica 360. Usa el mapeo, el ajuste y el giro de «Imagen "
-"o vídeo»."
+"MP4/WebM; 2:1 = panorámica 360. Usa el mapeo, el ajuste y el giro del grupo "
+"«Visualización de imagen/vídeo»."
 
 #: package/contents/ui/config.ui
 msgid "Image/video display"
@@ -263,8 +419,16 @@ msgid "Flat"
 msgstr "Plano (Flat)"
 
 #: package/contents/ui/config.ui
-msgid "Fit for flat content:"
-msgstr "Ajuste de lo que va plano:"
+msgid "Equirect mapping: the panorama wraps the scene."
+msgstr "Mapeo equirectangular: el panorama envuelve la escena."
+
+#: package/contents/ui/config.ui
+msgid "Rotate with the center (360 only)"
+msgstr "Girar con el centro (solo 360)"
+
+#: package/contents/ui/config.ui
+msgid "Flat mapping: fit of the picture."
+msgstr "Mapeo plano: ajuste de la imagen."
 
 #: package/contents/ui/config.ui
 msgid "Cover"
@@ -279,8 +443,12 @@ msgid "Stretch"
 msgstr "Estirar (Stretch)"
 
 #: package/contents/ui/config.ui
-msgid "Rotate with the center (360 only)"
-msgstr "Girar con el centro (solo 360)"
+msgid ""
+"Mapping, fit and rotation apply only when the background mode is Image or "
+"Video: fit only with Flat, rotation only with Equirect."
+msgstr ""
+"El mapeo, el ajuste y el giro solo se aplican cuando el modo de fondo es "
+"Imagen o Vídeo: el ajuste solo con Plano y el giro solo con Equirectangular."
 
 #: package/contents/ui/config.ui
 msgid "Appearance"
@@ -320,13 +488,48 @@ msgstr "Tapa inferior"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Caps close the solid at the top and bottom. The flat sheet turns them off."
+"Caps close the solid at the top and bottom. Each side has its own "
+"background: it draws only while its own switch is on and paints its own "
+"content, colour, gradient, image, fit and opacity, deformed onto the cap "
+"surface (equirectangular on the globe, planar on the flat lids). The globe "
+"paints those caps as they are configured, side by side. The flat sheet turns "
+"them off, and on the globe an off side leaves a hole at its pole. With 1–2 "
+"desktops the solid is a flat sheet with no caps: both switches do nothing "
+"there. Color is the default; Background is optional continuity, never the "
+"factory default: it paints the hull background from the Background tab (an "
+"equirect Image wraps the same panorama over the polar band, Color and "
+"Gradient reuse the background colours, Video paints the background colour)."
 msgstr ""
-"Las tapas cierran el sólido arriba y abajo. En la hoja plana se desactivan."
+"Las tapas cierran el sólido arriba y abajo. Cada lado tiene su propio fondo: "
+"se dibuja solo mientras su propio interruptor está encendido y pinta su "
+"propio contenido, color, degradado, imagen, ajuste y opacidad, deformado "
+"sobre la superficie del casquete (equirectangular en el globo, plano en las "
+"tapas planas). El globo pinta esas tapas tal como se configuran, lado a "
+"lado. La lámina plana las apaga y, en el globo, un lado apagado deja un "
+"hueco en su polo. Con 1–2 escritorios el sólido es una lámina plana sin "
+"tapas: ambos interruptores no hacen nada ahí. Color es el valor por defecto; "
+"Fondo es continuidad opcional, nunca de fábrica: pinta el fondo del casco "
+"desde la pestaña Fondo (una imagen equirectangular envuelve el mismo "
+"panorama sobre la banda polar, Color y Degradado reutilizan los colores del "
+"fondo y Vídeo pinta el color del fondo)."
 
 #: package/contents/ui/config.ui
 msgid "Top cap content:"
 msgstr "Contenido de la tapa superior:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Cap content. Color (default) paints this side's own colour. Gradient uses "
+"this side's own colour pair and type. Image paints this side's own image and "
+"falls back to its own colour when the file is missing. Background is "
+"optional continuity, not the default: it paints the hull background, and "
+"when the Background mode is Video the cap falls back to its own colour."
+msgstr ""
+"Contenido de la tapa. Color (por defecto) pinta el color de este lado. "
+"Degradado usa la pareja de colores y el tipo de este lado. Imagen pinta la "
+"imagen de este lado y cae a su propio color cuando falta el archivo. Fondo "
+"es continuidad opcional, no el valor por defecto: pinta el fondo del casco "
+"y, cuando el modo de fondo es Vídeo, la tapa cae a su propio color."
 
 #: package/contents/ui/config.ui
 msgid "Top cap color:"
@@ -354,11 +557,32 @@ msgstr "Ajuste de la imagen:"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Local image on the top cap; if missing or it fails to open, the color is "
-"painted and a warning is shown once."
+"Local image of the top cap only, never the bottom cap's file or the "
+"Background panorama. On the globe it is read as an equirect panorama and its "
+"top polar band wraps the spherical cap (the fit is ignored there); the flat "
+"lids scale the whole picture onto the cap. If it is missing or fails to "
+"open, the top cap colour is painted and a warning is shown once."
 msgstr ""
-"Imagen local en la tapa superior; si falta o no abre, se pinta el color y se "
-"avisa una vez."
+"Imagen local solo de la tapa superior, nunca el archivo de la inferior ni el "
+"panorama de Fondo. En el globo se lee como panorama equirectangular y su "
+"banda polar superior envuelve el casquete esférico (ahí el ajuste se "
+"ignora); en las tapas planas la imagen entera se escala sobre la tapa. Si "
+"falta o no se abre, se pinta el color de la tapa superior y se avisa una "
+"sola vez."
+
+#: package/contents/ui/config.ui
+msgid ""
+"Optional continuity, not the default: this cap paints the hull background "
+"from the Background tab. An equirect Image wraps the same panorama over the "
+"polar band; Color and Gradient reuse the background colours; Video paints "
+"the background colour. The flat caps scale a Background image onto the cap "
+"surface."
+msgstr ""
+"Continuidad opcional, no el valor por defecto: esta tapa pinta el fondo del "
+"casco desde la pestaña Fondo. Una imagen equirectangular envuelve el mismo "
+"panorama sobre la banda polar; Color y Degradado reutilizan los colores del "
+"fondo; Vídeo pinta el color del fondo. En las tapas planas una imagen de "
+"fondo se escala sobre la superficie de la tapa."
 
 #: package/contents/ui/config.ui
 msgid "Cap opacity (%):"
@@ -386,11 +610,18 @@ msgstr "Imagen de la tapa inferior:"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Local image on the bottom cap; if missing or it fails to open, the color is "
-"painted and a warning is shown once."
+"Local image of the bottom cap only, never the top cap's file or the "
+"Background panorama. On the globe it is read as an equirect panorama and its "
+"bottom polar band wraps the spherical cap (the fit is ignored there); the "
+"flat lids scale the whole picture onto the cap. If it is missing or fails to "
+"open, the bottom cap colour is painted and a warning is shown once."
 msgstr ""
-"Imagen local en la tapa inferior; si falta o no abre, se pinta el color y se "
-"avisa una vez."
+"Imagen local solo de la tapa inferior, nunca el archivo de la superior ni el "
+"panorama de Fondo. En el globo se lee como panorama equirectangular y su "
+"banda polar inferior envuelve el casquete esférico (ahí el ajuste se "
+"ignora); en las tapas planas la imagen entera se escala sobre la tapa. Si "
+"falta o no se abre, se pinta el color de la tapa inferior y se avisa una "
+"sola vez."
 
 #: package/contents/ui/config.ui
 msgid "Floor and reflection"
@@ -471,8 +702,14 @@ msgstr ""
 "mientras el suelo se ve (la imagen y las formas no duplican capturas)."
 
 #: package/contents/ui/config.ui
-msgid "Camera below the plane: the floor and the mirror hide themselves."
-msgstr "Cámara por debajo del plano: el suelo y el espejo se ocultan solos."
+msgid ""
+"Reflecting the layered windows needs window layers on. Reflecting the "
+"interior does nothing while the interior source is Off. Camera below the "
+"plane: the floor and the mirror hide themselves."
+msgstr ""
+"Reflejar las ventanas en capas requiere las capas de ventana activadas. "
+"Reflejar el interior no hace nada mientras la fuente del interior esté "
+"Apagada. Cámara bajo el plano: el suelo y el espejo se ocultan."
 
 #: package/contents/ui/config.ui
 msgid "Windows"
@@ -517,7 +754,7 @@ msgstr "Opacidad de las capas al girar:"
 #: package/contents/ui/config.ui
 msgid ""
 "ABSOLUTE opacity of the window layers while the cube rotates (at rest they "
-"are always 1). Default 0.5, same as the face rotation opacity: the layers "
+"are always 1). Default 0.3, same as the face rotation opacity: the layers "
 "fade like the desktop. With 1.0 the windows stay solid while rotating too "
 "and keep their depth order (the outermost layer wins overlaps). With layers "
 "off this key does nothing: windows are pixels of the grab and share its "
@@ -525,11 +762,11 @@ msgid ""
 "while rotating (the same floor as the faces)."
 msgstr ""
 "Opacidad ABSOLUTA de las capas de ventana mientras el cubo gira (en reposo "
-"son siempre 1). Por defecto 0.5, igual que la opacidad de las caras al "
-"girar: las capas se desvanecen como el escritorio. Con 1.0 las ventanas "
-"siguen sólidas al girar y conservan su orden de profundidad (la capa más "
-"externa gana los solapes). Con las capas apagadas esta clave no hace nada: "
-"las ventanas son píxeles de la captura y comparten su transparencia. El "
+"siempre son 1). Por defecto 0.3, igual que la opacidad de giro de las caras: "
+"las capas se desvanecen como el escritorio. Con 1.0 las ventanas se "
+"mantienen sólidas al girar y conservan su orden de profundidad (la capa "
+"exterior gana los solapes). Con las capas desactivadas esta clave no hace "
+"nada: las ventanas son píxeles del grab y comparten su transparencia. El "
 "mínimo efectivo es 0.1: un valor menor se sube a 0.1 al girar (el mismo "
 "suelo que las caras)."
 
@@ -554,8 +791,8 @@ msgstr ""
 "sólido asoma por los huecos; súbelo si te molesta."
 
 #: package/contents/ui/config.ui
-msgid "Shadow band (px):"
-msgstr "Banda de sombra (px):"
+msgid "Shadow band:"
+msgstr "Banda de sombra:"
 
 #: package/contents/ui/config.ui
 msgid ""
@@ -566,6 +803,23 @@ msgstr ""
 "La captura de cada ventana llega con su sombra DENTRO del ítem de miniatura: "
 "el cuerpo visible queda recortado en todos los bordes. Esta clave recorta "
 "esos px por lado, así la capa empieza en el cuerpo visible. 0 = sin recorte. "
+
+#: package/contents/ui/config.ui
+msgid "Follow the face surface:"
+msgstr "Seguir la superficie de la cara:"
+
+#: package/contents/ui/config.ui
+msgid "Deform"
+msgstr "Deformar"
+
+#: package/contents/ui/config.ui
+msgid ""
+"On: each layered window bends with the face surface (sphere/arc/fold). Off: "
+"the window sits on the flat plane tangent to its face (classic look)"
+msgstr ""
+"Activado: cada ventana en capas sigue la superficie de su cara (esfera/arco/"
+"pliegue). Desactivado: la ventana queda en el plano tangente a su cara "
+"(aspecto clásico)"
 
 #: package/contents/ui/config.ui
 msgid "Crops the window shadow from the capture. 0 = no crop."
@@ -666,6 +920,14 @@ msgid "Rotates the active object: model, image or shape."
 msgstr "Gira el objeto activo: modelo, imagen o forma."
 
 #: package/contents/ui/config.ui
+msgid ""
+"Applies to the model, the image and the built-in shape; the aquarium and the "
+"snow globe ignore it."
+msgstr ""
+"Se aplica al modelo, a la imagen y a la forma de fábrica; el acuario y la "
+"bola de nieve lo ignoran."
+
+#: package/contents/ui/config.ui
 msgid "Off: no object inside the solid."
 msgstr "Apagado: sin objeto dentro del sólido."
 
@@ -746,11 +1008,11 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Object scale (below) multiplies the auto-fit: 1 = auto-fit, 0.8 = 20 % "
+"Object scale (above) multiplies the auto-fit: 1 = auto-fit, 0.8 = 20 % "
 "smaller."
 msgstr ""
-"La escala del objeto (abajo) multiplica el autoajuste: 1 = autoajuste, 0.8 = "
-"20 % más pequeño."
+"La escala del objeto (arriba) multiplica el autoajuste: 1 = autoajuste, "
+"0.8 = 20 % más pequeño."
 
 #: package/contents/ui/config.ui
 msgid "2D image (file://):"
@@ -787,6 +1049,10 @@ msgstr "Toro (Torus)"
 #: package/contents/ui/config.ui
 msgid "Shape color:"
 msgstr "Color de la forma:"
+
+#: package/contents/ui/config.ui
+msgid "Disabled is equivalent to Interior source Off."
+msgstr "Apagado equivale a Fuente: Apagado."
 
 #: package/contents/ui/config.ui
 msgid "Atlantis aquarium: fish school, water, seabed and bubbles."
@@ -1060,8 +1326,15 @@ msgid "Rigid (fixed plane)"
 msgstr "Rígido (Rigid, plano fijo)"
 
 #: package/contents/ui/config.ui
-msgid "Anchors: caps and interior wall. Offset in % (wall) or px."
-msgstr "Anclajes: tapas y pared interior. Desplazamiento en % (pared) o px."
+msgid ""
+"Anchors, offsets, frame and side move the model, the image, the built-in "
+"shape and the snow globe; the aquarium always fills the volume and ignores "
+"them. Anchors: caps and interior wall. Offset in % (wall) or px."
+msgstr ""
+"Anclajes, desplazamientos, marco y lado mueven el modelo, la imagen, la "
+"forma de fábrica y la bola de nieve; el acuario siempre llena el volumen y "
+"los ignora. Anclajes: tapas y pared interior. Desplazamiento en % (pared) o "
+"px."
 
 #: package/contents/ui/config.ui
 msgid "Interior light"
@@ -1080,8 +1353,10 @@ msgid "Elevation:"
 msgstr "Altura:"
 
 #: package/contents/ui/config.ui
-msgid "Light direction. Only shapes and models are lit."
-msgstr "Dirección de la luz. Solo se iluminan las formas y los modelos."
+msgid ""
+"Light direction. The light only affects the built-in shape and the 3D model."
+msgstr ""
+"Dirección de la luz. La luz solo afecta a la forma de fábrica y al modelo 3D."
 
 #: package/contents/ui/config.ui
 msgid "Advanced"
@@ -1104,16 +1379,25 @@ msgid "Dimming intensity:"
 msgstr "Intensidad de la atenuación:"
 
 #: package/contents/ui/config.ui
-msgid "Screen selection"
-msgstr "Selección de pantalla"
+msgid "Star shape"
+msgstr "Forma de estrella"
 
 #: package/contents/ui/config.ui
-msgid "Show the cube only on the screen where the pointer is"
-msgstr "Mostrar el cubo solo en la pantalla donde está el puntero"
+msgid "Star point depth (%):"
+msgstr "Profundidad de las puntas (%):"
 
 #: package/contents/ui/config.ui
-msgid "The cube stays on the screen where you opened it."
-msgstr "El cubo se queda en la pantalla donde lo abriste."
+msgid ""
+"Only used by Star with an even count of 6+: lower values give sharper points "
+"and fold the desktops harder over each point."
+msgstr ""
+"Solo se usa con Estrella y un número par de 6 o más: valores más bajos dan "
+"puntas más afiladas y pliegan más el escritorio sobre cada punta."
+
+#: package/contents/ui/config.ui
+msgid "Only the Star shape with an even desktop count of 6 or more reads this."
+msgstr ""
+"Solo lo lee la forma Estrella con un número par de 6 o más escritorios."
 
 #: package/contents/ui/config.ui
 msgid "Diagnostics"
@@ -1132,8 +1416,12 @@ msgid "Install and dependencies"
 msgstr "Instalación y dependencias"
 
 #: package/contents/ui/config.ui
-msgid "KWin 6.0+ (6.6+ recommended) and QtQuick3D."
-msgstr "KWin 6.0+ (6.6+ recomendado) y QtQuick3D."
+msgid ""
+"Plasma 6.5+ on Wayland (Qt 6.9; 6.7+ recommended for the per-screen APIs) "
+"and QtQuick3D."
+msgstr ""
+"Plasma 6.5+ en Wayland (Qt 6.9; 6.7+ recomendado para las API por pantalla) "
+"y QtQuick3D."
 
 #: package/contents/ui/config.ui
 msgid "assimp, optional for qt6-quick3d: needed for .glb models."
@@ -1193,199 +1481,81 @@ msgid "Toggle Kube Effect"
 msgstr "Alternar el efecto Kube"
 
 #~ msgid ""
-#~ "Equirect wraps the scene; Flat fills a layer. Rotation needs Equirect."
-#~ msgstr ""
-#~ "Equirect envuelve la escena; Plano llena una capa. La rotación requiere "
-#~ "Equirect."
-
-#~ msgid ""
-#~ "Darkens the cube background while you rotate it so the windows stand out; "
-#~ "on release it returns to normal."
-#~ msgstr ""
-#~ "Oscurece el fondo del cubo mientras lo giras para que las ventanas "
-#~ "destaquen; al soltar vuelve a la normalidad."
-
-#~ msgid ""
-#~ "If you move the pointer after opening it, the cube stays on the screen "
-#~ "where you opened it until next time."
-#~ msgstr ""
-#~ "Si mueves el puntero después de abrirlo, el cubo se queda en la pantalla "
-#~ "donde lo abriste hasta la próxima vez."
-
-#~ msgid "Shows the effect state on screen for diagnostics."
-#~ msgstr "Muestra el estado del efecto en pantalla para diagnosticar."
-
-#~ msgid "Required"
-#~ msgstr "Necesario"
-
-#~ msgid ""
-#~ "KWin / Plasma 6.0 or newer (6.6+ recommended) and the QtQuick3D module of "
-#~ "Qt 6."
-#~ msgstr ""
-#~ "KWin / Plasma 6.0 o superior (6.6+ recomendado) y el módulo QtQuick3D de "
-#~ "Qt 6."
-
-#~ msgid ""
-#~ "assimp (listed by qt6-quick3d as optional): without it every .glb fails "
-#~ "with Unsupported and the interior stays empty."
-#~ msgstr ""
-#~ "assimp (qt6-quick3d lo declara opcional): sin él ningún .glb carga "
-#~ "(Unsupported) y el interior queda vacío."
-
-#~ msgid "Optional"
-#~ msgstr "Opcional"
-
-#~ msgid ""
-#~ "qt6-multimedia: 360-degree video background. Quick3D helpers: caps and "
-#~ "torus preset. AssetUtils: bundled models. QtQuick.Shapes: radial "
-#~ "gradient. A missing one hides only its feature."
-#~ msgstr ""
-#~ "qt6-multimedia: fondo de vídeo 360°. Helpers de Quick3D: tapas y preset "
-#~ "de toro. AssetUtils: modelos incluidos. QtQuick.Shapes: degradado radial. "
-#~ "Si falta uno, solo se oculta su función."
-
-#~ msgid "GPU"
-#~ msgstr "GPU"
-
-#~ msgid ""
-#~ "Any GPU that QtQuick3D supports (Mesa on Intel/AMD, the NVIDIA driver on "
-#~ "Wayland). Without a visual module the effect paints a flat background."
-#~ msgstr ""
-#~ "Cualquier GPU que QtQuick3D soporte (Mesa en Intel/AMD, el driver de "
-#~ "NVIDIA en Wayland). Sin un módulo visual el efecto pinta un fondo plano."
-
-#~ msgid ""
-#~ "The bundled models carry their animation data. Only a model you pick "
-#~ "needs this once, then log out and back in:"
-#~ msgstr ""
-#~ "Los modelos incluidos llevan sus datos de animación. Solo un modelo que "
-#~ "elijas tú necesita esto una vez; luego cierra sesión y vuelve a entrar:"
-
-#~ msgid ""
-#~ "Licence: CC0-1.0 (public domain dedication) for the effect; bundled "
-#~ "assets keep their own licence."
-#~ msgstr ""
-#~ "Licencia: CC0-1.0 (dedicación al dominio público) para el efecto; los "
-#~ "assets incluidos conservan su propia licencia."
-
-#~ msgid ""
-#~ "Bundled assets are CC0-1.0 or CC BY 4.0; authors and sources travel in "
-#~ "docs/ATTRIBUTIONS.md."
-#~ msgstr ""
-#~ "Los assets incluidos son CC0-1.0 o CC BY 4.0; autores y fuentes en docs/"
-#~ "ATTRIBUTIONS.md."
-
-#~ msgid ""
-#~ "On, the aquarium and the snow globe draw simple shapes and need no extra "
-#~ "packages. Off, they load the bundled .glb models, which need assimp "
-#~ "(optional dependency of qt6-quick3d); a model you pick yourself also "
-#~ "needs QML_XHR_ALLOW_FILE_READ=1."
-#~ msgstr ""
-#~ "Activada, el acuario y la bola de nieve dibujan formas simples y no "
-#~ "necesitan paquetes extra. Desactivada, cargan los modelos .glb incluidos, "
-#~ "que necesitan assimp (dependencia opcional de qt6-quick3d); un modelo que "
-#~ "elijas tú además necesita QML_XHR_ALLOW_FILE_READ=1."
-
-#~ msgid ""
-#~ "Equirect wraps the scene (360); Flat paints a layer with the fit below. "
-#~ "Rotation only applies to Equirect. Empty = the included 360 panorama."
-#~ msgstr ""
-#~ "Equirect envuelve la escena (360); Plano pinta una capa con el ajuste de "
-#~ "abajo. El giro solo aplica a Equirect. Vacío = el panorama 360 incluido."
-
-#~ msgid ""
-#~ "With Equirect and rotation, the image or video wraps the scene; without "
-#~ "rotation or in Flat, a flat layer with the fit."
-#~ msgstr ""
-#~ "Con Equirect y giro, la imagen o el vídeo envuelven la escena; sin giro o "
-#~ "en Plano, capa plana con el ajuste."
-
-#~ msgid ""
-#~ "While rotating, the faces fade to the rotation opacity and return when it "
-#~ "stops. Does not affect the background dimming (Advanced)."
-#~ msgstr ""
-#~ "Al girar, las caras funden a la opacidad de giro y vuelven al parar. No "
-#~ "afecta al oscurecido del fondo (Advanced)."
-
-#~ msgid ""
-#~ "Each cap is configured in its own group below. They close the solid at "
-#~ "the top and bottom; on the 2D sheet they disable themselves."
-#~ msgstr ""
-#~ "Cada tapa se configura en su grupo de abajo. Cierran el sólido arriba y "
-#~ "abajo; en la hoja 2D se desactivan solas."
-
-#~ msgid ""
-#~ "The capture carries the window shadow inside the item: the crop cuts that "
-#~ "band so the visible body fills the layer. 0 = no crop."
-#~ msgstr ""
-#~ "La captura lleva la sombra de la ventana dentro del ítem: el recorte "
-#~ "corta esa banda para que el cuerpo visible llene la capa. 0 = sin "
-#~ "recorte. "
-
-#~ msgid ""
-#~ "Atlantis aquarium: fish school, water, seabed, flora and bubbles inside "
+#~ "Linear or radial gradient; “Rotate with the camera” moves the focus with "
 #~ "the cube."
 #~ msgstr ""
-#~ "Acuario Atlantis: cardumen, agua, suelo marino, flora y burbujas dentro "
-#~ "del cubo."
+#~ "Degradado lineal o radial; «Girar con la cámara» mueve el foco con el "
+#~ "cubo."
+
+#~ msgid "Fit for flat content:"
+#~ msgstr "Ajuste de lo que va plano:"
+
+#~ msgid "Camera below the plane: the floor and the mirror hide themselves."
+#~ msgstr "Cámara por debajo del plano: el suelo y el espejo se ocultan solos."
+
+#~ msgid "Anchors: caps and interior wall. Offset in % (wall) or px."
+#~ msgstr "Anclajes: tapas y pared interior. Desplazamiento en % (pared) o px."
+
+#~ msgid "Light direction. Only shapes and models are lit."
+#~ msgstr "Dirección de la luz. Solo se iluminan las formas y los modelos."
+
+#~ msgid "KWin 6.0+ (6.6+ recommended) and QtQuick3D."
+#~ msgstr "KWin 6.0+ (6.6+ recomendado) y QtQuick3D."
 
 #~ msgid ""
-#~ "Only with 3 or more desktops (polygon or cylinder); with 1-2 the aquarium "
-#~ "stays hidden."
+#~ "Cap content. Background (default) paints the hull background; Video has "
+#~ "no cap decoder, so the cap paints the background colour."
 #~ msgstr ""
-#~ "Solo con 3 o más escritorios (polígono o cilindro); con 1-2 el acuario "
-#~ "permanece oculto."
+#~ "Contenido de la tapa. Background (el valor por defecto) pinta el fondo "
+#~ "del casco; Video no tiene decodificador en la tapa, así que la tapa pinta "
+#~ "el color de fondo."
 
 #~ msgid ""
-#~ "Christmas snow globe: a decorated tree with a star, snowy pines, gifts, a "
-#~ "snowman, a string of lights and a snow ground inside the cube."
+#~ "Local image on the top cap; if missing or it fails to open, the color is "
+#~ "painted and a warning is shown once."
 #~ msgstr ""
-#~ "Bola de nieve navideña: un árbol decorado con estrella, pinos nevados, "
-#~ "regalos, un muñeco de nieve, una guirnalda de luces y un suelo nevado "
-#~ "dentro del cubo."
+#~ "Imagen local en la tapa superior; si falta o no abre, se pinta el color y "
+#~ "se avisa una vez."
 
 #~ msgid ""
-#~ "Only with 3 or more desktops (polygon or cylinder); with 1-2 the snow "
-#~ "globe stays hidden."
+#~ "Local image on the bottom cap; if missing or it fails to open, the color "
+#~ "is painted and a warning is shown once."
 #~ msgstr ""
-#~ "Solo con 3 o más escritorios (polígono o cilindro); con 1-2 la bola de "
-#~ "nieve queda oculta."
+#~ "Imagen local en la tapa inferior; si falta o no abre, se pinta el color y "
+#~ "se avisa una vez."
 
 #~ msgid ""
-#~ "Anchors: caps ±H/2 and interior wall. Signed offset: in % up to ±100 "
-#~ "(wall), in px up to ±500."
+#~ "Each polar cap takes at most this share of the sphere; the desktop band "
+#~ "keeps the rest; 0 = no caps at all (the band covers the poles)."
 #~ msgstr ""
-#~ "Anclas: tapas ±H/2 y pared interior. Offset con signo: en % hasta ±100 "
-#~ "(pared), en px hasta ±500."
+#~ "Cada casquete polar se queda como mucho este porcentaje de la esfera; la "
+#~ "banda de escritorios conserva el resto; 0 = sin casquetes (la banda cubre "
+#~ "los polos)."
 
 #~ msgid ""
-#~ "Where the light shines from. Only affects shapes and models (the faces "
-#~ "and the image are not lit)."
+#~ "Caps close the solid at the top and bottom. The flat sheet turns them "
+#~ "off. On the globe the two spherical caps are the ball itself: they always "
+#~ "draw, with the colour, gradient, image, fit and opacity of each side."
 #~ msgstr ""
-#~ "De dónde alumbra. Solo afecta a formas y modelos (las caras y la imagen "
-#~ "no se iluminan)."
-
-#~ msgid "Reflection"
-#~ msgstr "Reflejo"
-
-#~ msgid "Input"
-#~ msgstr "Entrada"
+#~ "Los casquetes cierran el sólido arriba y abajo. La lámina plana los "
+#~ "apaga. En el globo los dos casquetes esféricos son la propia bola: "
+#~ "siempre se dibujan, con el color, degradado, imagen, ajuste y opacidad de "
+#~ "cada lado."
 
 #~ msgid ""
-#~ "The built-in Cube effect registers the same Meta+C shortcut: turn it off "
-#~ "in System Settings → Desktop Effects → Cube, otherwise only one of the "
-#~ "two effects keeps the key."
+#~ "ABSOLUTE opacity of the window layers while the cube rotates (at rest "
+#~ "they are always 1). Default 0.5, same as the face rotation opacity: the "
+#~ "layers fade like the desktop. With 1.0 the windows stay solid while "
+#~ "rotating too and keep their depth order (the outermost layer wins "
+#~ "overlaps). With layers off this key does nothing: windows are pixels of "
+#~ "the grab and share its transparency. The effective minimum is 0.1: a "
+#~ "lower value is raised to 0.1 while rotating (the same floor as the faces)."
 #~ msgstr ""
-#~ "El efecto Cube integrado registra el mismo atajo Meta+C: desactívalo en "
-#~ "Preferencias del sistema → Efectos de escritorio → Cube; si no, solo uno "
-#~ "de los dos efectos puede quedarse con la tecla."
-
-#~ msgid ""
-#~ "Shows the internal state of the effect on screen (angles, background, "
-#~ "video) to diagnose problems."
-#~ msgstr ""
-#~ "Muestra el estado interno del efecto en pantalla (ángulos, fondo, vídeo) "
-#~ "para diagnosticar problemas."
-
-#~ msgid "Packages, commands and GPU notes: see the General tab."
-#~ msgstr "Paquetes, comandos y notas de GPU: ver la pestaña General."
+#~ "Opacidad ABSOLUTA de las capas de ventana mientras el cubo gira (en "
+#~ "reposo son siempre 1). Por defecto 0.5, igual que la opacidad de las "
+#~ "caras al girar: las capas se desvanecen como el escritorio. Con 1.0 las "
+#~ "ventanas siguen sólidas al girar y conservan su orden de profundidad (la "
+#~ "capa más externa gana los solapes). Con las capas apagadas esta clave no "
+#~ "hace nada: las ventanas son píxeles de la captura y comparten su "
+#~ "transparencia. El mínimo efectivo es 0.1: un valor menor se sube a 0.1 al "
+#~ "girar (el mismo suelo que las caras)."

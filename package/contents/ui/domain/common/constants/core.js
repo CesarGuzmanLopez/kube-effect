@@ -12,10 +12,11 @@
 .import "./caps.js" as CapsMod
 .import "./interior.js" as InteriorMod
 .import "./floor.js" as FloorMod
+.import "./presets.js" as PresetMod
 .import "./sources.js" as SourcesMod
 
 // Facade: the full Constants.* API lives in the per-section modules
-// (helpers/background/camera/cylinder/caps/interior/floor/sources).
+// (helpers/background/camera/cylinder/caps/interior/floor/presets/sources).
 // Values re-export as const aliases; functions as thin wrappers so
 // qmllint/qmlls infer their types (a const alias hides the signature).
 // Names are emitted once (helpers first): submodule-local helper aliases
@@ -39,6 +40,7 @@ const DEFAULT_DIM_AMOUNT = BackgroundMod.DEFAULT_DIM_AMOUNT;
 const DEFAULT_GRADIENT_STOP = BackgroundMod.DEFAULT_GRADIENT_STOP;
 const BackgroundGradientType = BackgroundMod.BackgroundGradientType;
 const BackgroundGradientRotation = BackgroundMod.BackgroundGradientRotation;
+const CapBackgroundPaint = BackgroundMod.CapBackgroundPaint;
 const DEFAULT_PANORAMA_PATH = BackgroundMod.DEFAULT_PANORAMA_PATH;
 function backgroundMode(value) { return BackgroundMod.backgroundMode(value); }
 function backgroundName(value) { return BackgroundMod.backgroundName(value); }
@@ -51,8 +53,15 @@ function gradientRotationAngle(mode, yawDegrees) { return BackgroundMod.gradient
 function gradientVisibleSpan(w, h, angleDeg, horizontal) { return BackgroundMod.gradientVisibleSpan(w, h, angleDeg, horizontal); }
 function gradientStopMargin(w, h, angleDeg, horizontal) { return BackgroundMod.gradientStopMargin(w, h, angleDeg, horizontal); }
 function gradientFollows(mode) { return BackgroundMod.gradientFollows(mode); }
+function capBackgroundPaint(mode, equirect, hasImage, spherical) { return BackgroundMod.capBackgroundPaint(mode, equirect, hasImage, spherical); }
+function capBackgroundSource(mode, equirect, imageSource, spherical) { return BackgroundMod.capBackgroundSource(mode, equirect, imageSource, spherical); }
 // --- camera ---
 const Shape = CameraMod.Shape;
+const STAR_TENT_DEG = CameraMod.STAR_TENT_DEG;
+const DEFAULT_STAR_POINT_DEPTH = CameraMod.DEFAULT_STAR_POINT_DEPTH;
+const STAR_POINT_DEPTH_MIN = CameraMod.STAR_POINT_DEPTH_MIN;
+const STAR_POINT_DEPTH_MAX = CameraMod.STAR_POINT_DEPTH_MAX;
+function starPointDepth(raw) { return CameraMod.starPointDepth(raw); }
 const DEFAULT_CUBE_FACE_DISPLACEMENT = CameraMod.DEFAULT_CUBE_FACE_DISPLACEMENT;
 function shape(value) { return CameraMod.shape(value); }
 function shapeName(value) { return CameraMod.shapeName(value); }
@@ -62,6 +71,11 @@ const MIN_FACE_OPACITY = CameraMod.MIN_FACE_OPACITY;
 function drawOnScreen(cursorScreenOnly, cursorScreenName, sceneScreenName) { return CameraMod.drawOnScreen(cursorScreenOnly, cursorScreenName, sceneScreenName); }
 function faceOpacity(restOpacity, rotationOpacity, rotating) { return CameraMod.faceOpacity(restOpacity, rotationOpacity, rotating); }
 function faceFadeDuration(value) { return CameraMod.faceFadeDuration(value); }
+const DEFAULT_AUTO_ROTATE = CameraMod.DEFAULT_AUTO_ROTATE;
+const DEFAULT_AUTO_ROTATE_DELAY = CameraMod.DEFAULT_AUTO_ROTATE_DELAY;
+const DEFAULT_AUTO_ROTATE_SPEED = CameraMod.DEFAULT_AUTO_ROTATE_SPEED;
+function autoRotateDelay(raw) { return CameraMod.autoRotateDelay(raw); }
+function autoRotateSpeed(raw) { return CameraMod.autoRotateSpeed(raw); }
 const DISTANCE_FACTOR_DEFAULT = CameraMod.DISTANCE_FACTOR_DEFAULT;
 const DISTANCE_FACTOR_MIN = CameraMod.DISTANCE_FACTOR_MIN;
 const DISTANCE_FACTOR_MAX = CameraMod.DISTANCE_FACTOR_MAX;
@@ -75,6 +89,12 @@ function flatAzimuthRange(count) { return CameraMod.flatAzimuthRange(count); }
 function azimuthRangeFor(shape, count, hasArcMesh) { return CameraMod.azimuthRangeFor(shape, count, hasArcMesh); }
 // --- cylinder ---
 const CYLINDER_SEGMENTS = CylinderMod.CYLINDER_SEGMENTS;
+const GLOBE_SEGMENTS_U = CylinderMod.GLOBE_SEGMENTS_U;
+const DEFAULT_GLOBE_CAP_SHARE = CylinderMod.DEFAULT_GLOBE_CAP_SHARE;
+const GLOBE_CAP_SHARE_MIN = CylinderMod.GLOBE_CAP_SHARE_MIN;
+const GLOBE_CAP_SHARE_MAX = CylinderMod.GLOBE_CAP_SHARE_MAX;
+function globeCapSharePercent(raw) { return CylinderMod.globeCapSharePercent(raw); }
+function globeRadius(count, faceWidth, gap) { return CylinderMod.globeRadius(count, faceWidth, gap); }
 function cylinderRadius(count, faceWidth, gap) { return CylinderMod.cylinderRadius(count, faceWidth, gap); }
 function finiteFaces(list) { return CylinderMod.finiteFaces(list); }
 function standingFace(faces, norm, threshold) { return CylinderMod.standingFace(faces, norm, threshold); }
@@ -91,6 +111,7 @@ const CapBottomGradientType = CapsMod.CapBottomGradientType;
 const CapTopImageFit = CapsMod.CapTopImageFit;
 const CapBottomImageFit = CapsMod.CapBottomImageFit;
 const DEFAULT_CAP_TOP_CONTENT = CapsMod.DEFAULT_CAP_TOP_CONTENT;
+const DEFAULT_CAP_BOTTOM_CONTENT = CapsMod.DEFAULT_CAP_BOTTOM_CONTENT;
 const DEFAULT_CAP_TOP_GRADIENT_TYPE = CapsMod.DEFAULT_CAP_TOP_GRADIENT_TYPE;
 const DEFAULT_CAP_TOP_IMAGE_FIT = CapsMod.DEFAULT_CAP_TOP_IMAGE_FIT;
 const DEFAULT_CAP_OPACITY = CapsMod.DEFAULT_CAP_OPACITY;
@@ -99,6 +120,9 @@ function capContent(value) { return CapsMod.capContent(value); }
 function capGradientType(value) { return CapsMod.capGradientType(value); }
 function capImageFit(value) { return CapsMod.capImageFit(value); }
 function capImageSource(value) { return CapsMod.capImageSource(value); }
+function capPaint(content, imageReady, backgroundImagePainted, backgroundGradientPainted) { return CapsMod.capPaint(content, imageReady, backgroundImagePainted, backgroundGradientPainted); }
+function capImageSlice(imageWidth, imageHeight, capHalf, north, spherical) { return CapsMod.capImageSlice(imageWidth, imageHeight, capHalf, north, spherical); }
+function capSideVisible(sideOn, volumeClosed, hasMesh) { return CapsMod.capSideVisible(sideOn, volumeClosed, hasMesh); }
 // --- interior ---
 const DEFAULT_LOW_QUALITY = InteriorMod.DEFAULT_LOW_QUALITY;
 const InteriorObject = InteriorMod.InteriorObject;
@@ -166,6 +190,11 @@ function floorColor(rawColor) { return FloorMod.floorColor(rawColor); }
 function floorEnabled(raw) { return FloorMod.floorEnabled(raw); }
 function floorReflectWindows(raw) { return FloorMod.floorReflectWindows(raw); }
 function floorReflectInterior(raw) { return FloorMod.floorReflectInterior(raw); }
+// --- presets ---
+const Preset = PresetMod.Preset;
+const DEFAULT_PRESET = PresetMod.DEFAULT_PRESET;
+function presetTable(value) { return PresetMod.presetTable(value); }
+function presetPick(preset, key, raw) { return PresetMod.presetPick(preset, key, raw); }
 // --- sources ---
 function backgroundImageSource(value) { return SourcesMod.backgroundImageSource(value); }
 function videoSource(value) { return SourcesMod.videoSource(value); }

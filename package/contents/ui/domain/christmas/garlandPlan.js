@@ -8,10 +8,23 @@
 // QML wrapper turns the results into Qt vectors.
 
 .import "../common/geometry/hullGeometry.js" as Hull
+.import "../common/geometry/floorGeometry.js" as FloorGeo
 
-// Corners of the solid rim: a fine ring around the drum, or the polygon
-// vertices for a flat solid.
-function rimCorners(cylinderActive, cylinderRadius, rimInset, geometryCount, faceDistance, azimuth0) {
+// Corners of the solid rim: a star footprint's 2N outline (the SAME polygon
+// the floor, the lid and the ground draw; the footprint phase puts an outer
+// point or an inner notch on +Z), a fine ring around the drum, or the
+// polygon vertices for a flat solid.
+function rimCorners(cylinderActive, cylinderRadius, rimInset, geometryCount, faceDistance, azimuth0, star) {
+  const radii = star !== null && star !== undefined ? FloorGeo.starFootprintRadii(star.points, star.outer, star.inner, star.phase) : [];
+  if (radii.length > 0) {
+    // Footprint phase: alternating outer/inner from +Z.
+    const step = 2 * Math.PI / radii.length;
+    const out = [];
+    for (let i = 0; i < radii.length; ++i) {
+      out.push({ x: radii[i] * Math.sin(i * step), z: radii[i] * Math.cos(i * step) });
+    }
+    return out;
+  }
   if (cylinderActive === true) {
     const n = 8;
     const r = Math.max(20, cylinderRadius * rimInset);

@@ -10,23 +10,68 @@ const isFiniteNumber = Helpers.isFiniteNumber;
 const finiteOr = Helpers.finiteOr;
 
 // Shape: Polygon puts flat faces on the N-gon; Cylinder bends the same
-// faces into isometric arcs. Below 3 desktops the sheet/drum choice is Cube's.
+// faces into isometric arcs; Globe curves them on both axes over the sphere
+// of radius R (band + spherical caps); Star folds 3-4 and odd counts into an
+// inverted V and folds one panel per point at even counts 6+. Below 3
+// desktops the sheet/drum choice is Cube's.
 const Shape = {
   Polygon: 0,
-  Cylinder: 1
+  Cylinder: 1,
+  Globe: 2,
+  Star: 3
 };
 
-// CubeFaceDisplacement schema default: 10 px between faces; positive
-// separates them, negative overlaps, 0 glues them together.
-const DEFAULT_CUBE_FACE_DISPLACEMENT = 10;
+// Star: 3-4 desktops and every odd count fold each panel into an inverted V
+// (crease towards the axis) so the ring closes through the fold chord; even
+// counts from 6 up fold ONE panel over each star point, so the desktops cover
+// all 2N sides. The fold ring puts the node on the apothem so the outer
+// corners meet exactly, and the tank keeps a margin off the tangent core. The
+// inverted-V fold is capped at 20 deg; the 30 %-of-the-apothem rule lowers it
+// further (N=3: ~9.8 deg, N=4: ~16.7 deg). starGeometry.js owns the rule and
+// the math.
+const STAR_TENT_DEG = 20;
+
+// Star even counts: inner/outer point ratio of the 2N-point outline, in
+// percent. 70 (factory) cuts a deep star, 40 the flattest and 95 the
+// sharpest; the outer radius is solved from it so every side stays exactly
+// half a face wide. Only the point-per-panel branch reads it.
+const DEFAULT_STAR_POINT_DEPTH = 70;
+const STAR_POINT_DEPTH_MIN = 40;
+const STAR_POINT_DEPTH_MAX = 95;
+
+// StarPointDepth resolver: unset/garbage answers the factory 70, finite
+// values clamp to the schema range and floor to a whole percent.
+function starPointDepth(raw) {
+  const value = finiteOr(raw);
+  if (value === null) {
+    return DEFAULT_STAR_POINT_DEPTH;
+  }
+  return Math.min(STAR_POINT_DEPTH_MAX, Math.max(STAR_POINT_DEPTH_MIN, Math.floor(value)));
+}
+
+// CubeFaceDisplacement schema default: 0 px between faces (glued,
+// virgin-cube parity); positive separates them, negative overlaps.
+const DEFAULT_CUBE_FACE_DISPLACEMENT = 0;
 
 // Unknown -> Polygon: a bad entry still paints the plain N-gon.
 function shape(value) {
+  if (value === Shape.Star) {
+    return Shape.Star;
+  }
+  if (value === Shape.Globe) {
+    return Shape.Globe;
+  }
   return value === Shape.Cylinder ? Shape.Cylinder : Shape.Polygon;
 }
 
-// Short overlay form ("shape=poly|cyl").
+// Short overlay form ("shape=poly|cyl|globe|star").
 function shapeName(value) {
+  if (value === Shape.Star) {
+    return "star";
+  }
+  if (value === Shape.Globe) {
+    return "globe";
+  }
   if (value === Shape.Cylinder) {
     return "cyl";
   }
@@ -73,6 +118,31 @@ function faceFadeDuration(value) {
 const DISTANCE_FACTOR_DEFAULT = 1.75;
 
 const DISTANCE_FACTOR_MIN = 0.5;
+
+// Idle camera turn (AutoRotate): off by default; the delay counts the
+// seconds without drag, wheel or arrow input before the slow orbit starts.
+const DEFAULT_AUTO_ROTATE = false;
+const DEFAULT_AUTO_ROTATE_DELAY = 5;
+// Turns per 10 s: 0.15 = slow drift (5.4 deg/s), 1 = one lap every 10 s.
+const DEFAULT_AUTO_ROTATE_SPEED = 0.15;
+
+// AutoRotateSpeed schema clamp (0.01..5 turns per 10 s, default 0.15).
+function autoRotateSpeed(raw) {
+  const value = finiteOr(raw);
+  if (value === null) {
+    return DEFAULT_AUTO_ROTATE_SPEED;
+  }
+  return Math.min(5, Math.max(0.01, value));
+}
+
+// AutoRotateDelay schema clamp (0..120 s, default 5); garbage -> default.
+function autoRotateDelay(raw) {
+  const value = finiteOr(raw);
+  if (value === null) {
+    return DEFAULT_AUTO_ROTATE_DELAY;
+  }
+  return Math.min(120, Math.max(0, Math.floor(value)));
+}
 
 const DISTANCE_FACTOR_MAX = 5.0;
 
@@ -154,11 +224,11 @@ function flatAzimuthRange(count) {
   return limit >= 360 ? [null, null] : [-limit, limit];
 }
 
-// The turn range the camera obeys, routed by shape: cylinder + arc mesh
+// The turn range the camera obeys, routed by shape: cylinder/globe + mesh
 // (any count, three-slot drum included) -> open; everything else -> the
 // flat-sheet range. Strict enum ints only.
 function azimuthRangeFor(shape, count, hasArcMesh) {
-  if (shape === Shape.Cylinder && hasArcMesh === true) {
+  if ((shape === Shape.Cylinder || shape === Shape.Globe) && hasArcMesh === true) {
     return [null, null];
   }
   return flatAzimuthRange(count);

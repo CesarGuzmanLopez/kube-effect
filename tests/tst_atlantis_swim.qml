@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest 1.0
 import "../package/contents/ui/domain/aquarium/atlantisSwim.js" as Swim
+import "../package/contents/ui/domain/aquarium/atlantisVolume.js" as Volume
 
 // Classic Boids (the original feel): px/tick at 62.5 Hz, weighted behaviours,
 // continuous wall repulsion, smooth turn limit. Pure JS, offscreen.
@@ -169,6 +170,54 @@ TestCase {
     compare(ended, true);
     compare(f.breach, null);
     compare(steps < 900, true);
+  }
+
+  function test_globe_breach_stays_inside_the_ball() {
+    // R=200, level 80: the ball is the envelope, not just the lid. The jump
+    // apex and every step stay inside hypot(x, y, z) <= R.
+    const R = 200;
+    const walls = Volume.volumeWalls({
+      globeActive: true,
+      globeRadius: R,
+      wallHalfHeight: R,
+      wallRadius: 999,
+      cylinderActive: false,
+      geometryCount: 4,
+      faceAzimuth: function () {
+        return 0;
+      }
+    }, 80, 0);
+    compare(walls.globe, true);
+    compare(walls.globeRadius, R);
+    const half = 10;
+    const f = new Swim.Fish(0, 5, walls.radius, walls.radius, 0, 80);
+    f.position = Qt.vector3d(0, -60, 0);
+    f.velocity = Qt.vector3d(0.5, 0, 0);
+    const headroom = Math.max(10, walls.topY - walls.surfaceY - half);
+    const usable = Math.max(10, Math.min(walls.surfaceY - walls.yMin, headroom));
+    let s = 777;
+    function draw() {
+      s = (s * 1103515245 + 12345) & 0x7fffffff;
+      return s / 0x80000000;
+    }
+    Swim.startBreach(f, walls.surfaceY, usable, draw, walls);
+    let apex = -1e9;
+    let ended = false;
+    for (let i = 0; i < 1500; i++) {
+      const still = Swim.breachStep(f, 0.016, walls.surfaceY, walls.topY, walls, 70, 30, half);
+      apex = Math.max(apex, f.position.y);
+      const r = Math.hypot(f.position.x, f.position.y, f.position.z);
+      verify(r <= R + 1e-3, "breach left the ball: r=" + r.toFixed(3) + " step=" + i);
+      if (!still) {
+        ended = true;
+        break;
+      }
+    }
+    verify(ended, "breach never re-entered");
+    // It really jumped out of the water (surface = 0.8R - R + R*... = 120).
+    verify(apex > walls.surfaceY + 10, "apex=" + apex.toFixed(2));
+    verify(apex < R, "apex below the ball");
+    compare(f.breach, null);
   }
 
   function test_clamp_position_radius_clears_faces() {

@@ -13,6 +13,7 @@ import QtQuick
 import QtQuick3D
 
 import "../../scene/debug"
+
 // qmllint: Loader.item is QObject at lint time; the loaded holders
 // expose the bound members at runtime (same pattern as Interior.qml).
 // qmllint disable missing-property

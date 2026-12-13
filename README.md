@@ -49,7 +49,7 @@ Toggle Kube Effect*.
 
 ## Options
 
-*System Settings → Desktop Effects → Kube Effect*: 6 tabs, 102 settings, 6
+*System Settings → Desktop Effects → Kube Effect*: 6 tabs, 109 settings, 6
 languages.
 
 | Tab | What you set |
@@ -57,7 +57,7 @@ languages.
 | General | Shape, geometry, quality, activation edges/corners, shortcut |
 | Background | Colour, gradient, image or 360° video; mapping, fit, rotation |
 | Appearance | Face opacity, caps, floor and reflection |
-| Windows | Flat 3D window layers |
+| Windows | 3D window layers (surface-following or flat) |
 | Interior | Source (aquarium, snow globe, model, image, torus), placement |
 | Advanced | Dim, screen, diagnostics, dependencies, animated-models env command |
 
@@ -78,12 +78,16 @@ turning.
   Only .glb animates (pick a clip index). User files need
   `QML_XHR_ALLOW_FILE_READ=1`; the KCM shows the command under *Advanced*.
 - **2D image interior**: Billboard faces the camera; Rigid stays in the frame.
-- **Caps**: each side has its own content (colour, gradient, image), fit and
-  opacity under *Appearance*.
+- **Caps**: each side has its own background (colour, gradient or its own
+  image), fit and opacity under *Appearance*; the sphere paints those caps
+  as configured. The *Background* choice is optional continuity with the
+  hull, never the default.
 - **Floor mirror**: opacity 0 is a pure mirror, 100 a solid mat; IOR sets
   reflection strength; pick which parts reflect.
-- **Window layers** (*Windows* tab): each window floats as a flat quad in
-  front of its face; gap, opacity, shadow, plate and LOD are tunable.
+- **Window layers** (*Windows* tab): each window floats in front of its face
+  and BENDS with it by default — a curved patch on the sphere, the cylinder
+  arc, or two halves over the star fold — flat on the tangent plane with the
+  deform switch off; gap, opacity, shadow, plate and LOD are tunable.
 - **Activation**: screen edges and corners under *General*; the cube shows
   only on the screen where you activated it, a click elsewhere closes it.
 

@@ -11,6 +11,7 @@
 .import "../common/geometry/layerGeometry.js" as LayerGeometry
 .import "../common/geometry/hullGeometry.js" as Hull
 .import "../common/scalars.js" as Scalars
+.import "../interior/globeGeometry.js" as GlobeGeo
 
 const finiteOr = LayerGeometry.finiteOr;
 // Grid-cell fallback, repeating Swim.PERCEPTION_RADIUS (140): atlantisSwim
@@ -104,8 +105,26 @@ function gridNeighbors(grid, position, radius) {
   return out;
 }
 
-function startBreach(fish, surfaceY, usableHeight, draw) {
-  const apex = surfaceY + usableHeight * (0.60 + 0.40 * draw());
+// walls (optional) carries the solid's envelope: topY caps the apex under the
+// lid and a live sphere (globe + globeRadius) caps it on the ball, so a globe
+// jump never plans an arc far outside the glass.
+function startBreach(fish, surfaceY, usableHeight, draw, walls) {
+  const w = walls !== null && walls !== undefined ? walls : {};
+  const usable = finiteOr(usableHeight) === null ? 0 : usableHeight;
+  let apex = surfaceY + usable * (0.60 + 0.40 * draw());
+  const lid = finiteOr(w.topY);
+  if (lid !== null) {
+    apex = Math.min(apex, lid);
+  }
+  if (w.globe === true) {
+    const ball = finiteOr(w.globeRadius);
+    if (ball !== null && ball > 0) {
+      const px = finiteOr(fish.position.x) === null ? 0 : fish.position.x;
+      const pz = finiteOr(fish.position.z) === null ? 0 : fish.position.z;
+      const rho = Math.hypot(px, pz);
+      apex = Math.min(apex, Math.sqrt(Math.max(0, ball * ball - rho * rho)));
+    }
+  }
 // Airtime 3.0-4.2 s: a short arc would cross the tank so fast it reads
 // as a blink; the slow climb to the same apex keeps the jump readable.
   const T = 3.0 + 1.2 * draw();
@@ -135,6 +154,25 @@ function breachStep(fish, dt, surfaceY, topY, walls, body, radius, halfHeight) {
   const hh = finiteOr(halfHeight);
   const ceiling = topY - (hh === null ? 0 : hh);
   fish.position.y = Math.min(fish.position.y, ceiling);
+// Globe: the arc lives inside the ball, not just under the lid. Clamp the
+// height to the sphere at this horizontal radius, then X/Z to the sphere
+// circle at the final height (the tank clamp above kept the flat walls).
+  if (walls !== null && walls !== undefined && walls.globe === true) {
+    const ball = finiteOr(walls.globeRadius);
+    if (ball !== null && ball > 0) {
+      const rho = Math.hypot(fish.position.x, fish.position.z);
+      fish.position.y = Math.min(fish.position.y, Math.sqrt(Math.max(0, ball * ball - rho * rho)));
+      const circle = GlobeGeo.sphereRadiusAt(ball, fish.position.y);
+      const radius2 = Math.hypot(fish.position.x, fish.position.z);
+      if (circle <= 0) {
+        fish.position.x = 0;
+        fish.position.z = 0;
+      } else if (radius2 > circle) {
+        fish.position.x *= circle / radius2;
+        fish.position.z *= circle / radius2;
+      }
+    }
+  }
   b.maxY = Math.max(b.maxY, fish.position.y);
   const sp = Math.sqrt(fish.velocity.x * fish.velocity.x + fish.velocity.z * fish.velocity.z) * 62.5 || 1;
   fish.pitch = -Math.asin(clamp(b.vy / Math.sqrt(sp * sp + b.vy * b.vy), -1, 1));

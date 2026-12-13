@@ -146,3 +146,29 @@ function gradientStopMargin(w, h, angleDeg, horizontal) {
 function gradientFollows(mode) {
   return mode === BackgroundGradientRotation.FollowCube || mode === BackgroundGradientRotation.FollowCubeInverse;
 }
+
+// What a cap paints with its "Background" content. Background mode Image
+// wraps the SAME panorama over the polar band on the spherical caps and is
+// scaled onto the cap surface on the flat ones; colour, gradient and the
+// video fallback use the Background colours (the Caps tab documents the
+// video fallback).
+const CapBackgroundPaint = {
+  Color: 0,
+  Gradient: 1,
+  Image: 2
+};
+
+// Paint mode of a cap background. The panorama only wins on an equirect
+// Image; a flat-mapped Image paints on the flat caps but not on the sphere.
+function capBackgroundPaint(mode, equirect, hasImage, spherical) {
+  if (mode === Background.Image && hasImage === true && (spherical !== true || equirect === true)) {
+    return CapBackgroundPaint.Image;
+  }
+  return mode === Background.Gradient ? CapBackgroundPaint.Gradient : CapBackgroundPaint.Color;
+}
+
+// Image the cap paints, or "" when it falls back to colour or gradient.
+function capBackgroundSource(mode, equirect, imageSource, spherical) {
+  const source = typeof imageSource === "string" ? imageSource : "";
+  return capBackgroundPaint(mode, equirect, source.length > 0, spherical) === CapBackgroundPaint.Image ? source : "";
+}

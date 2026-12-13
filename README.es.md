@@ -51,14 +51,14 @@ Activar Kube Effect*.
 ## Ajustes
 
 *Preferencias del sistema → Efectos del escritorio → Kube Effect*: 6 pestañas,
-102 ajustes, 6 idiomas.
+109 ajustes, 6 idiomas.
 
 | Pestaña | Qué ajustas |
 |---|---|
 | General | Forma, geometría, calidad, bordes/esquinas de activación, atajo |
 | Fondo | Color, degradado, imagen o vídeo 360°; mapeo, ajuste, rotación |
 | Apariencia | Opacidad de caras, tapas, suelo y reflejo |
-| Ventanas | Capas 3D planas por ventana |
+| Ventanas | Capas 3D por ventana (siguen la superficie o planas) |
 | Interior | Fuente (acuario, bola de nieve, modelo, imagen, toro), colocación |
 | Avanzado | Oscurecido, pantalla, diagnóstico, dependencias, comando de entorno para modelos animados |
 
@@ -81,13 +81,17 @@ transparentes mientras gira.
   comando en *Avanzado*.
 - **Imagen 2D en el interior**: Billboard mira a la cámara; Rigid queda fija
   en el marco.
-- **Tapas**: cada lado tiene su contenido (color, degradado, imagen), ajuste
-  y opacidad en *Apariencia*.
+- **Tapas**: cada lado tiene su propio fondo (color, degradado o su propia
+  imagen), ajuste y opacidad en *Apariencia*; el globo pinta esas tapas tal
+  cual. La opción *Background* es continuidad opcional con el casco, nunca
+  de fábrica.
 - **Espejo de suelo**: opacidad 0 es espejo puro, 100 un tapete sólido; el
   IOR fija la fuerza del reflejo; eliges qué partes se reflejan.
-- **Capas de ventana** (pestaña *Ventanas*): cada ventana flota como un quad
-  plano delante de su cara; separación, opacidad, sombra, placa y LOD
-  ajustables.
+- **Capas de ventana** (pestaña *Ventanas*): cada ventana flota delante de su
+  cara y SE DOBLA con ella de fábrica —parche curvo en la esfera y el arco del
+  cilindro, dos mitades sobre el pliegue de la estrella— y queda plana sobre el
+  plano tangente con el interruptor de deformación apagado; separación,
+  opacidad, sombra, placa y LOD ajustables.
 - **Activación**: bordes y esquinas en *General*; el cubo sale solo en la
   pantalla donde lo activaste, y un clic en otra lo cierra.
 

@@ -19,6 +19,7 @@ import QtQuick
 import QtQuick3D
 
 import "../../domain/christmas/snowfall.js" as Snow
+import "../../domain/interior/globeGeometry.js" as GlobeGeo
 
 Node {
   id: snow
@@ -29,10 +30,14 @@ Node {
   property real disturbance: 0
   property int seed: 0
 
-  readonly property real inradius: snow.solid.cylinderActive === true ? snow.solid.cylinderRadius : snow.solid.faceDistance
-  readonly property real halfY: snow.solid.faceSize.height / 2
-  readonly property real topY: snow.halfY - 10
-  readonly property real floorY: -snow.halfY + 6
+  // Snow falls in the equatorial band on the globe (globeGeometry.js owns its
+  // floor and radius), so the flurry never leaves the ball; other shapes keep
+  // the whole interior column.
+  readonly property bool sphere: snow.solid.globeActive === true
+  readonly property real halfY: snow.solid.wallHalfHeight
+  readonly property real inradius: snow.sphere ? GlobeGeo.globeBandRadius(snow.solid.globeRadius) : snow.solid.wallRadius
+  readonly property real floorY: snow.sphere ? GlobeGeo.globeBandY(snow.solid.globeRadius) + 6 : -snow.halfY + 6
+  readonly property real topY: snow.sphere ? -GlobeGeo.globeBandY(snow.solid.globeRadius) - 10 : snow.halfY - 10
   readonly property int flakeCount: Snow.flakeCount(snow.density)
 
   // Flake data (plain numbers) and the live nodes, both owned here.

@@ -5,7 +5,9 @@
 
 // Seeded layout of the Christmas globe (pure JS): answers plain numbers
 // (px, degrees), testable without a scene. Contract: every piece stands on
-// the floor (y = -halfY + height/2) inside the solid's footprint.
+// the floor (y = floorY + height/2) inside the footprint disc. The caller
+// passes the equatorial band (floorY, inradius) and the interior height, so
+// the same plan serves the polygon, the drum and the ball.
 
 .import "christmasConstants.js" as Christmas
 .import "../common/scalars.js" as Scalars
@@ -15,11 +17,10 @@ const lcg = Rng.makeLcg;
 
 const finiteOr = Scalars.finiteOrDef;
 
-function christmasPlan(seed, inradius, halfY, trees, gifts, snowman, santa) {
+function christmasPlan(seed, inradius, floorY, interiorHeight, trees, gifts, snowman, santa) {
   const r = Math.max(20, finiteOr(inradius, 100));
-  const h = Math.max(20, finiteOr(halfY, 100));
-  const full = 2 * h;
-  const floorY = -h;
+  const floor = finiteOr(floorY, -100);
+  const full = Math.max(20, finiteOr(interiorHeight, 200));
   const draw = lcg(seed);
   const nTrees = Christmas.christmasTrees(trees);
   const nGifts = Christmas.christmasGifts(gifts);
@@ -30,7 +31,7 @@ function christmasPlan(seed, inradius, halfY, trees, gifts, snowman, santa) {
     path: Christmas.CHRISTMAS_PROPS.centralTree,
     x: 0,
     z: 0,
-    y: floorY + centralHeight / 2,
+    y: floor + centralHeight / 2,
     height: centralHeight,
     az: draw() * 360,
     hue: 0.5
@@ -49,7 +50,7 @@ function christmasPlan(seed, inradius, halfY, trees, gifts, snowman, santa) {
       path: Christmas.CHRISTMAS_PROPS.snowyPines[i % Christmas.CHRISTMAS_PROPS.snowyPines.length],
       x: Math.cos(rad) * radius,
       z: Math.sin(rad) * radius,
-      y: floorY + height / 2,
+      y: floor + height / 2,
       height: height,
       az: draw() * 360,
       hue: 0.5 + 0.5 * draw()
@@ -66,7 +67,7 @@ function christmasPlan(seed, inradius, halfY, trees, gifts, snowman, santa) {
       path: Christmas.CHRISTMAS_PROPS.gifts[i % Christmas.CHRISTMAS_PROPS.gifts.length],
       x: Math.cos(az) * radius,
       z: Math.sin(az) * radius,
-      y: floorY + height / 2,
+      y: floor + height / 2,
       height: height,
       az: draw() * 360,
       hue: 0.5 + 0.5 * draw()
@@ -81,7 +82,7 @@ function christmasPlan(seed, inradius, halfY, trees, gifts, snowman, santa) {
       path: path,
       x: Math.cos(az) * radius,
       z: Math.sin(az) * radius,
-      y: floorY + height / 2,
+      y: floor + height / 2,
       height: height,
       az: draw() * 360,
       hue: 0.5 + 0.5 * draw()
@@ -98,8 +99,8 @@ function christmasPlan(seed, inradius, halfY, trees, gifts, snowman, santa) {
     gifts: giftList,
     snowman: snowmanPiece,
     santa: santaPiece,
-    floorY: floorY,
-    halfHeight: h,
+    floorY: floor,
+    halfHeight: full / 2,
     inradius: r
   };
 }

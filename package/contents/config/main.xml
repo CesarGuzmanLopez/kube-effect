@@ -5,10 +5,11 @@
     <!-- New entries and choices append last: KConfigXT stores integer
          indexes in kwinrc, so existing values never move.-->
     <!-- 0 = faces glued together (virgin-cube parity); positive
-         separates the faces, negative overlaps them. In Cylinder it is
-         the linear gap between arcs (negatives clamp to 0).-->
+         separates them, negative overlaps them. In Cylinder/Globe it is
+         the gap between arcs measured along the surface
+         (negatives clamp to 0).-->
     <entry name="CubeFaceDisplacement" type="Double">
-      <default>10</default>
+      <default>0</default>
       <min>-500</min>
       <max>500</max>
     </entry>
@@ -158,37 +159,86 @@
     </entry>
     <!-- Shape geometry: polygon = N faces on an N-gon
              (apothem from the tick); cylinder = the same faces bent onto
-             isometric arcs (R = N(W+g)/2pi, theta = W/R, 64 segments). With
-             1-2 desktops Polygon keeps the flat sheet and Cylinder shows the
-             drum with THREE slots (R = 3(W+g)/2pi, faces at azimuths 0 and
-             120, empty slots show the hull, turn range open like the closed
-             drum). Stored as the integer index in kwinrc.-->
+             isometric arcs (R = N(W+g)/2pi, theta = W/R, 64 segments);
+             globe = one latitude band per desktop on the sphere of radius
+             R = N(W+g)/2pi (no 3-slot floor: 1 desktop wraps the whole
+             ball), closed by two spherical polar caps. GlobeCapShare is the
+             percentage of the SPHERE'S AREA the two caps take together, so
+             each cap half-angle is acos(1 - share/100) and the band
+             half-span is pi/2 minus it; the band is deliberately NOT isometric and its
+             vertical stretch grows with N by design (0.566*N*band at 16:9),
+             no key scales it. Caps off leaves that polar area as a HOLE:
+             the band does not extend and no cap is drawn. Share 0 closes the
+             band at the poles (cap half-angle 0);
+             star = 3-4 desktops and every ODD count fold each face into
+             an inverted V: the node sits on the ring apothem so the outer
+             corners meet the N-gon vertices, the lid is a 2N gear following
+             the crease, and the tank keeps an inner margin off that wall
+             (the star points stay dry); EVEN counts from 6 up stay FLAT on
+             alternate sides of a 2N-point star outline whose sides are each
+             exactly one face wide (R_out solved from the chord law), the
+             remaining sides stay empty as the star's negative faces, and the
+             lid is the N-gon inscribed on the interior wall. No panel crosses
+             another: the sides of a simple outline are disjoint.
+             With 1-2 desktops Polygon keeps the flat sheet and
+             Cylinder shows the drum with THREE slots (R = 3(W+g)/2pi, faces
+             at azimuths 0 and 120, empty slots show the hull, turn range
+             open like the closed drum). Stored as the integer index in
+             kwinrc.-->
     <entry name="Shape" type="Enum">
       <default>Polygon</default>
       <choices>
         <choice name="Polygon"/>
         <choice name="Cylinder"/>
+        <choice name="Globe"/>
+        <choice name="Star"/>
       </choices>
     </entry>
-    <!-- Caps: the top and bottom closing surfaces of the solid, enabled
-             separately and each configured DIRECTLY by its own keys
-             (CapTop*/CapBottom*). CapTop/CapBottom only switch each cap on.
-             Enums are stored as INTEGER indexes in kwinrc (a string value
-             breaks the KCM environment); the opacity keys are Int 0-100
-             like DimWhileRotatingAmount, core.js capOpacity converts
-             them to 0..1. Cap images accept local resources only (file: or
-             bare paths, same filter as the background image): the
+    <!-- Caps: the top and bottom closing surfaces of the solid. They have
+             no appearance or switch of their own: each side draws only
+             while ITS switch is on and paints the CapTop*/CapBottom*
+             definition (content, colours, gradient, image, fit, opacity)
+             DEFORMED onto the solid's capping surface: the N-gon lid, the
+             drum disc, the folded 2N gear or the sphere's polar cap, each
+             with that surface's own UVs (planar on the lids, equirectangular
+             on the globe). Enums are stored as INTEGER indexes in kwinrc (a
+             string value breaks the KCM environment); the opacity keys are
+             Int 0-100 like DimWhileRotatingAmount, core.js capOpacity
+             converts them to 0..1. Cap images accept local resources only
+             (file: or bare paths, same filter as the background image): the
              compositor must not fetch content when the effect activates.
-             The polygon cap's apothem is the live faceDistance and the
-             disc's radius the live cylinderRadius, so the silhouette stays
-             tied to the solid's geometry: there is no shape key here.-->
+             Each lid follows its own surface, never a fixed key: the
+             polygon uses the live interior wall, the drum the live
+             cylinderRadius, the folded star its gear outline, the point star
+             the 2N outline and the globe the ball's own surface, so the
+             silhouette stays tied to the solid: there is no shape key here.-->
+    <!-- Globe: the polar caps are the sphere's own surface, split per side:
+             CapTop draws the north cap and CapBottom the south one, and an
+             off side leaves its reserved polar area as a HOLE (the band does
+             not extend). With both off there is no cap at all. Each side
+             paints ITS OWN definition: colour, gradient, its own CapImage or
+             the opt-in Background; nothing is mixed across sides. A cap image
+             is sampled through the cap mesh: on the globe it is read as an
+             equirect panorama and the side keeps its polar band (u around the
+             ring, v from the lune edge to the pole), on the flat lids the
+             whole picture uses the planar cap UVs. The cap ring covers the
+             whole equator including the face gap, so it meets the band
+             watertight. -->
     <entry name="CapTop" type="Bool">
       <default>true</default>
     </entry>
     <entry name="CapBottom" type="Bool">
       <default>true</default>
     </entry>
-    <!-- Color is each cap's content DEFAULT. Unknown kwinrc values fall
+    <!-- Each cap paints its OWN side's look and Color is the DEFAULT
+             (index 0): the side paints its CapColor (CapColor2 and type only
+             for Gradient) or its CapImage, never the hull background and
+             never the other side's file. Background (last, append-only) is OPTIONAL
+             continuity, never a default: the cap paints the hull background,
+             i.e. an equirect Image wraps the SAME panorama over the polar
+             band, Color/Gradient reuse
+             BackgroundColor/BackgroundColor2/BackgroundGradientType and Video
+             falls back to the background colour. Unknown kwinrc values fall
              back to Color through core.js capContent.-->
     <entry name="CapTopContent" type="Enum">
       <default>Color</default>
@@ -196,6 +246,7 @@
         <choice name="Color"/>
         <choice name="Gradient"/>
         <choice name="Image"/>
+        <choice name="Background"/>
       </choices>
     </entry>
     <entry name="CapTopColor" type="Color">
@@ -237,8 +288,8 @@
     </entry>
     <entry name="CapTopOpacity" type="Int">
       <!-- Top cap opacity 0-100; core.js capOpacity converts it to
-                 0..1.-->
-      <default>80</default>
+                 0..1. Factory 60: tinted, not opaque.-->
+      <default>60</default>
       <min>0</min>
       <max>100</max>
     </entry>
@@ -248,6 +299,7 @@
         <choice name="Color"/>
         <choice name="Gradient"/>
         <choice name="Image"/>
+        <choice name="Background"/>
       </choices>
     </entry>
     <entry name="CapBottomColor" type="Color">
@@ -289,22 +341,28 @@
     </entry>
     <entry name="CapBottomOpacity" type="Int">
       <!-- Bottom cap opacity 0-100; core.js capOpacity converts it to
-                 0..1.-->
-      <default>80</default>
+                 0..1. Factory 60: tinted, not opaque.-->
+      <default>60</default>
       <min>0</min>
       <max>100</max>
     </entry>
     <!-- Window layers (model H): each window of a face becomes a
              quad pushed OUTWARDS (+z, the face normal) by its stacking rank,
              and the face grab keeps a transparent hole exactly where that
-             window was (the plate at z = -2 veils the holes). KConfigXT
-             integers only: WindowLayerGap is an Int 0-600 px and
+             window was (the plate at z = -2 can veil the holes; its factory
+             opacity is 0, so the hole shows the interior until the user
+             raises the key). WindowLayerDeform picks the geometry: ON bends
+             the window with the face surface (a subdivided patch on the ball
+             and the drum, panel halves split at the crease on the star), OFF
+             keeps the flat quad on the plane tangent to the face centre; the
+             plate only exists on a truly flat face.
+             KConfigXT integers only: WindowLayerGap is an Int 0-600 px and
              WindowLayerPlateOpacity a plain Double 0-1 - the ranges are
              declared here for the KCM widgets AND re-resolved by
              layerGeometry.js, so a hand-edited kwinrc can only ever mean a
              valid depth step, a valid LOD face count (0 = all faces) and a
-             valid plate alpha. WindowLayering defaults TRUE: the 3D window
-             pile is part of the out-of-the-box look (the KCM turns it off).-->
+             valid plate alpha. WindowLayering defaults FALSE: the 3D window
+             pile is opt-in (the KCM turns it on).-->
     <entry name="WindowLayering" type="Bool">
       <default>false</default>
     </entry>
@@ -321,7 +379,7 @@
       <max>8</max>
     </entry>
     <entry name="WindowLayerPlateOpacity" type="Double">
-      <default>0.35</default>
+      <default>0</default>
       <min>0</min>
       <max>1</max>
     </entry>
@@ -368,7 +426,7 @@
              not by sort centroid). Resolved by layerGeometry.rotationOpacity
              then fed to the existing Constants.faceOpacity(1, v, cubeMoving)
              machinery (FaceFadeMs): same animation as the faces, zero new
-             mechanism. Default 0.5 equals FaceRotationOpacity, so out of the
+             mechanism. Default 0.3 equals FaceRotationOpacity, so out of the
              box the pile fades exactly like the face; 1.0 keeps the windows
              solid AND depth-ordered while turning; with WindowLayering false
              the key is inert (no quads exist).-->
@@ -388,6 +446,23 @@
       <default>0</default>
       <min>0</min>
       <max>120</max>
+    </entry>
+    <!-- WindowLayerDeform: append-last among the WindowLayer* keys. ON
+             (factory) BENDS each layered window with the face surface: a
+             subdivided surface patch on the globe (longitude =
+             px*(W+g)/(W*R), latitude = py/H*2*halfSpan) and on the drum
+             (phi = px/R), radial normals, rect clamped to the face; on BOTH
+             star layouts a quad split at the crease (one flat half per panel
+             side, UV 0..0.5 / 0.5..1). UVs stay window-relative, so the
+             capture crop still applies. Tessellation: one column per 120 px
+             and one row per 240 px of window, clamped to 16 x 8 (one small
+             mesh per window, rebuilt only when its rect, the face size or the
+             radius/span changes). OFF keeps every quad on the plane tangent
+             to the face centre (the classic look). Culling, material, LOD and
+             opacity do not change; the plate/veil stays off on curved and
+             folded faces either way and only paints on a flat one. -->
+    <entry name="WindowLayerDeform" type="Bool">
+      <default>true</default>
     </entry>
     <!-- Interior: ONE object inside the solid, chosen by the
          exclusive selector InteriorSource - inactive sources keep their
@@ -731,6 +806,68 @@
              effect needs nothing installed (no assimp, no assetimporter). -->
     <entry name="LowQuality" type="Bool">
       <default>true</default>
+    </entry>
+    <!-- Preset: one-click factory setups. While set, the runtime overlays
+             eight solid keys (Shape, gap, zoom, caps, background, interior,
+             floor); the KCM values underneath stay untouched. None/Custom =
+             the manual KCM values. New choices append last. -->
+    <entry name="Preset" type="Enum">
+      <default>None</default>
+      <choices>
+        <choice name="None"/>
+        <choice name="Classic"/>
+        <choice name="Glued"/>
+        <choice name="Cylinder"/>
+        <choice name="Atlantis"/>
+        <choice name="Snow"/>
+        <choice name="Custom"/>
+      </choices>
+    </entry>
+    <!-- Idle camera turn: after Delay seconds without input the camera
+             orbits slowly (never past the turn range) until the next drag,
+             wheel or arrow key. -->
+    <entry name="AutoRotate" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="AutoRotateDelay" type="Int">
+      <default>5</default>
+      <min>0</min>
+      <max>120</max>
+    </entry>
+    <!-- Idle orbit speed in TURNS PER 10 SECONDS (real value, 0.01-5):
+             0.15 is a slow drift (5.4 deg/s), 1 is a full lap every 10 s. -->
+    <entry name="AutoRotateSpeed" type="Double">
+      <default>0.15</default>
+      <min>0.01</min>
+      <max>5</max>
+    </entry>
+    <!-- GlobeCapShare: percentage of the SPHERE'S AREA the two polar caps
+             take together (0-90, factory 35). Each cap half-angle is
+             acos(1 - share/100) radians (two caps cover (1-cos) of the
+             sphere), so 35 keeps 49.5 deg, 50 keeps 60 deg and 90 keeps
+             84.3 deg with an 11 deg band; the band is the rest of the
+             quarter turn. There is no per-desktop clamp and no rim floor:
+             this key is the only knob. 0 closes the band at the poles. Caps
+             off leaves the reserved polar area as a hole; the band never
+             grows into it. -->
+    <entry name="GlobeCapShare" type="Int">
+      <default>35</default>
+      <min>0</min>
+      <max>90</max>
+    </entry>
+    <!-- StarPointDepth: inner/outer radius ratio of the even-count (6+)
+             star outline, in percent (40-95, factory 70). Only the
+             point-per-panel layout reads it: each desktop is folded over one
+             star point, and a lower value pulls the inner points towards the
+             axis, so the points get sharper and the desktops fold harder (the
+             fold is the outline's point angle, not a free tent). The outer
+             radius is solved from the ratio, so every side stays exactly half
+             a face wide at any depth and all 2N sides are covered; out-of-range
+             values clamp and garbage answers the factory depth. -->
+    <entry name="StarPointDepth" type="Int">
+      <default>70</default>
+      <min>40</min>
+      <max>95</max>
     </entry>
   </group>
 </kcfg>

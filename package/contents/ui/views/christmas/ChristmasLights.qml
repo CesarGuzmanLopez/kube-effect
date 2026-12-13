@@ -24,6 +24,7 @@ import QtQuick3D
 
 import "../../domain/christmas/lights.js" as Lights
 import "../../domain/christmas/garlandPlan.js" as Garland
+import "../../domain/interior/globeGeometry.js" as GlobeGeo
 
 Node {
   id: garland
@@ -40,16 +41,23 @@ Node {
   readonly property int garlandBulbs: 24
   readonly property int cableSegments: 12
   readonly property int bulbCount: garland.helixBulbs + garland.garlandBulbs
-  readonly property real inradius: garland.solid.cylinderActive === true ? garland.solid.cylinderRadius : garland.solid.faceDistance
-  readonly property real halfY: garland.solid.faceSize.height / 2
-  readonly property real floorY: -garland.halfY
+  // Globe: the string hangs in the equatorial band (globeGeometry.js owns its
+  // floor and radius); every other shape uses the interior wall.
+  readonly property bool sphere: garland.solid.globeActive === true
+  readonly property real inradius: garland.solid.wallRadius
+  readonly property real halfY: garland.solid.wallHalfHeight
+  readonly property real floorY: garland.sphere ? GlobeGeo.globeBandY(garland.solid.globeRadius) : -garland.halfY
+  readonly property real floorRadius: garland.sphere ? GlobeGeo.globeBandRadius(garland.solid.globeRadius) : garland.solid.wallRadius
   // Tree height budget: matches christmasPlan.js (68 % of the interior).
   readonly property real treeHeight: 2 * garland.halfY * 0.68
   readonly property real poleHeight: garland.halfY * 0.62
   readonly property real sag: garland.halfY * 0.12
-  // Corners of the solid: a polygon's vertices, or a fine ring around the
-  // drum (the drum has no corners, and a coarse chord would cross the tree).
-  readonly property var rimCorners: Garland.rimCorners(garland.solid.cylinderActive === true, garland.solid.cylinderRadius, garland.rimInset, garland.solid.geometryCount, garland.solid.faceDistance, garland.solid.faceAzimuth(0))
+  // Corners of the solid rim: the tank floor footprint's 2N outline on BOTH
+  // star layouts (the SAME polygon the sand/snow ground draws: the point
+  // star's lid, the folded star's gear), a polygon's vertices, or a fine ring
+  // around the drum and the ball (neither has corners, and a coarse chord
+  // would cross the tree).
+  readonly property var rimCorners: Garland.rimCorners(garland.solid.cylinderActive === true || garland.sphere, garland.floorRadius, garland.rimInset, garland.solid.geometryCount, garland.solid.wallRadius, garland.solid.faceAzimuth(0), garland.solid.tankShape.star)
   // Two garlands on a 3+ desktop polygon (opposite rims), one on a drum.
   readonly property int rowCount: garland.rimCorners.length >= 4 ? 2 : garland.rimCorners.length >= 2 ? 1 : 0
   // Pulled in from the wall so the poles stand inside the solid.

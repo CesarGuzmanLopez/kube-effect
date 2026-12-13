@@ -62,18 +62,12 @@ Item {
   }
 
   // --- background flags (Constants.* keeps them pure and testable) -------
-  // Image mode with an empty SkyBox paints the included panorama
-  // (Constants.DEFAULT_PANORAMA_PATH): a fresh install needs no file pick.
-  readonly property string backgroundImageSource: {
-    const source = Constants.backgroundImageSource(effect.configuration.SkyBox);
-    if (source.length > 0 || root.backgroundMode !== Constants.Background.Image) {
-      return source;
-    }
-    return Qt.resolvedUrl("../../../" + Constants.DEFAULT_PANORAMA_PATH);
-  }
+  // ScreenCube resolves the source once (Image + empty SkyBox paints the
+  // included panorama, DEFAULT_PANORAMA_PATH) so the caps reuse it too.
+  readonly property string backgroundImageSource: screenCube.backgroundImageSource
   readonly property bool backgroundImageSet: root.backgroundImageSource.length > 0
   readonly property string backgroundVideoSource: Constants.videoSource(effect.configuration.BackgroundVideo)
-  readonly property int backgroundMode: Constants.backgroundMode(effect.configuration.Background)
+  readonly property int backgroundMode: screenCube.backgroundMode
   readonly property bool equirectMapping: Constants.usesEquirectMapping(effect.configuration.BackgroundImageLayout, root.backgroundImageSet)
   // Image + equirect + rotate = the only 3D SkyBox case; BackgroundImageRotate
   // defaults to true, so an unset value still rotates.
@@ -210,7 +204,7 @@ Item {
     if (elapsed <= 0) {
       return;
     }
-    const target = cameraController.turning ? Atlantis.spinDisturbance(speed) : 0;
+    const target = cameraController.turning && !cameraController.idleDriving ? Atlantis.spinDisturbance(speed) : 0;
     // The last quaternion/time are updated every tick; only the TARGET is
     // gated, so the decay always runs and a programmatic animation never
     // feeds the shake.
@@ -227,7 +221,7 @@ Item {
 
   // [min, max] degrees or [null, null] = free wrap; computed ONCE through
   // Constants.azimuthRangeFor so controller, states and HUD agree.
-  readonly property var azimuthRange: Constants.azimuthRangeFor(screenCube.shape, screenCube.faceCount, screenCube.cylinderMesh !== null)
+  readonly property var azimuthRange: Constants.azimuthRangeFor(screenCube.shape, screenCube.faceCount, screenCube.cylinderMesh !== null || screenCube.globeMesh !== null)
   // Quaternion decomposed ONCE per change, only while the overlay is on
   // AND this screen draws (gating); Cube reads .y, the HUD reads .x.
   readonly property vector3d debugEuler: effect.configuration.DebugOverlay === true && root.drawOnThisScreen ? cameraController.rotation.toEulerAngles() : Qt.vector3d(0, 0, 0)
@@ -235,7 +229,11 @@ Item {
   // --- animated opacities -----------------------------
   // Rest value, or rotation value while the cube moves (wheel zoom is not a
   // turn); the Behavior fades between both so a paused drag never strobes.
-  property real faceOpacity: Constants.faceOpacity(effect.configuration.FaceOpacity, effect.configuration.FaceRotationOpacity, root.cubeMoving)
+  // The star panels only overlap in projection (each panel owns its sector);
+  // a transparent fade would still make QtQuick3D sort objects per object and
+  // the pile would pop while turning, so the star keeps its faces opaque (100)
+  // and only its rest value applies.
+  property real faceOpacity: Constants.faceOpacity(effect.configuration.FaceOpacity, screenCube.shape === Constants.Shape.Star ? 100 : effect.configuration.FaceRotationOpacity, root.cubeMoving)
   Behavior on faceOpacity {
     NumberAnimation {
       duration: Constants.faceFadeDuration(effect.configuration.FaceFadeMs)
@@ -385,7 +383,7 @@ Item {
       viewCamera: camera
       solid: screenCube
       // Distant-state zoom factor: resolved here, never raw in the controller.
-      distanceFactor: Constants.distanceFactor(effect.configuration.DistanceFactor)
+      distanceFactor: Constants.distanceFactor(Constants.presetPick(effect.configuration.Preset, "DistanceFactor", effect.configuration.DistanceFactor))
       xInvert: effect.configuration.MouseInvertedX
       yInvert: effect.configuration.MouseInvertedY
       azimuthMin: root.azimuthRange[0]
@@ -395,6 +393,10 @@ Item {
       // range -500..500).
       minRadius: screenCube.safeViewRadius * 0.6
       maxRadius: screenCube.safeViewRadius * 8
+      // Idle orbit: RAW keys, resolved delay in the controller.
+      autoRotate: effect.configuration.AutoRotate === true
+      autoRotateDelay: Constants.autoRotateDelay(effect.configuration.AutoRotateDelay)
+      autoRotateSpeed: Constants.autoRotateSpeed(effect.configuration.AutoRotateSpeed)
       animationArmed: root.openArmed
     }
   }
@@ -449,7 +451,7 @@ Item {
 
   // Shape re-sync: the state bindings may be dead after any
   // interaction, so resyncToState rewrites rotation/radius from the live
-  // Cube inputs. The cylinder conditions keep polygon/sheet on their exact paths.
+  // Cube inputs. The cylinder/globe conditions keep polygon/sheet on their paths.
   Connections {
     target: screenCube
     function onFaceCountChanged() {
@@ -458,13 +460,21 @@ Item {
     function onCylinderActiveChanged() {
       cameraController.resyncToState();
     }
+    function onGlobeActiveChanged() {
+      cameraController.resyncToState();
+    }
+    function onGlobeRadiusChanged() {
+      if (screenCube.globeActive) {
+        cameraController.resyncToState();
+      }
+    }
     function onCylinderRadiusChanged() {
-      if (screenCube.cylinderActive) {
+      if (screenCube.cylinderActive || screenCube.globeActive) {
         cameraController.resyncToState();
       }
     }
     function onFaceSizeChanged() {
-      if (screenCube.cylinderActive) {
+      if (screenCube.cylinderActive || screenCube.globeActive) {
         cameraController.resyncToState();
       }
     }

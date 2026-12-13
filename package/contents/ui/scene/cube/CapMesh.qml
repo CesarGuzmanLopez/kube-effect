@@ -8,8 +8,10 @@
 // never per frame.
 
 // capGeometry.js contract: y = 0 vertices, +Y normals, CCW seen from +Y,
-// centred UVs, no vertex past the face planes or corners. useDisc picks the
-// silhouette: disc (CYLINDER_SEGMENTS like the arc) or N-gon with gap chords.
+// planar UVs, no vertex past the face planes or corners. The silhouette is
+// the disc (CYLINDER_SEGMENTS like the arc), the folded-star gear (ring
+// corners + crease), the point-star outline (outer points + notches) or the
+// N-gon with gap chords.
 
 // Only cap file importing QtQuick3D.Helpers, reached by CapsPair through a
 // Loader (isolation). Zero-size Item root: a Loader only loads Item-based
@@ -39,10 +41,22 @@ Item {
   property int segments: Constants.CYLINDER_SEGMENTS
   // Follows cube.cylinderActive: disc over the drum, N-gon over the polygon.
   property bool useDisc: false
+  // Folded star (3-4 desktops and odd counts): the lid is a gear joining the
+  // ring corners (gearOuter) and the crease (gearInner), so it follows the
+  // folded wall.
+  property bool useGear: false
+  property real gearOuter: 0
+  property real gearInner: 0
+  // Point star (even counts 6+): the lid is the 2N-vertex outline itself, so
+  // it follows the walls instead of a disc inscribed at the tank.
+  property bool useStar: false
+  property real starOuter: 0
+  property real starInner: 0
+  property int starPoints: 0
 
   // One object with the four arrays; the mesh reads them without re-running
   // the trigonometry.
-  readonly property var capGeometry: useDisc ? CapGeometry.capDiscGeometry(radius, segments, halfHeight) : CapGeometry.capPolygonGeometry(apothem, faceWidth, sides, halfHeight)
+  readonly property var capGeometry: useDisc ? CapGeometry.capDiscGeometry(radius, segments, halfHeight) : useGear ? CapGeometry.capGearGeometry(gearOuter, gearInner, sides, halfHeight) : useStar ? CapGeometry.capStarGeometry(starOuter, starInner, starPoints, halfHeight) : CapGeometry.capPolygonGeometry(apothem, faceWidth, sides, halfHeight)
 
   property ProceduralMesh mesh: ProceduralMesh {
     primitiveMode: ProceduralMesh.Triangles

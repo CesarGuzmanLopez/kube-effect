@@ -32,6 +32,12 @@ Item {
   property int segments: 12
   property int rings: 6
   property bool useDisc: false
+  // Seabed / snow ground: the tank floor footprint from
+  // floorGeometry.tankFootprint ({ radius, star }). Either star's outline
+  // (point lid or folded gear) replaces the N-gon/disc so the sand and the
+  // snow follow the same 2N polygon as the caps. Null on the water sheet,
+  // which keeps its own wall grid; null keeps the wall-based silhouette.
+  property var footprint: null
   // Seabed: static relief (displaced once); water: flat grid + swell.
   property bool relief: false
   property int reliefSeed: 0
@@ -49,17 +55,26 @@ Item {
   readonly property real diameter: useDisc ? radius * 2 : (sides >= 3 ? apothem / Math.cos(Math.PI / sides) * 2 : 0)
   readonly property var comp: WaterDynamics.waveComponents(diameter, waveAmp, waveSpeed)
 
-  readonly property var baseGeometry: relief ? Substrate.substrateGeometry(useDisc ? radius : apothem / Math.cos(Math.PI / Math.max(3, sides)), 24, halfHeight, reliefSeed, sides, 0, useDisc) : WaterDynamics.waterGridGeometry(sides, apothem, radius, useDisc, rings, segments)
+  // The footprint wins on the relief sheets; the water grid stays on the wall.
+  // Star (both layouts): the 2N outline, drawn as a radial fan of that polygon.
+  // Disc (drum/globe): the footprint radius. N-gon (polygon): the wall planes
+  // stay the clip, so the grid keeps its circumradius.
+  readonly property bool hasFootprint: relief && footprint !== null && footprint !== undefined
+  readonly property bool floorStar: hasFootprint && footprint.star !== null
+  readonly property bool floorDisc: hasFootprint ? footprint.star === null && useDisc : useDisc
+  readonly property real floorRadius: hasFootprint && (floorStar || floorDisc) ? footprint.radius : useDisc ? radius : apothem / Math.cos(Math.PI / Math.max(3, sides))
+  readonly property var baseGeometry: relief ? Substrate.substrateGeometry(floorRadius, 24, halfHeight, reliefSeed, sides, 0, floorDisc, floorStar ? footprint.star : null) : WaterDynamics.waterGridGeometry(sides, apothem, radius, useDisc, rings, segments)
 
   property var pre: null
   property var posBuf: []
 
-  // Shared solid geometry bindings (water and seabed configure identically).
+  // Shared solid geometry bindings (water and seabed configure identically):
+  // the interior wall, never a per-shape radius.
   function bindSolid(s) {
     sides = Qt.binding(() => s.geometryCount);
-    apothem = Qt.binding(() => s.faceDistance);
-    radius = Qt.binding(() => s.cylinderRadius);
-    halfHeight = Qt.binding(() => s.faceSize.height / 2);
+    apothem = Qt.binding(() => s.wallRadius);
+    radius = Qt.binding(() => s.wallRadius);
+    halfHeight = Qt.binding(() => s.wallHalfHeight);
     useDisc = Qt.binding(() => s.cylinderActive === true);
   }
 

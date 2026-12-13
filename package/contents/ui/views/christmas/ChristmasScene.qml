@@ -19,6 +19,7 @@ import QtQuick3D
 import "../../domain/common/constants/core.js" as Constants
 import "../../domain/christmas/christmasConstants.js" as Christmas
 import "../../domain/christmas/christmasPlan.js" as Plan
+import "../../domain/interior/globeGeometry.js" as GlobeGeo
 
 Node {
   id: scene
@@ -71,15 +72,27 @@ Node {
     lights.tick(dt);
   }
 
-  readonly property real inradius: scene.solid.cylinderActive === true ? scene.solid.cylinderRadius : scene.solid.faceDistance
-  readonly property real halfY: scene.solid.faceSize.height / 2
+  // Interior wall reported by the solid (ball, drum or star core), so every
+  // prop stays inside the tank. On the globe the props stand on the same
+  // equatorial band the aquarium uses (globeGeometry.js owns it), not on the
+  // south pole.
+  readonly property bool sphere: scene.solid.globeActive === true
+  readonly property real halfY: scene.solid.wallHalfHeight
+  readonly property real floorY: scene.sphere ? GlobeGeo.globeBandY(scene.solid.globeRadius) : -scene.halfY
+  readonly property real inradius: scene.sphere ? GlobeGeo.globeBandRadius(scene.solid.globeRadius) : scene.solid.wallRadius
+  // Snow ground: just above the floor plane (never z-fighting a cap).
+  readonly property real groundY: scene.floorY + 2
+  // The SAME tank floor footprint the seabed uses (Cube.tankShape): either
+  // star's 2N outline, a disc on the drum/globe, the N-gon radius elsewhere.
+  readonly property var groundShape: scene.solid.tankShape
   // One seeded plan per (seed, knobs, geometry) change; delegates only read it.
-  readonly property var plan: scene.active ? Plan.christmasPlan(scene.seed, scene.inradius, scene.halfY, scene.trees, scene.gifts, scene.snowmanOn, scene.santaOn) : null
+  readonly property var plan: scene.active ? Plan.christmasPlan(scene.seed, scene.inradius, scene.floorY, scene.halfY * 2, scene.trees, scene.gifts, scene.snowmanOn, scene.santaOn) : null
 
   // One prop: a Node at the plan position plus the static model holder.
 
-  // Snow ground: the same silhouette mesh the seabed uses (disc on a cylinder,
-  // N-gon on a polygon) with the CC0 snow texture.
+  // Snow ground: the same footprint mesh the seabed uses (either star's 2N
+  // outline, a disc on a drum and on the globe band, the N-gon radius on a
+  // polygon) with the CC0 snow texture.
   Loader {
     id: groundMeshLoader
     active: scene.active && scene.groundOn
@@ -92,6 +105,13 @@ Node {
     }
     onLoaded: {
       item.bindSolid(scene.solid);
+      item.footprint = Qt.binding(() => scene.groundShape);
+      // Globe: the tank floor is the band disc; the relief height rides the
+      // band radius, not the ball.
+      if (scene.sphere) {
+        item.useDisc = Qt.binding(() => true);
+        item.halfHeight = Qt.binding(() => scene.groundShape.radius);
+      }
       item.relief = true;
       item.reliefSeed = Qt.binding(() => scene.seed);
       item.segments = Qt.binding(() => Constants.CYLINDER_SEGMENTS);
@@ -102,7 +122,7 @@ Node {
   Model {
     visible: scene.active && scene.groundOn && scene.groundMesh !== null
     geometry: scene.groundMesh
-    position: Qt.vector3d(0, -scene.halfY + 2, 0)
+    position: Qt.vector3d(0, scene.groundY, 0)
     pickable: false
     materials: PrincipledMaterial {
       lighting: PrincipledMaterial.NoLighting

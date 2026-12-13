@@ -788,7 +788,7 @@ function buildGrid(fishes, cellSize) { return World.buildGrid(fishes, cellSize);
 
 function gridNeighbors(grid, position, radius) { return World.gridNeighbors(grid, position, radius); }
 
-function startBreach(fish, surfaceY, usableHeight, draw) { return World.startBreach(fish, surfaceY, usableHeight, draw); }
+function startBreach(fish, surfaceY, usableHeight, draw, walls) { return World.startBreach(fish, surfaceY, usableHeight, draw, walls); }
 
 function breachStep(fish, dt, surfaceY, topY, walls, body, radius, halfHeight) { return World.breachStep(fish, dt, surfaceY, topY, walls, body, radius, halfHeight); }
 

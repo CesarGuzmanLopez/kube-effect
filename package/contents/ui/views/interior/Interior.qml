@@ -162,12 +162,12 @@ Node {
     interior.checkImageSource();
     interior.updateClock();
   }
-  // Atlantis volume warn: once per holder while Atlantis encloses no
+  // Atlantis volume warn: once per holder while the solid encloses no
   // volume; resets when a valid volume returns. The mirror copy stays
   // silent (the original owns the warn).
   property bool atlantisVolumeWarned: false
   function checkAtlantisVolume() {
-    if (Atlantis.atlantisVolumeOk(interior.solid.faceCount, interior.solid.isSheet)) {
+    if (Atlantis.atlantisVolumeOk(interior.solid.volumeClosed)) {
       interior.atlantisVolumeWarned = false;
       return;
     }
@@ -178,7 +178,7 @@ Node {
     }
     if (interior.sourceResolved === Constants.InteriorSource.Atlantis && !interior.isMirrorCopy && !interior.atlantisVolumeWarned) {
       interior.atlantisVolumeWarned = true;
-      console.warn("kube-effect: Atlantis needs at least 3 desktops (polygon); nothing paints");
+      console.warn("kube-effect: the interior needs a closed solid; the flat sheet (Polygon, 1-2 desktops) and the 1-2 desktop star paint nothing");
     }
   }
   readonly property string imageSource: Constants.interiorImageSource(image)
@@ -199,17 +199,16 @@ Node {
   }
   readonly property int preset: sourceResolved === Constants.InteriorSource.Shape ? Constants.interiorObject(objectRaw) : Constants.InteriorObject.Off
   readonly property bool presetActive: preset !== Constants.InteriorObject.Off
-  // Atlantis paints inside any closed solid with 3 or more desktops (the
-  // volume gate); the flat sheet paints nothing. Every child and
-  // the swim Timer gate on this flag (the mirror copy inherits it).
-  readonly property bool atlantisActive: sourceResolved === Constants.InteriorSource.Atlantis && Atlantis.atlantisVolumeOk(solid.faceCount, solid.isSheet)
-  // Christmas: the same closed-volume gate as the aquarium (the flat sheet
-  // and a 1-2 desktop drum paint nothing).
-  readonly property bool christmasActive: sourceResolved === Constants.InteriorSource.Christmas && Atlantis.atlantisVolumeOk(solid.faceCount, solid.isSheet)
+  // Atlantis paints inside any closed solid (the volume gate); the flat
+  // sheet and the 1-2 desktop star paint nothing. Every child and the swim
+  // Timer gate on this flag (the mirror copy inherits it).
+  readonly property bool atlantisActive: sourceResolved === Constants.InteriorSource.Atlantis && Atlantis.atlantisVolumeOk(solid.volumeClosed)
+  // Christmas: the same closed-volume gate as the aquarium.
+  readonly property bool christmasActive: sourceResolved === Constants.InteriorSource.Christmas && Atlantis.atlantisVolumeOk(solid.volumeClosed)
   // Heavy Atlantis children (one RuntimeLoader per fish/plant) build only
-  // where they can paint: Atlantis source, a closed volume (>= 3 desktops)
-  // and a visible screen; the load-time preload pays the .glb parse.
-  readonly property bool atlantisWarm: sourceResolved === Constants.InteriorSource.Atlantis && Atlantis.atlantisVolumeOk(solid.faceCount, solid.isSheet) && interior.screenVisible
+  // where they can paint: Atlantis source, a closed solid and a visible
+  // screen; the load-time preload pays the .glb parse.
+  readonly property bool atlantisWarm: sourceResolved === Constants.InteriorSource.Atlantis && Atlantis.atlantisVolumeOk(solid.volumeClosed) && interior.screenVisible
   property bool atlantisReady: false
   Timer {
     interval: 120
@@ -250,7 +249,7 @@ Node {
   // Swell bound the fish ceiling reserves: the bound includes the FULL
   // shake add-on (disturbance = 1), so crests stay under the fish ceiling
   // while the tank is shaken.
-  readonly property real atlantisWaveColumn: solid.faceSize.height * atlantisWaterLevel / 100
+  readonly property real atlantisWaveColumn: solid.wallHalfHeight * 2 * atlantisWaterLevel / 100
   readonly property real waveAmpBound: WaterDynamics.waveAmplitudeBound(WaterDynamics.swellAmp(WaterDynamics.waveAmplitudeTotal(interior.atlantisWaveColumn, atlantisWaveAmplitude), interior.atlantisWaveColumn, 1))
   // Species pool (path + swim clip name per species, relative to contents/;
   // resolved in Aquarium as "../../../" + path): 9 species, the schema cap is 40.
@@ -288,13 +287,15 @@ Node {
   // Auto-fit: 60 % of the inner height times ModelScale (one size pipeline
   // for file, image and preset). Built-in meshes span 100 units, so
   // unitScale (fit/100) turns that span into px.
-  readonly property real fit: Constants.INTERIOR_FIT * solid.faceSize.height * scaleMult
+  // Object size follows the interior height (ball radius, star panel or face).
+  readonly property real fit: Constants.INTERIOR_FIT * solid.wallHalfHeight * 2 * scaleMult
   readonly property real unitScale: fit / 100
 
   // Inner volume: halfY are the cap planes (+/-H/2, drawn or not); halfX is
-  // the nearest inner wall along local X (apothem, drum R, or W/2 on sheet).
-  readonly property real halfY: solid.faceSize.height / 2
-  readonly property real halfX: solid.isSheet ? solid.faceSize.width / 2 : solid.cylinderActive ? solid.cylinderRadius : solid.faceDistance
+  // the nearest inner wall along local X (the solid's wallRadius: apothem,
+  // drum R or ball; the sheet has no wall, so half its face).
+  readonly property real halfY: solid.wallHalfHeight
+  readonly property real halfX: solid.isSheet ? solid.faceSize.width / 2 : solid.wallRadius
   readonly property real offX: Constants.interiorOffsetPx(offsetXRaw, unitsX, halfX)
   readonly property real offY: Constants.interiorOffsetPx(offsetYRaw, unitsY, halfY)
 
@@ -314,19 +315,26 @@ Node {
   // Half-extents the anchor inset subtracts from the walls: the torus spans
   // exactly the fit, the file model reports its post-fit bounds and the
   // image its Contain size (0 while pending keeps the anchor centered).
-  readonly property real objHalfX: Placement.objHalf(interior.presetActive, interior.fit, interior.imageActive, interior.imageFitSize.width, interior.modelBranch.loaderItem !== null ? interior.modelBranch.loaderItem.xExtent : 0)
-  readonly property real objHalfY: Placement.objHalf(interior.presetActive, interior.fit, interior.imageActive, interior.imageFitSize.height, interior.modelBranch.loaderItem !== null ? interior.modelBranch.loaderItem.yExtent : 0)
+  readonly property real objHalfX: Placement.objHalf(interior.presetActive, interior.fit, interior.imageActive, interior.imageFitSize.width, modelBranch.loaderItem !== null ? modelBranch.loaderItem.xExtent : 0)
+  readonly property real objHalfY: Placement.objHalf(interior.presetActive, interior.fit, interior.imageActive, interior.imageFitSize.height, modelBranch.loaderItem !== null ? modelBranch.loaderItem.yExtent : 0)
   // Half-depth along the front axis: the file model reports its post-fit Z
   // extent, so a Front park clears the face plane by its real depth; presets
   // and the image keep fit/2 (rest-pose measure, no spin/clip sweep).
-  readonly property real objHalfZ: interior.modelBranch.loaderItem !== null ? interior.modelBranch.loaderItem.zExtent / 2 : fit / 2
+  readonly property real objHalfZ: modelBranch.loaderItem !== null ? modelBranch.loaderItem.zExtent / 2 : fit / 2
   // One object: anchor base + signed offset in the FRAME's axes; depth
   // comes from interiorZ (sheet: one gap off the plane, never coplanar;
   // solid: centered under Auto/Behind, Front parks in front of the face).
-  readonly property vector3d placement: Qt.vector3d(Constants.interiorAnchorXOffset(anchorXResolved, halfX, objHalfX) + offX, Constants.interiorAnchorYOffset(anchorYResolved, halfY, objHalfY) + offY, Constants.interiorZ(sideResolved, solid.isSheet, solid.faceDistance, solid.sheetGap, objHalfZ))
-  // Azimuth of the aimed face (-1 mid-sync answers 0): in the SOLID frame a
-  // front-parked object rides the CURRENT face, not slot 0. The VIEW frame
-  // needs no extra rotation (the camera quaternion maps +Z to the viewer).
+  // Star objects park on the panel NODE distance, not on the interior wall:
+  // the folded panel leans in from its ring apothem and the point panel's
+  // crease sits well outside the wall, so a Front object would land inside
+  // the panel.
+  readonly property real facePlaneDistance: solid.isStar ? solid.starPanelRadius : solid.wallRadius
+  readonly property vector3d placement: Qt.vector3d(Constants.interiorAnchorXOffset(anchorXResolved, halfX, objHalfX) + offX, Constants.interiorAnchorYOffset(anchorYResolved, halfY, objHalfY) + offY, Constants.interiorZ(sideResolved, solid.isSheet, interior.facePlaneDistance, solid.sheetGap, objHalfZ))
+  // Placement azimuth of the current face (-1 mid-sync answers 0): in the
+  // SOLID frame a front-parked object rides the panel NODE, not slot 0. Every
+  // star panel is symmetric about its aim azimuth, so the object stays in
+  // front of the panel. The VIEW frame needs no extra rotation (the camera
+  // quaternion maps +Z to the viewer).
   readonly property real frontAzimuth: solid.currentFaceIndex >= 0 ? solid.faceAzimuth(solid.currentFaceIndex) : 0
   // View frame rides the placement through the camera quaternion (fixed on
   // screen); Solid keeps the solid's axes (it turns with the cube). The
@@ -534,7 +542,7 @@ Node {
     if (atlantisBubbles.bubblesOn || atlantisWater.waterOn) {
       return true;
     }
-    const model = interior.modelBranch.loaderItem;
+    const model = modelBranch.loaderItem;
     return model !== null && model.playback && model.pairCount > 0;
   }
   // Christmas snow globe: static props plus snow and lights driven by the
@@ -603,8 +611,8 @@ Node {
         }
       }
     }
-    if (interior.modelBranch.loaderItem !== null && interior.modelBranch.loaderItem.playback) {
-      interior.modelBranch.loaderItem.tick(rdt);
+    if (modelBranch.loaderItem !== null && modelBranch.loaderItem.playback) {
+      modelBranch.loaderItem.tick(rdt);
     }
     const bubbleEvery = level >= 1 ? 4 : 3;
     const waterEvery = level >= 1 ? 4 : 2;
@@ -641,7 +649,7 @@ Node {
           parked++;
         }
       }
-      interior.debugAquariumText = "fish=" + aq.fishState.length + " parked=" + parked + " spread=" + (Math.sqrt((vx + vz) / (2 * n)) / Math.max(1, interior.solid.faceDistance)).toFixed(2) + " dt=" + aq.dtLast.toFixed(3) + "/" + aq.dtMax.toFixed(3) + " water=" + (atlantisWater.waterOn ? 1 : 0) + " mesh=" + (atlantisWater.mesh !== null ? 1 : 0) + " sand=" + (atlantisSeabed.visible ? 1 : 0) + " bub=" + atlantisBubbles.nodes.length + "/" + aq.fishModels.length + " d=" + interior.disturbance.toFixed(2);
+      interior.debugAquariumText = "fish=" + aq.fishState.length + " parked=" + parked + " spread=" + (Math.sqrt((vx + vz) / (2 * n)) / Math.max(1, interior.solid.wallRadius)).toFixed(2) + " dt=" + aq.dtLast.toFixed(3) + "/" + aq.dtMax.toFixed(3) + " water=" + (atlantisWater.waterOn ? 1 : 0) + " mesh=" + (atlantisWater.mesh !== null ? 1 : 0) + " sand=" + (atlantisSeabed.visible ? 1 : 0) + " bub=" + atlantisBubbles.nodes.length + "/" + aq.fishModels.length + " d=" + interior.disturbance.toFixed(2);
     }
   }
   Timer {

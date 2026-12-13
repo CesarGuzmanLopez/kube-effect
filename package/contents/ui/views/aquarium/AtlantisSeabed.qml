@@ -4,14 +4,18 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Atlantis seabed: flat disc on the caps' silhouette, just above the bottom
-// cap plane (never pokes through the face walls), painted with the sand
-// texture. Helpers live ONLY in AtlantisWaterMesh.qml behind this Loader.
+// Atlantis seabed: the tank floor footprint (floorGeometry.tankFootprint)
+// just above the bottom cap plane (never pokes through the face walls),
+// painted with the sand texture. Both star layouts carry their 2N outline
+// (the point star's lid polygon, the folded star's gear); drum/globe stay
+// discs and the polygon keeps its N-gon. Helpers live ONLY in
+// AtlantisWaterMesh.qml behind this Loader.
 
 import QtQuick
 import QtQuick3D
 
 import "../../domain/common/constants/core.js" as Constants
+import "../../domain/interior/globeGeometry.js" as GlobeGeo
 
 // qmllint: solid is Cube at runtime but declared as Node; the Loader item is
 // a concrete mesh holder. Silence the per-site unknown-property warnings.
@@ -33,12 +37,27 @@ Node {
   // One warn per holder when the mesh module is missing.
   property bool meshWarned: false
 
+  // Globe: the floor is the equatorial band disc (globeGeometry.js owns the
+  // height; tankShape carries the band radius); every other shape (Polygon,
+  // Cylinder, Star) lines the interior wall just above its bottom plane.
+  readonly property bool sphere: solid.globeActive === true
+  readonly property real planeY: sphere ? GlobeGeo.globeBandY(solid.globeRadius) : -solid.wallHalfHeight + 2
+  // The ONE footprint source (Cube.tankShape): either star's 2N outline, a
+  // disc on the drum/globe, the N-gon radius elsewhere.
+  readonly property var footprint: solid.tankShape
   Loader {
     id: meshLoader
     active: atlantisSeabed.seabedOn
     source: "AtlantisWaterMesh.qml"
     onLoaded: {
       item.bindSolid(atlantisSeabed.solid);
+      item.footprint = Qt.binding(() => atlantisSeabed.footprint);
+      if (atlantisSeabed.sphere) {
+        // The tank floor is the band disc: never the polygon clamp.
+        item.useDisc = Qt.binding(() => true);
+        // The relief height rides the band radius, not the ball radius.
+        item.halfHeight = Qt.binding(() => atlantisSeabed.footprint.radius);
+      }
       item.relief = true;
       item.reliefSeed = Qt.binding(() => atlantisSeabed.reliefSeed);
       item.segments = Qt.binding(() => Constants.CYLINDER_SEGMENTS);
@@ -52,16 +71,13 @@ Node {
   }
   readonly property var mesh: meshLoader.status === Loader.Ready && meshLoader.item !== null ? meshLoader.item.mesh : null
 
-  // The disc: just above the bottom cap plane (-H/2 + 2 px) so it never
-  // z-fights with the cap.
+  // The footprint sheet: just above the bottom plane (band floor on the
+  // globe) so it never z-fights with the cap.
   Model {
     id: seabedSheet
     visible: atlantisSeabed.seabedOn && atlantisSeabed.mesh !== null
     geometry: atlantisSeabed.mesh
-    position: {
-      const h = atlantisSeabed.solid.faceSize.height / 2;
-      return Qt.vector3d(0, -h + 2, 0);
-    }
+    position: Qt.vector3d(0, atlantisSeabed.planeY, 0)
     pickable: false
     materials: PrincipledMaterial {
       id: seabedMaterial

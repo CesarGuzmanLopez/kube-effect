@@ -25,6 +25,7 @@ import QtQuick
 import QtQuick3D
 
 import "../../domain/aquarium/atlantisFlora.js" as Flora
+import "../../domain/interior/globeGeometry.js" as GlobeGeo
 
 Node {
   id: atlantisFlora
@@ -56,9 +57,12 @@ Node {
     }
   }
 
-  readonly property real seabedY: -solid.faceSize.height / 2 + 2
-  readonly property real inradius: solid.cylinderActive === true ? solid.cylinderRadius : solid.faceDistance
-  readonly property real halfY: solid.faceSize.height / 2
+  // Globe: the flora stands on the equatorial band disc (globeGeometry.js
+  // owns the height and radius); every other shape uses the interior wall.
+  readonly property bool sphere: solid.globeActive === true
+  readonly property real seabedY: sphere ? GlobeGeo.globeBandY(solid.globeRadius) : -solid.wallHalfHeight + 2
+  readonly property real inradius: sphere ? GlobeGeo.globeBandRadius(solid.globeRadius) * 0.92 : solid.wallRadius
+  readonly property real halfY: solid.wallHalfHeight
   // Empty coral list -> the coral repeater paints nothing.
   readonly property bool coralsOn: Flora.CORAL_PATHS.length > 0
 

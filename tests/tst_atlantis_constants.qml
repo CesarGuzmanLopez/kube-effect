@@ -16,9 +16,12 @@ TestCase {
   }
 
   function test_volume_gate_and_resolvers() {
-    compare(Atlantis.atlantisVolumeOk(3, false), true);
-    compare(Atlantis.atlantisVolumeOk(2, false), false);
-    compare(Atlantis.atlantisVolumeOk(3, true), false);
+    // Cube.volumeClosed is the single source: the sheet and the 1-2 desktop
+    // star answer false, every closed solid true.
+    compare(Atlantis.atlantisVolumeOk(true), true);
+    compare(Atlantis.atlantisVolumeOk(false), false);
+    compare(Atlantis.atlantisVolumeOk(undefined), false);
+    compare(Atlantis.atlantisVolumeOk(1), false);
     compare(Atlantis.atlantisFishCount(1), 1);
     compare(Atlantis.atlantisFishCount(0), Atlantis.DEFAULT_ATLANTIS_FISH_COUNT);
     compare(Atlantis.atlantisFishCount(41), Atlantis.DEFAULT_ATLANTIS_FISH_COUNT);
