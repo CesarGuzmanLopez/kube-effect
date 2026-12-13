@@ -228,3 +228,86 @@ function azimuthRangeFor(shape, count, hasArcMesh) {
   }
   return flatAzimuthRange(count);
 }
+
+// Keyboard: one hjkl press nudges the camera 5 deg (no face snap, no desktop
+// change); one zoom press scales the radius by CAMERA_ZOOM_STEP towards the
+// solid (out divides by it).
+const CAMERA_KEY_STEP_DEG = 5;
+const CAMERA_ZOOM_STEP = 0.85;
+
+// Clamp against bounds that may be missing: an unset/garbage side stays open
+// (same convention as clampAzimuthRange).
+function clampOptional(value, min, max) {
+  const lo = finiteOr(min);
+  const hi = finiteOr(max);
+  let out = value;
+  if (lo !== null) {
+    out = Math.max(lo, out);
+  }
+  if (hi !== null) {
+    out = Math.min(hi, out);
+  }
+  return out;
+}
+
+// Positive step/factor from the caller, else the key constant; a zero or
+// negative value would freeze or invert the key.
+function positiveOr(raw, fallback) {
+  const value = finiteOr(raw);
+  return value === null || value <= 0 ? fallback : value;
+}
+
+// Yaw nudge (h/l): the drag formula one step at a time, so the cube moves
+// just `step` deg. Limited shape (both bounds set) clamps the sum, an open
+// range wraps modulo 360; direction > 0 = right.
+function nudgeAzimuth(azimuth, direction, step, min, max) {
+  const current = finiteOr(azimuth);
+  const dir = finiteOr(direction);
+  const size = positiveOr(step, CAMERA_KEY_STEP_DEG);
+  const base = current === null ? 0 : current;
+  const next = dir === null || dir === 0 ? base : base + (dir > 0 ? size : -size);
+  const lo = finiteOr(min);
+  const hi = finiteOr(max);
+  // A missing/garbage bound reads as "no range" (the drag's != null test).
+  if (lo === null || hi === null) {
+    return next % 360;
+  }
+  return Math.min(hi, Math.max(lo, next));
+}
+
+// Pitch nudge (j/k): one step of `step` deg inside [min, max], direction > 0
+// = up. Garbage elevation starts at the bound it travels from (a bad pose must
+// not poison every later press); garbage bounds keep that side open.
+function stepElevation(elevation, direction, min, max, step) {
+  const current = finiteOr(elevation);
+  const dir = finiteOr(direction);
+  const size = positiveOr(step, CAMERA_KEY_STEP_DEG);
+  let base = current;
+  if (base === null) {
+    base = dir !== null && dir > 0 ? finiteOr(min) : finiteOr(max);
+  }
+  if (base === null) {
+    return 0;
+  }
+  const next = dir === null || dir === 0 ? base : base + (dir > 0 ? size : -size);
+  return clampOptional(next, min, max);
+}
+
+// Zoom key: one press scales the radius by `factor`, direction > 0 = closer
+// (multiply), out divides. Bounds are the wheel's, so the animation lands on
+// the same radius either way.
+function stepZoom(radius, direction, min, max, factor) {
+  const current = finiteOr(radius);
+  const dir = finiteOr(direction);
+  const scale = positiveOr(factor, CAMERA_ZOOM_STEP);
+  let base = current;
+  if (base === null) {
+    // Closer shrinks from the far bound, out grows from the near one.
+    base = dir !== null && dir > 0 ? finiteOr(max) : finiteOr(min);
+  }
+  if (base === null) {
+    return 0;
+  }
+  const next = dir === null || dir === 0 ? base : base * (dir > 0 ? scale : 1 / scale);
+  return clampOptional(next, min, max);
+}

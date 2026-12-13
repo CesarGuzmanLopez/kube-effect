@@ -87,6 +87,11 @@ function clampAzimuthRange(azimuth, min, max) { return CameraMod.clampAzimuthRan
 function sheetDesktopAt(azimuth, count) { return CameraMod.sheetDesktopAt(azimuth, count); }
 function flatAzimuthRange(count) { return CameraMod.flatAzimuthRange(count); }
 function azimuthRangeFor(shape, count, hasArcMesh) { return CameraMod.azimuthRangeFor(shape, count, hasArcMesh); }
+const CAMERA_KEY_STEP_DEG = CameraMod.CAMERA_KEY_STEP_DEG;
+const CAMERA_ZOOM_STEP = CameraMod.CAMERA_ZOOM_STEP;
+function nudgeAzimuth(azimuth, direction, step, min, max) { return CameraMod.nudgeAzimuth(azimuth, direction, step, min, max); }
+function stepElevation(elevation, direction, min, max, step) { return CameraMod.stepElevation(elevation, direction, min, max, step); }
+function stepZoom(radius, direction, min, max, factor) { return CameraMod.stepZoom(radius, direction, min, max, factor); }
 // --- cylinder ---
 const CYLINDER_SEGMENTS = CylinderMod.CYLINDER_SEGMENTS;
 const GLOBE_SEGMENTS_U = CylinderMod.GLOBE_SEGMENTS_U;

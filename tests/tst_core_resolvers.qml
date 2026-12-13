@@ -57,6 +57,96 @@ TestCase {
     compare(Constants.azimuthRangeFor(Constants.Shape.Polygon, 1, false), [-80, 80]);
   }
 
+  function test_camera_azimuth_nudge_wraps_or_clamps() {
+    // One hjkl press moves 5 deg, no face snap and no desktop change.
+    compare(Constants.CAMERA_KEY_STEP_DEG, 5);
+    // Open range (both bounds unset): wrap modulo 360, like the drag.
+    compare(Constants.nudgeAzimuth(350, 1, Constants.CAMERA_KEY_STEP_DEG, null, null), 355);
+    compare(Constants.nudgeAzimuth(358, 1, Constants.CAMERA_KEY_STEP_DEG, null, null), 3);
+    compare(Constants.nudgeAzimuth(2, -1, Constants.CAMERA_KEY_STEP_DEG, null, null), -3);
+    compare(Constants.nudgeAzimuth(10, 1, 5, undefined, undefined), 15);
+    // Limited shape: the sum clamps to the range, it never wraps past it.
+    compare(Constants.nudgeAzimuth(10, 1, 5, -80, 80), 15);
+    compare(Constants.nudgeAzimuth(78, 1, 5, -80, 80), 80);
+    compare(Constants.nudgeAzimuth(-78, -1, 5, -80, 80), -80);
+    // Garbage never answers NaN: a bad azimuth starts at the front, a bad
+    // direction keeps the pose, a bad step falls back to the key constant and
+    // a garbage bound reads as an open range.
+    compare(Constants.nudgeAzimuth(NaN, 1, 5, null, null), 5);
+    compare(Constants.nudgeAzimuth(100, NaN, 5, -80, 80), 80);
+    compare(Constants.nudgeAzimuth(350, undefined, 5, null, null), 350);
+    compare(Constants.nudgeAzimuth(0, 1, NaN, null, null), 5);
+    compare(Constants.nudgeAzimuth(358, 1, 5, NaN, NaN), 3);
+    verify(!isNaN(Constants.nudgeAzimuth(NaN, NaN, NaN, NaN, NaN)));
+  }
+
+  function test_camera_tilt_keys_reach_both_bounds() {
+    // One press is 5 deg and direction > 0 is up.
+    compare(Constants.stepElevation(0, 1, -30, 30, Constants.CAMERA_KEY_STEP_DEG), 5);
+    compare(Constants.stepElevation(0, -1, -30, 30, Constants.CAMERA_KEY_STEP_DEG), -5);
+    // Pressing past a bound stops ON it, never beyond.
+    let elevation = 0;
+    for (let i = 0; i < 20; ++i) {
+      elevation = Constants.stepElevation(elevation, 1, -30, 30, Constants.CAMERA_KEY_STEP_DEG);
+      verify(elevation <= 30);
+    }
+    compare(elevation, 30);
+    for (let i = 0; i < 40; ++i) {
+      elevation = Constants.stepElevation(elevation, -1, -30, 30, Constants.CAMERA_KEY_STEP_DEG);
+      verify(elevation >= -30);
+    }
+    compare(elevation, -30);
+    // A pose already outside the range is pulled back onto the bound.
+    compare(Constants.stepElevation(45, 1, -30, 30, 5), 30);
+    // Garbage never answers NaN: a bad elevation starts at the bound it
+    // travels from, a bad direction keeps the pose, a bad step falls back.
+    compare(Constants.stepElevation(NaN, 1, -30, 30, 5), -25);
+    compare(Constants.stepElevation(NaN, -1, -30, 30, 5), 25);
+    compare(Constants.stepElevation(undefined, 1, -30, 30, 5), -25);
+    compare(Constants.stepElevation("garbage", 1, -30, 30, 5), -25);
+    compare(Constants.stepElevation(10, NaN, -30, 30, 5), 10);
+    compare(Constants.stepElevation(10, undefined, -30, 30, 5), 10);
+    compare(Constants.stepElevation(0, 1, -30, 30, NaN), 5);
+    compare(Constants.stepElevation(0, 1, -30, 30, 0), 5);
+    // No bounds: open range, the step still applies.
+    compare(Constants.stepElevation(0, 1, null, null, 5), 5);
+    verify(!isNaN(Constants.stepElevation(NaN, 1, NaN, NaN, NaN)));
+  }
+
+  function test_camera_zoom_keys_clamp_like_the_wheel() {
+    const min = 1200;
+    const max = 16000;
+    compare(Constants.CAMERA_ZOOM_STEP, 0.85);
+    // In multiplies by the factor (closer), out divides it.
+    fuzzyCompare(Constants.stepZoom(2000, 1, min, max, Constants.CAMERA_ZOOM_STEP), 1700, 1e-9);
+    fuzzyCompare(Constants.stepZoom(2000, -1, min, max, Constants.CAMERA_ZOOM_STEP), 2000 / 0.85, 1e-9);
+    // A ratio, not an offset: the same press moves twice as far on twice the
+    // radius.
+    fuzzyCompare(Constants.stepZoom(4000, 1, min, max, Constants.CAMERA_ZOOM_STEP), 3400, 1e-9);
+    // Presses clamp at both ends of the wheel range.
+    let radius = 2000;
+    for (let i = 0; i < 200; ++i) {
+      radius = Constants.stepZoom(radius, 1, min, max, Constants.CAMERA_ZOOM_STEP);
+      verify(radius >= min);
+    }
+    fuzzyCompare(radius, min, 1e-9);
+    for (let i = 0; i < 200; ++i) {
+      radius = Constants.stepZoom(radius, -1, min, max, Constants.CAMERA_ZOOM_STEP);
+      verify(radius <= max);
+    }
+    fuzzyCompare(radius, max, 1e-9);
+    // Garbage direction answers the incoming radius clamped; garbage radius
+    // starts at the bound it comes from, and nothing answers NaN.
+    fuzzyCompare(Constants.stepZoom(2000, NaN, min, max, 0.85), 2000, 1e-9);
+    fuzzyCompare(Constants.stepZoom(10, NaN, min, max, 0.85), min, 1e-9);
+    fuzzyCompare(Constants.stepZoom(1e9, NaN, min, max, 0.85), max, 1e-9);
+    fuzzyCompare(Constants.stepZoom(NaN, 1, min, max, 0.85), max * 0.85, 1e-9);
+    fuzzyCompare(Constants.stepZoom(NaN, -1, min, max, 0.85), min / 0.85, 1e-9);
+    verify(!isNaN(Constants.stepZoom(NaN, NaN, NaN, NaN, NaN)));
+    // Garbage factor falls back to the key constant.
+    fuzzyCompare(Constants.stepZoom(2000, 1, min, max, NaN), 1700, 1e-9);
+  }
+
   function test_interior_caps_and_floor_are_clamped() {
     compare(Constants.interiorOffsetPx(200, Constants.InteriorOffsetXUnits.Percent, 50), 50);
     compare(Constants.interiorOffsetPx(-200, Constants.InteriorOffsetXUnits.Percent, 50), -50);
@@ -246,10 +336,10 @@ TestCase {
 
   function test_facade_exports_all() {
     compare(Constants.pick(1, [0, 1], 0), 1);
-    const values = ["isFiniteNumber", "finiteOr", "Background", "BackgroundImageLayout", "BackgroundImageFit", "DEFAULT_IMAGE_FIT", "DEFAULT_DIM_AMOUNT", "DEFAULT_GRADIENT_STOP", "BackgroundGradientType", "BackgroundGradientRotation", "DEFAULT_PANORAMA_PATH", "Shape", "DEFAULT_CUBE_FACE_DISPLACEMENT", "DEFAULT_FACE_OPACITY", "DEFAULT_FACE_ROTATION_OPACITY", "MIN_FACE_OPACITY", "DISTANCE_FACTOR_DEFAULT", "DISTANCE_FACTOR_MIN", "DISTANCE_FACTOR_MAX", "SHEET_AZIMUTH_LIMIT_DEG", "CYLINDER_SEGMENTS", "GLOBE_SEGMENTS_U", "STAR_TENT_DEG", "DEFAULT_STAR_POINT_DEPTH", "STAR_POINT_DEPTH_MIN", "STAR_POINT_DEPTH_MAX", "CapBackgroundPaint", "Preset", "DEFAULT_PRESET", "DEFAULT_PRESET_NAME", "USER_PRESET_KEYS", "DEFAULT_AUTO_ROTATE", "DEFAULT_AUTO_ROTATE_DELAY", "DEFAULT_AUTO_ROTATE_SPEED", "CapTopContent", "CapBottomContent", "CapTopGradientType", "CapBottomGradientType", "CapTopImageFit", "CapBottomImageFit", "DEFAULT_CAP_TOP_CONTENT", "DEFAULT_CAP_BOTTOM_CONTENT", "DEFAULT_CAP_TOP_GRADIENT_TYPE", "DEFAULT_CAP_TOP_IMAGE_FIT", "DEFAULT_CAP_OPACITY", "DEFAULT_LOW_QUALITY", "InteriorObject", "ChristmasLightMode", "InteriorSource", "InteriorFrame", "InteriorAnchorX", "InteriorAnchorY", "InteriorOffsetXUnits", "InteriorOffsetYUnits", "InteriorImageFacing", "InteriorSide", "ModelExample", "DEFAULT_INTERIOR_SOURCE", "DEFAULT_MODEL_EXAMPLE", "EXAMPLE_PATHS", "DEFAULT_INTERIOR_OBJECT", "DEFAULT_INTERIOR_FRAME", "DEFAULT_INTERIOR_ANCHOR_X", "DEFAULT_INTERIOR_ANCHOR_Y", "DEFAULT_INTERIOR_OFFSET_UNITS", "OFFSET_UNITS", "DEFAULT_INTERIOR_IMAGE_FACING", "DEFAULT_INTERIOR_SIDE", "INTERIOR_COLOR_DEFAULT", "INTERIOR_FIT", "INTERIOR_PERCENT_LIMIT", "INTERIOR_PIXEL_LIMIT", "MODEL_SCALE_DEFAULT", "MODEL_SCALE_MIN", "MODEL_SCALE_MAX", "DEFAULT_MODEL_CLIP", "MODEL_CLIP_MAX", "DEFAULT_FLOOR", "FLOOR_DISTANCE_DEFAULT", "FLOOR_SIZE_DEFAULT", "FLOOR_IOR_DEFAULT", "FLOOR_OPACITY_DEFAULT", "FLOOR_COLOR_DEFAULT"];
+    const values = ["isFiniteNumber", "finiteOr", "Background", "BackgroundImageLayout", "BackgroundImageFit", "DEFAULT_IMAGE_FIT", "DEFAULT_DIM_AMOUNT", "DEFAULT_GRADIENT_STOP", "BackgroundGradientType", "BackgroundGradientRotation", "DEFAULT_PANORAMA_PATH", "Shape", "DEFAULT_CUBE_FACE_DISPLACEMENT", "DEFAULT_FACE_OPACITY", "DEFAULT_FACE_ROTATION_OPACITY", "MIN_FACE_OPACITY", "DISTANCE_FACTOR_DEFAULT", "DISTANCE_FACTOR_MIN", "DISTANCE_FACTOR_MAX", "SHEET_AZIMUTH_LIMIT_DEG", "CYLINDER_SEGMENTS", "GLOBE_SEGMENTS_U", "STAR_TENT_DEG", "DEFAULT_STAR_POINT_DEPTH", "STAR_POINT_DEPTH_MIN", "STAR_POINT_DEPTH_MAX", "CAMERA_KEY_STEP_DEG", "CAMERA_ZOOM_STEP", "CapBackgroundPaint", "Preset", "DEFAULT_PRESET", "DEFAULT_PRESET_NAME", "USER_PRESET_KEYS", "DEFAULT_AUTO_ROTATE", "DEFAULT_AUTO_ROTATE_DELAY", "DEFAULT_AUTO_ROTATE_SPEED", "CapTopContent", "CapBottomContent", "CapTopGradientType", "CapBottomGradientType", "CapTopImageFit", "CapBottomImageFit", "DEFAULT_CAP_TOP_CONTENT", "DEFAULT_CAP_BOTTOM_CONTENT", "DEFAULT_CAP_TOP_GRADIENT_TYPE", "DEFAULT_CAP_TOP_IMAGE_FIT", "DEFAULT_CAP_OPACITY", "DEFAULT_LOW_QUALITY", "InteriorObject", "ChristmasLightMode", "InteriorSource", "InteriorFrame", "InteriorAnchorX", "InteriorAnchorY", "InteriorOffsetXUnits", "InteriorOffsetYUnits", "InteriorImageFacing", "InteriorSide", "ModelExample", "DEFAULT_INTERIOR_SOURCE", "DEFAULT_MODEL_EXAMPLE", "EXAMPLE_PATHS", "DEFAULT_INTERIOR_OBJECT", "DEFAULT_INTERIOR_FRAME", "DEFAULT_INTERIOR_ANCHOR_X", "DEFAULT_INTERIOR_ANCHOR_Y", "DEFAULT_INTERIOR_OFFSET_UNITS", "OFFSET_UNITS", "DEFAULT_INTERIOR_IMAGE_FACING", "DEFAULT_INTERIOR_SIDE", "INTERIOR_COLOR_DEFAULT", "INTERIOR_FIT", "INTERIOR_PERCENT_LIMIT", "INTERIOR_PIXEL_LIMIT", "MODEL_SCALE_DEFAULT", "MODEL_SCALE_MIN", "MODEL_SCALE_MAX", "DEFAULT_MODEL_CLIP", "MODEL_CLIP_MAX", "DEFAULT_FLOOR", "FLOOR_DISTANCE_DEFAULT", "FLOOR_SIZE_DEFAULT", "FLOOR_IOR_DEFAULT", "FLOOR_OPACITY_DEFAULT", "FLOOR_COLOR_DEFAULT"];
     for (let i = 0; i < values.length; i++)
       verify(Constants[values[i]] !== undefined, values[i]);
-    const fns = ["presetTable", "presetPick", "userPresetName", "parseUserPreset", "resolvePreset", "autoRotateDelay", "autoRotateSpeed", "globeRadius", "pick", "clamp01", "percent01", "hexColorOr", "localSource", "backgroundMode", "backgroundName", "usesEquirectMapping", "imageFit", "dimOpacity", "skyBoxExposure", "gradientStopPosition", "gradientRotationAngle", "gradientVisibleSpan", "gradientStopMargin", "gradientFollows", "capBackgroundPaint", "capBackgroundSource", "shape", "shapeName", "starPointDepth", "drawOnScreen", "faceOpacity", "faceFadeDuration", "distanceFactor", "sheetAzimuthLimit", "normalizeSheetAzimuth", "clampAzimuthRange", "sheetDesktopAt", "flatAzimuthRange", "azimuthRangeFor", "cylinderRadius", "finiteFaces", "standingFace", "nextFaceInDirection", "wrapFace", "bandedArrowAzimuth", "ringArrowAzimuth", "arrowAzimuth", "capOpacity", "capContent", "capGradientType", "capImageFit", "capImageSource", "capPaint", "capImageSlice", "capSideVisible", "interiorSource", "modelExample", "examplePath", "interiorObject", "interiorFrame", "interiorAnchorX", "interiorAnchorY", "interiorOffsetUnits", "interiorImageFacing", "interiorSide", "interiorColor", "lowQuality", "lowQualityEffective", "modelScale", "modelClip", "interiorLightAngle", "interiorOffsetPx", "interiorAnchorXOffset", "interiorAnchorYOffset", "interiorZ", "floorDistance", "floorSizePercent", "floorIor", "floorOpacity", "floorStrength", "floorColor", "floorEnabled", "floorReflectWindows", "floorReflectInterior", "backgroundImageSource", "videoSource", "modelSource", "interiorImageSource"];
+    const fns = ["presetTable", "presetPick", "userPresetName", "parseUserPreset", "resolvePreset", "autoRotateDelay", "autoRotateSpeed", "globeRadius", "pick", "clamp01", "percent01", "hexColorOr", "localSource", "backgroundMode", "backgroundName", "usesEquirectMapping", "imageFit", "dimOpacity", "skyBoxExposure", "gradientStopPosition", "gradientRotationAngle", "gradientVisibleSpan", "gradientStopMargin", "gradientFollows", "capBackgroundPaint", "capBackgroundSource", "shape", "shapeName", "starPointDepth", "drawOnScreen", "faceOpacity", "faceFadeDuration", "distanceFactor", "sheetAzimuthLimit", "normalizeSheetAzimuth", "clampAzimuthRange", "sheetDesktopAt", "flatAzimuthRange", "azimuthRangeFor", "nudgeAzimuth", "stepElevation", "stepZoom", "cylinderRadius", "finiteFaces", "standingFace", "nextFaceInDirection", "wrapFace", "bandedArrowAzimuth", "ringArrowAzimuth", "arrowAzimuth", "capOpacity", "capContent", "capGradientType", "capImageFit", "capImageSource", "capPaint", "capImageSlice", "capSideVisible", "interiorSource", "modelExample", "examplePath", "interiorObject", "interiorFrame", "interiorAnchorX", "interiorAnchorY", "interiorOffsetUnits", "interiorImageFacing", "interiorSide", "interiorColor", "lowQuality", "lowQualityEffective", "modelScale", "modelClip", "interiorLightAngle", "interiorOffsetPx", "interiorAnchorXOffset", "interiorAnchorYOffset", "interiorZ", "floorDistance", "floorSizePercent", "floorIor", "floorOpacity", "floorStrength", "floorColor", "floorEnabled", "floorReflectWindows", "floorReflectInterior", "backgroundImageSource", "videoSource", "modelSource", "interiorImageSource"];
     for (let i = 0; i < fns.length; i++) {
       compare(typeof Constants[fns[i]], "function", fns[i]);
       let threw = false;

@@ -230,6 +230,34 @@ Item {
     rotateBy(1);
   }
 
+  // h/l: a small yaw nudge with the drag's range rule, no face snapping.
+  function nudgeAzimuth(direction) {
+    root.touchIdle();
+    if (rotationAnimation.running)
+      return;
+
+    const euler = root.rotation.toEulerAngles();
+    const azimuth = Constants.nudgeAzimuth(euler.y, direction, Constants.CAMERA_KEY_STEP_DEG, root.azimuthMin, root.azimuthMax);
+    root.rotation = Quaternion.fromEulerAngles(euler.x, azimuth, 0);
+  }
+
+  // j/k: a small pitch nudge that keeps the azimuth.
+  function nudgeElevation(direction) {
+    root.touchIdle();
+    if (rotationAnimation.running)
+      return;
+
+    const euler = root.rotation.toEulerAngles();
+    const elevation = Constants.stepElevation(euler.x, direction, status.minElevation, status.maxElevation, Constants.CAMERA_KEY_STEP_DEG);
+    root.rotation = Quaternion.fromEulerAngles(elevation, euler.y, 0);
+  }
+
+  // Zoom key: the wheel's bounds; the Behavior animates the new radius.
+  function zoomBy(direction) {
+    root.touchIdle();
+    root.radius = Constants.stepZoom(root.radius, direction, root.minRadius, root.maxRadius, Constants.CAMERA_ZOOM_STEP);
+  }
+
   function mousePressed(newPos) {
     root.forceActiveFocus();
     status.currentPos = newPos;

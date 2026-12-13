@@ -98,6 +98,10 @@ resuelven desde la carpeta del QML que las declara.
   raíz `Cube`) concentra el wiring estático (RAW kcfg + resolvers);
   `ScreenView` solo alimenta bindings vivos (pose, gate, LOD, opacidades).
   El sampler de spin no corre en outputs que no dibujan y salta en idle.
+  Teclas: `h`/`l`/`j`/`k` empujan la vista `CAMERA_KEY_STEP_DEG` (5°) sobre
+  el rango de giro de la forma, sin saltar a la cara siguiente; Izq/Der dan el
+  paso de escritorio, Arriba/Abajo hacen zoom (`CAMERA_ZOOM_STEP`) dentro de
+  `minRadius`/`maxRadius`; Intro/Espacio centra y Esc cierra.
 - `HullBackground.qml` (+`HullGradient/Radial/Video.qml`): fondo del
   casco: color/gradiente/imagen/vídeo, degrada con Loader.
 - `Interior.qml` (`views/interior/`, controller): objeto interior con una

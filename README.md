@@ -123,6 +123,10 @@ aquarium with the bundled .glb models, mirror floor, caps on,
   with the deform switch off. Gap, opacity, plate and LOD are tunable.
 - **Activation**: Meta+C (rebindable); the cube shows only on the screen where
   you activated it, a click elsewhere closes it.
+- **Keyboard**: `h`/`l` nudge the view left/right and `j`/`k` down/up by 5
+  degrees, with the turn stopping at the edges of a limited shape; Left/Right
+  step to the previous/next desktop, Up/Down zoom in/out, Enter/Space switch
+  to the centred desktop, Esc closes.
 
 ## Requirements
 

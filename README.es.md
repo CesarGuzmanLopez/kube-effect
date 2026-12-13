@@ -131,6 +131,11 @@ espejo, tapas activas, capas de ventana apagadas, caras opacas en reposo y a
   opacidad, placa y LOD ajustables.
 - **Activación**: Meta+C (reasignable); el cubo sale solo en la pantalla donde
   lo activaste, y un clic en otra lo cierra.
+- **Teclado**: `h`/`l` desplazan la vista a izquierda/derecha y `j`/`k`
+  abajo/arriba 5 grados, y el giro se detiene en los bordes de una forma
+  limitada; Izquierda/Derecha pasan al escritorio anterior/siguiente,
+  Arriba/Abajo acercan/alejan el zoom, Intro/Espacio cambian al escritorio
+  centrado y Esc cierra.
 
 ## Requisitos
 
