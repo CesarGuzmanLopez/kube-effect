@@ -13,29 +13,28 @@ import "../../domain/common/constants/core.js" as Constants
 // qmllint: effect.* and effect.configuration.* are KWin context properties.
 // qmllint disable unqualified
 
-// ScreenCube: the Cube instance for this screen. Static effect wiring
-// (RAW kcfg + Constants resolvers) lives here; ScreenView feeds only the
-// live bindings (pose, gate, LOD, opacities) at the call site.
+// Cube instance for one output: static effect wiring (RAW kcfg + Constants
+// resolvers). ScreenView feeds the live bindings at the call site.
 Cube {
   id: cube
 
   // --- solid (RAW kcfg; resolved in Cube.qml) ---
-  // A factory preset overlays these solid keys while set; None/Custom
-  // answer the manual KCM values (all ScreenCube RAW keys resolve in Cube).
+  // A preset overlays these solid keys while set; None/Custom answer the
+  // manual KCM values.
   faceDisplacement: Constants.presetPick(effect.configuration.Preset, "CubeFaceDisplacement", effect.configuration.CubeFaceDisplacement)
-  // Constants.shape coerces any hand-edited kwinrc value to Polygon;
-  // below 3 desktops Cube picks flat sheet vs three-slot drum.
+  // Coerced to Polygon on a hand-edited value; Cube picks sheet vs drum below
+  // 3 desktops.
   shape: Constants.shape(Constants.presetPick(effect.configuration.Preset, "Shape", effect.configuration.Shape))
-  // GlobeCapShare: plain range key (no preset overlays it), a share of the
-  // sphere's area; Cube resolves it and the cap pair capsOn gate.
+  // GlobeCapShare: share of the sphere area, no preset overlay; Cube resolves
+  // it and gates the cap pair.
   globeCapShare: effect.configuration.GlobeCapShare
-  // StarPointDepth: plain range key for the even-count star outline; Cube
-  // clamps it and only the point-per-panel branch reads it.
+  // StarPointDepth: star outline depth; Cube clamps it, only the
+  // point-per-panel layout reads it.
   starPointDepthRaw: effect.configuration.StarPointDepth
 
-  // --- background: the hull's, reused by the cap Background content ---
-  // Same resolution as ScreenView's 2D hull: an empty SkyBox in Image mode
-  // paints the bundled panorama (DEFAULT_PANORAMA_PATH), never a new path.
+  // --- background: the hull's source, reused by the Cap Background content ---
+  // An empty SkyBox in Image mode paints the bundled panorama
+  // (DEFAULT_PANORAMA_PATH).
   backgroundMode: Constants.backgroundMode(Constants.presetPick(effect.configuration.Preset, "Background", effect.configuration.Background))
   backgroundImageSource: {
     const source = Constants.backgroundImageSource(effect.configuration.SkyBox);
@@ -44,7 +43,7 @@ Cube {
     }
     return Qt.resolvedUrl("../../../" + Constants.DEFAULT_PANORAMA_PATH);
   }
-  backgroundEquirect: Constants.usesEquirectMapping(effect.configuration.BackgroundImageLayout, backgroundImageSource.length > 0)
+  backgroundEquirect: Constants.usesEquirectMapping(effect.configuration.BackgroundImageLayout)
   backgroundImageFit: Constants.imageFit(effect.configuration.BackgroundImageFit)
   backgroundColor: effect.configuration.BackgroundColor
   backgroundColor2: effect.configuration.BackgroundColor2
@@ -52,13 +51,10 @@ Cube {
   backgroundGradientStop: effect.configuration.BackgroundGradientStop
 
   // --- caps: RAW per-side kwinrc (resolved per cap in CapsPair) ---
-  // Caps and window layers: RAW config values; Cube resolves every
-  // enum/range through the pure helpers, so a hand-edited kwinrc cannot
-  // reach the paint with a broken index or out-of-range value.
+  // RAW config; Cube resolves every enum and range, so a hand-edited kwinrc
+  // cannot reach the paint with a broken index.
   capTop: Constants.presetPick(effect.configuration.Preset, "CapTop", effect.configuration.CapTop)
   capBottom: Constants.presetPick(effect.configuration.Preset, "CapBottom", effect.configuration.CapBottom)
-  // Independent caps: raw per-side kwinrc values; CapsPair resolves
-  // them per cap (the same raw pattern above).
   capTopContent: effect.configuration.CapTopContent
   capBottomContent: effect.configuration.CapBottomContent
   capTopColor: effect.configuration.CapTopColor
@@ -81,8 +77,9 @@ Cube {
   windowLayerGap: effect.configuration.WindowLayerGap
   windowLayerLodFaces: effect.configuration.WindowLayerLodFaces
   windowLayerPlateOpacity: effect.configuration.WindowLayerPlateOpacity
-  windowLayerShadow: effect.configuration.WindowLayerShadow
   windowLayerDeform: effect.configuration.WindowLayerDeform
+
+  // --- interior: image, model and spin (RAW; resolved in Interior.qml) ---
   interiorSource: Constants.presetPick(effect.configuration.Preset, "InteriorSource", effect.configuration.InteriorSource)
   interiorModelFile: effect.configuration.ModelFile
   interiorModelExample: effect.configuration.ModelExample
@@ -140,11 +137,8 @@ Cube {
   floorColor: effect.configuration.FloorColor
   floorIOR: effect.configuration.FloorIOR
   floorOpacity: effect.configuration.FloorOpacity
-  // Reflection selectors: only an explicit false drops that part of the
-  // mirror (default true); the hull always reflects while the floor shows.
+  // Only an explicit false drops that part of the mirror; the hull always
+  // reflects while the floor shows.
   floorReflectWindows: Constants.floorReflectWindows(effect.configuration.FloorReflectWindows)
   floorReflectInterior: Constants.floorReflectInterior(effect.configuration.FloorReflectInterior)
-
-  // Live bindings (camera pose, gate, LOD, opacities, screen identity)
-  // stay at the ScreenView call site.
 }

@@ -4,19 +4,18 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Christmas low-quality materials: flat festive colors for the mesh tree,
-// gifts, snowman and santa. Single responsibility: the low-quality palette.
-// One fade drives every alpha (the leader stays opaque, the mirror blends).
+// Low-quality palette for the mesh tree, gifts, snowman and Santa: one fade
+// drives every alpha (the leader stays opaque, the mirror blends).
 
 import QtQuick3D
 
 Node {
   id: mats
 
-  // --- inputs (bound by ChristmasScene.qml) -------------------------------
+  // --- inputs (bound by ChristmasScene.qml) ---
   property real fade: 1
 
-  // --- outputs -------------------------------------------------------------
+  // --- outputs ---
   readonly property Material tree: treeMaterial
   readonly property Material trunk: trunkMaterial
   readonly property Material gift: giftMaterial

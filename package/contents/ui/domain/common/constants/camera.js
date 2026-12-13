@@ -9,11 +9,10 @@
 const isFiniteNumber = Helpers.isFiniteNumber;
 const finiteOr = Helpers.finiteOr;
 
-// Shape: Polygon puts flat faces on the N-gon; Cylinder bends the same
-// faces into isometric arcs; Globe curves them on both axes over the sphere
-// of radius R (band + spherical caps); Star folds 3-4 and odd counts into an
-// inverted V and folds one panel per point at even counts 6+. Below 3
-// desktops the sheet/drum choice is Cube's.
+// Shape: Polygon spreads flat faces on the N-gon, Cylinder bends them into
+// isometric arcs, Globe curves them over the sphere of radius R (band plus
+// spherical caps) and Star folds one panel per point at even counts 6+, an
+// inverted V otherwise. Below 3 desktops the sheet/drum choice is Cube's.
 const Shape = {
   Polygon: 0,
   Cylinder: 1,
@@ -22,19 +21,16 @@ const Shape = {
 };
 
 // Star: 3-4 desktops and every odd count fold each panel into an inverted V
-// (crease towards the axis) so the ring closes through the fold chord; even
-// counts from 6 up fold ONE panel over each star point, so the desktops cover
-// all 2N sides. The fold ring puts the node on the apothem so the outer
-// corners meet exactly, and the tank keeps a margin off the tangent core. The
-// inverted-V fold is capped at 20 deg; the 30 %-of-the-apothem rule lowers it
-// further (N=3: ~9.8 deg, N=4: ~16.7 deg). starGeometry.js owns the rule and
-// the math.
+// (crease towards the axis, node on the apothem so the outer corners meet);
+// even counts from 6 up fold ONE panel over each star point. This caps the
+// fold at 20 deg and starGeometry.js lowers it further (N=3 ~9.8 deg,
+// N=4 ~16.7 deg).
 const STAR_TENT_DEG = 20;
 
 // Star even counts: inner/outer point ratio of the 2N-point outline, in
-// percent. 70 (factory) cuts a deep star, 40 the flattest and 95 the
-// sharpest; the outer radius is solved from it so every side stays exactly
-// half a face wide. Only the point-per-panel branch reads it.
+// percent (lower = sharper points). The outer radius is solved from it so
+// every side stays exactly half a face wide; only the point-per-panel branch
+// reads it.
 const DEFAULT_STAR_POINT_DEPTH = 70;
 const STAR_POINT_DEPTH_MIN = 40;
 const STAR_POINT_DEPTH_MAX = 95;
@@ -49,8 +45,8 @@ function starPointDepth(raw) {
   return Math.min(STAR_POINT_DEPTH_MAX, Math.max(STAR_POINT_DEPTH_MIN, Math.floor(value)));
 }
 
-// CubeFaceDisplacement schema default: 0 px between faces (glued,
-// virgin-cube parity); positive separates them, negative overlaps.
+// CubeFaceDisplacement default: 0 px between faces (glued); positive
+// separates them, negative overlaps.
 const DEFAULT_CUBE_FACE_DISPLACEMENT = 0;
 
 // Unknown -> Polygon: a bad entry still paints the plain N-gon.
@@ -98,9 +94,8 @@ function drawOnScreen(cursorScreenOnly, cursorScreenName, sceneScreenName) {
   return captured === "" || captured === sceneScreenName;
 }
 
-// Face opacity at rest / while rotating. Applied to the MATERIAL, so the
-// cylinder mesh inherits it. Floor 0.1: a fully invisible face cannot be
-// clicked. Result in [0.1, 1].
+// Face opacity at rest or while rotating, applied to the MATERIAL so the
+// cylinder mesh inherits it. Floor 0.1 keeps an invisible face clickable.
 function faceOpacity(restOpacity, rotationOpacity, rotating) {
   let value = finiteOr(rotating === true ? rotationOpacity : restOpacity);
   if (value === null) {
@@ -188,8 +183,8 @@ function clampAzimuthRange(azimuth, min, max) {
   if (!isFiniteNumber(angle)) {
     return 0;
   }
-// Check null BEFORE Number: Number(null) is 0, so coercing first would
-// turn the open range into the degenerate [0, 0].
+  // Check null BEFORE Number: Number(null) is 0, so coercing first would turn
+  // the open range into the degenerate [0, 0].
   if (min === null || min === undefined || max === null || max === undefined) {
     return angle;
   }

@@ -1,32 +1,31 @@
 #!/usr/bin/env bash
-# kube-effect — KWin ANIDADO para probar el cubo A MANO.
+# kube-effect - KWin anidado para probar el cubo a mano.
 #
 #   ./scripts/kwin-nested-test.sh              # abre el anidado con el efecto
-#   ./scripts/kwin-nested-test.sh --no-test-wallpaper # wallpaper del sistema
+#   ./scripts/kwin-nested-test.sh --no-test-wallpaper # sin wallpaper de prueba
 #   ./scripts/kwin-nested-test.sh --help
 #
-# Abre un escritorio KWin VIRTUAL (ventana 1600x900 sobre tu sesión) como si
-# fuera una INSTALACIÓN LIMPIA: kwinrc de fábrica, 3 escritorios virtuales (KUBE_NESTED_DESKTOPS), una
-# ventana por cara y plasmashell con el panel y un WALLPAPER DE PRUEBA
-# direccional generado por el propio arnés (izquierda/derecha/arriba/abajo,
-# cuadrante magenta y rejilla; --no-test-wallpaper vuelve al wallpaper
-# del sistema). Plasma no admite un wallpaper por escritorio virtual (KDE bug
-# 155150), así que cada escritorio se reconoce por la app que el arnés lanza
-# en él (konsole/dolphin/kate por defecto). Los plasmoids descargados no se
-# ven (XDG_DATA_HOME temporal), así que sus errores no ensucian la prueba.
+# Abre un escritorio KWin VIRTUAL (ventana 1600x900 sobre tu sesión) como una
+# INSTALACIÓN LIMPIA: kwinrc de fábrica, 3 escritorios virtuales
+# (KUBE_NESTED_DESKTOPS), una ventana por cara y plasmashell con el panel y el
+# wallpaper del sistema. Con KUBE_NESTED_WALLPAPER=test, un WALLPAPER DE PRUEBA
+# direccional generado por el propio arnés (cuadrante magenta y marco en la
+# esquina superior-izquierda, flecha ARRIBA y rejilla). Plasma no admite un
+# wallpaper por escritorio virtual, así que cada escritorio se reconoce por la
+# app que el arnés lanza en él (konsole/dolphin/kate por defecto). Los plasmoids
+# descargados no se ven (XDG_DATA_HOME temporal).
 #
 # Dato para la prueba: dentro del anidado Meta+C NO llega (el KWin del host se
 # lo queda como atajo global). El arnés registra un atajo propio, por defecto
-# Meta+Shift+C (KUBE_NESTED_SHORTCUT=... para cambiarlo). Alternativa: el borde
-# superior con el puntero capturado (Ctrl derecho captura/suelta).
+# Meta+Shift+C (KUBE_NESTED_SHORTCUT=... para cambiarlo).
 #
-# LOGS EN VIVO: al terminar de arrancar, el script se queda siguiendo lo que
-# escriben kwin_wayland y, si se pidieron, plasmashell y el KCM del anidado.
-# Ctrl+C para TODO: deja de seguir y para el anidado entero.
-# --no-follow imprime el resumen y sale.
+# LOGS EN VIVO: al terminar de arrancar, el script sigue lo que escriben
+# kwin_wayland y, si se pidieron, plasmashell y el KCM del anidado. Ctrl+C para
+# TODO: deja de seguir y para el anidado entero. --no-follow imprime el resumen
+# y sale.
 #
-# NO saca capturas de pantalla. El usuario hace las pruebas DIRECTAMENTE en esa
-# ventana anidada: le da foco y pulsa Meta+C para abrir/cerrar el cubo.
+# NO saca capturas: las pruebas las hace el usuario DIRECTAMENTE en la ventana
+# anidada, dándole foco y pulsando el atajo del cubo.
 #
 # Aislamiento (nunca toca tu sesión):
 #   * bus D-Bus propio (dbus-run-session)
@@ -42,7 +41,6 @@
 #     y addr. Se reusa entre lanzamientos; solo se borra cuando el arnés
 #     detiene su propio anidado (con --no-follow el anidado vive y persiste)
 # Para parar: kill del pid que se imprime al final.
-# se aconseja cerrar el anterior proceso para que no se consuma muchos recursos
 #
 set -u
 cd "$(dirname "$0")/.." || exit 1
@@ -52,15 +50,13 @@ usage() {
 uso: scripts/kwin-nested-test.sh [--no-plasma] [--no-apps]
                       [--no-follow] [--no-test-wallpaper] [--help]
 
-  Por defecto: como una INSTALACIÓN LIMPIA de Plasma — kwinrc de fábrica,
-  escritorios virtuales (KUBE_NESTED_DESKTOPS, 3 por defecto: el mínimo que el
-  acuario Atlantis necesita), una ventana por
-  cara y plasmashell con el panel y un
-  WALLPAPER DE PRUEBA direccional generado al arrancar (IZQ/DER/ARR/ABA en los
-  bordes, cuadrante magenta en la esquina superior-izquierda
-  y rejilla cada 100 px) más una app distinta por escritorio.
-  Sirve para ver de un vistazo rotaciones y espejos de caras y tapas, por
-  dónde asoma el casco y que la cara k muestra el escritorio k.
+  Por defecto: como una INSTALACIÓN LIMPIA de Plasma (kwinrc de fábrica,
+  KUBE_NESTED_DESKTOPS escritorios virtuales, 3 = el mínimo que el acuario
+  Atlantis necesita), una ventana por cara y plasmashell con el panel y el
+  wallpaper del sistema. Con KUBE_NESTED_WALLPAPER=test se genera un WALLPAPER
+  DE PRUEBA direccional (cuadrante magenta y marco en la esquina
+  superior-izquierda, flecha ARRIBA y rejilla cada 100 px) y se lanza una app
+  distinta por escritorio.
   Los plasmoids DESCARGADOS no se cargan: el anidado usa XDG_DATA_HOME
   temporal, así que ni ~/.local/share/plasma/plasmoids (ni sus errores)
   aparece en la prueba; solo lo que trae el paquete del sistema.
@@ -72,8 +68,8 @@ uso: scripts/kwin-nested-test.sh [--no-plasma] [--no-apps]
   --all           plasmashell + ventanas (es el defecto)
   --no-follow     no sigue los logs: imprime el resumen y termina (el anidado
                   sigue vivo; se para con el 'kill' que imprime)
-  (KUBE_NESTED_WALLPAPER=ruta)  usa una imagen concreta; por defecto el sistema
-                  wallpaper por defecto de Plasma
+  (KUBE_NESTED_WALLPAPER=ruta)  usa una imagen concreta en lugar del wallpaper
+                  del sistema
   -h, --help      muestra esta ayuda
 
 Variables de entorno:
@@ -82,10 +78,9 @@ Variables de entorno:
                   "*=true" enciende también qt.qml.* y ahoga el anidado con
                   miles de líneas/s: úsalo solo para cazar un fallo concreto
   KUBE_NESTED_INHERIT_EFFECT_SECTION=1
-                  hereda [Effect-kube-effect] del kwinrc del host (el
-                  comportamiento antiguo). Por defecto (0) NO se hereda: el
-                  efecto arranca con los defaults de instalación del esquema
-                  (espejo puro + panorama 360 incluido)
+                  hereda [Effect-kube-effect] del kwinrc del host. Por defecto
+                  (0) NO se hereda: el efecto arranca con los defaults de
+                  instalación del esquema (espejo puro + panorama 360 incluido)
   KUBE_NESTED_WAYLAND_DEBUG=1  vuelca tambien el protocolo Wayland
                   (millares de lineas; solo para cazar deadlocks de eventos)
   KUBE_NESTED_IMPORT_TRACE=1  deja QML_IMPORT_TRACE=1 en el anidado (miles de
@@ -103,10 +98,11 @@ Variables de entorno:
                   queda antes de que la ventana anidada reciba la tecla
   KUBE_NESTED_APPS="konsole dolphin kate"
                   lista de ventanas a repartir entre los escritorios
-  KUBE_NESTED_WALLPAPER=system|ruta
-                  test (defecto): wallpaper direccional generado en línea
-                  (solo con plasmashell y KUBE_NESTED_CONFIG=clean)
-                  system: wallpaper del sistema (defecto); ruta: una imagen
+  KUBE_NESTED_WALLPAPER=test|system|ruta
+                  system (defecto): wallpaper del sistema
+                  test: wallpaper direccional generado en línea (solo con
+                  plasmashell y KUBE_NESTED_CONFIG=clean)
+                  ruta: una imagen concreta
 EOF
 }
 
@@ -167,9 +163,8 @@ if [ -z "$TEST_WP" ]; then
     TEST_WP=0
     ;;
   *)
-    # Una RUTA a una imagen: se usa tal cual (capturas de pantalla con un fondo
-    # decente). Sin el patrón direccional, que solo existe para identificar la
-    # cara k en las pruebas.
+    # Una RUTA a una imagen: se usa tal cual, sin el patrón direccional (que
+    # solo existe para identificar la cara k).
     if [ -f "${KUBE_NESTED_WALLPAPER}" ]; then
       TEST_WP=1
       WP_FILE="${KUBE_NESTED_WALLPAPER}"
@@ -182,15 +177,11 @@ if [ -z "$TEST_WP" ]; then
 fi
 
 SOCK="kube-effect-nested-0"
-# El backend ffmpeg de QtMultimedia sondea dispositivos de aceleración por HW al
-# construir el MediaPlayer, y uno de ellos (vaapi) abre el X11 display con
-# XOpenDisplay. Dentro del anidado eso es un bloqueo MUTUO: el hilo principal de
-# kwin_wayland se queda en xcb_connect_to_fd esperando a su propio Xwayland, y
-# ese Xwayland necesita el bucle de eventos de KWin para terminar de nacer. El
-# resultado es el "se traba, no lanza el efecto y no hay nada en el log" (pila:
-# QuickSceneEffect::addScreen → QQuickMediaPlayer → av_hwdevice_ctx_create →
-# XOpenDisplay → __poll). Vaciar la lista deja el sondeo HW apagado y el
-# MediaPlayer se construye sin tocar X11.
+# El backend ffmpeg de QtMultimedia sondea la aceleración por HW al construir el
+# MediaPlayer, y uno de esos dispositivos (vaapi) abre el display X11 con
+# XOpenDisplay. Dentro del anidado es un bloqueo mutuo: kwin_wayland espera en
+# xcb_connect_to_fd a su propio Xwayland, que necesita el bucle de eventos de
+# KWin para nacer. Vaciar la lista apaga el sondeo HW.
 export QT_FFMPEG_DECODING_HW_DEVICE_TYPES="${QT_FFMPEG_DECODING_HW_DEVICE_TYPES-}"
 RUN="$(id -u)"
 SAY() { echo "[$(date +%H:%M:%S)] $*"; }
@@ -200,13 +191,11 @@ if [ "$PLASMA" -eq 0 ] && [ "$APPS" -eq 0 ]; then
 fi
 
 # Private per-uid harness root under ${TMPDIR:-/tmp}: 0700, owner-verified,
-# symlinks refused, every rm -rf anchored — a fixed /tmp name could be
-# pre-created or symlinked by any local user to hijack the nested config, the
-# logs and the cleanup. Reuse across runs is PRESERVED on purpose: the data
-# dir keeps the installed effect package (kpackagetool6 --upgrade stays
-# incremental) and --no-follow leaves a live nested reading $CFG, so the name
-# is deterministic (uid-suffixed) instead of a fresh mktemp -d. The helpers
-# below are inline: this is the only shell script of its kind in the repo.
+# symlinks refused, every rm -rf anchored, because a fixed /tmp name could be
+# pre-created or symlinked by any local user to hijack the nested config and the
+# cleanup. The name is deterministic (uid-suffixed) on purpose: the data dir
+# keeps the installed effect package and --no-follow leaves a live nested
+# reading $CFG, so the tree must survive across runs (no fresh mktemp -d).
 nested_harness_root_prepare() {
   local tmpbase="${TMPDIR:-/tmp}"
   tmpbase="${tmpbase%/}"
@@ -225,12 +214,10 @@ nested_harness_root_prepare() {
     HARNESS_ROOT=""
     return 1
   fi
-  # -m 700 covers the leaf from the very first instant (no 0755 window
-  # where someone else could plant a symlink inside); with -p, intermediate
-  # dirs of an unusual TMPDIR keep the umask, which is fine because only
-  # the leaf holds our state. The chmod below normalises a pre-existing dir
-  # of ours that had laxer bits. Safe: the checks above prove it is our own
-  # real directory, never a link.
+  # -m 700 covers the leaf from the first instant (no window where someone else
+  # could plant a symlink inside); with -p the intermediate dirs of an unusual
+  # TMPDIR keep the umask, and only the leaf holds our state. The chmod below
+  # normalises a pre-existing dir of ours with laxer bits.
   # shellcheck disable=SC2174
   if ! mkdir -m 700 -p "$HARNESS_ROOT" 2>/dev/null; then
     printf 'error: no pude crear %s\n' "$HARNESS_ROOT" >&2
@@ -257,14 +244,10 @@ nested_harness_rm_rf() {
   if [ -L "$HARNESS_ROOT" ] || [ ! -d "$HARNESS_ROOT" ] || [ ! -O "$HARNESS_ROOT" ]; then
     return 1
   fi
-  # Anchor on the RESOLVED root, and compare resolved targets. A textual
-  # prefix test is not enough: "$HARNESS_ROOT/../elsewhere" starts with
-  # "$HARNESS_ROOT/" and would rm OUTSIDE the tree (reproduced: a sibling
-  # directory was removed with rc=0). Resolving is also what keeps a
-  # legitimate TMPDIR that contains ".." working - a literal ".." guard
-  # would refuse "$HARNESS_ROOT/config" whenever the root path itself
-  # carried one. readlink -f resolves the existing part of a missing path
-  # too, so "$CFG/kwinrc" before it is written still compares correctly.
+  # Compare RESOLVED paths: a textual prefix test accepts
+  # "$HARNESS_ROOT/../elsewhere" and would rm outside the tree, while a literal
+  # ".." guard breaks a legitimate TMPDIR that contains one. readlink -f also
+  # resolves the existing part of a not-yet-written path.
   local root_real target_real
   root_real=$(readlink -f "$HARNESS_ROOT" 2>/dev/null)
   [ -n "$root_real" ] || return 1
@@ -287,15 +270,13 @@ if ! nested_harness_root_prepare; then
   exit 1
 fi
 CFG="$HARNESS_ROOT/config"
-# Data dir propia: una instalación limpia no tiene plasmoids descargados, así que
-# el anidado tampoco debe ver los del host (~/.local/share/plasma/plasmoids).
-# El paquete del efecto se instala aquí: kpackagetool6 respeta XDG_DATA_HOME.
-# Se pasa por línea de mando a cada proceso del anidado.
+# Data dir propia: una instalación limpia no tiene plasmoids descargados, así
+# que el anidado no debe ver los del host (~/.local/share/plasma/plasmoids). El
+# paquete del efecto se instala aquí: kpackagetool6 respeta XDG_DATA_HOME.
 DATA="$CFG/data"
 # XDG_CACHE_HOME también va dentro del árbol: sin él el anidado comparte la
-# caché de QML/KWin del host y puede ejecutar QML VIEJO (un main.qml que ya se
-# corrigió sigue fallando dentro del anidado). QML_DISABLE_DISK_CACHE remata el
-# caso: el anidado siempre parsea el paquete que acaba de instalar.
+# caché de QML/KWin del host y puede ejecutar QML viejo. QML_DISABLE_DISK_CACHE
+# remata el caso: el anidado siempre parsea el paquete que acaba de instalar.
 CACHE="$CFG/cache"
 STATE="$CFG/state"
 mkdir -p "$CFG" "$DATA" "$CACHE" "$STATE"
@@ -306,11 +287,10 @@ KWIN_LOG="$HARNESS_ROOT/nested.log"
 PLASMA_LOG="$HARNESS_ROOT/plasma.log"
 CHILD_PIDS=()
 
-# Exit cleanup: the tree is removed ONLY when this run stopped its own nested
-# (CLEAN_TREE=1, set by Ctrl+C/TERM and by the "compositor ended" path).
-# With --no-follow the nested stays alive reading $CFG so the tree persists
-# The nested tree persists with --no-follow, and error exits keep logs for forensics.
-# nested_harness_rm_rf refuses anything not anchored to $HARNESS_ROOT.
+# The tree is removed ONLY when this run stopped its own nested (CLEAN_TREE=1,
+# set by Ctrl+C/TERM and by the "compositor ended" path). With --no-follow the
+# nested stays alive reading $CFG, and error exits keep the logs, so the tree
+# persists; nested_harness_rm_rf refuses anything not anchored to $HARNESS_ROOT.
 CLEAN_TREE=0
 cleanup_on_exit() {
   [ "$CLEAN_TREE" -eq 1 ] || return 0
@@ -320,11 +300,10 @@ cleanup_on_exit() {
 }
 trap cleanup_on_exit EXIT
 
-# A pid read from the harness pidfile is only our nested KWin when it is
-# numeric AND its comm is kwin_wayland: a stale pidfile could otherwise name
-# (and kill) any process.
-# The pidfile is written by the inner shell right before "exec kwin_wayland", so
-# it holds the compositor itself and not dbus-run-session.
+# A pid from the harness pidfile is only our nested KWin when it is numeric AND
+# its comm is kwin_wayland: a stale pidfile could otherwise name (and kill) any
+# process. The inner shell writes it right before "exec kwin_wayland", so it
+# holds the compositor and not dbus-run-session.
 is_nested_pid() {
   case "$1" in
   '' | *[!0-9]*) return 1 ;;
@@ -363,11 +342,10 @@ if [ -f "$PIDFILE" ]; then
 fi
 rm -f "/run/user/$RUN/$SOCK" "/run/user/$RUN/$SOCK.lock" "$ADDR"
 
-# 2. Instalar el efecto en la data aislada (para que el anidado lo encuentre,
-#    y solo él: el host no se entera de esta copia).
-# --upgrade can report success without writing the isolated tree and
-# --install refuses an existing package: remove first, install, then prove the
-# metadata landed where the nested compositor reads it.
+# 2. Instalar el efecto en la data aislada: solo el anidado lo encuentra.
+# --install refuses an existing package and --upgrade can report success without
+# writing the tree, so: remove first, install, then prove the metadata landed
+# where the nested compositor reads it.
 rm -rf "$DATA/kwin/effects/kube-effect"
 if XDG_DATA_HOME="$DATA" kpackagetool6 --type KWin/Effect --install "$(pwd)/package/" >/dev/null 2>&1; then
   SAY "efecto instalado en $DATA"
@@ -377,12 +355,10 @@ fi
 [ -f "$DATA/kwin/effects/kube-effect/metadata.json" ] || SAY "ERROR: el paquete no quedó instalado en $DATA"
 
 # 3. Config del anidado. KUBE_NESTED_CONFIG=clean (defecto) = FÁBRICA: no se
-#    copia tu kwinrc, así que el anidado se comporta como una instalación limpia
-#    de Plasma (sin tus efectos, atajos ni ajustes personales). La sección
-#    [Effect-kube-effect] tampoco se hereda por defecto: el efecto arranca con
-#    los defaults de instalación del esquema (KUBE_NESTED_INHERIT_EFFECT_SECTION=1
-#    la copia del host, el comportamiento antiguo). KUBE_NESTED_CONFIG=host =
-#    kwinrc completo del host y todos los demás efectos apagados.
+#    copia tu kwinrc, así que el anidado corre sin tus efectos, atajos ni ajustes
+#    personales, y [Effect-kube-effect] tampoco se hereda salvo
+#    KUBE_NESTED_INHERIT_EFFECT_SECTION=1. KUBE_NESTED_CONFIG=host copia el
+#    kwinrc completo del host y apaga los demás efectos.
 nested_harness_rm_rf "$CFG/kwinrc" "$CFG/kwinrc.tmp"
 CONFIG_MODE="${KUBE_NESTED_CONFIG:-clean}"
 
@@ -406,10 +382,7 @@ esac
 kwriteconfig6 --file "$CFG/kwinrc" --group Desktops --key Number "$DESKTOPS"
 kwriteconfig6 --file "$CFG/kwinrc" --group Desktops --key Rows 1
 
-# En limpio: la sección del efecto NO se hereda por defecto — el anidado
-# arranca con los defaults de instalación del esquema (espejo puro + panorama
-# incluido), como una instalación de la tienda. KUBE_NESTED_INHERIT_EFFECT_SECTION=1
-# la copia del host (comportamiento antiguo) para probar TU configuración.
+# [Effect-kube-effect] solo se hereda con KUBE_NESTED_INHERIT_EFFECT_SECTION=1.
 if [ "$CONFIG_MODE" = "clean" ] && [ "${KUBE_NESTED_INHERIT_EFFECT_SECTION:-0}" != "1" ]; then
   SAY "sección [Effect-kube-effect] NO heredada (defecto): defaults de instalación (KUBE_NESTED_INHERIT_EFFECT_SECTION=1 hereda la del host)"
 elif [ "$CONFIG_MODE" = "clean" ] && [ -f "$HOME/.config/kwinrc" ]; then
@@ -426,19 +399,10 @@ elif [ "$CONFIG_MODE" = "clean" ] && [ -f "$HOME/.config/kwinrc" ]; then
   rm -f "$CFG/kube-effect-section.tmp"
 fi
 
-# NO se fuerzan bordes de pantalla. El puntero virtual del anidado arranca
-# en la esquina superior izquierda, o sea SOBRE el borde superior: con
-# BorderActivate=1 el ScreenEdgeHandler disparaba solo y el cubo se abria y
-# se cerraba sin tocar nada (parecia un efecto inestable). La via de
-# activacion del anidado es el atajo del paso 3b.
-if [ "$CONFIG_MODE" = "clean" ]; then
-  SAY "sin bordes de pantalla forzados (el puntero del anidado vive en la esquina: un borde dispararia solo)"
-fi
-
 # En modo host se apagan los demás efectos (menos carga y menos ruido); en modo
-# limpio no hay efectos del host que apagar. KUBE_NESTED_KEEP_EFFECTS="blur,"
-# "screenshot" conserva los que indiques (screenshot hace falta para thumbnails
-# y wallpapers reales).
+# limpio no hay efectos del host que apagar. KUBE_NESTED_KEEP_EFFECTS="blur,screenshot"
+# conserva los que indiques (screenshot hace falta para thumbnails y wallpapers
+# reales).
 if [ "$CONFIG_MODE" = "host" ]; then
   KEEP_EFFECTS="${KUBE_NESTED_KEEP_EFFECTS:-}"
   awk -v keep="$KEEP_EFFECTS" '
@@ -456,11 +420,10 @@ if [ "$CONFIG_MODE" = "host" ]; then
     ' "$CFG/kwinrc" >"$CFG/kwinrc.tmp" && mv "$CFG/kwinrc.tmp" "$CFG/kwinrc"
 fi
 kwriteconfig6 --file "$CFG/kwinrc" --group Plugins --key kube-effectEnabled true
-# 3b. Atajo del anidado. Con o sin captura de puntero, el teclado pasa ANTES por
-#     el compositor del host: si el host tiene kube-effect activo, su KWin tiene
-#     "[kwin] Kube Effect=Meta+C" registrado y se come la tecla, así que dentro
-#     del anidado no pasa nada. Si el host NO lo tiene activo, Meta+C está libre
-#     y es lo más cómodo. KUBE_NESTED_SHORTCUT manda siempre.
+# 3b. Atajo del anidado. El teclado pasa ANTES por el compositor del host: si el
+#     host tiene kube-effect activo, su "[kwin] Kube Effect=Meta+C" se come la
+#     tecla y dentro del anidado no pasa nada. Si no lo tiene activo, Meta+C
+#     está libre. KUBE_NESTED_SHORTCUT manda siempre.
 HOST_KUBE_ON=$(kreadconfig6 --file "$HOME/.config/kwinrc" --group Plugins \
   --key kube-effectEnabled 2>/dev/null || true)
 if [ -n "${KUBE_NESTED_SHORTCUT:-}" ]; then
@@ -474,16 +437,15 @@ SAY "atajo del cubo en el anidado: $NESTED_SHORTCUT (host kube-effect=$HOST_KUBE
 kwriteconfig6 --file "$CFG/kglobalshortcutsrc" --group kwin --key "Kube Effect" \
   "$NESTED_SHORTCUT,$NESTED_SHORTCUT,Toggle Kube Effect"
 # NO se fuerza el modo de fondo: el anidado prueba la configuración del efecto.
-# Forzar Background=1 (Image) sobre un kwinrc con Background=Video y SkyBox
-# apuntando a un .mp4 dejaba el casco sin pintar y parecía un fallo del efecto.
+# Forzar Background=1 (Image) sobre un kwinrc con Background=Video pisa el
+# SkyBox y deja el casco sin pintar.
 
-# 3c. Wallpaper de prueba: un PNG direccional generado en línea (PIL, sin
-#    asset binario en el repo) aplicado al containment de escritorio del
-#    anidado. Plasma no admite un wallpaper distinto por escritorio virtual
-#    (sin claves por escritorio en el plugin org.kde.image; upstream abierto:
-#    KDE bug 155150), así que el patrón direccional es ÚNICO y la cara k se
-#    identifica por la app que el paso 5 lanza en ese escritorio. En modo host
-#    y sin plasmashell no se impone nada.
+# 3c. Wallpaper de prueba: un PNG direccional generado en línea (PIL, sin asset
+#    binario en el repo) aplicado al containment de escritorio del anidado.
+#    Plasma no admite un wallpaper distinto por escritorio virtual (org.kde.image
+#    no tiene claves por escritorio), así que el patrón es único y la cara k se
+#    identifica por la app que el paso 5 lanza en ese escritorio. En modo host y
+#    sin plasmashell no se impone nada.
 WP_PNG=""
 WP_STATUS=""
 if [ "$TEST_WP" -eq 0 ]; then
@@ -539,11 +501,10 @@ PYW
   fi
 fi
 
-# Undo a wallpaper patch from an earlier run: the config tree is REUSED across
-# launches, so a stale appletsrc would keep pointing at the test PNG even with
-# --no-test-wallpaper. Only files that reference OUR generated wallpaper are
-# removed (plasmashell rebuilds them factory-default on the next start); the
-# rm goes through the anchored helper.
+# The config tree is reused across launches, so an appletsrc from a previous run
+# still points at the test PNG even with --no-test-wallpaper. Only files that
+# reference OUR generated wallpaper are removed (plasmashell rebuilds them
+# factory-default); the rm goes through the anchored helper.
 if [ -z "$WP_PNG" ]; then
   while IFS= read -r old_appletsrc; do
     [ -n "$old_appletsrc" ] || continue
@@ -558,32 +519,29 @@ fi
 #    Wayland: sin --xwayland. El proyecto no apunta a X11, y levantar un Xwayland
 #    dentro del anidado abre un bloqueo mutuo con el sondeo HW de ffmpeg (ver el
 #    export QT_FFMPEG_DECODING_HW_DEVICE_TYPES de arriba).
-#    Logs COMPLETOS del compositor: Qt calla por defecto las categorias debug/
-#    info (qt.qml.*, KWin.*), asi que se fuerzan todas y el patron anade tiempo,
-#    tipo y categoria a cada linea (sin ellos un console.warn o un binding loop
-#    quedan ilegibles o perdidos). KUBE_NESTED_LOG_RULES sustituye la regla; lo
-#    que siempre se apaga es el sondeo de portales/systemd (el bus privado no
-#    responde nunca) y qt.sql (spam del reloj de Plasma).
+#    Logs completos del compositor: Qt calla por defecto las categorías debug/
+#    info (qt.qml.*, KWin.*), así que se fuerzan y el patrón añade tiempo, tipo
+#    y categoría a cada línea; sin ellos un console.warn o un binding loop
+#    quedan ilegibles. KUBE_NESTED_LOG_RULES sustituye la regla; siempre se
+#    apagan el sondeo de portales/systemd (el bus privado no responde nunca) y
+#    qt.sql (spam del reloj de Plasma).
 # OJO: "*=true" NO. Enciende también qt.qml.* (resolución de tipos, bindings)
 # e imágenes: medido >3.000 líneas/s que bloquean el compositor anidado y
 # entierran el error que se busca. El console.warn del efecto no necesita
 # reglas (siempre sale), así que solo se encienden las categorías de KWin.
 LOG_RULES="${KUBE_NESTED_LOG_RULES:-kwin*=true;qt.qpa.services=false;qt.core.settings=false;qt.sql*=false}"
-# QML_IMPORT_TRACE=1 vuelca miles de líneas de resolución de tipos en CADA
-# carga/activación y falsea el tiempo de arranque: opt-in con
-# KUBE_NESTED_IMPORT_TRACE=1, nunca de fábrica. Se expande con ${var:+...}
-# (un array vacío entrecomillado rompe la lista de asignaciones de entorno:
-# el resto de VAR=... pasa a ser argumentos y el shell intenta ejecutarlos).
+# QML_IMPORT_TRACE=1 vuelca miles de líneas de resolución de tipos en cada
+# carga y falsea el tiempo de arranque: opt-in con KUBE_NESTED_IMPORT_TRACE=1,
+# nunca de fábrica.
 LOG_PATTERN='[%{time process} %{type} %{category}@%{file}:%{line}] %{message}'
 # WAYLAND_DEBUG=1 vuelca cada pedido/evento del protocolo (millares de lineas
 # por segundo): solo a demanda, no de fabrica.
 [ -n "${KUBE_NESTED_WAYLAND_DEBUG:-}" ] && export WAYLAND_DEBUG=1
 # Qt gates local-file XMLHttpRequest reads behind QML_XHR_ALLOW_FILE_READ; the
-# in-effect glTF animation player needs it to parse the user's .glb. Scoped to
-# the nested compositor only (the host session keeps its own environment).
-# Opt-in, EXPORTADO una vez: un ${var:+...} suelto en la lista de asignaciones
-# de entorno deja una palabra vacía y bash interpreta el siguiente VAR=... como
-# el comando ("QML_XHR_ALLOW_FILE_READ=1: orden no encontrada").
+# in-effect glTF animation player needs it for the user's .glb. Scoped to the
+# nested compositor. It goes in the environment list, not as a bare ${var:+...}:
+# an empty expansion leaves a word and bash reads the next VAR= as the command
+# ("orden no encontrada").
 if [ -n "${KUBE_NESTED_IMPORT_TRACE:-}" ]; then
   SAY "QML_IMPORT_TRACE activado: traza de imports en el log (mucho ruido)"
   export QML_IMPORT_TRACE=1
@@ -609,8 +567,8 @@ if [ -z "$NBA" ]; then
   SAY "error: el bus del anidado no arrancó; mira $KWIN_LOG"
   exit 1
 fi
-# The pidfile now carries the compositor pid (written by the inner sh before
-# exec): $! is only dbus-run-session, so cleanup targets the compositor pid.
+# From here on the pidfile carries the compositor pid: $! is only
+# dbus-run-session, so cleanup targets the compositor pid.
 NESTED_PID=$(cat "$PIDFILE" 2>/dev/null || true)
 SAY "nested pid=$NESTED_PID bus=$NBA socket=$SOCK"
 
@@ -640,25 +598,22 @@ else
 fi
 
 # 5. plasmashell dentro del anidado: panel y wallpaper. Con XDG_DATA_HOME
-#    temporal no se carga ningún plasmoid descargado (ni sus errores con Plasma
-#    6.8): solo los de /usr/share. Para quitarlo: --no-plasma.
-#    Con wallpaper de prueba el arranque va en DOS ETAPAS: (1) plasmashell
-#    arranca con config limpia y escribe él mismo su appletsrc de fábrica en
-#    $CFG (así no hay que adivinar el id del containment ni el vínculo con la
+#    temporal no se carga ningún plasmoid descargado: solo los de /usr/share.
+#    Para quitarlo: --no-plasma.
+#    Con wallpaper de prueba el arranque va en dos etapas: (1) plasmashell
+#    arranca con config limpia y escribe su appletsrc de fábrica en $CFG (así no
+#    hay que adivinar el id del containment ni el vínculo con la
 #    actividad/pantalla); (2) se para, se le pone el PNG al containment del
-#    escritorio con las claves medidas del host —
-#    [Containments][N] wallpaperplugin=org.kde.image y
-#    [Containments][N][Wallpaper][org.kde.image][General] Image=file://... —
-#    y se relanza leyendo esa config.
+#    escritorio ([Containments][N] wallpaperplugin=org.kde.image e
+#    [Containments][N][Wallpaper][org.kde.image][General] Image=file://...), y
+#    se relanza leyendo esa config.
 start_plasmashell() {
-  # Ruido ajeno al cubo, silenciado SOLO en el shell del anidado: Qt 6.12 avisa
+  # Ruido ajeno al cubo, silenciado solo en el shell del anidado: Qt avisa
   # "Final member StackingOrder is overridden in class QQmlDMAbstractItemModelData"
   # cada vez que un applet de Plasma monta un delegate sobre el WindowModel de
-  # KWin (el rol viene marcado final en C++). 20 avisos, todos
-  # de plasmashell y 0 de kwin_wayland, o sea ni del efecto ni de KWin. No se
-  # puede arreglar desde aquí (es de plasma-workspace/Qt); taparlo en el log del
-  # anidado deja legible lo que sí importa (las líneas kube-effect:).
-  # Si el usuario trae sus propias QT_LOGGING_RULES se conservan detrás.
+  # KWin. Viene de plasma-workspace/Qt y no se arregla desde aquí; taparlo deja
+  # legible lo que sí importa (las líneas kube-effect:). Si el usuario trae sus
+  # propias QT_LOGGING_RULES se conservan detrás.
   local rules="qt.qml.propertyCache.append=false${QT_LOGGING_RULES:+;$QT_LOGGING_RULES}"
   DBUS_SESSION_BUS_ADDRESS="$NBA" XDG_DATA_HOME="$DATA" XDG_CONFIG_HOME="$CFG" \
     XDG_CACHE_HOME="$CACHE" XDG_STATE_HOME="$STATE" WAYLAND_DISPLAY="$SOCK" QML_DISABLE_DISK_CACHE=1 \
@@ -756,8 +711,7 @@ else
   SAY "sin ventanas en el anidado (--no-apps: las 3 caras salen vacías)"
 fi
 
-# The hint is informational only: do not advertise a kill for a pid that is no
-# longer a nested kwin_wayland (or never was one).
+# Only advertise a kill for a pid that still is a nested kwin_wayland.
 if is_nested_pid "$NESTED_PID"; then
   STOP_HINT="kill $NESTED_PID"
 else
@@ -773,10 +727,9 @@ cat <<EOF
      (Este script NO toma capturas de pantalla.)
 
    1. Dale foco a la ventana del anidado (clic dentro).
-   2. Pulsa $NESTED_SHORTCUT para abrir / cerrar el cubo. Meta+C NO vale:
-      el compositor del host se queda ese atajo global y dentro del anidado
-      nunca llega a KWin. No hay borde de activacion: el puntero virtual vive
-      en la esquina superior izquierda y el borde dispararia solo.
+   2. Pulsa $NESTED_SHORTCUT para abrir / cerrar el cubo. Meta+C NO vale: el
+      compositor del host se queda ese atajo global y dentro del anidado nunca
+      llega a KWin.
    3. Configura el efecto DENTRO del anidado (System Settings), o edita
       $CFG/kwinrc  sección [Effect-kube-effect].
    4. Rota los escritorios/fondos y comprueba lo que quieras.

@@ -3,13 +3,13 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Torus mesh holder: the ONLY interior file importing QtQuick3D.Helpers.
-// Interior.qml reaches it through a Loader: without the module the torus
-// preset falls back to the #Cube built-in, the rest of the effect is fine.
+// Torus mesh holder: the only interior file importing QtQuick3D.Helpers. It
+// loads behind a Loader; without the module the caller falls back to the
+// #Cube built-in.
 
 // Authored around its own origin in the 100-unit space (radius 40 + tube 10
-// spans exactly 100), lying on XZ; the caller stands it up with a 90 deg X
-// rotation. Zero-size Item root: a Loader only loads Item-based components.
+// spans 100) and lying on XZ; the caller stands it up with a 90 deg X
+// rotation. Zero-size Item root: a Loader loads Item-based components only.
 
 import QtQuick
 import QtQuick3D.Helpers
@@ -21,7 +21,6 @@ Item {
   width: 0
   height: 0
 
-  // Bound by Interior.qml through the Loader.
   property real radius: 40
   property real tubeRadius: 10
 

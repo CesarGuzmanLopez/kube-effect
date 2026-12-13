@@ -5,16 +5,13 @@
 */
 
 // Atlantis bubbles: a fixed pool of camera-facing sprite quads (bubble-1.png)
-// painted by one Repeater3D and one shared Texture. The physics is plain data
+// painted by one Repeater3D and one shared Texture; the physics is plain data
 // in bubbleState, so the delegates are never rewritten.
 //
-// Each bubble rises to the water surface and respawns at a fresh emission
-// point (footprint corner or seeded interior point); geometry is read from
-// the solid every respawn, so footprint changes re-emit the whole pool.
-//
-// The breach splash sets `jet` with its own short ceiling above the surface;
-// the panic burst relaunches idle bubbles from the sand, faster and never as
-// a jet. Nodes hang off this block so the floor mirror reflects them.
+// Each bubble rises to the surface and respawns at a fresh emission point
+// (footprint corner or seeded interior point), reading the footprint every
+// time, so a geometry change re-emits the pool. Nodes hang off this block so
+// the floor mirror reflects them.
 
 // qmllint: solid is Cube at runtime but declared as Node; the pool delegates
 // are generic Nodes. Silence per-site unknowns.
@@ -50,14 +47,14 @@ Node {
   property var nodes: []
   readonly property int poolSize: 12
   // Sprite scale of the shared quad: a fishSize change rescales the pool live
-  // through this binding (no re-init).
+  // through this binding, no re-init.
   readonly property real spriteScale: Math.max(0.06, Math.min(0.25, atlantisBubbles.fishSize / 100 * 1.15))
   // Half-diagonal of the sprite quad (px): the containment margin.
   readonly property real halfDiag: atlantisBubbles.spriteScale * 100 * Math.SQRT2 / 2
   // Block-local LCG: emission draws never touch the swim placement sequence.
   property int lcg: 1
-  // Live footprint identity: a desktop-count / shape / displacement change
-  // re-emits the whole pool inside the NEW walls (no stale mid-column rise).
+  // Live footprint identity: a count / shape / displacement change re-emits
+  // the whole pool inside the new walls, never a stale mid-column rise.
   // Sphere-active only: a failed globe mesh keeps the flat solid sizing.
   readonly property bool sphere: solid.globeActive === true   // qmllint disable missing-property
   readonly property real halfY: solid.wallHalfHeight   // qmllint disable missing-property
@@ -154,8 +151,8 @@ Node {
   }
 
   // Billboard pose: the quad normal rides the camera quaternion; a round
-  // sprite makes the in-plane spin irrelevant, so yaw/pitch suffice (the
-  // mirror Y-flip included). Computed once; delegates bind this value.
+  // sprite makes the in-plane spin irrelevant, so yaw/pitch suffice (mirror
+  // Y-flip included). Computed once; delegates bind this value.
   readonly property vector3d billboardEuler: {
     if (!atlantisBubbles.bubblesOn) {
       return Qt.vector3d(0, 0, 0);
@@ -274,9 +271,9 @@ Node {
     }
   }
 
-  // Panic burst (fast cube spin): relaunch up to n idle bubbles from the
-  // sand, faster and together. The fixed pool is reused: no new nodes, never
-  // past poolSize; data only, the next tick moves the nodes.
+  // Panic burst (fast cube spin): relaunch up to n idle bubbles from the sand,
+  // faster and together. The fixed pool is reused (never past poolSize); data
+  // only, the next tick moves the nodes.
   function burst(n) {
     const want = Math.max(0, Math.min(atlantisBubbles.poolSize, Math.floor(Number(n) || 0)));
     const picks = SwimWorld.splashPick(atlantisBubbles.bubbleState, want);

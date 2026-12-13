@@ -4,10 +4,9 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Atlantis fish behaviour (pure JS): seeded clip rotation, rest, surge and
-// the rare proximity attack. Same seed + index yields the same schedule. An
-// attack only swaps the clip name: the swim integrator and the non-overlap
-// pass never read it. A holder switches clips only on a returned NAME change.
+// Atlantis fish behaviour (pure JS): seeded clip rotation, rest, surge and the
+// rare proximity attack. Same seed + index, same schedule. An attack only swaps
+// the clip name; the holder switches only on a returned NAME change.
 
 const CLIP_MIN = 4;
 const CLIP_MAX = 11;
@@ -23,8 +22,8 @@ const REST_GAP_MIN = 18;
 const REST_GAP_MAX = 40;
 const REST_HOLD_MIN = 4;
 const REST_HOLD_MAX = 8;
-// Surge: independent of the cube spin, a 0.6-1.2 s sprint at 1.6-2.2x cruise
-// every 8-20 s. The multiplier scales speed only: heading, separation and
+// Surge: a 0.6-1.2 s sprint at 1.6-2.2x cruise every 8-20 s, independent of
+// the cube spin. The multiplier scales speed only: heading, separation and
 // containment never read it.
 const SURGE_GAP_MIN = 8;
 const SURGE_GAP_MAX = 20;
@@ -33,8 +32,8 @@ const SURGE_HOLD_MAX = 1.2;
 const SURGE_SPEED_MIN = 1.6;
 const SURGE_SPEED_MAX = 2.2;
 
-// Seeded LCG with private numeric state. seedFor mixes the aquarium seed
-// with the fish index so species of one run stay out of phase.
+// Seeded LCG with private state. seedFor mixes the aquarium seed with the fish
+// index so one run's fish stay out of phase.
 function makeRng(seed) {
   let s = (Math.floor(seed) & 0x7fffffff) || 1;
   return {
@@ -85,7 +84,7 @@ function init(seed, index, clips, now) {
   };
 }
 
-// Is the next rest attempt due? A missing schedule is never due.
+// Due check: a missing schedule is never due.
 function restDue(state, now) {
   const rest = state?.rest;
   if (rest === null || rest === undefined) {
@@ -95,7 +94,7 @@ function restDue(state, now) {
   return t >= rest.next;
 }
 
-// Is the next surge due? A missing schedule is never due.
+// Due check: a missing schedule is never due.
 function surgeDue(state, now) {
   const surge = state?.surge;
   if (surge === null || surge === undefined) {
@@ -125,8 +124,8 @@ function surgeArmed(state, now, rng) {
 }
 
 // Scheduled jump picker: the `in` timer is consumed ONCE per call, so an
-// ineligible species cannot swallow the event. Pure: the caller passes the
-// seeded draw and the list of eligible indexes.
+// ineligible species cannot swallow the event. The caller passes the seeded
+// draw and the eligible indexes.
 function pickEligible(state, eligible, rate, dt, draw) {
   if (state === null || state === undefined) {
     return -1;
@@ -198,8 +197,8 @@ function pickNext(clips, current, rng) {
 }
 
 // Advance the swim schedule one tick. Answers the NEW clip name, or "" when
-// nothing changes (the common case). An ongoing attack owns the clip: the
-// schedule waits for tickAttackEnd.
+// nothing changes. An ongoing attack owns the clip: the schedule waits for
+// tickAttackEnd.
 function tick(state, clips, dt, now) {
   if (state === null || state === undefined) {
     return "";
@@ -222,8 +221,8 @@ function tick(state, clips, dt, now) {
   return next;
 }
 
-// One-shot attack when the cooldown allows it. Answers the attack clip or
-// "" (no clip / cooldown / lost the coin flip).
+// One-shot attack when the cooldown allows it. Answers the attack clip or ""
+// (no clip, cooldown, lost coin flip).
 function tryAttack(state, attackClip, now) {
   if (state === null || state === undefined) {
     return "";

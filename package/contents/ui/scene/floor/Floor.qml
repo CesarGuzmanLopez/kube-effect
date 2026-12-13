@@ -3,13 +3,9 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Semi-transparent mat under the solid: a footprint in the XZ plane,
-// FloorDistance px below the bottom plane (-wallHalfHeight). FloorMirror
-// reflects under it; the camera gate hides both below the plane.
-// floorGeometry.js owns the plane and the footprint: the point-per-panel star
-// draws the SAME 2N star polygon as its lid, every other shape a disc of its
-// closing-surface radius, so the real cap mesh the mirror reflects can
-// never overhang the plate.
+// Semi-transparent mat under the solid: footprint in the XZ plane,
+// FloorDistance px below -wallHalfHeight; FloorMirror reflects under it.
+// floorGeometry.js owns both (star: its 2N polygon, else the closing disc).
 
 import QtQuick
 import QtQuick3D
@@ -20,11 +16,11 @@ import "../../domain/common/geometry/floorGeometry.js" as FloorGeo
 Model {
   id: floor
 
-  // The solid this floor sits under (read-only geometry source).
+  // The solid this floor sits under (geometry source).
   required property Node solid
 
-  // RAW config values (var: an unsaved null must not coerce past the
-  // resolvers, the windowLayer/interior contract).
+  // RAW config values as var, so an unsaved null reaches the resolvers instead
+  // of coercing.
   property bool floorOn: false
   property var distanceRaw: null
   property var sizeRaw: null
@@ -34,9 +30,8 @@ Model {
 
   readonly property real distance: Constants.floorDistance(distanceRaw)
   readonly property real sizePercent: Constants.floorSizePercent(sizeRaw)
-  // Plane and footprint come from floorGeometry.js: one gap below the bottom
-  // cap (never coplanar, so no z-fight) and the closing-surface radius the
-  // mirrored caps measure.
+  // Plane and footprint: one gap below the bottom cap (never coplanar, no
+  // z-fight) and the closing-surface radius the mirrored caps measure.
   // qmllint disable missing-property
   readonly property var profile: FloorGeo.floorProfile({
     wallRadius: solid.floorFootprint,
@@ -50,18 +45,17 @@ Model {
   // qmllint enable missing-property
   readonly property real radius: floor.profile.radius
   readonly property real ior: Constants.floorIor(iorRaw)
-  // The mat's own alpha (FloorOpacity): 0 = pure window onto the mirror,
-  // 100 = solid mat. The mirror image rides UNDER it, dimmed by strength.
+  // Mat alpha (FloorOpacity): 0 = window onto the mirror, 100 = solid mat.
   readonly property real floorAlpha: Constants.floorOpacity(opacityRaw)
-  // Mirror image strength (FloorIOR, Fresnel-style linear): FloorMirror
-  // blends it into the shared grab texture's alpha.
+  // Mirror strength (FloorIOR, linear), blended by FloorMirror into the shared
+  // grab alpha.
   readonly property real strength: Constants.floorStrength(ior)
 
-  // Camera gate: below the plane the mat would cover the whole cube, so
-  // hide both; the mirror only reads from above.
+  // Camera gate: below the plane the mat would cover the whole cube, so both
+  // hide.
   readonly property real planeY: floor.profile.planeY
-  // The floor is a DISC of the footprint radius, so the cap mesh holder
-  // (capDiscGeometry) is reused through its own Loader (Helpers isolation).
+  // CapMesh draws the footprint (disc, or the star polygon) through its own
+  // Loader (Helpers isolation).
   // qmllint disable missing-property
   Loader {
     id: floorMeshLoader
@@ -86,9 +80,8 @@ Model {
   pickable: false
   materials: floorMaterial
 
-  // Semi-transparent tinted glass over the mirror copy: the image below
-  // shows through (1 - floorAlpha) and the mat's own colour rides on top.
-  // NoLighting/Blend: the reflection is geometry, not a lighting pass.
+  // Tinted glass over the mirror: the image shows through (1 - floorAlpha) and
+  // the mat colour rides on top. NoLighting: the reflection is geometry.
   PrincipledMaterial {
     id: floorMaterial
     baseColor: Qt.rgba(floor.floorColor.r, floor.floorColor.g, floor.floorColor.b, floor.floorAlpha)
@@ -97,7 +90,7 @@ Model {
     alphaMode: PrincipledMaterial.Blend
   }
 
-  // colorRaw arrives as QColor (the CapColor pattern) or a hand-edited
-  // string; resolve through a color-typed property either way.
+  // QColor from the KCM or a hand-edited string; resolve through a color-typed
+  // property either way.
   readonly property color floorColor: typeof colorRaw === "string" ? Constants.floorColor(colorRaw) : colorRaw === null || colorRaw === undefined ? "#101418" : colorRaw
 }

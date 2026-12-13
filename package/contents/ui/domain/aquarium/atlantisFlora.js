@@ -4,9 +4,9 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Atlantis seabed decoration: seeded STATIC grass, rocks and corals, pure
-// JS. Rotating a whole plant node cannot read as blade sway, so every piece
-// stays planted and still: no clock, no rotation, rim band clear of the school.
+// Atlantis seabed decoration: seeded STATIC grass, rocks and corals, pure JS.
+// Rotating a whole plant node cannot read as blade sway, so every piece stays
+// planted: no clock, no rotation, rim band clear of the school.
 
 .import "../common/geometry/layerGeometry.js" as LayerGeometry
 .import "../common/rng.js" as Rng
@@ -30,7 +30,7 @@ const RADIUS_MAX = 0.92;
 // Muted submarine green: white would leave a model untouched.
 const GRASS_TINT = "#9fc9a8";
 // Corals ship without texture maps (Qt cannot read KTX2) on a white base
-// colour: tint each species to a coral hue.
+// colour, so tint each species to a coral hue.
 const CORAL_TINTS = {
   "examples/brain-coral.glb": "#d98f8a",
   "examples/staghorn-coral.glb": "#e0a46a",

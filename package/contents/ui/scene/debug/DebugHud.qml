@@ -11,9 +11,9 @@ import "../../domain/common/constants/core.js" as Constants
 // qmllint: solid is Cube at runtime; the Node-typed property hides its members.
 // qmllint disable missing-property unqualified
 
-// DebugOverlay: three live lines while the key is on: scene and screen
-// gate, aquarium, active model clip. The only diagnostic channel:
-// console.log never reaches this KWin's journal; supportInformation is empty.
+// DebugOverlay: three live lines while the key is on (scene and screen gate,
+// aquarium, active model clip). console.log never reaches this KWin's journal,
+// so live state is read here; console.warn still lands in it.
 Text {
   id: hud
 
@@ -50,8 +50,8 @@ Text {
   styleColor: "black"
   font.pixelSize: 14
   font.family: "monospace"
-  // Sampled at 10 Hz only while the overlay is on (the Timer stops
-  // otherwise): the string build never runs on drag frames.
+  // Sampled at 10 Hz while the overlay is on: the string build never runs on
+  // drag frames.
   property string hudText: ""
   text: effect.configuration.DebugOverlay === true ? hud.hudText : ""
 
@@ -66,11 +66,11 @@ Text {
       line1 += " ms=" + (videoItem === null || videoItem === undefined ? "?" : videoItem.mediaStatus);
     }
     line1 += " dim=" + (hud.cubeMoving ? 1 : 0) + " exp=" + hud.skyBoxExposure.toFixed(2) + " scr=" + hud.sceneScreenName + " cur=" + hud.cursorScreenName + " draw=" + (hud.drawOnThisScreen ? 1 : 0);
-    // Per-face cos is informative only; sheet and the azimuth limit are
-    // live state: without them a stuck clamp is invisible.
+    // Per-face cos is informative only; sheet and the azimuth limit are live
+    // state.
     let line2 = "yaw=" + solid.cameraYaw.toFixed(1) + " pitch=" + hud.debugEuler.x.toFixed(1) + " r=" + hud.cameraRadius.toFixed(0) + " op=" + hud.faceOpacity.toFixed(2) + " tick=" + solid.angleTick.toFixed(1) + " n=" + solid.faceCount + "/" + solid.geometryCount + " d=" + solid.faceDistance.toFixed(0) + " v=" + solid.viewRadius.toFixed(0) + " sheet=" + (solid.isSheet ? 1 : 0) + " lim=" + (hud.azimuthRange[0] === null ? "none" : hud.azimuthRange[0] + ".." + hud.azimuthRange[1]) + " layers=" + solid.layerBoxSummary();
-    // Shape state: resolved form; drum R + g_eff (post-clamp,
-    // mismatches expose a hand-edited kwinrc); slots=N/3 empty slots;
+    // Shape state: resolved shape, lq=1 low quality; drum R + g_eff (post-clamp, mismatches
+    // expose a hand-edited kwinrc); slots=faceCount/geometryCount empty slots;
     // (fallback) = Cylinder without mesh; blend=1 = rotate-blend.
     line2 += " lq=" + (solid.lowQualityResolved ? 1 : 0) + " shape=" + Constants.shapeName(solid.shape) + " int=" + solid.interiorSummary;
     if (solid.cylinderActive) {

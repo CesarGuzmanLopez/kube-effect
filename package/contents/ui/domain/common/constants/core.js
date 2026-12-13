@@ -44,7 +44,7 @@ const CapBackgroundPaint = BackgroundMod.CapBackgroundPaint;
 const DEFAULT_PANORAMA_PATH = BackgroundMod.DEFAULT_PANORAMA_PATH;
 function backgroundMode(value) { return BackgroundMod.backgroundMode(value); }
 function backgroundName(value) { return BackgroundMod.backgroundName(value); }
-function usesEquirectMapping(mapping, hasImage) { return BackgroundMod.usesEquirectMapping(mapping, hasImage); }
+function usesEquirectMapping(mapping) { return BackgroundMod.usesEquirectMapping(mapping); }
 function imageFit(value) { return BackgroundMod.imageFit(value); }
 function dimOpacity(enabled, amount) { return BackgroundMod.dimOpacity(enabled, amount); }
 function skyBoxExposure(enabled, rotating, amount) { return BackgroundMod.skyBoxExposure(enabled, rotating, amount); }

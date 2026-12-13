@@ -10,8 +10,8 @@ const finiteOr = Helpers.finiteOr;
 const pick = Helpers.pick;
 const hexColorOr = Helpers.hexColorOr;
 
-// LowQuality ships ON: simple shapes, nothing extra installed (no assimp);
-// off paints the bundled .glb models. The cap per-side defaults follow.
+// LowQuality ships ON: sprite fish and cheap geometry instead of the bundled
+// .glb models, which need assimp.
 const DEFAULT_LOW_QUALITY = true;
 
 // --- interior (file model, presets/image/positioning) ------
@@ -22,9 +22,8 @@ const InteriorObject = {
   Torus: 1
 };
 
-// InteriorSource: exactly ONE source is active; the KCM combo and its
-// stacked pages share these indexes. ChristmasLightMode: the light blink
-// pattern, mirroring CHRISTMAS_LIGHT_MODES in christmasConstants.js.
+// ChristmasLightMode: the light blink pattern, mirroring CHRISTMAS_LIGHT_MODES
+// in christmasConstants.js.
 const ChristmasLightMode = {
   Steady: 0,
   Blink: 1,
@@ -32,6 +31,8 @@ const ChristmasLightMode = {
   Twinkle: 3
 };
 
+// InteriorSource: exactly ONE source is active; the KCM combo and its stacked
+// pages share these indexes.
 const InteriorSource = {
   Off: 0,
   Model: 1,
@@ -101,8 +102,8 @@ const ModelExample = {
   Fox: 3
 };
 
-// InteriorSource ships Atlantis: a clean install paints the aquarium; Off
-// stays an explicit choice and Model paints the example or the manual file.
+// InteriorSource ships Atlantis: a clean install paints the aquarium; Model
+// paints the example or the manual file.
 const DEFAULT_INTERIOR_SOURCE = InteriorSource.Atlantis;
 
 const DEFAULT_MODEL_EXAMPLE = ModelExample.Fox;
@@ -150,8 +151,7 @@ const DEFAULT_MODEL_CLIP = 0;
 
 const MODEL_CLIP_MAX = 99;
 
-// Unknown/null -> the schema default (Atlantis): a clean install paints
-// the aquarium; Off stays an explicit choice.
+// Unknown/null -> the schema default (Atlantis).
 function interiorSource(value) {
   return pick(value, [InteriorSource.Off, InteriorSource.Model, InteriorSource.Image, InteriorSource.Shape, InteriorSource.Atlantis, InteriorSource.Christmas], DEFAULT_INTERIOR_SOURCE);
 }
@@ -215,8 +215,8 @@ function modelScale(raw) {
 }
 
 // ModelClip is the 0-based glTF clip index: round + clamp to the schema
-// range; unset/garbage -> 0 (the first clip). An index past the file's clip
-// count is the player's business (it keeps the static pose).
+// range, unset/garbage -> 0. An index past the file's clip count is the
+// player's business (it keeps the static pose).
 function modelClip(raw) {
   const value = finiteOr(raw);
   if (value === null) {
@@ -235,9 +235,8 @@ function interiorLightAngle(raw, fallback, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
-// One offset in px. Pixels clamps to +/-500; Percent clamps to +/-100 and
-// maps +/-100 to the inner wall (+/-halfSpan) of that axis. Unusable input
-// answers 0 (the anchor stands where it stands).
+// One offset in px: Pixels clamps to +/-500, Percent clamps to +/-100 and maps
+// +/-100 to the inner wall (+/-halfSpan) of that axis. Unusable -> 0.
 function interiorOffsetPx(raw, units, halfSpan) {
   const value = finiteOr(raw);
   if (value === null) {

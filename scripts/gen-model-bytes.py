@@ -4,9 +4,8 @@
 Every bundled model animates without the session-wide
 QML_XHR_ALLOW_FILE_READ=1: the animation channels travel base64-encoded in a
 JS module the QML engine loads directly. Only the animation data is kept
-(animations -> accessors -> bufferViews -> BIN), so ~3.6 MB of glb become
-~0.5 MB and ~0.7 MB of base64; the visual mesh still comes from the .glb
-through RuntimeLoader.
+(animations -> accessors -> bufferViews -> BIN), a fraction of the .glb; the
+visual mesh still comes from the .glb through RuntimeLoader.
 
 Run from the repo root (verify.sh checks it is current, build-release.sh
 regenerates it before packaging):
@@ -25,7 +24,7 @@ OUT = UI / "modelBytes.js"
 SRC = ROOT / "package/contents"
 
 # Bundled models that carry clips. Static props (melatonin, xmas trees, gifts,
-# snowman, Santa) stay out: they never read bytes.
+# snowman, Santa) stay out: they read no bytes.
 MODELS = [
     "examples/manta-ray.glb",
     "examples/sea-turtle-vuena.glb",
@@ -220,10 +219,8 @@ def strip_glb(path):
 
     # KEEP the node NAMES: every animation channel targets a node index and
     # gltfAnimation.buildChannel maps it onto the loaded RuntimeLoader node by
-    # objectName. Dropping "nodes" made every channel null, so the bundled
-    # models shipped with their clips and never played them (fish frozen in
-    # the rest pose). Everything else is stripped: the mesh still comes from
-    # the .glb file, not from this blob.
+    # objectName, so a nameless node list leaves every channel null. Everything
+    # else is stripped: the mesh comes from the .glb file, not from this blob.
     js["nodes"] = [{"name": node.get("name", "")} for node in js.get("nodes", [])]
     for key in ("meshes", "images", "textures", "samplers", "materials", "skins"):
         js.pop(key, None)

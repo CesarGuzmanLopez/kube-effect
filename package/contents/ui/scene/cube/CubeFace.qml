@@ -48,8 +48,6 @@ Node {
   property bool layersActive: false
   property real layerGap: 30
   property real layerPlateOpacity: 0
-  // Shadow band (0-120 px), clamped by Cube: the capture crop reads it.
-  property real layerShadow: 0
   // Calibration seam: null at runtime; a test stub injects a contentRect.
   property var layerBboxProbe: null
   // Pile opacity (1 at rest, animated in ScreenView). The face material
@@ -116,7 +114,6 @@ Node {
     layerGap: faceRoot.layerGap
     plateOpacity: faceRoot.layerPlateOpacity
     layerOpacity: faceRoot.layerOpacity
-    layerShadow: faceRoot.layerShadow
     bboxProbe: faceRoot.layerBboxProbe
     surface: faceRoot.layerSurface
     deform: faceRoot.layerDeform

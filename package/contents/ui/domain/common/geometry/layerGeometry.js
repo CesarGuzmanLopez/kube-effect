@@ -623,7 +623,7 @@ const BBOX_IDENTITY_TOL = 1;
 
 // Derived visible sub-rect of the capture (item px, y down): extra = row -
 // frame per axis, half of it on each side regardless of the L/R split. Null
-// on degenerate input; the shadow band applies downstream (insetShadow) only.
+// on degenerate input.
 function visibleSubRect(rowWidth, rowHeight, frameWidth, frameHeight) {
   const iw = finiteOr(rowWidth);
   const ih = finiteOr(rowHeight);
@@ -641,36 +641,6 @@ function visibleSubRect(rowWidth, rowHeight, frameWidth, frameHeight) {
     h: Math.min(fh, ih)
   };
   return box;
-}
-
-// WindowLayerShadow (Int 0-120 px, default 0): the band the capture carries
-// around the window inside the thumbnail item. The margins are unreadable
-// from QML, so the user dials this key; 0 applies no inset.
-const SHADOW_DEFAULT = 0;
-const SHADOW_MIN = 0;
-const SHADOW_MAX = 120;
-
-function shadowUnits(rawShadow) {
-  return clamped(rawShadow, SHADOW_MIN, SHADOW_MAX, SHADOW_DEFAULT);
-}
-
-// Sub-rect inset by the shadow band on each side; never degenerate: a band
-// that would eat the whole rect answers it untouched (a blank layer is worse).
-function insetShadow(box, shadow) {
-  if (box === null || box === undefined || shadow <= 0) {
-    return box;
-  }
-  const w = box.w - 2 * shadow;
-  const h = box.h - 2 * shadow;
-  if (w <= 0 || h <= 0) {
-    return box;
-  }
-  return {
-    x: box.x + shadow,
-    y: box.y + shadow,
-    w: w,
-    h: h
-  };
 }
 
 // Normalise a measured bbox (item px, y DOWN) to the Texture's coordinate transform

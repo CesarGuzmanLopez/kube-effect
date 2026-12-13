@@ -22,7 +22,7 @@ import "../../domain/common/constants/core.js" as Constants
 Item {
   id: hull
 
-  // effect.visible controls painting AND decoding: nothing loads before the
+  // effect.visible controls painting and decoding: nothing loads before the
   // first activation (the panorama/clip is several MB).
   required property bool active
   required property int backgroundMode
@@ -69,15 +69,14 @@ Item {
     }
   }
   Component.onCompleted: {
-    // A view created while the effect is already visible must not wait for
-    // a change that never comes.
+    // Covers a view created while the effect is already visible.
     if (hull.active) {
       hull.videoEverShown = true;
     }
   }
-  // A new clip or mode rebuilds the decoder and re-arms warning + diagnosis;
-  // a view holding a live HullVideo is not re-created (same
-  // source list), so the diagnosis timer is rearmed here too.
+  // A new clip or mode rebuilds the decoder and re-arms warning and
+  // diagnosis; a view holding a live HullVideo survives, so the diagnosis
+  // timer is re-armed here too.
   function resetVideoState() {
     hull.videoWarningShown = false;
     hull.videoEverShown = hull.active;
@@ -128,8 +127,8 @@ Item {
     yaw: hull.gradientYaw
   }
 
-  // Flat image, source cleared when hidden or not drawing: Image decodes
-  // even while invisible, and the SkyBox texture holds the panorama already.
+  // Flat image; the source is cleared when hidden or not drawing, since Image
+  // decodes even while invisible.
   Rectangle {
     id: flatImageHull
     anchors.fill: parent
@@ -203,7 +202,7 @@ Item {
 
   // Black veil over the hull (not the faces) while the cube moves; the short
   // Behavior keeps a paused drag from strobing. A painted SkyBox dims through
-  // probeExposure instead, so the veil stays off (no frame dimmed twice).
+  // probeExposure instead, so no frame dims twice.
   Rectangle {
     id: hullDim
     anchors.fill: parent

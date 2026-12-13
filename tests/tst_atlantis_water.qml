@@ -2,7 +2,6 @@ import QtQuick
 import QtTest 1.0
 import "../package/contents/ui/domain/aquarium/atlantisWater.js" as W
 import "../package/contents/ui/domain/aquarium/atlantisSubstrate.js" as Sub
-import "../package/contents/ui/domain/aquarium/atlantisGeometry.js" as Geo
 
 // Atlantis water dynamics: traveling swell (CPU sines, wall-attenuated). Pure JS,
 // deterministic, offscreen (no KWin, no scene).

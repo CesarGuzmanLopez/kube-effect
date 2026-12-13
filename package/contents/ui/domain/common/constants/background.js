@@ -66,9 +66,8 @@ function backgroundName(value) {
   return Number.isInteger(value) && value >= Background.Color && value <= Background.Video ? ["Color", "Image", "Gradient", "Video"][value] : "Unknown";
 }
 
-// Equirect unless the layout is Flat. hasImage stays in the signature for
-// callers; the result depends only on the mapping.
-function usesEquirectMapping(mapping, hasImage) {
+// Equirect unless the layout is Flat: the mapping alone decides.
+function usesEquirectMapping(mapping) {
   return mapping !== BackgroundImageLayout.Flat;
 }
 
@@ -128,9 +127,8 @@ function gradientVisibleSpan(w, h, angleDeg, horizontal) {
   return horizontal ? width * cosine + height * sine : width * sine + height * cosine;
 }
 
-// Half the unpainted margin per side of the visible band (0..0.5): the
-// layer is the screen diagonal, the stops remap into [m, 1-m] so the
-// Fixed look survives the turn. Degenerate area -> 0.
+// Half the unpainted margin per side of the visible band (0..0.5): the layer
+// is the screen diagonal and the stops remap into [m, 1-m]. Degenerate -> 0.
 function gradientStopMargin(w, h, angleDeg, horizontal) {
   const width = Number(w);
   const height = Number(h);
@@ -147,19 +145,16 @@ function gradientFollows(mode) {
   return mode === BackgroundGradientRotation.FollowCube || mode === BackgroundGradientRotation.FollowCubeInverse;
 }
 
-// What a cap paints with its "Background" content. Background mode Image
-// wraps the SAME panorama over the polar band on the spherical caps and is
-// scaled onto the cap surface on the flat ones; colour, gradient and the
-// video fallback use the Background colours (the Caps tab documents the
-// video fallback).
+// What a cap paints with its "Background" content: the hull panorama on the
+// polar band or the flat cap, else the hull colour/gradient (Video included).
 const CapBackgroundPaint = {
   Color: 0,
   Gradient: 1,
   Image: 2
 };
 
-// Paint mode of a cap background. The panorama only wins on an equirect
-// Image; a flat-mapped Image paints on the flat caps but not on the sphere.
+// The panorama wins only on an equirect Image or on a flat cap; otherwise the
+// hull colour or gradient.
 function capBackgroundPaint(mode, equirect, hasImage, spherical) {
   if (mode === Background.Image && hasImage === true && (spherical !== true || equirect === true)) {
     return CapBackgroundPaint.Image;

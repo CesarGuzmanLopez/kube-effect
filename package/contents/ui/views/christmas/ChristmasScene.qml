@@ -3,12 +3,12 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Christmas snow globe: a decorated tree with a star, snowy pines, gifts, an
-// optional snowman and Santa, lights and a snow ground. Every prop is a
-// static InteriorModel (playback false) laid out by the seeded christmasPlan.js.
+// Christmas snow globe: tree, star, pines, gifts, optional snowman and Santa,
+// lights and snow ground. Every prop is a static InteriorModel (playback off)
+// placed by the seeded christmasPlan.js.
 
-// qmllint: solid is Cube at runtime (declared Node); loader items are concrete
-// holders. The members read below hide behind those base types.
+// qmllint: solid is Cube at runtime (declared Node) and the loader items are
+// concrete holders, so these reads sit behind base types.
 // qmllint disable missing-property
 
 pragma ComponentBehavior: Bound
@@ -38,17 +38,16 @@ Node {
   property real disturbance: 0
   // ChristmasLightMode resolved (0 steady, 1 blink, 2 chase, 3 twinkle).
   property int lightMode: Christmas.DEFAULT_CHRISTMAS_LIGHT_MODE
-  // Mirror copy: the reflection is a faded picture, never a second solid
-  // globe; the leader (mirrorCopy false) stays opaque. LowQuality swaps the
-  // .glb props for Qt's own meshes.
+  // LowQuality swaps the .glb props for Qt's own meshes.
   property bool lowQuality: false
-  // One-shot journal warning when the model Loader cannot reach AssetUtils.
+  // One journal message per failure kind, not per prop.
   property bool modelWarned: false
   property bool groundWarned: false
+  // Mirror copy: the reflection is a faded copy; the leader stays opaque.
   property bool mirrorCopy: false
   property real mirrorStrength: 1
   readonly property real fade: scene.mirrorCopy ? Constants.clamp01(scene.mirrorStrength) : 1
-  // Shared holder failure sink: one message per activation, not per prop.
+  // Holder failure sink: one journal message per activation.
   function noteModelFailure(reason) {
     if (scene.modelWarned) {
       return;
@@ -65,34 +64,27 @@ Node {
     snowFall.tick(dt);
   }
   function tickLights(dt) {
-    // 64-bulb refresh only while lit (re-enable refreshes via onActiveChanged).
+    // Refresh only while lit; onActiveChanged re-runs it on enable.
     if (!lights.active) {
       return;
     }
     lights.tick(dt);
   }
 
-  // Interior wall reported by the solid (ball, drum or star core), so every
-  // prop stays inside the tank. On the globe the props stand on the same
-  // equatorial band the aquarium uses (globeGeometry.js owns it), not on the
-  // south pole.
+  // Interior wall of the solid, so every prop stays inside. On the globe the
+  // props stand on the aquarium's equatorial band (globeGeometry.js owns it).
   readonly property bool sphere: scene.solid.globeActive === true
   readonly property real halfY: scene.solid.wallHalfHeight
   readonly property real floorY: scene.sphere ? GlobeGeo.globeBandY(scene.solid.globeRadius) : -scene.halfY
   readonly property real inradius: scene.sphere ? GlobeGeo.globeBandRadius(scene.solid.globeRadius) : scene.solid.wallRadius
   // Snow ground: just above the floor plane (never z-fighting a cap).
   readonly property real groundY: scene.floorY + 2
-  // The SAME tank floor footprint the seabed uses (Cube.tankShape): either
-  // star's 2N outline, a disc on the drum/globe, the N-gon radius elsewhere.
+  // Snow ground footprint: the SAME tank floor the seabed uses (Cube.tankShape).
   readonly property var groundShape: scene.solid.tankShape
   // One seeded plan per (seed, knobs, geometry) change; delegates only read it.
   readonly property var plan: scene.active ? Plan.christmasPlan(scene.seed, scene.inradius, scene.floorY, scene.halfY * 2, scene.trees, scene.gifts, scene.snowmanOn, scene.santaOn) : null
 
-  // One prop: a Node at the plan position plus the static model holder.
-
-  // Snow ground: the same footprint mesh the seabed uses (either star's 2N
-  // outline, a disc on a drum and on the globe band, the N-gon radius on a
-  // polygon) with the CC0 snow texture.
+  // Snow ground mesh on that footprint, with the CC0 snow texture.
   Loader {
     id: groundMeshLoader
     active: scene.active && scene.groundOn
@@ -106,8 +98,7 @@ Node {
     onLoaded: {
       item.bindSolid(scene.solid);
       item.footprint = Qt.binding(() => scene.groundShape);
-      // Globe: the tank floor is the band disc; the relief height rides the
-      // band radius, not the ball.
+      // Globe: the floor is the band disc, so the relief rides its radius.
       if (scene.sphere) {
         item.useDisc = Qt.binding(() => true);
         item.halfHeight = Qt.binding(() => scene.groundShape.radius);
@@ -127,8 +118,7 @@ Node {
     materials: PrincipledMaterial {
       lighting: PrincipledMaterial.NoLighting
       cullMode: Material.NoCulling
-      // Opaque snow in the globe; a translucent sheet in the reflection, so
-      // the mirrored floor reads as a sheen instead of a solid slab.
+      // Opaque snow in the globe; a faint sheet in the reflection.
       alphaMode: scene.fade < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
       opacity: scene.fade < 1 ? 0.25 + 0.45 * scene.fade : 1
       baseColorMap: Texture {
@@ -140,13 +130,11 @@ Node {
     }
   }
 
-  // The decorated tree and its star. Explicit id: a bare `parent` is not a
-  // property of a 3D Node, so the holder would never attach.
+  // The decorated tree and its star.
   Node {
     id: centralNode
     visible: scene.active && scene.plan !== null && !scene.lowQuality
-    // Same BASE anchor as the props: the tree stands on the floor even when
-    // the width or depth limit caps its fitted height.
+    // BASE anchor like the props, so a capped fit still stands on the floor.
     position: Qt.vector3d(scene.plan !== null ? scene.plan.central.x : 0, scene.plan !== null ? scene.plan.central.y - scene.plan.central.height / 2 : 0, scene.plan !== null ? scene.plan.central.z : 0)
     eulerRotation: Qt.vector3d(0, scene.plan !== null ? scene.plan.central.az : 0, 0)
     Node {
@@ -202,14 +190,13 @@ Node {
     }
   }
 
-  // Low quality: the seeded plan positions filled with Qt's own meshes. The
-  // snow globe then needs no .glb and no assetimporter.
+  // Low quality: the same plan positions filled with Qt's own meshes.
   Node {
     visible: scene.active && scene.lowQuality && scene.plan !== null
 
     Node {
       position: Qt.vector3d(scene.plan !== null ? scene.plan.central.x : 0, 0, scene.plan !== null ? scene.plan.central.z : 0)
-      // Trunk under the cones: without it the tree floats on the first cone.
+      // Trunk under the cones.
       Model {
         source: "#Cylinder"
         pickable: false
@@ -320,9 +307,8 @@ Node {
       }
     }
 
-    // Santa from Qt's own meshes: body cone, belt, head, hat and pompom.
-    // plan.santa is null while the toggle is off. The node sits on the plan
-    // CENTRE, so the figure spans -h/2..+0.35h around it.
+    // Santa: cone body, belt, head, hat and pompom; plan.santa is null while
+    // off. The node sits on the plan CENTRE, so the figure spans -h/2..+0.35h.
     Repeater3D {
       model: scene.plan !== null && scene.plan.santa !== null ? [scene.plan.santa] : []
       delegate: Node {
@@ -380,9 +366,7 @@ Node {
     }
   }
 
-  // Low-quality shapes: the leader (fade 1) stays opaque, the mirror blends
-  // by the same fade as the floor instead of showing a solid duplicate.
-  // Low-quality palette (own file): one fade drives every alpha.
+  // One fade drives every low-quality alpha.
   ChristmasMaterials {
     id: simpleMats
     fade: scene.fade
@@ -399,8 +383,7 @@ Node {
     mirrorStrength: scene.fade
   }
 
-  // Lights: the string wound around the tree plus the garland across the
-  // globe, blinking with the chosen pattern (lights.js).
+  // Tree string plus rim garland, blinking with the chosen pattern.
   ChristmasLights {
     id: lights
     solid: scene.solid

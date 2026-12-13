@@ -3,15 +3,16 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Globe cap mesh holder: ONE ProceduralMesh shared by the top and bottom cap
-// (the bottom is the same geometry turned 180 deg). Zero-size Item root: a
-// Loader only loads Item-based components.
+// Globe cap mesh holder: one ProceduralMesh shared by both caps (the bottom
+// is the same geometry turned 180 deg). Zero-sized Item root: a Loader only
+// loads Item-based components.
 
 // Helpers imported ONLY here: CapsPair loads this through a Loader, so a
 // missing module fails the Loader alone and the caps stay hidden.
 
 // globeGeometry.js contract: sphere ring from the lune edge to the pole,
-// centred on the sphere centre; radial normals, equirectangular UVs.
+// centred on the sphere centre, radial normals, equirectangular UVs (v = 0 on
+// the lune edge, 1 at the pole).
 
 import QtQuick
 import QtQuick3D.Helpers
@@ -32,8 +33,8 @@ Item {
   property real halfSpan: 0
   property int segmentsU: Constants.GLOBE_SEGMENTS_U
   property int segmentsV: 8
-  // Any side on: with both off there is no cap ring at all (empty arrays).
-  // The share still reserves the band: each off side stays a hole.
+  // Either side on draws the ring; both off answers empty arrays and each
+  // reserved polar area stays a hole.
   property bool capsOn: true
 
   readonly property var capGeometry: GlobeGeo.globeCapGeometry(radius, halfSpan, segmentsU, segmentsV, capsOn)

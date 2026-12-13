@@ -14,15 +14,11 @@
 
 const finiteOr = LayerGeometry.finiteOr;
 const MAX_FISH = State.MAX_FISH;
-const DEFAULT_SEED = State.DEFAULT_SEED;
 const MIN_SPEED = State.MIN_SPEED;
 const MAX_SPEED = State.MAX_SPEED;
 const PERCEPTION_RADIUS = State.PERCEPTION_RADIUS;
 const MIN_DISTANCE = State.MIN_DISTANCE;
 const TURN_RATE = State.TURN_RATE;
-const BANK_DEAD_ZONE = State.BANK_DEAD_ZONE;
-const BANK_GAIN = State.BANK_GAIN;
-const BANK_LIMIT = State.BANK_LIMIT;
 const STEER_RATE = State.STEER_RATE;
 const SEP_WEIGHT = State.SEP_WEIGHT;
 const SEEK_WEIGHT = State.SEEK_WEIGHT;
@@ -52,19 +48,12 @@ const PITCH_LIMIT = State.PITCH_LIMIT;
 function setSeed(value) { return State.setSeed(value); }
 function frandom() { return State.frandom(); }
 function Fish(index, seed, halfX, halfZ, levelY, waterLevel, species) { return new State.Fish(index, seed, halfX, halfZ, levelY, waterLevel, species); }
-function fishTraits(index, seed) { return State.fishTraits(index, seed); }
 function fishProportions(index, seed) { return State.fishProportions(index, seed); }
 function bankAngle(yawRateDeg) { return State.bankAngle(yawRateDeg); }
 function headingToYawDeg(phiDeg, axis) { return State.headingToYawDeg(phiDeg, axis); }
 function unit(x, y, z) { return State.unit(x, y, z); }
-function add(a, b, w) { return State.add(a, b, w); }
 const clamp = State.clamp;
-const REST_ARRIVE = Rest.REST_ARRIVE;
-const REST_SPEED_SHARE = Rest.REST_SPEED_SHARE;
-const REST_DT_MAX = Rest.REST_DT_MAX;
 function restStep(fish, rest, walls, halfHeight, dt) { return Rest.restStep(fish, rest, walls, halfHeight, dt); }
-const REST_START_MAX_DISTURBANCE = Rest.REST_START_MAX_DISTURBANCE;
-const REST_WAKE_DISTURBANCE = Rest.REST_WAKE_DISTURBANCE;
 const REST_PUSH_LIMIT = Rest.REST_PUSH_LIMIT;
 function restAllowed(disturbance) { return Rest.restAllowed(disturbance); }
 function restDisturbed(disturbance) { return Rest.restDisturbed(disturbance); }
@@ -73,9 +62,8 @@ function restSpotFree(x, z, pool, minSep, skipIndex) { return Rest.restSpotFree(
 
 const DEFAULT_TRAITS = { seek: 1, sep: 1, ali: 1, coh: 1, wall: 1, turn: 1, speed: 1 };
 
-// JACOBI UPDATE: every fish of a tick reads the SAME pre-tick
-// snapshot and the caller walks the pool in a seeded shuffled order, so
-// no fish sees a turn another one made in the same tick.
+// JACOBI UPDATE: every fish reads the same pre-tick snapshot and the pool is
+// walked in seeded shuffled order, so no fish sees this tick's turns.
 const tickSnap = {
   count: 0,
   x: [],
@@ -91,8 +79,8 @@ const tickSnap = {
 
 const tickOrder = [];
 
-// Capture the pool and return this tick's shuffled visit order
-// (Fisher-Yates over the index array, seeded by the module RNG).
+// Capture the pool and return this tick's shuffled visit order (seeded
+// Fisher-Yates over the index array).
 let tickCaptured = false;
 
 function beginTick(pool) {
@@ -130,9 +118,8 @@ function beginTick(pool) {
   return tickOrder;
 }
 
-// One pool scan fills EVERY neighbour accumulator: separation,
-// same-species school statistics, the cohesion centroid and the TOP_K
-// nearest headings for alignment. Same loop, order-independent sums.
+// One pool scan fills every accumulator (separation, school statistics, the
+// cohesion centroid and the TOP_K headings): order-independent sums.
 const scan = {
   sx: 0,
   sy: 0,
@@ -190,7 +177,6 @@ function scanNeighbors(fish, pool, minDist, reach, snap) {
     if (o.index === fish.index) {
       continue;
     }
-    // Topological neighbour data: previous tick's pose when snapshotting.
     const use = snap !== null && snap !== undefined && o.index >= 0 && o.index < snap.count;
     const ox = use ? snap.x[o.index] : o.position.x;
     const oy = use ? snap.y[o.index] : o.position.y;
@@ -207,7 +193,7 @@ function scanNeighbors(fish, pool, minDist, reach, snap) {
     const d2 = dx * dx + dy * dy + dz * dz;
     const d = Math.sqrt(d2);
     // Separation: away from every neighbour closer than minDist, weighted by
-    // how crowded the fish is (d == 0 has no direction and only crowds).
+    // the crowd (d == 0 has no direction and only crowds).
     if (d2 < min2) {
       const w = (minDist - d) / minDist;
       if (d > 1e-9) {
@@ -217,9 +203,8 @@ function scanNeighbors(fish, pool, minDist, reach, snap) {
       }
       scan.crowd += w;
     }
-    // Alignment is TOPOLOGICAL: the nearest TOP_K neighbours inside reach
-    // (insertion sort over a tiny fixed list), never everyone in a radius;
-    // a global average makes a whole school turn as one.
+    // Alignment is TOPOLOGICAL: the nearest TOP_K inside reach, never everyone
+    // in a radius (a global average turns the whole school as one).
     if (d <= reach) {
       let slot = TOP_K;
       for (let q = 0; q < TOP_K; q++) {
@@ -249,13 +234,13 @@ function scanNeighbors(fish, pool, minDist, reach, snap) {
       scan.species++;
       scan.speedSum += ospeed;
       // The school heading comes from the velocity; a stationary neighbour
-      // contributes its snapshot yaw instead of a zero vector.
+      // contributes its yaw rather than a zero vector.
       const still = Math.abs(ovx) + Math.abs(ovz) < 1e-9;
       scan.vxSum += still ? Math.cos(oyaw) : ovx;
       scan.vzSum += still ? Math.sin(oyaw) : ovz;
     }
   }
-  // Equal-weight heading average of the selected nearest neighbours.
+  // Equal-weight heading average of the selected neighbours.
   for (let q = 0; q < TOP_K; q++) {
     if (nearD[q] < Infinity) {
       scan.ax += nearVX[q];
@@ -266,7 +251,7 @@ function scanNeighbors(fish, pool, minDist, reach, snap) {
   }
 }
 
-// add(out, unit(x, y, z), weight) without the temporary vector.
+// addNormalized: unit(x, y, z) added to out at a weight, without a temporary.
 function addNormalized(out, x, y, z, weight) {
   const len = Math.sqrt(x * x + y * y + z * z);
   if (!(len > 1e-9)) {
@@ -277,15 +262,15 @@ function addNormalized(out, x, y, z, weight) {
   out.z += z / len * weight;
 }
 
-// Seeded draw owned by the fish: retargeting is deterministic and unrelated
-// to how many other fish stepped first.
+// Seeded draw owned by the fish: retargeting is deterministic and independent
+// of how many other fish stepped first.
 function wanderDraw(fish) {
   fish.wanderState = (fish.wanderState * 1103515245 + 12345) & 0x7fffffff;
   return fish.wanderState / 0x80000000;
 }
 
-// Reachable radius inside the tank footprint at a body margin: the same
-// limit clampPosition enforces, so a target is never behind the glass.
+// Reachable radius inside the footprint at a body margin: the limit
+// clampPosition enforces, so a target is never behind the glass.
 function targetLimit(walls, margin) {
   if (walls.halfX !== undefined) {
     const hx = finiteOr(walls.halfX) === null ? 100 : walls.halfX;
@@ -296,9 +281,8 @@ function targetLimit(walls, margin) {
   return Math.max(0, (outer === null ? 0 : outer) - margin);
 }
 
-// New leg: a point near the far rim of the reachable circle on the
-// opposite bearing plus a small seeded offset, so the run passes near
-// the centre and samples the side quadrants instead of cutting it.
+// New leg: a point near the far rim on the opposite bearing, plus a small
+// seeded offset so the run passes near the centre and samples both quadrants.
 function retarget(fish, walls, limit) {
   const px = fish.position.x;
   const pz = fish.position.z;
@@ -309,29 +293,17 @@ function retarget(fish, walls, limit) {
   const ang = bearing + Math.PI + side * (0.1 + (TARGET_SPREAD - 0.1) * wanderDraw(fish));
   const rad = limit * (TARGET_RADIUS_MIN + (TARGET_RADIUS_MAX - TARGET_RADIUS_MIN) * wanderDraw(fish));
   fish.target = { x: Math.cos(ang) * rad, z: Math.sin(ang) * rad };
-  // Exponential inter-decision time with its own seeded draw: no two fish
-  // share a schedule, so the legs never expire together.
+  // Exponential inter-decision time from the fish's own draw, so no two legs
+  // expire together.
   fish.targetTtl = clamp(-Math.log(1 - wanderDraw(fish)) * TARGET_MEAN_SECONDS, TARGET_TTL_MIN, TARGET_TTL_MAX);
-}
-
-// The school alignment rule on its own, as a single-term helper. minDist
-// 0 turns the separation arm off; the heading is local, never the whole
-// pool, which would make every fish turn together.
-function alignment(fish, pool, out, perception) {
-  const p = finiteOr(perception);
-  const reach = p === null || p <= 0 ? 1e9 : p;
-  scanNeighbors(fish, pool, 0, reach);
-  if (scan.weight > 0) {
-    addNormalized(out, scan.ax, scan.ay, scan.az, ALI_WEIGHT);
-  }
 }
 
 // Wall repulsion inside a 15 % band of the limit (box / N-gon / drum).
 function wallRepulsion(fish, walls, body, out, radius, weight) {
   const x = finiteOr(fish.position.x) === null ? 0 : fish.position.x;
   const z = finiteOr(fish.position.z) === null ? 0 : fish.position.z;
-  // Start turning away one body radius before the face, so the visible body
-  // (not just the centre) never crosses it.
+  // Turn away one body radius before the face: the visible body, not just the
+  // centre, must stay inside.
   const r = finiteOr(radius);
   const margin = Math.max(6, r !== null ? r : (finiteOr(body) === null ? 0 : body) * 0.55);
   let px = 0;
@@ -347,9 +319,8 @@ function wallRepulsion(fish, walls, body, out, radius, weight) {
       pz = -Math.sign(z) * push;
     }
   } else {
-    // Polygon and drum steer on the SAME boundary the containment uses:
-    // the inscribed circle (apothem/radius - margin). Per-face distance
-    // leaves the diagonals uncovered: fish freeze there with push 0.
+    // Polygon and drum steer on the same boundary the containment uses (the
+    // inscribed circle); per-face distance leaves the diagonals with push 0.
     const outer = finiteOr(walls.cylinder === true ? walls.radius : walls.apothem);
     const limit = outer - margin;
     if (limit > 0) {
@@ -366,9 +337,8 @@ function wallRepulsion(fish, walls, body, out, radius, weight) {
   addNormalized(out, px, 0, pz, w * push);
 }
 
-// Tangential steering: near a face, turn parallel to it while keeping the
-// speed. Returns the module scratch vector: the caller must CONSUME it
-// before the next fish steps, like the neighbour scratch in gridNeighbors.
+// Tangential steering: near a face, keep the speed and turn parallel to it.
+// Returns module scratch: the caller must CONSUME it before the next fish.
 const tangentScratch = Qt.vector3d(0, 0, 0);
 
 function tangentialSteer(fish, walls) {
@@ -417,8 +387,8 @@ function tangentBehaviour(fish, walls, out, weight) {
   addNormalized(out, t.x, 0, t.z, w);
 }
 
-// Vertical envelope: soft repulsion off the water surface and the floor, plus
-// a mild pull toward the middle of the water column.
+// Vertical envelope: soft repulsion off the surface and the floor, plus a mild
+// pull toward the middle of the water column.
 function verticalEnvelope(fish, walls, body, out) {
   const surfaceY = finiteOr(walls.surfaceY);
   const floorY = finiteOr(walls.yMin);
@@ -431,9 +401,8 @@ function verticalEnvelope(fish, walls, body, out) {
   if (floorY !== null && fish.position.y - floorY < margin) {
     vy += (1 - Math.max(0, fish.position.y - floorY) / margin) * WALL_WEIGHT;
   }
-  // Centre on the WATER COLUMN (floor..surface), never on the solid's height:
-  // walls.yMax is the tank top, above the surface, and centring there pins the
-  // whole school against the surface in one band.
+  // Centre on the WATER COLUMN (floor..surface), never on walls.yMax: the tank
+  // top sits above the surface and would pin the school against it.
   const top = surfaceY !== null ? surfaceY : topY;
   if (floorY !== null && top !== null && top > floorY) {
     vy += clamp(((floorY + top) / 2 - fish.position.y) / Math.max(1, top - floorY), -0.5, 0.5) * 0.3;
@@ -441,8 +410,8 @@ function verticalEnvelope(fish, walls, body, out) {
   out.y += vy;
 }
 
-// Fill a caller-owned pose object: Aquarium.step reuses one per fish and
-// reads it in the same tick, so the integrator allocates no pose there.
+// Fill a caller-owned pose object: Aquarium.step reuses one per fish and reads
+// it in the same tick.
 function poseInto(pose, fish, speed) {
   pose.position = fish.position;
   pose.velocity = fish.velocity;
@@ -453,22 +422,22 @@ function poseInto(pose, fish, speed) {
 }
 
 function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLength, grid, dt, radius, halfHeight, out, useSnapshot) {
-  // dt is capped at 0.2 s: real stride ticks (Interior passes them between
-  // swim passes) stay below; the clamp guards a suspended compositor.
+  // dt is capped at 0.2 s: stride ticks (Interior passes them between swim
+  // passes) stay below; the clamp guards a suspended compositor.
   const h = clamp(finiteOr(dt) === null ? 1 / 62.5 : dt, 0.001, 0.2);
   const ticks = h * 62.5;
   const pose = out === null || out === undefined ? {} : out;
   const spd = finiteOr(speedMultiplier) === null ? 1 : speedMultiplier;
   const body = finiteOr(bodyLength) === null ? 0 : bodyLength;
-  // Optional real extents: the horizontal radius drives the wall margin and
-  // the half height the vertical clamp (undefined keeps the body-only rule).
+  // Optional real extents: the radius drives the wall margin and halfHeight the
+  // vertical clamp (undefined keeps the body-only rule).
   const rad = finiteOr(radius);
   const traits = fish.traits === null || fish.traits === undefined ? DEFAULT_TRAITS : fish.traits;
-  // The per-fish speed trait widens the band by its own +/-20 %; the clamp
-  // keeps that spread instead of flattening the extremes back to the base.
+  // The speed trait widens the band by +/-20 %; the clamp keeps that spread
+  // instead of flattening the extremes.
   const cruise = clamp(fish.speed, MIN_SPEED * TRAIT_MIN, MAX_SPEED * TRAIT_MAX) * spd;
-  // Neighbour range in BODY lengths, never a fraction of the tank: a
-  // tank-wide perception collapses the school into one drifting blob.
+  // Neighbour range in BODY lengths, never a fraction of the tank: a tank-wide
+  // perception collapses the school into one drifting blob.
   const perception = Math.max(PERCEPTION_RADIUS, body * 2.5);
   const minDist = Math.max(MIN_DISTANCE, body * 1.4);
 
@@ -481,15 +450,13 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
     }
   }
 
-  // 1. Neighbours: ONE pool scan fills every accumulator. With
-  // useSnapshot after beginTick(), every fish reads the PREVIOUS tick's
-  // poses (Jacobi update), not a neighbour that already turned this frame.
+  // 1. Neighbours: one pool scan fills every accumulator; with useSnapshot
+  // after beginTick() the poses are the pre-tick ones (Jacobi update).
   const pool = grid ? gridNeighbors(grid, fish.position, perception) : (others === null || others === undefined ? [] : others);
   scanNeighbors(fish, pool, minDist, perception, useSnapshot === true && tickCaptured ? tickSnap : null);
 
-  // 2. Wander target: redrawn when its clock runs out or the fish reaches
-  // it; between redraws the seek term points the same way for seconds,
-  // which is what makes the leg read as a straight run.
+  // 2. Wander target, redrawn on expiry or arrival: the seek term holds one
+  // heading for seconds, which is what reads as a straight run.
   const margin = Math.max(6, rad !== null ? rad : body * 0.55);
   const limit = targetLimit(walls, margin);
   let seekX = 0;
@@ -511,7 +478,7 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
     }
   }
   // School terms fade while the leg is long, so fish seeking different legs
-  // never drag each other into a blob; they stay mild near the target.
+  // never drag each other into a blob.
   const schoolGain = clamp(1 - targetDist / (SCHOOL_FADE * Math.max(1, limit)), 0, 1);
 
   // 3. Weighted behaviours -> one desired direction.
@@ -519,13 +486,13 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
   // Separation: away from every close neighbour, scaled by the crowd factor.
   const crowd = clamp(scan.crowd, 0, 1);
   addNormalized(dir, scan.sx, scan.sy, scan.sz, SEP_WEIGHT * traits.sep * crowd);
-  // Seek: the dominant term. One persistent heading is what turns a fish from
-  // milling around into a swimmer that crosses the tank.
+  // Seek: the dominant term; one persistent heading is what makes a fish cross
+  // the tank instead of milling around.
   if (targetDist > 1e-6) {
     addNormalized(dir, seekX, 0, seekZ, SEEK_WEIGHT * traits.seek);
   }
-  // School mode (more than SCHOOL_MIN_FISH swimming): same-species
-  // members share speed and heading (formation) and group tighter.
+  // School mode above SCHOOL_MIN_FISH: same-species members share speed and
+  // heading and group tighter.
   const total = others !== null && others !== undefined ? others.length : 0;
   const schooling = total > SCHOOL_MIN_FISH;
   if (schooling && scan.species > 0 && (scan.vxSum !== 0 || scan.vzSum !== 0)) {
@@ -535,11 +502,11 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
     const blend = 1 - Math.exp(-SCHOOL_SPEED_BLEND * h);
     fish.speed += (scan.speedSum / scan.species - fish.speed) * blend;
   }
-  // Alignment: the heading of the nearest TOP_K neighbours inside perception.
+  // Alignment: the average heading of the selected TOP_K (scan.ax/ay/az).
   if (scan.weight > 0) {
     addNormalized(dir, scan.ax, scan.ay, scan.az, ALI_WEIGHT * traits.ali * schoolGain);
   }
-  // Cohesion: a nudge toward the centroid ONLY when the school is sparse
+  // Cohesion: a nudge toward the centroid only when the school is sparse
   // (beyond COH_DEAD_ZONE body lengths), so neighbours never collapse.
   if (crowd < 0.5 && scan.count > 0) {
     const cx = scan.cx / scan.count - fish.position.x;
@@ -559,8 +526,8 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
   tangentBehaviour(fish, walls, dir, TANGENT_WEIGHT * traits.wall);
   verticalEnvelope(fish, walls, body, dir);
 
-  // 4. One unit direction. The seek is horizontal, so the leg is a level
-  // straight run; the velocity clamp below keeps the vertical share small.
+  // 4. One unit direction: the seek is horizontal, so the leg is level and the
+  // clamp below keeps the vertical share small.
   let dx = dir.x;
   let dy = dir.y;
   let dz = dir.z;
@@ -578,9 +545,8 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
     dy = hasV ? v.y : 0;
     dz = hasV ? v.z : Math.sin(fish.yaw);
   }
-  // Vicsek noise: a tiny seeded angular kick (radians) on the desired
-  // heading. Two fish never share an exact heading, and the school cannot
-  // settle into one direction.
+  // Vicsek noise: a tiny seeded angular kick (rad) on the desired heading, so
+  // two fish never share it exactly and the school cannot fully align.
   const noise = (wanderDraw(fish) - 0.5) * 2 * HEADING_NOISE;
   const noiseCos = Math.cos(noise);
   const noiseSin = Math.sin(noise);
@@ -588,9 +554,8 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
   dz = dx * noiseSin + dz * noiseCos;
   dx = noiseX;
 
-  // Post-jump line: a re-entry must not look like a vertical dive plus an
-  // instant turn, so for a couple of seconds the fish keeps the heading it
-  // came in with (the containment clamp still applies below).
+  // Post-jump line: for a couple of seconds the fish keeps the heading it came
+  // in with, so the re-entry does not read as a dive plus an instant turn.
   const regain = finiteOr(fish.regain);
   if (regain !== null && regain > 0) {
     fish.regain = Math.max(0, regain - h);
@@ -618,9 +583,8 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
   // Vertical share cap: |pitch| <= ~7 deg, xz rescaled to keep the speed.
   const vyMax = cruise * VERTICAL_SHARE;
   if (Math.abs(fish.velocity.y) > vyMax) {
-    // Rebuild the vector at the same speed with the vertical part capped:
-    // a purely vertical velocity has no xz to rescale, so it takes the
-    // fish's own heading instead of collapsing to the cap.
+    // Rebuild at the same speed with y capped: a purely vertical velocity has
+    // no xz to rescale, so it takes the fish's own heading.
     const sign = fish.velocity.y > 0 ? 1 : -1;
     const horiz = Math.sqrt(Math.max(0, cruise * cruise - vyMax * vyMax));
     const xz = Math.sqrt(fish.velocity.x * fish.velocity.x + fish.velocity.z * fish.velocity.z);
@@ -634,17 +598,16 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
     fish.velocity.y = sign * vyMax;
   }
 
-  // 6. Pose: turn-limited yaw/pitch chase of the velocity. The per-fish
-  // turn trait makes equal headings rotate over slightly different arcs.
+  // 6. Pose: turn-limited yaw/pitch chase of the velocity; the turn trait
+  // spreads equal headings over slightly different arcs.
   const turn = TURN_RATE[fish.species] * traits.turn * h;
   const desiredYaw = Math.atan2(fish.velocity.z, fish.velocity.x);
   let dyaw = desiredYaw - fish.yaw;
   while (dyaw > Math.PI) dyaw -= 2 * Math.PI;
   while (dyaw < -Math.PI) dyaw += 2 * Math.PI;
   fish.yaw += clamp(dyaw, -turn, turn);
-  // Nose near horizontal: the tail animation is horizontal and must read
-  // as such; the dead zone kills per-tick jitter and PITCH_LIMIT caps
-  // cruising. During regain the limit opens so the re-entry glide shows.
+  // Nose near horizontal: the tail animation is horizontal, the dead zone kills
+  // per-tick jitter and PITCH_LIMIT caps cruising; regain opens the limit.
   const pitchLimit = regain !== null && regain > 0 ? PITCH_LIMIT * 4 : PITCH_LIMIT;
   const climb = -Math.asin(clamp(fish.velocity.y / cruise, -1, 1));
   const desiredPitch = Math.abs(climb) < 0.035 ? 0 : clamp(climb, -pitchLimit, pitchLimit);
@@ -664,9 +627,8 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
   return poseInto(pose, fish, cruise);
 }
 
-// Whole-school tick: snapshot the pool, shuffle the visit order, then
-// step every fish against that same snapshot. Aquarium uses
-// beginTick() + step(..., true) directly to interleave rest/breach.
+// Whole-school tick: beginTick(), then step every fish against that snapshot.
+// Aquarium interleaves rest/breach itself with beginTick() + step(..., true).
 function stepAll(pool, walls, levelY, waterLevel, speedMultiplier, bodies, grid, dt, radii, halfHeights, poses) {
   const order = beginTick(pool);
   const n = pool ? pool.length : 0;
@@ -681,12 +643,11 @@ function stepAll(pool, walls, levelY, waterLevel, speedMultiplier, bodies, grid,
   return order;
 }
 
-// After every fish is integrated: each pair closer than the body-scaled
-// minimum is pushed apart by half the deficit, then re-contained. A
-// breaching or resting fish is exempt. O(n^2) on <= MAX_FISH.
+// Push each pair closer than the body-scaled minimum apart by half the deficit,
+// then re-contain; a breaching or resting fish is exempt. O(n^2) on <= MAX_FISH.
 const MAX_OVERLAP_PASSES = 6;
 
-// Reused per-call scalars: JS is single-threaded and this pass never recurses.
+// Reused per-call scratch: JS is single-threaded and this pass never recurses.
 const _overlapSep = [];
 const _overlapBb = [];
 const _overlapRr = [];
@@ -695,8 +656,8 @@ const _overlapHh = [];
 function resolveOverlaps(pool, walls, bodies, radii, halfHeights) {
   const n = pool ? pool.length : 0;
   let fixed = 0;
-  // Per-fish scalars resolved ONCE per call: the pair loop and every
-  // containment pass would otherwise re-run finiteOr per fish.
+  // Per-fish scalars resolved once per call: the pair and containment loops
+  // would otherwise re-run finiteOr per fish.
   const sep = _overlapSep;
   const bb = _overlapBb;
   const rr = _overlapRr;
@@ -715,9 +676,9 @@ function resolveOverlaps(pool, walls, bodies, radii, halfHeights) {
     rr[i] = ri === null ? undefined : ri;
     hh[i] = hi === null ? undefined : hi;
   }
-  // Relaxation passes: pushing one pair apart can crowd a third fish. The
-  // wall clamp runs INSIDE every pass with each fish's own margin; a late
-  // clamp would press separated fish back together along a face.
+  // Relaxation passes: pushing one pair apart can crowd a third fish. The wall
+  // clamp runs INSIDE each pass with the fish's own margin; a late clamp would
+  // press separated fish back together along a face.
   for (let pass = 0; pass < MAX_OVERLAP_PASSES; pass++) {
     let moved = 0;
     for (let i = 0; i < n; i++) {
@@ -751,8 +712,8 @@ function resolveOverlaps(pool, walls, bodies, radii, halfHeights) {
           ux = Math.cos(ang);
           uz = Math.sin(ang);
         }
-        // Push in place: no Qt.vector3d per overlapping pair; the axes are
-        // independent, so the sequential writes match a vector rebuild.
+        // Push in place (no vector per pair): the axes are independent, so the
+        // sequential writes match a vector rebuild.
         a.position.x -= ux * push;
         a.position.y -= uy * push;
         a.position.z -= uz * push;
@@ -766,12 +727,12 @@ function resolveOverlaps(pool, walls, bodies, radii, halfHeights) {
     if (moved === 0) {
       break;
     }
-    // Contain with the fish's own body margin: clamping with body 0 lets the
-    // wall press two pushed fish back together.
+    // Contain with the fish's own body margin: body 0 lets the wall press two
+    // pushed fish back together.
     for (let i = 0; i < n; i++) {
       const fish = pool[i];
-      // A breaching fish keeps its own height: only x/z are contained, so
-      // its pre-clamp y is captured and restored (the clamp writes all axes).
+      // A breaching fish keeps its height: only x/z are contained, so y is
+      // captured and restored (the clamp writes all axes).
       const py = fish.position.y;
       clampPositionInPlace(fish.position, walls, 0, bb[i], rr[i], hh[i]);
       if (fish.breach) {
@@ -791,11 +752,6 @@ function gridNeighbors(grid, position, radius) { return World.gridNeighbors(grid
 function startBreach(fish, surfaceY, usableHeight, draw, walls) { return World.startBreach(fish, surfaceY, usableHeight, draw, walls); }
 
 function breachStep(fish, dt, surfaceY, topY, walls, body, radius, halfHeight) { return World.breachStep(fish, dt, surfaceY, topY, walls, body, radius, halfHeight); }
-
-
-function splashPick(states, n) { return World.splashPick(states, n); }
-
-function bubbleTop(state, fallbackTop) { return World.bubbleTop(state, fallbackTop); }
 
 function clampPosition(position, walls, levelY, body, radius, halfHeight) { return World.clampPosition(position, walls, levelY, body, radius, halfHeight); }
 

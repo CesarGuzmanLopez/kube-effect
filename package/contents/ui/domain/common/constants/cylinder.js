@@ -19,9 +19,8 @@ const CYLINDER_SEGMENTS = 64;
 const GLOBE_SEGMENTS_U = 64;
 
 // GlobeCapShare: percentage of the SPHERE'S AREA the two polar caps take
-// together. The schema range and the factory value; the cap half-angle is
-// acos(1 - share/100), so 0 closes the band at the poles and 90 leaves an
-// 11 deg band. This key is the only knob of the reserved zone.
+// together; the cap half-angle is acos(1 - share/100), so 0 closes the band at
+// the poles and 90 leaves an 11 deg band. The only knob of the polar zone.
 const DEFAULT_GLOBE_CAP_SHARE = 35;
 const GLOBE_CAP_SHARE_MIN = 0;
 const GLOBE_CAP_SHARE_MAX = 90;
@@ -35,10 +34,9 @@ function globeCapSharePercent(raw) {
   return Math.min(GLOBE_CAP_SHARE_MAX, Math.max(GLOBE_CAP_SHARE_MIN, Math.round(value)));
 }
 
-// Sphere of N lunes: the equatorial arc of one lune measures W + g, so
-// R = N(W + g)/2pi and the N lunes close the ball. Unlike the drum the
-// desktop count is NOT floored at 3: one desktop wraps the whole sphere
-// (W/R = 2pi), two split it into hemispheres.
+// Sphere of N lunes: one lune's equatorial arc measures W + g, so
+// R = N(W + g)/2pi. The count is NOT floored at 3: one desktop wraps the whole
+// sphere (W/R = 2pi), two split it into hemispheres.
 function globeRadius(count, faceWidth, gap) {
   const faces = Number(count);
   const width = Number(faceWidth);
@@ -50,9 +48,9 @@ function globeRadius(count, faceWidth, gap) {
   return (faces * (width + effectiveGap)) / (2 * Math.PI);
 }
 
-// Circumradius of the closed N-arc drum: R = N*(W + g)/(2 PI) with
-// g = max(0, gap): the gap is LINEAR on the surface (isometry), so
-// negatives clamp to 0. Unusable inputs -> 0 (the caller pins the camera).
+// Circumradius of the closed N-arc drum: R = N*(W + g)/(2 pi) with
+// g = max(0, gap), because the gap is linear on the surface (isometry).
+// Unusable inputs -> 0 (the caller pins the camera).
 function cylinderRadius(count, faceWidth, gap) {
   const faces = Number(count);
   const width = Number(faceWidth);
@@ -128,8 +126,8 @@ function bandedArrowAzimuth(faces, norm, step, threshold, fallback) {
 }
 
 // Open-range answer with holes in the grid (the three-slot drum at 1-2
-// desktops): walk the REAL faces circularly so no arrow stop lands on an
-// empty slot; a single real face returns the current verbatim.
+// desktops): walks the REAL faces circularly so no stop lands on an empty
+// slot; a single real face returns the current verbatim.
 function ringArrowAzimuth(faces, current, centre, step, threshold) {
   let ahead = null;
   let wrap = null;
@@ -146,7 +144,7 @@ function ringArrowAzimuth(faces, current, centre, step, threshold) {
       wrap = offset;
     }
   }
-// Plain Number.isFinite: null sentinels must not pass as 0.
+  // Plain Number.isFinite: null sentinels must not pass as 0.
   const offset = Number.isFinite(ahead) ? ahead : wrap;
   if (offset === null) {
     return current;
@@ -156,10 +154,8 @@ function ringArrowAzimuth(faces, current, centre, step, threshold) {
 }
 
 // Open-range answer on a full grid: the next REAL face in the requested
-// direction. The caller's list carries every real face azimuth, so snapping
-// to it never drifts off the layout. A face
-// within the threshold counts as "already there" and is skipped. Null when no
-// face lies ahead (the caller keeps the current azimuth).
+// direction, so snapping never drifts off the layout. A face within the
+// threshold counts as "already there"; null when no face lies ahead.
 function faceAheadAzimuth(faces, current, step, threshold) {
   let best = null;
   for (const face of faces) {
@@ -179,9 +175,9 @@ function faceAheadAzimuth(faces, current, step, threshold) {
   return stop + 360 * Math.round((current - stop) / 360);
 }
 
-// The azimuth the arrows rotate to: limited -> bandedArrowAzimuth; open with
-// holes (faces < 360/tick) -> ringArrowAzimuth; open full grid -> the real
-// face list. Broken tick or empty list -> the raw tick walk from 0.
+// Azimuth the arrows rotate to: limited -> bandedArrowAzimuth, open with holes
+// (faces < 360/tick) -> ringArrowAzimuth, open full grid -> the real face list.
+// Broken tick or empty list -> the raw tick walk.
 function arrowAzimuth(currentAzimuth, direction, tick, azimuthMin, azimuthMax, faceAzimuths) {
   const current = Number(currentAzimuth);
   if (!isFiniteNumber(current)) {

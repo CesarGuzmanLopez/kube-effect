@@ -3,13 +3,14 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Star panel mesh holder: ONE ProceduralMesh shared by every face through
-// Model.geometry (Qt requires source "" with custom geometry). Zero-size
+// Star panel mesh holder: one ProceduralMesh shared by every face through
+// Cube.faceMesh, with source "" because custom geometry needs it. Zero-sized
 // Item root: a Loader only loads Item-based components.
 
 // starGeometry.js contract: outer edges on the panel plane, crease `depth`
 // behind them (inverted V, the point faces the axis); UVs 0.5 at the crease
-// and 0/1 at the ends, CCW from outside. Rebuilds on (W, H, tent).
+// and 0/1 at the ends, CCW from outside, pixel units. Bad inputs answer empty
+// arrays.
 
 import QtQuick
 import QtQuick3D.Helpers

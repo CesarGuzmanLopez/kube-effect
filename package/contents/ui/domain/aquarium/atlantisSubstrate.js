@@ -4,9 +4,9 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Atlantis substrate: static relief grid displaced ONCE with seeded value
-// noise (dunes + ripples), edge-smoothed so it never pokes the caps. Flora
-// rests on the sampled local height, never on a fixed plane. Pure JS.
+// Atlantis substrate: relief grid displaced once with seeded value noise
+// (dunes + ripples), edge-smoothed so it never pokes the caps. Flora rests on
+// the sampled local height. Pure JS.
 
 .import "../common/geometry/layerGeometry.js" as LayerGeometry
 .import "../common/geometry/hullGeometry.js" as Hull
@@ -14,8 +14,7 @@
 
 const finiteOr = LayerGeometry.finiteOr;
 
-// Deterministic value noise (hash + smooth interpolation), aperiodic:
-// same seed, same dunes.
+// Value-noise hash, aperiodic: same seed, same dunes.
 function hash2(ix, iy, seed) {
   let h = (ix * 374761393 + iy * 668265263 + seed * 1442695041) | 0;
   h = (h ^ (h >> 13)) * 1274126177 | 0;
@@ -37,9 +36,9 @@ function vnoise(x, y, seed) {
 }
 
 // Local sand height (px) at (x, z): low-frequency dunes plus finer ripples,
-// smoothed to zero at the silhouette edge. edgeRadius is the boundary
-// distance along this direction (the disc radius, or the star outline
-// radius): the relief fades exactly on the footprint, never past it.
+// smoothed to zero at the silhouette edge. edgeRadius is the boundary distance
+// along this direction (the disc radius or the star outline radius), so the
+// relief fades exactly on the footprint, never past it.
 function heightAt(x, z, radius, halfY, seed, edgeRadius) {
   const r = finiteOr(radius) === null || radius <= 0 ? 100 : radius;
   const h = finiteOr(halfY) === null || halfY <= 0 ? 100 : halfY;
@@ -57,11 +56,11 @@ function heightAt(x, z, radius, halfY, seed, edgeRadius) {
   return height * 0.04 * h * 2 * sm;
 }
 
-// ---- star footprint (both layouts' 2N outline) -------------------------
+// --- Star footprint (both layouts' 2N outline) ---
 // 2N boundary radii of a star footprint: alternating outer/inner, following
-// the footprint phase (0: outer point on +Z, the point star; 1: inner point
-// on +Z, the folded star's gear). Empty when the inputs cannot describe a
-// star. floorGeometry.starFootprintRadii is the single source.
+// the footprint phase (0: outer point on +Z, the point star; 1: inner point on
+// +Z, the folded star's gear). floorGeometry.starFootprintRadii is the single
+// source; inputs that cannot describe a star answer [].
 function starRadii(star) {
   if (star === null || star === undefined) {
     return [];
@@ -70,8 +69,8 @@ function starRadii(star) {
 }
 
 // Distance from the origin to the star boundary along (x, z). The outline is
-// star-shaped about its centre, so the ray meets exactly one edge per turn;
-// radii is a starRadii() array. Degenerate input answers the outer radius.
+// star-shaped about its centre, so the ray meets one edge per turn; radii is a
+// starRadii() array. Fewer than 6 radii answer 0, a missed hit the outer one.
 function starBoundaryRadius(x, z, radii) {
   const count = radii !== null && radii !== undefined ? radii.length : 0;
   if (count < 6) {
@@ -108,7 +107,7 @@ function starBoundaryRadius(x, z, radii) {
 }
 
 // Boundary vertices of a star footprint, same phase as the lid: 2N radii,
-// alternating outer/inner. Used by the relief and the tests.
+// alternating outer/inner.
 function starOutline(star) {
   const radii = starRadii(star);
   const step = radii.length > 0 ? 2 * Math.PI / radii.length : 0;
@@ -124,7 +123,7 @@ function starOutline(star) {
 }
 
 // Outward normal of the relief at (x, z), central differences of the same
-// height field (the polygon fan has no Cartesian neighbour rows).
+// height field (the fan has no Cartesian neighbour rows).
 function reliefNormal(x, z, outer, halfY, seed, radii, step) {
   function sample(px, pz) {
     const edge = starBoundaryRadius(px, pz, radii);
@@ -136,13 +135,11 @@ function reliefNormal(x, z, outer, halfY, seed, radii, step) {
   return Qt.vector3d(-dx / len, 1 / len, -dz / len);
 }
 
-// Radial fan of a STAR footprint: one centre vertex plus "rings" rings of
-// exactly 2N vertices each, every vertex on the same fraction of its outline
-// vertex. The boundary ring IS the footprint polygon (2N vertices at their
-// outer/inner radii) and no triangle leaves it: each ring is the footprint
-// scaled about the centre, so the fan covers the concave star instead of
-// clipping it to an inscribed N-gon. Same relief and UV contract: the height
-// field is sampled per vertex and the UVs are 0.5 + px/(2*outer).
+// Radial fan of a STAR footprint: one centre vertex plus `rings` rings of 2N
+// vertices, each on its outline vertex's fraction. The boundary ring IS the
+// footprint polygon and no triangle leaves it (a scaled copy of the outline
+// covers the concave star instead of clipping it to an inscribed N-gon).
+// Height sampled per vertex; UV = 0.5 + px/(2*outer).
 function starSubstrateGeometry(radii, rings, halfY, seed) {
   const count = radii.length;
   const empty = {
@@ -168,7 +165,6 @@ function starSubstrateGeometry(radii, rings, halfY, seed) {
   const normals = [];
   const uvs = [];
   const indexes = [];
-  // Centre vertex, then one ring per radial fraction.
   positions.push(Qt.vector3d(0, heightAt(0, 0, outer, halfY, seed, outer), 0));
   normals.push(reliefNormal(0, 0, outer, halfY, seed, radii, step));
   uvs.push(Qt.vector2d(0.5, 0.5));
@@ -185,7 +181,6 @@ function starSubstrateGeometry(radii, rings, halfY, seed) {
       uvs.push(Qt.vector2d(0.5 + px / (2 * outer), 0.5 + pz / (2 * outer)));
     }
   }
-  // Fan from the centre to the first ring.
   for (let a = 0; a < count; a++) {
     indexes.push(0, 1 + a, 1 + (a + 1) % count);
   }
@@ -207,11 +202,11 @@ function starSubstrateGeometry(radii, rings, halfY, seed) {
   };
 }
 
-// Static displaced grid, clipped to the silhouette; normals recomputed ONCE.
-// Three silhouettes: a cylinder's DISC (useDisc: the polygon clamp would show
-// the N-gon of the desktop count instead of filling the drum), the polygon
-// N-gon, or a STAR footprint (either layout's 2N outline, delegated to the
-// fan above). The relief fades out on whichever boundary applies.
+// Static displaced grid clipped to the silhouette, normals computed once.
+// Three silhouettes: a drum DISC (useDisc; the polygon clamp would show the
+// N-gon of the desktop count instead of filling the drum), the polygon N-gon,
+// or a STAR footprint (either layout's 2N outline, via the fan above). The
+// relief fades out on whichever boundary applies.
 function substrateGeometry(radius, cells, halfY, seed, sides, azimuth0, useDisc, star) {
   const radii = starRadii(star);
   if (radii.length > 0) {
@@ -254,7 +249,6 @@ function substrateGeometry(radius, cells, halfY, seed, sides, azimuth0, useDisc,
       indexes.push(a, c, b, b, c, d);
     }
   }
-  // central-difference normals from the height field
   for (let j = 0; j <= n; j++) {
     for (let i = 0; i <= n; i++) {
       const il = Math.max(0, i - 1);

@@ -6,28 +6,25 @@
 
 .import "../common/geometry/layerGeometry.js" as LayerGeometry
 
-// Pure cylinder arc generator behind CylinderArcMesh.qml; one responsibility
-// per file like capGeometry.js, no KWin or scene imports.
+// Pure cylinder arc generator behind CylinderArcMesh.qml; no KWin imports.
 
-// Finite guard for raw kwinrc entries: values can arrive as strings, so
-// Number() first. Single source of the rule: layerGeometry.js.
+// Finite guard for raw kwinrc entries, which can arrive as strings.
 const isFiniteNumber = LayerGeometry.isFiniteNumber;
 
-// Fallback for a garbage `segments` argument; in sync with CYLINDER_SEGMENTS in core.js.
+// Garbage `segments` fallback; matches CYLINDER_SEGMENTS in core.js.
 const FALLBACK_SEGMENTS = 64;
 
-// ONE face-arc around its own node: mid-point at the origin, drum axis at
-// (0, 0, -R); no phi0 baked in, all faces share this geometry and are
-// placed by position = rotate(azimuth) * (0, 0, R) + eulerRotation.y =
-// azimuth, so each face has a distinct transparent-pass sort centroid.
-// Returns {positions, normals, uvs, indexes} for s in [0, W], t in [0, H]:
+// One face-arc in its own frame: mid-point at the origin, drum axis at
+// (0, 0, -R). Every face shares this mesh and is placed by
+// rotate(azimuth) * (0, 0, R) with eulerRotation.y = azimuth, so each face
+// keeps a distinct transparent-pass sort centroid. Grid: s in [0, W],
+// t in [0, H].
 //   phi = (s - W/2)/R; P = (R sin phi, t - H/2, R cos phi - R)
-//   normal = (sin phi, 0, cos phi) radial outward; uv = (s/W, t/H)
-// Isometry: the arc measures exactly W on the surface or the texture
-// compresses. #Rectangle conventions: bottom-left UV origin (v = 0 at
-// y = -H/2), CCW winding seen from outside. Degenerate input (non-finite or
-// <= 0 W/H/R) returns EMPTY arrays: an empty ProceduralMesh renders nothing,
-// the safe mid-sync state.
+//   normal = (sin phi, 0, cos phi), radial outward; uv = (s/W, t/H)
+// The arc measures exactly W on the surface, otherwise the texture
+// compresses. #Rectangle conventions: bottom-left UV origin, CCW winding
+// seen from outside. Non-finite or non-positive W/H/R answers EMPTY arrays
+// (an empty ProceduralMesh draws nothing).
 function cylinderArcGeometry(faceWidth, faceHeight, radius, segments) {
   const width = Number(faceWidth);
   const height = Number(faceHeight);
@@ -64,7 +61,6 @@ function cylinderArcGeometry(faceWidth, faceHeight, radius, segments) {
     const b = a + 1; //     top,    column i
     const c = a + 2; //     bottom, column i + 1
     const d = a + 3; //     top,    column i + 1
-    // Both triangles wind CCW seen from outside, like #Rectangle's mesh.
     indexes.push(a, c, b, b, c, d);
   }
 

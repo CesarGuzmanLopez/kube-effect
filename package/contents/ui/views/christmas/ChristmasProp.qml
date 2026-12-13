@@ -4,50 +4,43 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Christmas prop: one planned piece (position) plus its static model holder.
-// Single responsibility: the prop view delegate. The snow globe (knobs, plan,
-// fade) arrives as a whole object; model index and piece come from the
-// Repeater.
+// Christmas prop delegate: one planned piece plus its static model holder.
+// The globe arrives as one object; index and piece come from the Repeater.
 
 pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick3D
 
-// qmllint: Loader.item is QObject at lint time; the loaded holders
-// expose the bound members at runtime.
+// qmllint: Loader.item is QObject at lint time; the holders expose these
+// members at runtime.
 // qmllint disable missing-property
 
 Node {
   id: prop
 
-  // --- inputs (bound by the Repeater sites) --------------------------------
+  // --- inputs (bound by the Repeater) ---
   required property int index
   required property var modelData
   property var globe: null
 
   readonly property var piece: modelData
-  // Progressive appearance: the delay grows with the index so the .glb
-  // reads do not all land in one frame (the flora pattern).
+  // Staggered .glb reads: the delay grows with the index.
   property bool shown: false
   Timer {
     interval: prop.index * 80
     running: prop.globe.active
     onTriggered: prop.shown = true
   }
-  // The plan stores the CENTRE (floor + height/2), but contain-fit may be
-  // capped by width or depth, so the model rises by half its fitted
-  // yExtent and stands on the floor.
+  // The plan stores the CENTRE (floor + height/2); the pivot lifts the model by
+  // half its fitted yExtent so it stands on the floor.
   position: Qt.vector3d(prop.piece !== null ? prop.piece.x : 0, prop.piece !== null ? prop.piece.y - prop.piece.height / 2 : 0, prop.piece !== null ? prop.piece.z : 0)
   eulerRotation: Qt.vector3d(0, prop.piece !== null ? prop.piece.az : 0, 0)
-  // InteriorModel is a zero-size Item (a Loader only loads Item-based
-  // components), so the vertical offset lives on this pivot Node.
+  // InteriorModel is a zero-size Item, so the offset lives on this pivot.
   Node {
     id: propPivot
     position: Qt.vector3d(0, propModelLoader.item !== null && propModelLoader.item.yExtent > 0 ? propModelLoader.item.yExtent / 2 : (prop.piece !== null ? prop.piece.height / 2 : 0), 0)
-    // ISOLATION: InteriorModel.qml imports QtQuick3D.AssetUtils. Behind a
-    // Loader a missing module ends ONLY the props; the snow ground, the
-    // lights, the snowfall and the cube keep painting.
+    // Behind a Loader, a missing AssetUtils module ends only the props.
     Loader {
       id: propModelLoader
       source: "../../scene/model/InteriorModel.qml"

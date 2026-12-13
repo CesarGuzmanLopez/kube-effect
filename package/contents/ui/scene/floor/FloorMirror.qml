@@ -3,12 +3,9 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// True mirror: the solid duplicated under a node scaled (1,-1,1) at
-// 2*planeY. Each copy paints with its OWN Blend material over the SHARED
-// captures (zero extra grabs); Blend + NoCulling handles the negative scale.
-// Face and cap planes read the interior wall (wallHalfHeight) and the caps
-// share the real mesh, so the reflection follows the solid exactly and never
-// outgrows the plate Floor.qml draws under it.
+// Mirror: the solid duplicated under a node scaled (1,-1,1) at 2*planeY. Copies
+// paint their own Blend over the shared captures and NoCulling absorbs the
+// inverted winding; the caps share the real mesh, so nothing outgrows the plate.
 
 import QtQuick
 import QtQuick3D
@@ -23,35 +20,32 @@ Node {
 
   // The solid whose faces get mirrored (Cube: faceCount + faceNodeAt).
   required property Node facesSource
-  // The real interior block: the copy reads its raw inputs and live spin
-  // angle, so the reflection stays in phase (one clock, never two spins).
+  // The real interior block: the copy reads its raw inputs and live spin angle,
+  // so the reflection stays in phase (one clock).
   required property Interior interiorSource
-  // The real CapsPair: the copies share its capMesh and its resolved
-  // per-side values. Caps ride the hull: no selector gates them.
+  // The real CapsPair: the copies share its mesh and resolved per-side values.
   required property CapsPair capsSource
 
-  // What reflects besides the hull (FloorReflectWindows/Interior,
-  // resolved in ScreenView).
+  // What reflects besides the hull (FloorReflectWindows/Interior).
   property bool reflectWindows: true
   property bool reflectInterior: true
 
-  // Floor gate (Floor.visible): the floor is on and has a non-zero strength.
+  // Floor gate: Floor.visible (on, mesh ready, camera above the plane).
   property bool mirrorOn: false
-  // Per-screen gate (Cube.drawOnThisScreen): a hidden output builds no
-  // mirror subtree, so the reflection pays nothing where nothing paints.
+  // Per-screen gate (Cube.drawOnThisScreen): a hidden output builds no mirror
+  // subtree.
   property bool screenGate: true
-  // Effective gate of every mirror child: both the floor and the screen.
+  // Every mirror child hangs off both gates.
   readonly property bool mirrorActive: mirrorOn && screenGate
-  // Live camera yaw for the front-facing gate; ScreenView binds it only
-  // while the mirror reflects.
+  // Live camera yaw for the front-facing gate.
   property real mirrorYaw: 0
-  // Floor plane Y (Cube.Floor.planeY): the copy sits at 2*planeY, Y flipped.
+  // Floor plane Y: the node sits at 2*planeY with Y flipped.
   property real planeY: 0
-  // Image strength (Floor.strength, from FloorIOR): the shared texture's
-  // baseColor alpha; the floor above dims it further.
+  // Image strength (Floor.strength, from FloorIOR): baseColor alpha; the mat
+  // above dims it further.
   property real strength: 0.5
-  // Live when the floor shows and strength is non-zero (FloorIOR=1 means
-  // no reflection: every copy hides, the mat itself still paints).
+  // Floor shows and strength is non-zero (FloorIOR=1 hides every copy, the mat
+  // still paints).
   readonly property bool reflecting: mirrorActive && strength > 0.001
   readonly property bool interiorOn: reflecting && reflectInterior
 
@@ -59,28 +53,27 @@ Node {
   position: Qt.vector3d(0, 2 * planeY, 0)
   scale: Qt.vector3d(1, -1, 1)
   Repeater3D {
-    // One delegate per face; model 0 while the floor or screen is off, so
-    // no binding evaluates. facesSource is Node-typed (Cube at runtime).
+    // One delegate per face; model 0 while the floor or screen is off, so no
+    // binding evaluates (facesSource is Node-typed, a Cube at runtime).
     // qmllint disable missing-property unqualified
     model: mirror.mirrorActive ? mirror.facesSource.faceCount : 0
     delegate: Node {
       id: faceMirror
       required property int index
-      // Live face node (null mid-sync hides the delegate). Reading faceCount
-      // registers the dependency, so the bindings track resize/KCM without
-      // recreating the delegates.
+      // Live face node (null mid-sync hides the delegate); reading faceCount
+      // keeps the bindings tracking without recreating delegates.
       readonly property var faceNode: mirror.facesSource.faceCount >= 0 ? mirror.facesSource.faceNodeAt(index) : null
       readonly property bool haveFace: faceNode !== null && faceNode !== undefined
-      // Rear faces contribute no window quads to the mirror (their layers
-      // would read as back caps at grazing angles).
+      // Rear faces add no window quads (their layers would read as back caps at
+      // grazing angles).
       readonly property bool frontFacing: haveFace && Hull.frontFacing(faceNode.eulerRotation.y, mirror.mirrorYaw)
       visible: haveFace
-      // Reproducing the face root's placement gives mesh and quads ONE
-      // shared frame: the reflection stays exact under the negative scale.
+      // Copying the face placement gives mesh and quads one frame under the
+      // negative scale.
       position: haveFace ? faceNode.position : Qt.vector3d(0, 0, 0)
       eulerRotation: haveFace ? faceNode.eulerRotation : Qt.vector3d(0, 0, 0)
-      // (a) Hull face copy: mesh + SHARED grab Texture; the face Model's
-      // own scale lives here, not on the root.
+      // Hull face copy: mesh + shared grab texture; the face scale lives here,
+      // not on the root.
       Model {
         source: faceMirror.haveFace ? faceMirror.faceNode.mirrorModelSource : "#Rectangle"
         geometry: faceMirror.haveFace ? faceMirror.faceNode.mirrorModelGeometry : null
@@ -90,29 +83,28 @@ Node {
         PrincipledMaterial {
           id: mirrorMaterial
           baseColorMap: faceMirror.haveFace ? faceMirror.faceNode.mirrorTexture : null
-          // Alpha rides the face's live opacity: the reflection fades with
-          // the face while turning, never outlives it.
+          // Rides the face's live opacity, so the reflection fades with it.
           baseColor: Qt.rgba(1, 1, 1, mirror.strength * (faceMirror.haveFace ? faceMirror.faceNode.faceOpacity : 1))
           lighting: PrincipledMaterial.NoLighting
           cullMode: Material.NoCulling
-          // Same rule as the real face: at full strength the mirrored face
-          // writes depth (Mask), so the reflected interior can never be
-          // painted over it; only the fade uses Blend.
+          // Same rule as the real face: full strength writes depth (Mask) so
+          // the reflected interior cannot paint over it; only the fade uses
+          // Blend.
           alphaMode: mirror.strength * (faceMirror.haveFace ? faceMirror.faceNode.faceOpacity : 1) >= 0.99 ? PrincipledMaterial.Mask : PrincipledMaterial.Blend
           alphaCutoff: 0.5
         }
       }
-      // (a2) Plate veil: the real face hides its grab holes behind a dark
-      // rectangle at z=-2; reflecting it keeps the mirrored face clean.
-      // Mirror-only Blend material: the shared one cannot fade per instance.
+      // Plate veil: the real face hides its grab holes behind a dark rectangle
+      // at z=-2 and the copy keeps the mirrored face clean. Own Blend material:
+      // the shared one cannot fade per instance.
       Model {
         id: plateMirror
         visible: faceMirror.haveFace && mirror.reflecting && faceMirror.faceNode.windowLayers.plateNode.visible
         source: "#Rectangle"
         position: faceMirror.haveFace ? faceMirror.faceNode.windowLayers.plateNode.position : Qt.vector3d(0, 0, 0)
         scale: faceMirror.haveFace ? faceMirror.faceNode.windowLayers.plateNode.scale : Qt.vector3d(1, 1, 1)
-        // The real plate's material, read for colour and live opacity (the
-        // length guard covers the transient state before it exists).
+        // The real plate's material, for colour and live opacity; the length
+        // guard covers its absence.
         readonly property var srcMat: faceMirror.haveFace && faceMirror.faceNode.windowLayers.plateNode.materials.length > 0 ? faceMirror.faceNode.windowLayers.plateNode.materials[0] : null
         materials: plateMirrorMaterial
         pickable: false
@@ -127,30 +119,24 @@ Node {
           opacity: mirror.strength * (plateMirror.srcMat !== null ? plateMirror.srcMat.opacity : 0)
         }
       }
-      // (b) Window quads: mirror-only Blend over the SAME Textures (zero
-      // grabs), alpha = layerOpacity x strength; the shared real material
-      // cannot fade alone. NoCulling: the negative scale inverts winding.
-      // Paint order under the flip: centroids sort back-to-front and the
-      // (1,-1,1) scale mirrors the Y term. Harmless: the face texture is
-      // holed exactly where its quads paint.
-      // model 0 unless reflecting windows AND this face layers; the
-      // negative scale flips the pile.
+      // Window quads: own Blend over the same textures, alpha = layerOpacity x
+      // strength. NoCulling absorbs the inverted winding; the sort difference
+      // under the flip is harmless because the face texture is holed where its
+      // quads paint.
       Repeater3D {
         model: mirror.reflecting && mirror.reflectWindows && faceMirror.haveFace && faceMirror.frontFacing && faceMirror.faceNode.windowLayers.active ? faceMirror.faceNode.windowLayers.quadCount : 0
         delegate: Model {
           id: mirrorQuad
           required property int index
-          // Reading revision + quadCount registers the dependency, so the
-          // accessor re-resolves when the pile syncs or swaps a same-count row.
+          // Revision + quadCount keep the accessor re-resolving when the pile
+          // syncs.
           readonly property var quadNode: faceMirror.haveFace && faceMirror.faceNode.windowLayers.revision >= 0 && faceMirror.faceNode.windowLayers.quadCount >= 0 ? faceMirror.faceNode.windowLayers.quadAt(index) : null
           readonly property bool haveQuad: quadNode !== null && quadNode !== undefined
-          // The real quad's material is read for its Texture and live
-          // opacity, never reused wholesale.
+          // The real material, read for texture and live opacity.
           readonly property var srcFront: haveQuad && quadNode.materials.length > 0 ? quadNode.materials[0] : null
           visible: haveQuad && quadNode.visible
-          // Flat quads copy the #Rectangle; a bent layer copies its patch
-          // (same ProceduralMesh) so the reflection follows the curve or the
-          // fold instead of a plane.
+          // Flat quads copy the #Rectangle; a bent layer copies its patch, so
+          // the reflection follows the curve or fold.
           source: haveQuad ? quadNode.mirrorSource : "#Rectangle"
           geometry: haveQuad ? quadNode.mirrorGeometry : null
           position: haveQuad ? quadNode.position : Qt.vector3d(0, 0, 0)
@@ -165,10 +151,9 @@ Node {
             lighting: PrincipledMaterial.NoLighting
             cullMode: Material.NoCulling
             alphaMode: PrincipledMaterial.Blend
-            // One fade source: the real layer's live fade times the mirror
-            // strength.
+            // One fade source: the real fade times the mirror strength.
             baseColor: Qt.rgba(1, 1, 1, mirror.strength * (mirrorQuad.srcFront !== null ? mirrorQuad.srcFront.opacity : 0))
-            // The SAME Texture object: shared capture, shared crop transform.
+            // Same texture object: shared capture and crop.
             baseColorMap: mirrorQuad.srcFront !== null ? mirrorQuad.srcFront.baseColorMap : null
           }
         }
@@ -177,24 +162,20 @@ Node {
     // qmllint enable missing-property
   }
 
-  // Caps reflection: each side under the SAME flip, sharing the REAL active
-  // mesh (flat lid, folded gear or the globe's spherical caps) and that
-  // side's resolved values — the reflection copies the real silhouette and
-  // deformed material, radius included. The bottom keeps the real z-180: the
-  // parent's (1,-1,1) mirrors it again, so inverting here would undo the
-  // reflection.
+  // Caps: each side under the same flip, sharing the real active mesh and its
+  // resolved values. The bottom keeps the real z-180: the parent's (1,-1,1)
+  // mirrors it again, so inverting here would undo the reflection.
   // qmllint disable missing-property unqualified
   Repeater3D {
     model: mirror.reflecting && (mirror.capsSource.capTopVisible || mirror.capsSource.capBottomVisible) ? 2 : 0
     Cap {
       required property int index
       readonly property bool isTop: index === 0
-      // Same per-side gate as CapsPair: each side draws only while its own
-      // switch is on.
+      // Same per-side gate as CapsPair.
       visible: isTop ? capsSource.capTopVisible : capsSource.capBottomVisible
       mesh: capsSource.activeCapMesh
-      // Spherical caps sit on the sphere (origin), flat caps on the +/-H/2
-      // planes: the same cap plan the real pair uses.
+      // Spherical caps sit on the sphere, flat caps on the ±H/2 planes: the same
+      // cap plan as the real pair.
       position: Qt.vector3d(0, (isTop ? 1 : -1) * mirror.capsSource.plan.y, 0)
       eulerRotation.z: isTop ? 0 : 180
       content: isTop ? capsSource.topContentType : capsSource.bottomContentType
@@ -204,10 +185,9 @@ Node {
       gradientStop: isTop ? capsSource.capTopGradientStop : capsSource.capBottomGradientStop
       imageSource: isTop ? capsSource.topImageSource : capsSource.bottomImageSource
       imageFit: isTop ? capsSource.topImageFitResolved : capsSource.bottomImageFitResolved
-      // The cap's resolved opacity times the shared mirror strength.
+      // Resolved cap opacity x the mirror strength.
       opacityValue: (isTop ? capsSource.topOpacityValue : capsSource.bottomOpacityValue) * mirror.strength
-      // Deformed material: the sphere wraps the image/background with its
-      // equirect UVs and the flat lids keep their planar UVs.
+      // Deformed material: equirect UVs on the sphere, planar on the flat lids.
       spherical: capsSource.globeCaps
       north: isTop
       capHalf: capsSource.globeCaps ? capsSource.solid.globeCapHalf : 0
@@ -224,9 +204,9 @@ Node {
   }
   // qmllint enable missing-property
 
-  // Interior reflection: a second Interior under the same flip, fed the raw
-  // inputs and the live spin angle. It gates to an EXPLICIT Off source: a
-  // null sourceRaw would resolve to the Model default and load behind it.
+  // Interior copy under the same flip, fed the raw inputs and the live spin
+  // angle. Explicit Off source while off: a null sourceRaw would resolve to the
+  // Model default and load behind it.
   Interior {
     id: interiorMirror
     solid: mirror.facesSource
@@ -248,30 +228,28 @@ Node {
     facingRaw: mirror.interiorSource.facingRaw
     sideRaw: mirror.interiorSource.sideRaw
     spin: false
-    // Frozen clip pose: the copy follows transforms, never its own clock.
+    // Frozen clip pose: the copy follows transforms only.
     modelPlayback: false
     spinCopyAngle: mirror.interiorOn ? mirror.interiorSource.spinAngle : -1
-    // Swim leader: the copy's aquarium follows the original's transforms
-    // (one Boids simulation, static holders, no second .glb read).
+    // The copy's aquarium follows the original's transforms (one Boids
+    // simulation, no second .glb read).
     atlantisSwimSource: mirror.interiorOn ? mirror.interiorSource.aquariumBlock : null
-    // Hidden outputs run no swim clock in the copy either.
+    // Hidden outputs run no swim clock here either.
     screenVisible: mirror.interiorOn && mirror.facesSource.drawOnThisScreen   // qmllint disable missing-property
-    // The copy runs its own bubbles/water clock (without the leader's gate
-    // they stay frozen); far states stop it. One LOD step coarser than the
-    // leader: faded under the floor, the halved cadence never shows.
+    // Own bubbles/water clock (the leader's gate would freeze it), stopped in
+    // far states; one LOD step coarser than the leader because the mat fades it.
     lodBias: 1
     sceneActive: mirror.interiorOn && mirror.interiorSource.sceneActive && interiorMirror.detailLevel < 2
     openSettled: mirror.interiorSource.openSettled
     viewRatio: mirror.interiorSource.viewRatio
-    // The copy mirrors the leader's shake value: it never computes its own.
+    // Mirrors the leader's shake value.
     disturbance: mirror.interiorSource.disturbance
-    // Same fade as the hull and the quads: one strength, never a second
-    // invented value.
+    // Same fade as the hull and the quads: one strength.
     mirrorStrength: mirror.strength
     colorRaw: mirror.interiorSource.colorRaw
     lightYawRaw: mirror.interiorSource.lightYawRaw
     lightPitchRaw: mirror.interiorSource.lightPitchRaw
-    // Quality is a leader decision: the copy never answers the schema default.
+    // Quality is a leader decision; the copy never answers the schema default.
     lowQualityRaw: mirror.interiorSource.lowQualityRaw
     atlantisFishOnRaw: mirror.interiorSource.atlantisFishOnRaw
     atlantisFishCountRaw: mirror.interiorSource.atlantisFishCountRaw
@@ -288,7 +266,7 @@ Node {
     atlantisSeabedOnRaw: mirror.interiorSource.atlantisSeabedOnRaw
     atlantisBubblesOnRaw: mirror.interiorSource.atlantisBubblesOnRaw
     atlantisSeedRaw: mirror.interiorSource.atlantisSeedRaw
-    // Christmas keys follow the leader's toggles, not the schema defaults.
+    // Christmas keys follow the leader's toggles.
     christmasTreesRaw: mirror.interiorSource.christmasTreesRaw
     christmasGiftsRaw: mirror.interiorSource.christmasGiftsRaw
     christmasSnowRaw: mirror.interiorSource.christmasSnowRaw

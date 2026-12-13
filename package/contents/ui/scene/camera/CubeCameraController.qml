@@ -13,9 +13,8 @@ import "../../domain/common/constants/core.js" as Constants
 // SceneEffect, the documented unbound usage for effect QML.
 // qmllint disable unqualified
 
-// Orbit controller of the cube camera: drag, wheel, the turn range and the
-// close/distant states with their radius/azimuth formulas. ScreenView passes
-// only the solid and the camera.
+// Camera orbit: drag, wheel, the turn range and the close/distant states with
+// their radius and azimuth formulas.
 Item {
   id: root
 
@@ -25,13 +24,11 @@ Item {
     }
   }
   readonly property bool busy: status.useMouse
-  // Inhibits "turning" during the open/close state transition (radius and
-  // rotation move together; not a turn, so the fades must not pulse). The
-  // timer window always self-clears, surviving an interrupting wheel zoom.
+  // Keeps a state transition out of `turning`: radius and rotation move
+  // together and the fades must not pulse. Timer-bounded, so it self-clears.
   property bool transitionInhibit: false
-  // True only for the initial snap: the open animation must start at the
-  // close radius; a Behavior on that frame would animate from the
-  // construction default instead.
+  // Initial snap only: the open move must start at the close radius instead of
+  // animating from the construction default.
   property bool instantSnap: false
   onStateChanged: {
     root.transitionInhibit = true;
@@ -50,24 +47,21 @@ Item {
     onTriggered: root.idleTick()
   }
 
-  // Any pointer or key turn retouches the idle clock; the open/close
-  // transitions never do (the orbit starts Delay after the opening move).
+  // Retouches the idle clock on a pointer or key turn; a transition never does,
+  // so the orbit waits Delay after the opening move.
   function touchIdle() {
     root.lastInteractMs = Date.now();
     root.lastIdleMs = 0;
     root.idleDriving = false;
   }
 
-  // Slow orbit after the delay without input, through the rotation Behavior.
-  // The step follows the real tick so a disabled animation/duration cannot
-  // pile up one huge jump, and the target honours the turn range (the sheet
-  // must never show its back face). A running turn owns the rotation: a 0 s
-  // delay must not start the drift on top of the opening/arrow animation.
+  // Idle orbit: after autoRotateDelay seconds without input the camera drifts
+  // at autoRotateSpeed, one step per tick (a disabled animation cannot pile up
+  // a jump) and clamped to the turn range.
   function idleTick() {
     const now = Date.now();
     if (!root.autoRotate || root.busy || !effect.activated || rotationAnimation.running) {
-      // Keep the step base fresh: the first drift tick after a blocked run
-      // starts from the timer interval, not from a stale gap.
+      // Keep the step base fresh across a blocked run.
       root.lastIdleMs = now;
       root.idleDriving = false;
       return;
@@ -91,25 +85,22 @@ Item {
   readonly property bool turning: root.busy || (rotationAnimation.running && !root.transitionInhibit && !root.idleDriving)
 
   required property Camera viewCamera
-  // The solid the formulas measure (faceSize/faceDistance/safeViewRadius/
-  // currentDesktop/desktopAzimuth/angleTick/faceAzimuth/faceCount).
+  // The solid every formula measures.
   required property Node solid
-  // Quaternion override of QQuickItem.rotation; this Item is never
-  // rendered, states and handlers drive the camera.
+  // Quaternion override of Item.rotation; nothing renders this item, the states
+  // and handlers drive the camera.
   property quaternion rotation: Quaternion.fromEulerAngles(0, 0, 0)
   property real radius: 2000
   property real xSpeed: 10
   property real ySpeed: 10
   property bool xInvert: false
   property bool yInvert: false
-  // Zoom bounds; ScreenView links them to solid.safeViewRadius so the limits
-  // follow the solid size (unclamped wheel steps would cross clipNear).
+  // Zoom bounds from safeViewRadius (an unclamped wheel step would cross
+  // clipNear).
   property real minRadius: 100
   property real maxRadius: 20000
-  // Idle orbit: after autoRotateDelay seconds without input the camera
-  // drifts at 6 deg/s until the next drag, wheel or arrow turn. idleDriving
-  // keeps the drift out of `turning`, so faces do not fade and the aquarium
-  // never reads it as a fast spin.
+  // idleDriving keeps the drift out of `turning`: faces do not fade and the
+  // aquarium never reads a fast spin.
   property bool autoRotate: false
   property real autoRotateDelay: 5
   // Turns per 10 s (real value; 0.15 = slow drift).
@@ -117,23 +108,22 @@ Item {
   property bool idleDriving: false
   property double lastInteractMs: 0
   property double lastIdleMs: 0
-  // Distant-state multiplier of safeViewRadius; ScreenView binds the
-  // resolved Constants.distanceFactor (the controller reads no config).
+  // Distant-state multiplier of safeViewRadius, already resolved (the
+  // controller reads no config).
   property real distanceFactor: Constants.DISTANCE_FACTOR_DEFAULT
-  // Turn range: null/null = free wrap (two-sided sheet, arc cylinders);
-  // [-80, 80] for the flat one-desktop sheet. Drag clamps the raw sum (a pull
-  // crossing a bound would teleport); arrows/states clamp via Constants.
+  // Turn range: null/null = free wrap (two-sided sheet, arc cylinders),
+  // [-80, 80] for the flat one-desktop sheet. Drag clamps the raw sum so a pull
+  // cannot teleport; arrows and states clamp via Constants.
   property var azimuthMin: null
   property var azimuthMax: null
 
-  // State target yaw: the desktop's azimuth through the range clamp;
-  // an open range returns the angle verbatim (free turn).
+  // Target yaw: the desktop azimuth through the range clamp.
   function targetAzimuth() {
     return Constants.clampAzimuthRange(solid.desktopAzimuth(solid.currentDesktop), root.azimuthMin, root.azimuthMax); // qmllint disable missing-property
   }
 
-  // Camera distance that makes a face of faceSize.height fill the screen
-  // vertically; both state radii sit on top of it.
+  // Distance at which a face of faceSize.height fills the screen vertically;
+  // both state radii add it.
   function faceFit() {
     return 0.5 * solid.faceSize.height / Math.tan(0.5 * viewCamera.fieldOfView * Math.PI / 180); // qmllint disable missing-property
   }
@@ -146,9 +136,8 @@ Item {
     return solid.safeViewRadius * root.distanceFactor + faceFit(); // qmllint disable missing-property
   }
 
-  // ScreenView arms this on the frame the effect window actually paints
-  // (plus a timeout, so a compositor that paints nothing still opens): the
-  // opening move would burn out before the first frame reaches the screen.
+  // ScreenView arms this on the first painted frame (or a timeout): the opening
+  // move would burn out before the first frame reaches the screen.
   property bool animationArmed: false
   onAnimationArmedChanged: {
     if (root.animationArmed) {
@@ -159,8 +148,8 @@ Item {
   // The pose the user sees first: one face fills the screen, so the cube
   // opens from what still reads as the flat desktop.
   function holdClosePose() {
-    // Set manually: no state change fires at construction, so onStateChanged
-    // cannot cover it (a spin would shake the aquarium and the water).
+    // Set by hand: no state change fires at construction and a spin would
+    // shake the aquarium.
     root.transitionInhibit = true;
     inhibitTimer.restart();
     root.instantSnap = true;
@@ -175,9 +164,8 @@ Item {
     }
     root.holdClosePose();
     Qt.callLater(() => {
-      // Re-arm the Behaviors in their own tick: assigning the target in the
-      // same tick as `instantSnap = false` still reads the disabled flag and
-      // snaps.
+      // Re-arm the Behaviors in their own tick: assigning the target in the same
+      // tick as `instantSnap = false` still reads the disabled flag.
       root.instantSnap = false;
       Qt.callLater(() => {
         if (!effect.activated) {
@@ -199,24 +187,21 @@ Item {
     }
   }
 
-  // Re-apply the live state's yaw/radius after a shape change while the
-  // effect stays open: the states' PropertyChanges bindings die on
-  // the first interaction. Idempotent while alive; the next flip rebuilds them.
+  // Re-applies the live state's yaw and radius after a shape change: the
+  // PropertyChanges bindings die on the first interaction.
   function resyncToState() {
-    // Unarmed, the close pose is all there is: a resync would jump to the
-    // distant radius unseen.
+    // Unarmed, a resync would jump to the distant radius unseen.
     if (!root.animationArmed) {
       return;
     }
     const euler = rotation.toEulerAngles();
-    // Keep the current elevation (the distant pitch is already in euler.x
-    // after a settled transition); re-aim the yaw.
+    // Keep the current elevation (the distant pitch is already in euler.x);
+    // re-aim the yaw.
     rotation = Quaternion.fromEulerAngles(euler.x, targetAzimuth(), 0);
     radius = state === "distant" ? distantRadius() : closeRadius();
   }
 
-  // Live face azimuths via solid.faceAzimuth, the same function places the
-  // faces with: arrows cycle real faces.
+  // Live face azimuths: the same function that places the faces.
   function faceAzimuthList() {
     const out = [];
     for (let i = 0; i < solid.faceCount; ++i) { // qmllint disable missing-property
@@ -225,9 +210,8 @@ Item {
     return out;
   }
 
-  // Arrow turn: limited ranges cycle real faces; open ranges with holes
-  // advance to the next real face with a full wrap; full grids keep the raw
-  // tick walk.
+  // Arrow turn: limited ranges cycle real faces; open ranges with holes wrap to
+  // the next real face; full grids keep the raw tick walk.
   function rotateBy(direction) {
     root.touchIdle();
     if (rotationAnimation.running)
@@ -269,7 +253,7 @@ Item {
     viewCamera.rotation = root.rotation;
   }
 
-  // close at rest, distant while the effect is active (the states below).
+  // close at rest, distant while active (the states below).
   state: effect.activated ? "distant" : "close"
   onRotationChanged: root.updateCamera()
   onRadiusChanged: root.updateCamera()
@@ -316,8 +300,7 @@ Item {
     onWheel: event => {
       root.touchIdle();
       let delta = (event.inverted ? -1 : 1) * event.angleDelta.y * 0.01;
-      // Proportional clamped step: an unclamped fast wheel would cross
-      // clipNear.
+      // Proportional step, clamped: a fast wheel would cross clipNear.
       root.radius = Math.max(root.minRadius, Math.min(root.maxRadius, root.radius + root.radius * 0.1 * delta));
     }
   }
@@ -342,8 +325,8 @@ Item {
 
     function processInput(dt) {
       if (useMouse) {
-        // Every drag frame retouches the idle clock: a long drag must not
-        // leave the orbit armed right after the release.
+        // Every drag frame retouches the idle clock, so a long drag never
+        // leaves the orbit armed after release.
         root.touchIdle();
         const eulerRotation = root.rotation.toEulerAngles();
         const pixelDelta = Qt.vector2d(lastPos.x - currentPos.x, lastPos.y - currentPos.y);
@@ -353,15 +336,14 @@ Item {
           azimuthDelta = -azimuthDelta;
 
         let azimuth;
-        // != null catches undefined too: a not-yet-evaluated binding reads
-        // as "no range" and never crashes the drag.
+        // != null catches undefined too: a not-yet-evaluated binding reads as
+        // no range.
         if (root.azimuthMin != null && root.azimuthMax != null) {
-          // Limited shape: clamp the raw sum between the bounds, the drag
-          // never wraps (a hard pull must not reappear on the other side).
+          // Limited shape: clamp the raw sum, the drag never wraps.
           const target = eulerRotation.y + azimuthDelta;
           azimuth = Math.min(Number(root.azimuthMax), Math.max(Number(root.azimuthMin), target));
         } else {
-          // Two-sided sheet, drum and polygon: full turn, wrap kept.
+          // Free turn for the two-sided sheet, drum and polygon.
           azimuth = (eulerRotation.y + azimuthDelta) % 360;
         }
         let elevationDelta = pixelDelta.y * root.ySpeed * dt;
@@ -378,9 +360,8 @@ Item {
     }
   }
 
-  // The idle drift writes a new target every 200 ms: animating each step with
-  // animationDuration would restart the easing and pulse the orbit, so the
-  // drift snaps while idleDriving and every other move keeps the Behavior.
+  // The drift writes a target every 200 ms and would restart the easing: it
+  // snaps while idleDriving, every other move keeps the Behavior.
   Behavior on rotation {
     enabled: !root.busy && !root.instantSnap && !root.idleDriving
 
@@ -396,7 +377,6 @@ Item {
     enabled: !root.instantSnap
 
     NumberAnimation {
-      id: radiusAnimation
       duration: effect.animationDuration
       easing.type: Easing.OutCubic
     }

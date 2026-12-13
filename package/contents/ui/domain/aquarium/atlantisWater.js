@@ -5,8 +5,8 @@
 */
 
 // Atlantis water model (pure JS): CPU swell of 3 long directional sines (no
-// Gerstner, amplitude <= 1 % of the column, wall-attenuated) + containment
-// helpers + the subdivided sheet grid and its LOD. The sheet stays level.
+// Gerstner, amplitude <= 1 % of the column, wall-attenuated), containment
+// helpers, and the subdivided sheet grid with its LOD. The sheet stays level.
 
 .import "../common/geometry/layerGeometry.js" as LayerGeometry
 .import "../common/geometry/wallGeometry.js" as WallGeo
@@ -79,9 +79,9 @@ function waveAmplitudeBound(ampTotal) {
   return (a === null || a < 0 ? 0 : a) * 0.9;
 }
 
-// Fast-spin shake add-on, quantised to four buckets (0 / 25 / 50 / 100 % of
-// 1 % of the column): the component table is a fresh object per change, and
-// bucket 0 returns the amplitude exactly to the knob.
+// Fast-spin shake add-on in four buckets (0 / 25 / 50 / 100 % of 1 % of the
+// column): bucket 0 returns the amplitude exactly to the knob, so the component
+// table only rebuilds when the bucket changes.
 function swellShake(usableHeight, disturbance) {
   const u = finiteOr(usableHeight);
   const d = finiteOr(disturbance);
@@ -108,7 +108,7 @@ function clampWaveY(y, bottomY, surfaceY, marginY) {
   return clamp(yy, lo, hi);
 }
 
-// Distance to the nearest wall (face half-planes / drum radius).
+// Distance to the nearest wall (face half-planes, drum radius or apothem).
 function wallDistance(x, z, walls) {
   const px = finiteOr(x) === null ? 0 : x;
   const pz = finiteOr(z) === null ? 0 : z;
@@ -189,13 +189,13 @@ function sheetWalls(solid, globeRadiusAtSheet) {
 }
 
 // Subdivided water surface: rings x segments polar grid clipped to the
-// silhouette, so the swell displaces the WHOLE sheet (a centre+rim fan
-// stays nearly flat). Same azimuth/UV convention as capGeometry.js.
+// silhouette, so the swell displaces the whole sheet (a centre+rim fan stays
+// nearly flat). Same azimuth/UV convention as capGeometry.js.
 function waterGridGeometry(sides, apothem, radius, useDisc, rings, segments) {
   const nr = Math.floor(finiteOr(rings) === null ? 0 : rings);
-  // POLYGON: two samples per side (ring lands on corners and face
-  // midpoints); a regular angular grid misses the corners and the boundary
-  // chords cut the silhouette tips. `segments` governs the disc only.
+  // POLYGON: two samples per side, so a ring lands on corners and face
+  // midpoints (a regular angular grid misses the corners and its boundary
+  // chords cut the silhouette tips). `segments` governs the disc only.
   const ns = useDisc === true ? Math.floor(finiteOr(segments) === null ? 0 : segments) : 2 * Math.max(3, Math.floor(finiteOr(sides) === null ? 0 : sides));
   const empty = {
     positions: [],

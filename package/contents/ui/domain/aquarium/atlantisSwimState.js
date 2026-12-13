@@ -23,9 +23,8 @@ const MIN_DISTANCE = 30;
 // rad/s by size class: small maneuverable, large calm.
 const TURN_RATE = [2.2, 1.9, 1.6];
 
-// Banking: a sharp turn rolls the body INTO the turn. The dead zone (deg/s)
-// keeps a straight swim level, the gain maps the yaw rate to degrees and the
-// limit keeps the roll readable; the species roll is composed on top.
+// Banking (deg from deg/s): the dead zone keeps a straight swim level, the
+// gain maps the yaw rate, the limit caps the roll; the species roll goes on top.
 const BANK_DEAD_ZONE = 10;
 
 const BANK_GAIN = 0.25;
@@ -44,8 +43,8 @@ const ALI_WEIGHT = 0.12;
 
 const COH_WEIGHT = 0.03;
 
-// Same-species schooling (shared speed + heading, tighter group) once the
-// tank holds more than SCHOOL_MIN_FISH.
+// Same-species schooling (shared speed + heading, tighter group) above
+// SCHOOL_MIN_FISH fish.
 const SCHOOL_MIN_FISH = 20;
 
 const SCHOOL_ALIGN_BOOST = 2.4;
@@ -58,9 +57,8 @@ const WALL_WEIGHT = 2.0;
 
 const TANGENT_WEIGHT = 0.8;
 
-// Wander target: a seeded point inside the inscribed circle at
-// TARGET_RADIUS_MIN..MAX of it, on the far side of the fish. Decision times
-// are exponential (mean TARGET_MEAN_SECONDS) clamped to the TTL bounds.
+// Wander target: a seeded point on the far rim, TARGET_RADIUS_MIN..MAX of the
+// inscribed circle; exponential inter-decision time clamped to the TTL bounds.
 const TARGET_MEAN_SECONDS = 6;
 
 const TARGET_TTL_MIN = 2;
@@ -73,26 +71,24 @@ const TARGET_RADIUS_MAX = 0.95;
 
 const TARGET_ARRIVE = 0.08;
 
-// Vicsek heading noise (rad per tick) and the topological alignment bound.
-// The noise keeps two fish from ever sharing a heading exactly; the bound
-// averages over the nearest few neighbours, never the whole school.
+// Vicsek heading noise (rad/tick) and the topological alignment bound: the
+// noise keeps two headings apart, the bound averages over the nearest few.
 const HEADING_NOISE = 0.008;
 
 const TOP_K = 6;
 
-// Per-fish variability (small, seeded): every weight and the turn limit get
-// their own +/-20 % multiplier, so the school never acts as one oscillator.
+// Per-fish variability (seeded): every weight and the turn limit get a
+// +/-20 % multiplier, so the school never acts as one oscillator.
 const TRAIT_MIN = 0.8;
 
 const TRAIT_MAX = 1.2;
 
-// Angular spread around the exact opposite bearing: a small offset makes the
-// straight leg pass NEAR the centre (so the two side quadrants are sampled)
-// instead of through it, without letting the target land beside the fish.
+// Angular spread around the exact opposite bearing: the leg passes NEAR the
+// centre, so both side quadrants get sampled.
 const TARGET_SPREAD = 0.6;
 
-// Cohesion/alignment fade out while the target is far: two fish seeking
-// different legs must not drag each other into one blob.
+// Cohesion/alignment fade while the target is far: fish seeking different
+// legs must not drag each other into one blob.
 const SCHOOL_FADE = 1.5;
 
 // Cohesion only acts beyond this many body lengths: close fish never clump.
@@ -101,7 +97,7 @@ const COH_DEAD_ZONE = 2.5;
 // Vertical share cap: the nose stays near horizontal (|pitch| <= ~7 deg).
 const VERTICAL_SHARE = 0.12;
 
-// Hard pitch limit while cruising (rad): the body never rocks up/down.
+// Hard pitch limit while cruising (rad).
 const PITCH_LIMIT = 5 * Math.PI / 180;
 
 let seedState = DEFAULT_SEED;
@@ -123,32 +119,30 @@ function Fish(index, seed, halfX, halfZ, levelY, waterLevel, species) {
   this.position = Qt.vector3d(0, finiteOr(levelY) === null ? 0 : levelY, 0);
   const ang = 2 * Math.PI * frandom();
   this.velocity = Qt.vector3d(Math.cos(ang), 0, Math.sin(ang));
-  // pow(...,1.6) skews the draw: a few fast fish, many medium, so the
-  // school never travels as one wave; the speed trait adds +/-20 %.
+  // pow(...,1.6) skews the draw (a few fast fish, many medium); the speed
+  // trait adds +/-20 %.
   this.traits = fishTraits(index, seed);
   this.speed = (MIN_SPEED + (MAX_SPEED - MIN_SPEED) * Math.pow(frandom(), 1.6)) * this.traits.speed;
   this.yaw = ang;
   this.pitch = 0;
-  // Seeded wander: an LCG owned by the fish, so its legs do not depend on
-  // how many other fish happened to step first.
+  // Seeded wander: a per-fish LCG, so its legs do not depend on how many
+  // other fish stepped first.
   this.wanderState = ((finiteOr(seed) === null ? 0 : Math.floor(seed)) + (Math.floor(finiteOr(index) === null ? 0 : index)) * 7919 + 104729) & 0x7fffffff;
   this.target = null;
   this.targetTtl = 0;
-  // Alternates the side of the centre line on every leg, so consecutive
-  // crossings sample both side quadrants instead of always the same one.
+  // Alternates the side of the centre line every leg, so consecutive
+  // crossings sample both side quadrants.
   this.wanderFlip = 1;
   this.breach = null;
-  // Seconds left of "keep your line" after a breach re-entry: the fish holds
-  // the heading it came in with instead of snapping to the school's.
+  // Seconds left of "keep your line" after a breach re-entry.
   this.regain = 0;
   // Slow cruise variation: period in seconds and a phase offset.
   this.speedPeriod = 6 + 9 * frandom();
   this.speedPhase = 2 * Math.PI * frandom();
 }
 
-// Per-fish behaviour multipliers and turn limit, seeded (local LCG): two
-// fish start with different weights, so a change in the school's heading
-// cannot drag every body through the same arc.
+// Per-fish behaviour multipliers and turn limit (local LCG, index + seed): a
+// heading change cannot drag every body through the same arc.
 function fishTraits(index, seed) {
   const si = finiteOr(index);
   const ss = finiteOr(seed);
@@ -176,8 +170,7 @@ function fishProportions(index, seed) {
 }
 
 // Roll (deg) from a yaw rate (deg/s): zero inside the dead zone, gain-scaled
-// and clamped outside. Positive rate banks one way, negative the other; the
-// caller adds the species' own roll.
+// and clamped outside; the caller adds the species' own roll.
 function bankAngle(yawRateDeg) {
   const r = finiteOr(yawRateDeg);
   if (r === null || Math.abs(r) <= BANK_DEAD_ZONE) {
@@ -186,8 +179,8 @@ function bankAngle(yawRateDeg) {
   return clamp(r * BANK_GAIN, -BANK_LIMIT, BANK_LIMIT);
 }
 
-// Heading (deg) -> node euler Y (deg). Shipped fish models face +Z with
-// their tail swaying about world Y, so "Zp" is the calibrated default.
+// Heading (deg) -> node euler Y (deg). Bundled models face +Z with the tail
+// swaying about world Y, so "Zp" is the default axis.
 function headingToYawDeg(phiDeg, axis) {
   if (axis === "Xp") return -phiDeg;
   if (axis === "Xm") return 180 - phiDeg;
@@ -201,10 +194,4 @@ function unit(x, y, z) {
     return { x: 0, y: 0, z: 0 };
   }
   return { x: x / len, y: y / len, z: z / len };
-}
-
-function add(a, b, w) {
-  a.x += b.x * w;
-  a.y += b.y * w;
-  a.z += b.z * w;
 }

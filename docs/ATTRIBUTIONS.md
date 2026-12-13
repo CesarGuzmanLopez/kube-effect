@@ -8,12 +8,12 @@ this package.
 
 The models ship in `package/contents/examples/`. Those that support it carry
 the author and licence in their glTF `asset.copyright` field; the tables below
-are the authoritative record. Several files were re-exported for Qt's
+are the authoritative record. Some files are re-exported for Qt's
 `RuntimeLoader` (meshopt decoded, KTX2 converted to PNG, quantised rotations
-rewritten to float32), so the bytes differ from the upstream download while the
-model and its licence do not.
+rewritten as float32), so their bytes differ from the upstream download; the
+model and its licence do not change.
 
-## Atlantis aquarium — fish
+## Atlantis aquarium: fish
 
 | File | Author | Licence | Source |
 |---|---|---|---|
@@ -27,7 +27,7 @@ model and its licence do not.
 | `manta-ray.glb` | tevy / Iñaki Ruiz Salinas | CC0 1.0 | https://tevy.dev/models |
 | `sea-turtle.glb` | tevy / Iñaki Ruiz Salinas | CC0 1.0 | https://tevy.dev/models |
 
-## Atlantis aquarium — flora, rocks and corals
+## Atlantis aquarium: flora, rocks and corals
 
 | File | Author | Licence | Source |
 |---|---|---|---|
@@ -37,8 +37,7 @@ model and its licence do not.
 | `staghorn-coral.glb` | tevy / Iñaki Ruiz Salinas | CC0 1.0 | https://tevy.dev/models/staghorn-coral |
 | `table-coral.glb` | tevy / Iñaki Ruiz Salinas | CC0 1.0 | https://tevy.dev/models/table-coral |
 
-The corals were re-exported through Blender without textures (the originals
-used meshopt + KTX2) and are tinted per species in `atlantisFlora.js`.
+The corals ship untextured and are tinted per species in `atlantisFlora.js`.
 
 ## Backgrounds and sprites
 
@@ -79,13 +78,13 @@ used meshopt + KTX2) and are tinted per species in `atlantisFlora.js`.
 | `gift-jeff-larson.glb` | Xmas Gift | Jeff Larson | CC BY 4.0 | https://poly.pizza/m/8b5ywSuzte0 |
 | `gift-alex-safayan.glb` | Christmas Presents | Alex Safayan | CC BY 4.0 | https://poly.pizza/m/cpgfk22tPRp |
 
-Every file was checked on download: binary glTF 2.0, no `extensionsRequired`
-(no Draco/meshopt/KTX2), so the plain `RuntimeLoader` reads them.
+Every file is binary glTF 2.0 with no `extensionsRequired` (no
+Draco/meshopt/KTX2), so the plain `RuntimeLoader` reads them.
 
 ## KDE-derived QML
 
 Eight files (`main.qml`, `ScreenView.qml`, `DesktopView.qml`, `Cube.qml`,
 `CubeFace.qml`, `CubeCameraController.qml`, `HullBackground.qml`,
 `domain/common/constants/core.js`) start from the KWin QML effect example by Vlad Zahorodnii,
-published under CC0-1.0 (2023-02) and later MIT. The CC0 grant is irrevocable,
-so those files stay CC0-1.0, with his copyright line preserved.
+published under CC0-1.0 (2023-02) and later MIT. The CC0 grant is
+irrevocable, so those files stay CC0-1.0 with his copyright line preserved.

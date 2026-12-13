@@ -3,9 +3,8 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Pure interior placement sizes: plain numbers in and out (px), so the
-// contain-fit and anchor half-extents stay testable without a scene. The
-// QML wrapper builds the Qt size values.
+// Pure interior placement sizes in px, plain numbers in and out; the QML
+// wrapper builds the Qt size values.
 
 // Contain in the fit height with the native aspect, never wider than the
 // volume span (2*halfX). A degenerate decoded size answers a square.

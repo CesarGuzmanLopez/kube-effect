@@ -3,16 +3,10 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Christmas lights: garlands hung ALONG THE RIM of the solid (between adjacent
-// polygon corners, never across the middle where the tree stands) plus the
-// string wound around the central tree. Bulbs blink with the pattern of
-// lights.js, driven by the aquarium clock; only two shared materials exist PER
-// COLOUR (lit and dim), so 64 bulbs cost twelve materials.
-//
-// The bulbs are procedural on purpose: no third-party string-light model can
-// switch its emission on its own (emission is a material, not mesh
-// animation), and every free string-light GLB found packs 1-3 MB of cable
-// geometry that a few cylinders draw for free.
+// Christmas lights: the string wound around the central tree plus garlands
+// hung along the rim of the solid (between adjacent corners, never across the
+// middle where the tree stands). lights.js owns the pattern; the aquarium clock
+// ticks it. Two shared materials per colour (lit and dim) serve 64 bulbs.
 
 // qmllint: solid is Cube at runtime (declared Node).
 // qmllint disable missing-property
@@ -32,8 +26,7 @@ Node {
   required property Node solid
   property bool active: false
   property int mode: Lights.MODE_DEFAULT
-  // Mirror copy fade: the reflected string glows faintly instead of lighting
-  // the whole reflection like the real one.
+  // Mirror fade: the reflected string glows faintly.
   property real mirrorStrength: 1
   readonly property real fade: Math.max(0, Math.min(1, garland.mirrorStrength))
 
@@ -44,7 +37,6 @@ Node {
   // Globe: the string hangs in the equatorial band (globeGeometry.js owns its
   // floor and radius); every other shape uses the interior wall.
   readonly property bool sphere: garland.solid.globeActive === true
-  readonly property real inradius: garland.solid.wallRadius
   readonly property real halfY: garland.solid.wallHalfHeight
   readonly property real floorY: garland.sphere ? GlobeGeo.globeBandY(garland.solid.globeRadius) : -garland.halfY
   readonly property real floorRadius: garland.sphere ? GlobeGeo.globeBandRadius(garland.solid.globeRadius) : garland.solid.wallRadius
@@ -52,11 +44,9 @@ Node {
   readonly property real treeHeight: 2 * garland.halfY * 0.68
   readonly property real poleHeight: garland.halfY * 0.62
   readonly property real sag: garland.halfY * 0.12
-  // Corners of the solid rim: the tank floor footprint's 2N outline on BOTH
-  // star layouts (the SAME polygon the sand/snow ground draws: the point
-  // star's lid, the folded star's gear), a polygon's vertices, or a fine ring
-  // around the drum and the ball (neither has corners, and a coarse chord
-  // would cross the tree).
+  // Rim corners: the tank footprint's 2N outline on both star layouts (the
+  // SAME polygon the snow ground draws), a polygon's vertices, or a fine ring
+  // on the drum and the ball (no corners, and a coarse chord crosses the tree).
   readonly property var rimCorners: Garland.rimCorners(garland.solid.cylinderActive === true || garland.sphere, garland.floorRadius, garland.rimInset, garland.solid.geometryCount, garland.solid.wallRadius, garland.solid.faceAzimuth(0), garland.solid.tankShape.star)
   // Two garlands on a 3+ desktop polygon (opposite rims), one on a drum.
   readonly property int rowCount: garland.rimCorners.length >= 4 ? 2 : garland.rimCorners.length >= 2 ? 1 : 0
@@ -68,8 +58,7 @@ Node {
   property real phase: 0
   // One entry per bulb, 0/1; the delegates read their own slot.
   property var lit: []
-  // Reused scratch: rebuilt every tick. The array (and the 64 material
-  // bindings that read it) changes only when a bulb actually flips.
+  // Reused scratch: `lit` is replaced only when a bulb actually flips.
   property var litScratch: []
 
   function refresh() {
@@ -94,7 +83,7 @@ Node {
   onModeChanged: garland.refresh()
   Component.onCompleted: garland.refresh()
 
-  // Clock tick: advance the pattern so switching modes in the KCM shows up.
+  // Clock tick: advance the phase and refresh the slots.
   function tick(dt) {
     garland.phase += Math.max(0, Number.isFinite(dt) ? dt : 0);
     garland.refresh();
@@ -108,18 +97,10 @@ Node {
     return Lights.bulbPalette(index);
   }
 
-  // Helix bulb around the central tree (scene coordinates). The radius
-  // follows the CONE: widest at the base and narrowing to the tip, so the
-  // string hugs the tree instead of floating in a cylinder of air.
+  // Helix bulb in scene coordinates: the radius follows the cone, widest at
+  // the base and narrowing to the tip.
   function helixPos(index) {
     const p = Garland.helixPos(index, garland.helixBulbs, garland.treeHeight, garland.floorY);
-    return Qt.vector3d(p.x, p.y, p.z);
-  }
-
-  // One row spans two ADJACENT corners (the wall between them): a chord to
-  // the opposite corner would cut straight through the tree.
-  function rowCorner(row, which) {
-    const p = Garland.rowCorner(row, which, garland.rimCorners, garland.rowCount, garland.rimInset);
     return Qt.vector3d(p.x, p.y, p.z);
   }
 
@@ -143,7 +124,7 @@ Node {
     return Garland.cableY(tt, garland.rowTop(0), garland.sag);
   }
 
-  // The helix: bulbs wound around the tree.
+  // The helix around the tree.
   Repeater3D {
     model: garland.active ? garland.helixBulbs : 0
     delegate: Model {
@@ -169,7 +150,7 @@ Node {
       position: Qt.vector3d(garland.rowCenterX(rowRoot.index), 0, garland.rowCenterZ(rowRoot.index))
       eulerRotation: Qt.vector3d(0, garland.rowYaw(rowRoot.index), 0)
 
-      // Two poles, from the floor up to the cable.
+      // Two poles up to the cable.
       Repeater3D {
         model: 2
         delegate: Model {
@@ -226,8 +207,8 @@ Node {
     }
   }
 
-  // Colour palette: warm white, red, green, blue, amber and violet. One lit
-  // and one dim material per colour, shared by every bulb of that slot.
+  // Warm white, red, green, blue, amber, violet: one lit and one dim material
+  // per slot, shared by every bulb of that colour.
   readonly property var litMats: [lit0, lit1, lit2, lit3, lit4, lit5]
   readonly property var dimMats: [dim0, dim1, dim2, dim3, dim4, dim5]
 
@@ -235,8 +216,7 @@ Node {
     id: dim0
     lighting: PrincipledMaterial.NoLighting
     baseColor: "#8a8f96"
-    // A dim glow on purpose: an unlit bulb still reads as a light on the
-    // string, and the lit ones pop against it.
+    // Dim glow: an unlit bulb still reads as a light.
     emissiveFactor: Qt.vector3d(0.5 * garland.fade, 0.5 * garland.fade, 0.45 * garland.fade)
   }
   PrincipledMaterial {

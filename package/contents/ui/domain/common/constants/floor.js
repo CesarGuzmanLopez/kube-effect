@@ -10,8 +10,7 @@ const finiteOr = Helpers.finiteOr;
 const percent01 = Helpers.percent01;
 const hexColorOr = Helpers.hexColorOr;
 
-// Floor ships ON (Bool, default true): only an explicit false turns the
-// mirror floor off.
+// Floor ships ON (Bool, default true).
 const DEFAULT_FLOOR = true;
 
 const FLOOR_DISTANCE_DEFAULT = 120;
@@ -71,14 +70,13 @@ function floorColor(rawColor) {
   return hexColorOr(rawColor, FLOOR_COLOR_DEFAULT);
 }
 
-// Floor master switch (Bool, default true): unset/garbage keeps the floor
-// on; only an explicit false drops it.
+// Floor master switch: only an explicit false drops it (unset stays on).
 function floorEnabled(raw) {
   return raw !== false;
 }
 
-// Floor reflection selectors (Bool, default true): only an explicit false
-// drops that part, so a hand-edited kwinrc never disables the reflection.
+// Reflection selectors: only an explicit false drops that part, so a
+// hand-edited kwinrc never disables the reflection.
 function floorReflectWindows(raw) {
   return raw !== false;
 }

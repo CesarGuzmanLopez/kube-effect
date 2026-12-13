@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# kube-effect — batería de verificación del paquete store-only.
+# kube-effect - batería de verificación del paquete store-only.
 # Uso: scripts/verify.sh [--fix] (--fix aplica qmlformat en vez de solo comprobar)
 set -u
 cd "$(dirname "$0")/.." || exit 1
@@ -8,12 +8,11 @@ QT6_BIN=${QT6_BIN:-/usr/lib/qt6/bin}
 QML_IMPORT=${QML_IMPORT:-/usr/lib/qt6/qml}
 # Expected warning categories for any QML KWin effect: KWin types without
 # qmltypes, unused imports and Loader patterns. unqualified is NOT admitted:
-# every delegate now runs under "pragma ComponentBehavior: Bound" and its outer
-# ids are qualified, so a new implicit context lookup (the LSP's loudest
-# diagnostic) fails the battery. missing-property/incompatible-type are NOT
-# admitted either: the runtime noise (dynamic delegates, Node-typed solid, KWin
-# singletons, scalar->vector3d splat) is silenced with qmllint disable comments
-# at the site or per file.
+# delegates run under "pragma ComponentBehavior: Bound" and qualify their outer
+# ids, so a new implicit context lookup (the LSP's loudest diagnostic) fails the
+# battery. missing-property/incompatible-type are NOT admitted either: that
+# runtime noise (dynamic delegates, Node-typed solid, scalar->vector3d splat) is
+# silenced with qmllint disable comments at the site.
 ALLOWED='import unused-imports id-shadows-member property-override unresolved-type'
 
 fail=0
@@ -43,9 +42,9 @@ else
     bad "qmllint: exit $rc"
     head -20 "$log"
   fi
-  # Only the CATEGORY line counts: a source snippet echoed under the warning
-  # can end with an index expression (litMats[palette]) and a bare ']' match
-  # would report "palette" as a new category.
+  # Only the CATEGORY line counts: a snippet echoed under the warning can end
+  # with an index expression (litMats[palette]) and a bare ']' would report
+  # "palette" as a new category.
   new=$(grep -E '^(Warning|Info): ' "$log" | grep -oE '\[[a-z-]+\]$' | tr -d '[]' | sort -u | grep -vE "^($(echo "$ALLOWED" | tr ' ' '|'))$" || true)
   if [ -n "$new" ]; then
     bad "qmllint: categorías nuevas: $new"
@@ -90,10 +89,9 @@ python3 scripts/check-schema.py || bad "check-schema"
 
 # 5b. cuerpos JS de QML y .js: un identificador libre o un const/let leído
 # antes de su declaración solo falla en RUNTIME (ReferenceError): qmllint no
-# modela el ámbito local de JS y la suite de tests no ejecuta QML, así que la
-# escena se queda en su estado inicial con todo en verde. El 0.1 enviado
-# nombraba 'fish' antes de su const y congeló cada pez en el origen. El script
-# prueba sus tres casos antes de mirar el árbol.
+# modela el ámbito local de JS y la suite no ejecuta QML, así que la escena se
+# queda en su estado inicial con todo en verde. El script prueba sus tres casos
+# antes de mirar el árbol.
 python3 scripts/hunt-free-vars.py --self-test || bad "hunt-free-vars (self-test)"
 python3 scripts/hunt-free-vars.py || bad "hunt-free-vars"
 
@@ -102,8 +100,8 @@ bash -n scripts/kwin-nested-test.sh && note "kwin-nested-test.sh: sintaxis OK" |
 
 # 7. el paquete no contiene nada que no sea QML/JS/config/metadata, salvo los
 # catálogos compilados del KCM en contents/locale/<lang>/LC_MESSAGES/*.mo, los
-# assets binarios (jpg/png/exr) bajo contents/backgrounds/ (el panorama incluido)
-# y los modelos de ejemplo (glb/gltf/obj/bin/mtl/png) bajo contents/examples/.
+# assets binarios (jpg/png/exr) bajo contents/backgrounds/ y los modelos de
+# ejemplo (glb/gltf/obj/bin/mtl/png) bajo contents/examples/.
 extra=$(find package -type f ! -path 'package/contents/locale/*' ! -path 'package/contents/backgrounds/*.jpg' ! -path 'package/contents/backgrounds/*.png' ! -path 'package/contents/backgrounds/*.exr' ! -path 'package/contents/examples/*.glb' ! -path 'package/contents/examples/*.gltf' ! -path 'package/contents/examples/*.obj' ! -path 'package/contents/examples/*.bin' ! -path 'package/contents/examples/*.mtl' ! -path 'package/contents/examples/*.png' ! -name '*.qml' ! -name '*.js' ! -name '*.xml' ! -name '*.ui' ! -name '*.json' | head)
 stray=$(find package/contents/locale -type f ! -name '*.mo' 2>/dev/null | head)
 if [ -n "$extra" ]; then
@@ -114,8 +112,8 @@ else
   note "paquete: solo QML/JS/config/metadata (+locale .mo, +backgrounds jpg/png/exr, +examples glb/gltf/obj/bin/mtl/png)"
 fi
 
-# 7b. los assets incluidos deben viajar: el panorama por defecto y cada
-# ruta de EXAMPLE_PATHS (core.js es la fuente única de la tabla).
+# 7b. los assets incluidos deben viajar: el panorama por defecto y cada ruta de
+# EXAMPLE_PATHS (interior.js es la fuente única de la tabla).
 test -s package/contents/backgrounds/default-360.exr || bad "backgrounds: falta o vacío package/contents/backgrounds/default-360.exr"
 example_list=$(python3 -c '
 import re
@@ -136,7 +134,7 @@ done <<<"$example_list"
 # flora (GRASS_PATHS/ROCK_PATHS/CORAL_PATHS de atlantisFlora.js), las texturas
 # de agua/suelo y cada ruta de CHRISTMAS_PROPS (christmasConstants.js es la
 # fuente única de la tabla). Una ruta con typo deja el prop invisible en
-# silencio: este gate es el que lo caza.
+# silencio.
 asset_list=$(python3 -c '
 import re
 from pathlib import Path
@@ -185,7 +183,7 @@ for key in ("snowyPines", "gifts", "snowmen", "santas"):
             paths.append(prop_path(item))
 print("\n".join(paths))
 ') || bad "examples: no se pudieron leer las rutas de los assets"
-# Una lista vacía pasaba el check sin comparar nada: si una ruta deja de
+# Una lista vacía pasaría el gate sin comparar nada: si una ruta deja de
 # resolverse como '../...', el inventario se queda mudo y el gate miente.
 [ -n "$asset_list" ] || bad "examples: la lista de assets salió VACÍA (¿cambió el formato de las rutas?)"
 while IFS= read -r rel; do
@@ -195,8 +193,8 @@ done <<<"$asset_list"
 
 # 8. lógica pura: suite qmltestrunner (tests/, fuera del paquete)
 tlog=$(mktemp "${TMPDIR:-/tmp}/kube-tests.XXXXXX")
-# offscreen: the suite is pure JS, but qmltestrunner still needs a platform
-# plugin, and a CI container has no display (aborts without this).
+# offscreen: qmltestrunner needs a platform plugin and a CI container has no
+# display (aborts without this).
 if QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-offscreen}" "$QT6_BIN/qmltestrunner" -input tests/ -import "$QML_IMPORT" >"$tlog" 2>&1; then
   note "tests: $(grep -oE '[0-9]+ passed' "$tlog" | tail -1)"
 else
@@ -205,14 +203,12 @@ else
 fi
 rm -f "$tlog"
 
-# 9. i18n: los 6 locales del KCM existen, cada catálogo compila, está
-# COMPLETO (0 fuzzy, 0 untranslated) y el .mo instalado es EXACTAMENTE el de
-# ese po: un catálogo viejo o un .mo rancio compilan igual y dejan el KCM en
-# el idioma anterior. msgfmt --statistics no cuenta las obsoletas (#~).
+# 9. i18n: los 6 locales del KCM existen, cada catálogo compila, está COMPLETO
+# (0 fuzzy, 0 untranslated) y el .mo instalado es EXACTAMENTE el de ese po. Un
+# po sin msgmerge tras cambiar un texto compila igual y reporta 0 untranslated,
+# así que cada catálogo se compara contra un pot fresco (msgcmp). msgfmt
+# --statistics no cuenta las obsoletas (#~).
 i18n_ok=1
-# A po that was never msgmerged after a string change still compiles and
-# reports 0 untranslated: compare each catalog against a FRESH template
-# generated from the current config.ui/QML (msgcmp).
 tmpot=$(mktemp "${TMPDIR:-/tmp}/kube-pot.XXXXXX")
 have_pot=1
 if ! python3 scripts/i18n.py extract --output "$tmpot" >/dev/null; then
@@ -220,8 +216,8 @@ if ! python3 scripts/i18n.py extract --output "$tmpot" >/dev/null; then
   i18n_ok=0
   have_pot=0
 fi
-# gettext is optional on a slim image: name the missing tool once instead of
-# one misleading "msgmerge pendiente" verdict per locale.
+# gettext is optional on a slim image: name the missing tool once instead of a
+# "msgmerge pendiente" verdict per locale.
 have_msgcmp=1
 if ! command -v msgcmp >/dev/null 2>&1; then
   bad "i18n: msgcmp no encontrado (gettext)"
@@ -234,8 +230,8 @@ for lang in es fr zh_CN ja de pt_BR; do
     bad "i18n: falta o vacío $mo"
     i18n_ok=0
   }
-  # LC_ALL=C obligatorio: msgfmt --statistics localiza su salida (en es
-  # escribe "traducción difusa"/"mensaje sin traducir") y el parseo no casaría.
+  # LC_ALL=C obligatorio: msgfmt --statistics localiza su salida ("traducción
+  # difusa"/"mensaje sin traducir") y el parseo no casaría.
   tmpmo=$(mktemp "${TMPDIR:-/tmp}/kube-mo.XXXXXX")
   if ! stats=$(LC_ALL=C msgfmt --check --statistics -o "$tmpmo" "po/$lang.po" 2>&1); then
     bad "i18n: po/$lang.po no compila"
@@ -253,7 +249,6 @@ for lang in es fr zh_CN ja de pt_BR; do
     bad "i18n: po/$lang.po no cubre los textos actuales (msgmerge pendiente)"
     i18n_ok=0
   fi
-  # sha256sum (coreutils) instead of cmp: diffutils is not in the CI image.
   if [ "$(sha256sum "$tmpmo" | cut -d" " -f1)" != "$(sha256sum "$mo" | cut -d" " -f1)" ]; then
     bad "i18n: $mo desactualizado (regenera: python3 scripts/i18n.py build)"
     i18n_ok=0
@@ -265,7 +260,7 @@ rm -f "$tmpot"
 
 # 9b. modelBytes.js: se GENERA de los .glb incluidos (solo canales de
 # animación). Si el árbol cambia un modelo, este fichero queda viejo y los
-# peces cargarían clips que ya no existen: se regenera y se compara.
+# peces cargarían clips ausentes: se regenera y se compara.
 before=$(sha256sum package/contents/ui/modelBytes.js | cut -d" " -f1)
 if python3 scripts/gen-model-bytes.py >/dev/null 2>&1; then
   after=$(sha256sum package/contents/ui/modelBytes.js | cut -d" " -f1)
@@ -279,11 +274,10 @@ else
 fi
 
 # 9c. assimp: qt6-quick3d lo lista como dependencia OPCIONAL y sin él Qt
-# rechaza TODO .glb (RuntimeLoader -> Unsupported). No es un fallo de la
-# batería: el efecto carga igual, solo se queda sin modelos.
-# La detección es por LIBRERÍA (ldconfig), no por gestor: Arch la llama
-# assimp, Debian/openSUSE libassimp5. El comando del aviso sigue al gestor
-# que haya en la máquina.
+# rechaza TODO .glb (RuntimeLoader -> Unsupported). El efecto carga igual, solo
+# se queda sin modelos, así que el aviso no falla la batería. La detección usa
+# ldconfig (nombre de la LIBRERÍA): Arch la llama assimp, Debian/openSUSE
+# libassimp5.
 if ! ldconfig -p 2>/dev/null | grep -q 'libassimp'; then
   if command -v pacman >/dev/null 2>&1; then
     assimp_hint="sudo pacman -S assimp"

@@ -51,11 +51,11 @@ Activar Kube Effect*.
 ## Ajustes
 
 *Preferencias del sistema → Efectos del escritorio → Kube Effect*: 6 pestañas,
-109 ajustes, 6 idiomas.
+106 ajustes, 6 idiomas.
 
 | Pestaña | Qué ajustas |
 |---|---|
-| General | Forma, geometría, calidad, bordes/esquinas de activación, atajo |
+| General | Forma, geometría, calidad, inversión del ratón, atajo |
 | Fondo | Color, degradado, imagen o vídeo 360°; mapeo, ajuste, rotación |
 | Apariencia | Opacidad de caras, tapas, suelo y reflejo |
 | Ventanas | Capas 3D por ventana (siguen la superficie o planas) |
@@ -64,8 +64,8 @@ Activar Kube Effect*.
 
 De fábrica: polígono, el HDRI de estudio incluido en el casco, el acuario
 Atlantis con LowQuality activado (no necesita nada extra instalado), suelo
-espejo, tapas activas, capas de ventana apagadas, caras opacas en reposo y muy
-transparentes mientras gira.
+espejo, tapas activas, capas de ventana apagadas, caras opacas en reposo y a
+0.3 mientras gira.
 
 ## Funciones
 
@@ -88,19 +88,20 @@ transparentes mientras gira.
 - **Espejo de suelo**: opacidad 0 es espejo puro, 100 un tapete sólido; el
   IOR fija la fuerza del reflejo; eliges qué partes se reflejan.
 - **Capas de ventana** (pestaña *Ventanas*): cada ventana flota delante de su
-  cara y SE DOBLA con ella de fábrica —parche curvo en la esfera y el arco del
-  cilindro, dos mitades sobre el pliegue de la estrella— y queda plana sobre el
-  plano tangente con el interruptor de deformación apagado; separación,
-  opacidad, sombra, placa y LOD ajustables.
-- **Activación**: bordes y esquinas en *General*; el cubo sale solo en la
-  pantalla donde lo activaste, y un clic en otra lo cierra.
+  cara y se dobla con ella de fábrica (parche curvo en la esfera y el arco del
+  cilindro, dos mitades sobre el pliegue de la estrella); queda plana sobre el
+  plano tangente con el interruptor de deformación apagado. Separación,
+  opacidad, placa y LOD ajustables.
+- **Activación**: Meta+C (reasignable); el cubo sale solo en la pantalla donde
+  lo activaste, y un clic en otra lo cierra.
 
 ## Requisitos
 
-KWin / Plasma 6.5+ en Wayland (Qt 6.9; 6.7+ recomendado por las APIs por pantalla), el módulo QtQuick3D de Qt 6
-y **assimp**. `qt6-quick3d` declara assimp como opcional; sin él Qt rechaza
-todos los .glb y el interior queda vacío. El fondo 360° de fábrica es EXR y
-necesita el plugin de imagen EXR de Qt.
+KWin / Plasma 6.5+ en Wayland (Qt 6.9; 6.7+ recomendado por las APIs por
+pantalla), el módulo QtQuick3D de Qt 6 y **assimp**. `qt6-quick3d` declara
+assimp como opcional; sin él Qt rechaza todos los .glb y el interior queda
+vacío. El fondo 360° de fábrica es EXR y necesita el plugin de imagen EXR de
+Qt.
 
 | Distro | Necesario | Opcional | Plugin EXR |
 |---|---|---|---|

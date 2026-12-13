@@ -5,23 +5,23 @@
 
 .import "../common/geometry/layerGeometry.js" as LayerGeometry
 
-// Pure star panel generator (one responsibility per file, no scene imports).
+// Pure star panel generator; no scene imports.
 
 const isFiniteNumber = LayerGeometry.isFiniteNumber;
 
-// Slot count every generator works with: 3 is the smallest closed ring and a
-// non-finite/empty count keeps the drum's three-slot floor.
+// Slot count every generator works with: 3 is the smallest closed ring, and a
+// non-finite count keeps that floor.
 function starSlots(count) {
   const raw = Number(count);
   return Math.max(3, Math.floor(isFiniteNumber(raw) ? raw : 3));
 }
 
 // Star panel (3-4 desktops and every odd count): two flat halves meeting at
-// a CREASE that points towards the axis (an inverted V). The outer edges stay
+// a crease that points towards the axis (an inverted V). The outer edges stay
 // on the panel plane (z = 0) and the crease sits `depth` behind them, so Cube
-// can place the ring where the edges meet exactly and the creases become the
-// inner points.
-// UVs: the crease column is 0.5 and each half reaches its own end (0 / 1).
+// can place the ring where the edges meet and the creases become the inner
+// points. UVs: the crease column is 0.5 and each half reaches its own end
+// (0 / 1).
 function starPanelGeometry(faceWidth, faceHeight, tentDegrees) {
   const width = Number(faceWidth);
   const height = Number(faceHeight);
@@ -75,8 +75,8 @@ function starCreaseDepth(faceWidth, tentDegrees) {
   return 0.5 * width * Math.sin(Math.min(80, Math.max(0, tent)) * Math.PI / 180);
 }
 
-// Node radius of the folded panel: the APOTHEM of the ring N-gon, so the
-// panel's outer corners meet the N-gon vertices and the ring closes:
+// Node radius of the folded panel: the apothem of the ring N-gon, so the
+// panel's outer corners meet its vertices and the ring closes:
 //   a = W*cos(tent) / (2*tan(pi/N)).
 // The crease then reaches a - depth towards the axis (the interior wall).
 function starRingRadius(faceWidth, count, tentDegrees) {
@@ -90,8 +90,8 @@ function starRingRadius(faceWidth, count, tentDegrees) {
   return chord / (2 * Math.tan(Math.PI / slots));
 }
 
-// Outer (circum) radius of the closed fold ring: the corner vertices the
-// camera frames, a / cos(pi/N).
+// Outer (circum) radius of the closed fold ring: a / cos(pi/N), the corner
+// vertices the camera frames.
 function starOuterRadius(faceWidth, count, tentDegrees) {
   const slots = starSlots(count);
   const ring = starRingRadius(faceWidth, count, tentDegrees);
@@ -104,10 +104,10 @@ function starInnerRadius(faceWidth, count, tentDegrees) {
 }
 
 // Tent angle for a desktop count: with few desktops one panel spans a wide
-// ring segment, and a full crease would eat the whole centre. The crease
-// depth is capped at 30 % of the APOTHEM, so depth/a = tan(tent)*tan(pi/N) =
-// 0.3 solves the angle; it shrinks with N (N=3: ~9.8 deg, N=4: ~16.7 deg,
-// N>=5: already at the configured angle, which is the 20 deg cap).
+// ring segment and a full crease would eat the centre. Capping the crease
+// depth at 30 % of the apothem (depth/a = tan(tent)*tan(pi/N) = 0.3) solves
+// the angle; it shrinks with N (3: ~9.8 deg, 4: ~16.7 deg, N>=5: the
+// configured angle).
 function starTentDegrees(faceWidth, count, maxTentDegrees) {
   const width = Number(faceWidth);
   const maxTent = Number(maxTentDegrees);
@@ -119,9 +119,9 @@ function starTentDegrees(faceWidth, count, maxTentDegrees) {
   return Math.min(maxTent, limit);
 }
 
-// Layout parity, the single source Cube reads. 3-4 desktops and every ODD
+// Layout parity, the single source Cube reads. 3-4 desktops and every odd
 // count fold each panel into an inverted V, so the ring closes through the
-// fold chord. EVEN counts from 6 up fold ONE panel per star point: the panel
+// fold chord. Even counts from 6 up fold one panel per star point: the panel
 // spans the two sides meeting at an outer vertex, so all 2N sides are
 // covered and no panel can cross a neighbour (each owns its sector).
 function starFolded(count) {
@@ -133,17 +133,17 @@ function starPointPanels(count) {
   return !starFolded(count);
 }
 
-// Short form for overlays and tests: "folded" | "point".
+// Short form: "folded" | "point". The parity tests are its only caller;
+// kept as the parity source of truth.
 function starLayout(count) {
   return starFolded(count) ? "folded" : "point";
 }
 
 // ---- even counts: one folded panel per star point ---------------------
 
-// Inner/outer radius ratio of the 2N-point outline the panels ride.
-// StarPointDepth supplies it in percent; the clamp keeps the pure generators
-// valid when they run without the scene (garbage answers the 70 % factory
-// depth, so the outline never degenerates).
+// Inner/outer radius ratio of the 2N-point outline the panels ride, from
+// StarPointDepth in percent. Garbage answers the 70 % factory depth and the
+// clamp keeps the outline non-degenerate.
 const STAR_POINT_RATIO_DEFAULT = 0.7;
 const STAR_POINT_RATIO_MIN = 0.4;
 const STAR_POINT_RATIO_MAX = 0.95;
@@ -156,11 +156,11 @@ function starPointRatio(depthPercent) {
   return Math.min(STAR_POINT_RATIO_MAX, Math.max(STAR_POINT_RATIO_MIN, percent / 100));
 }
 
-// Outer point radius of the 2N-point outline. One panel spans TWO sides that
-// meet at the point, so each side is half a desktop wide and
+// Outer point radius of the 2N-point outline. One panel spans two sides that
+// meet at the point, so each side is half a desktop wide:
 //   (W/2)^2 = R^2 + (k*R)^2 - 2*k*R^2*cos(pi/N),  k = starPointRatio(depth).
-// Solving for R keeps every side exactly half a face wide whatever the
-// depth: the points get sharper, the desktop width never changes.
+// Solving for R keeps every side exactly half a face wide whatever the depth:
+// the points get sharper, the desktop width never changes.
 function starPointOuterRadius(faceWidth, count, depthPercent) {
   const width = Number(faceWidth);
   const slots = starSlots(count);
@@ -177,10 +177,9 @@ function starPointInnerRadius(faceWidth, count, depthPercent) {
   return starPointRatio(depthPercent) * starPointOuterRadius(faceWidth, count, depthPercent);
 }
 
-// Angle (deg) at an OUTER point: the two sides meeting there, measured
-// inside the star. It is the panel's fold, not a free tent: with k -> 1 the
-// star flattens into a regular 2N-gon (angle 180 - 180/N) and the desktops
-// lie almost flat; a deep cut (k = 0.4) folds them hard over a needle point.
+// Angle (deg) at an outer point, measured inside the star: the panel's fold,
+// not a free tent. With k -> 1 the star flattens into a regular 2N-gon (angle
+// 180 - 180/N); a deep cut (k = 0.4) folds it hard over a needle point.
 function starPointAngle(faceWidth, count, depthPercent) {
   const width = Number(faceWidth);
   const slots = starSlots(count);
@@ -193,10 +192,10 @@ function starPointAngle(faceWidth, count, depthPercent) {
   return 2 * Math.asin(Math.min(1, Math.max(-1, sine))) * 180 / Math.PI;
 }
 
-// ONE desktop folded over a star point. Local frame: the crease (outer point)
+// One desktop folded over a star point. Local frame: the crease (outer point)
 // runs along x = 0 at z = 0 and each half is a flat W/2 x H rectangle on its
 // outline side, so the ends sit at +/-W/2*sin(point/2) and z = -W/2*cos.
-// Normals face outwards (+z, tilted), UVs split 0..0.5 / 0.5..1 at the crease
+// Normals face outwards (+z, tilted); UVs split 0..0.5 / 0.5..1 at the crease
 // so the two halves carry one whole desktop.
 function starPointPanelGeometry(faceWidth, faceHeight, pointDegrees) {
   const width = Number(faceWidth);
@@ -241,9 +240,9 @@ function starPointPanelGeometry(faceWidth, faceHeight, pointDegrees) {
   return { positions: positions, normals: normals, uvs: uvs, indexes: indexes };
 }
 
-// Exact distance from the axis to one panel segment (clamped projection).
-// A deep cut can put the perpendicular foot inside the side, so the wall is
-// not always the inner vertex.
+// Exact axis-to-segment distance (clamped projection): a deep cut can put
+// the perpendicular foot inside the side, so the wall is not always the inner
+// vertex.
 function segmentDistance(ax, az, bx, bz) {
   const dx = bx - ax;
   const dz = bz - az;
@@ -252,9 +251,9 @@ function segmentDistance(ax, az, bx, bz) {
   return Math.hypot(ax + t * dx, az + t * dz);
 }
 
-// Interior core of the point star: the closest approach of the axis to any
-// panel segment (all N agree by symmetry). The tank keeps STAR_WALL_MARGIN
-// off this core, exactly like the folded branch.
+// Interior core of the point star: the axis's closest approach to any panel
+// segment (all N agree by symmetry). The tank then keeps STAR_WALL_MARGIN off
+// it, like the folded branch.
 function starPointWallRadius(faceWidth, count, depthPercent) {
   const outer = starPointOuterRadius(faceWidth, count, depthPercent);
   const inner = starPointInnerRadius(faceWidth, count, depthPercent);

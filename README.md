@@ -49,12 +49,12 @@ Toggle Kube Effect*.
 
 ## Options
 
-*System Settings → Desktop Effects → Kube Effect*: 6 tabs, 109 settings, 6
+*System Settings → Desktop Effects → Kube Effect*: 6 tabs, 106 settings, 6
 languages.
 
 | Tab | What you set |
 |---|---|
-| General | Shape, geometry, quality, activation edges/corners, shortcut |
+| General | Shape, geometry, quality, mouse inversion, shortcut |
 | Background | Colour, gradient, image or 360° video; mapping, fit, rotation |
 | Appearance | Face opacity, caps, floor and reflection |
 | Windows | 3D window layers (surface-following or flat) |
@@ -63,12 +63,11 @@ languages.
 
 Factory: polygon shape, the included studio HDRI on the hull, the Atlantis
 aquarium with LowQuality on (nothing extra to install), mirror floor, caps on,
-3D window layers off, faces opaque at rest and heavily transparent while
-turning.
+3D window layers off, faces opaque at rest and at 0.3 while turning.
 
 ## Features
 
-- **Aquarium (Atlantis)**: set *Interior → Source*. Boids school of 1-40
+- **Aquarium (Atlantis)**: *Interior → Source → Atlantis*. Boids school of 1-40
   animated .glb fish (9 species), water surface, seabed, bubbles, wander,
   panic jumps under fast spin. Needs 3+ desktops; LowQuality swaps models for
   sprites.
@@ -79,22 +78,22 @@ turning.
   `QML_XHR_ALLOW_FILE_READ=1`; the KCM shows the command under *Advanced*.
 - **2D image interior**: Billboard faces the camera; Rigid stays in the frame.
 - **Caps**: each side has its own background (colour, gradient or its own
-  image), fit and opacity under *Appearance*; the sphere paints those caps
-  as configured. The *Background* choice is optional continuity with the
-  hull, never the default.
+  image), fit and opacity under *Appearance*. The *Background* choice is
+  optional continuity with the hull, never the default.
 - **Floor mirror**: opacity 0 is a pure mirror, 100 a solid mat; IOR sets
   reflection strength; pick which parts reflect.
 - **Window layers** (*Windows* tab): each window floats in front of its face
-  and BENDS with it by default — a curved patch on the sphere, the cylinder
-  arc, or two halves over the star fold — flat on the tangent plane with the
-  deform switch off; gap, opacity, shadow, plate and LOD are tunable.
-- **Activation**: screen edges and corners under *General*; the cube shows
-  only on the screen where you activated it, a click elsewhere closes it.
+  and bends with it by default (a curved patch on the sphere, the cylinder
+  arc, or two halves over the star fold); it stays flat on the tangent plane
+  with the deform switch off. Gap, opacity, plate and LOD are tunable.
+- **Activation**: Meta+C (rebindable); the cube shows only on the screen where
+  you activated it, a click elsewhere closes it.
 
 ## Requirements
 
-KWin / Plasma 6.5+ on Wayland (Qt 6.9; 6.7+ recommended for the per-screen APIs), the QtQuick3D module of Qt 6
-and **assimp**. `qt6-quick3d` lists assimp as optional; without it Qt rejects
+KWin / Plasma 6.5+ on Wayland (Qt 6.9; 6.7+ recommended for the per-screen
+APIs), the QtQuick3D module of Qt 6 and **assimp**. `qt6-quick3d` lists
+assimp as optional; without it Qt rejects
 every .glb and the interior stays empty. The default 360 background is an EXR
 and needs Qt's EXR image plugin.
 

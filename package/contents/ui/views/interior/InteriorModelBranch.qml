@@ -4,18 +4,17 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Interior model branch: user .glb holder plus the preset torus. Single
-// responsibility: the Model source nodes. Every value arrives resolved
-// (the controller stays in Interior.qml); the loader item and the preset
-// spin angle expose outward for placement, spin readout and the tick.
+// Interior model branch: the user .glb holder plus the preset torus. Every
+// value arrives resolved; loaderItem and spinY expose outward for placement,
+// spin readout and the tick.
 
 import QtQuick
 import QtQuick3D
 
 import "../../scene/debug"
 
-// qmllint: Loader.item is QObject at lint time; the loaded holders
-// expose the bound members at runtime (same pattern as Interior.qml).
+// qmllint: Loader.item is QObject at lint time; the holder exposes the bound
+// members at runtime.
 // qmllint disable missing-property
 
 Node {
@@ -60,12 +59,12 @@ Node {
     }
   }
 
-  // User file model: the holder hangs its Node subtree into the scene
-  // through Object3D.parent. Loader.Ready can hand a transient null item
-  // (guard); zero extents keep the anchors centered until bounds are valid.
+  // User file model: the holder hangs its subtree into the scene through
+  // Object3D.parent. Zero extents keep the anchors centered until bounds are
+  // valid.
   Loader {
     id: modelLoader
-    // Hidden outputs load no model (screenVisible follows ScreenView's gate).
+    // Hidden outputs load no model (screenVisible gate).
     active: modelBranch.modelActive && modelBranch.screenVisible
     source: "../../scene/model/InteriorModel.qml"
     onLoaded: {
@@ -74,9 +73,8 @@ Node {
       item.modelFile = Qt.binding(() => modelBranch.modelSource);
       item.clip = Qt.binding(() => modelBranch.modelClip);
       item.fitHeight = Qt.binding(() => modelBranch.fitHeight);
-      // Contain-fit limits: width/depth are the inner wall span (the
-      // imageFitSize maxW convention); the mirror copy reads the SAME solid,
-      // so it gets the SAME limits and the SAME fit.
+      // Contain-fit limits: width and depth are the inner wall span; the
+      // mirror copy reads the same solid, so it gets the same limits.
       item.fitWidth = Qt.binding(() => modelBranch.fitWidth);
       item.fitDepth = Qt.binding(() => modelBranch.fitDepth);
       item.poseRotation = Qt.binding(() => modelBranch.viewFrame ? modelBranch.cameraRotation : Qt.quaternion(1, 0, 0, 0));
@@ -88,43 +86,39 @@ Node {
     }
   }
 
-  // Preset: the ONE built-in shape, the torus (Helpers geometry behind a
-  // Loader, #Cube fallback with a single warn).
+  // Preset: the one built-in shape, the torus (Helpers geometry behind a
+  // Loader, #Cube fallback with one warn).
   Node {
     id: shapePivot
-    // View frame pose: the shape keeps the camera's orientation, so it
-    // stands visually still while the cube turns behind it.
+    // View frame pose: the shape keeps the camera's orientation while the
+    // cube turns.
     rotation: modelBranch.viewFrame ? modelBranch.cameraRotation : Qt.quaternion(1, 0, 0, 0)
     visible: modelBranch.presetActive
-    // The spin lives in a SpinNode: a rotation binding on the same node
-    // wins over the animation, so the spin needs an unbound node. Torus
-    // bookkeeping sits here; Loader.Ready can hand a transient null item.
     readonly property var torusGeometry: torusLoader.status === Loader.Ready && torusLoader.item !== null ? torusLoader.item.mesh : null
     property bool torusWarned: false
-    // The mesh holder is an Item (Loaders only load Items) so it lives
-    // OUTSIDE the SpinNode's Node list. Helpers is isolated behind this
-    // Loader: without it the torus falls back to #Cube with a single warn.
+    // Loaders load Items only, so the holder lives outside the SpinNode.
+    // Without Helpers the torus falls back to #Cube with one warn.
     Loader {
       id: torusLoader
       // Hidden outputs load no Helpers geometry either.
       active: modelBranch.presetActive && modelBranch.screenVisible
       source: "InteriorTorus.qml"
-      // radius/tubeRadius keep the authored 40/10 defaults (100-unit span).
       onStatusChanged: {
-        // Distinguish a broken holder from missing Helpers (one warn guard).
+        // One warn for a broken holder or a missing Helpers module.
         if (status === Loader.Error && !shapePivot.torusWarned) {
           shapePivot.torusWarned = true;
           console.warn("kube-effect: torus mesh unavailable (QtQuick3D.Helpers missing or InteriorTorus.qml broken?); the torus preset falls back to a cube (status=" + status + ")");
         }
       }
     }
+    // The spin needs an unbound node: an animation on a node that also
+    // carries a rotation binding never shows.
     SpinNode {
       id: shapeSpin
       spinning: modelBranch.presetActive && modelBranch.spin
       copyAngle: modelBranch.spinCopyAngle
-      // The authored ring lies on XZ, so it stands up with a 90 deg X
-      // rotation. pickable false: clicks stay with the faces, never the
-      // decoration.
+      // The authored ring lies on XZ: a 90 deg X rotation stands it up.
+      // pickable false keeps clicks on the faces.
       Model {
         source: shapePivot.torusGeometry === null ? "#Cube" : ""
         geometry: shapePivot.torusGeometry

@@ -13,12 +13,11 @@ import "../../domain/common/geometry/layerGeometry.js" as LayerGeometry
 // base types and the qmltypes-less KWin module hide those members.
 // qmllint disable missing-property incompatible-type
 
-// One layered window of a face, pushed outwards by its stacking rank. With
-// WindowLayerDeform off (or on a flat face) it is the "#Rectangle" quad on
-// the plane tangent to the face centre (+z normal). ON, the window BECOMES the
-// surface: a subdivided patch on the lune or the arc (radial normals, so the
-// content bends with the face) and two flat halves on a star panel, one per
-// panel side (LayerQuadMesh). One material carries one WindowThumbnail
+// One layered window of a face, pushed outwards by its stacking rank. Deform
+// off (or a flat face): the "#Rectangle" quad on the plane tangent to the
+// face centre. Deform on: a subdivided patch on the lune or the arc (radial
+// normals, the content bends with the face) and two flat halves split at the
+// crease on a star panel (LayerQuadMesh). One material, one WindowThumbnail
 // capture.
 Model {
   id: quad
@@ -29,16 +28,14 @@ Model {
   required property QtObject face
 
   readonly property QtObject win: model.window !== null && model.window !== undefined ? model.window : null
-  // Item centre in face-local px (Y flipped like the grab), from the single
-  // row-centre formula (face.rowCenterX/Y).
+  // Item centre in face-local px (Y flipped like the grab), from
+  // face.rowCenterX/Y.
   readonly property real localX: face.rowCenterX(win)
   readonly property real localY: face.rowCenterY(win)
-  // Surface mode, resolved by Cube from the ACTIVE meshes; deform OFF keeps
-  // every quad on the tangent plane even on a curved face.
   readonly property bool deformOn: face.deform === true
-  // Globe lune: the quad centre on the ball (sphere centre at (0, 0, -R) in
-  // the face frame) plus the outward normal there; null on the tangent plane.
-  // The flat quad reads the point, the bent patch only the normal (ladder).
+  // Globe: centre on the ball (sphere centre at (0, 0, -R) in the face frame)
+  // and the outward normal; null on the tangent plane. The flat quad reads the
+  // point, the bent patch only the normal.
   readonly property bool onSphere: deformOn && face.surface === "sphere" && face.sphereRadius > 0
   readonly property var spherePose: {
     if (!quad.onSphere) {
@@ -54,48 +51,41 @@ Model {
     }
     return LayerGeometry.cylinderLayerPlacement(quad.localX, quad.localY, face.cylinderRadius);
   }
-  // Bent patch on any curved/folded face: the mesh holder builds the surface
-  // patch (lune, arc) or the two flat star halves, all with window-relative
-  // UVs. A failed holder (Helpers missing) falls back to the flat tangent
-  // quad, which on the ball/drum still rides the surface at its centre, so
-  // the released grab hole always has a window in it.
   property bool bendFailed: false
+  // Bent patch on a curved or folded face (lune, arc, star halves), with
+  // window-relative UVs.
   readonly property bool bent: !quad.bendFailed && deformOn && (face.surface === "sphere" && face.sphereRadius > 0 && face.bandHalfSpan > 0 || face.surface === "cylinder" && face.cylinderRadius > 0 || face.surface === "star" && face.starAngle > 0)
-  // Classic look (deform off, or a flat face): the row centre on the plane
-  // tangent to the face centre, +Z normal. Read only by the flat branch.
+  // Flat branch: the row centre on the plane tangent to the face centre, +Z
+  // normal.
   readonly property var tangentPose: LayerGeometry.planeLayerPlacement(quad.localX, quad.localY)
-  // Face-local centre: flat = row centre; sphere/drum = the surface point
-  // pushed out by the SAME rank depth along the normal (the ladder follows
-  // the curve); bent = the patch already lives in face px, so only the rank
-  // depth along the SAME outward normal (radial on the ball/drum, +Z on the
-  // star): one shared direction per quad, so layers sort and never cross.
+  // Flat-quad centre in face px: the row centre, or the surface point pushed
+  // out by the rank depth along the normal (the ladder follows the curve);
+  // every layer shares that normal, so layers never cross. Bent quads use the
+  // offsets below.
   readonly property real placeX: quad.spherePose !== null ? quad.spherePose.position.x + quad.spherePose.normal.x * quad.layerDepthOut : quad.arcPose !== null ? quad.arcPose.position.x + quad.arcPose.normal.x * quad.layerDepthOut : quad.tangentPose.position.x
   readonly property real placeY: quad.spherePose !== null ? quad.spherePose.position.y + quad.spherePose.normal.y * quad.layerDepthOut : quad.arcPose !== null ? quad.arcPose.position.y + quad.arcPose.normal.y * quad.layerDepthOut : quad.tangentPose.position.y
   readonly property real placeZ: quad.spherePose !== null ? quad.spherePose.position.z + quad.spherePose.normal.z * quad.layerDepthOut : quad.arcPose !== null ? quad.arcPose.position.z + quad.arcPose.normal.z * quad.layerDepthOut : quad.layerDepthOut
-  // Bent ladder: the patch carries the surface point itself, so the Model
-  // holds only the rank depth along the outward normal at the window centre.
+  // Bent ladder: the patch carries the surface point, so the Model holds only
+  // the rank depth along the outward normal at the window centre.
   readonly property real offsetX: quad.spherePose !== null ? quad.spherePose.normal.x * quad.layerDepthOut : quad.arcPose !== null ? quad.arcPose.normal.x * quad.layerDepthOut : 0
   readonly property real offsetY: quad.spherePose !== null ? quad.spherePose.normal.y * quad.layerDepthOut : quad.arcPose !== null ? quad.arcPose.normal.y * quad.layerDepthOut : 0
   readonly property real offsetZ: quad.spherePose !== null ? quad.spherePose.normal.z * quad.layerDepthOut : quad.arcPose !== null ? quad.arcPose.normal.z * quad.layerDepthOut : quad.layerDepthOut
-  // Pure provenance (geometry never branches on it): usable frameGeometry?
+  // HUD provenance: frameGeometry when usable, else the grab.
   readonly property bool framePropAgrees: win !== null && win.frameGeometry !== undefined && win.frameGeometry !== null && win.frameGeometry.width > 0 && win.frameGeometry.height > 0
   readonly property string frameSource: framePropAgrees ? "frameGeometry" : "grab"
   // Raw stacking order; row index is only the tie-breaker without the property.
   readonly property int order: win !== null && win.stackingOrder !== undefined && win.stackingOrder !== null ? win.stackingOrder : index
-  // Discards live in layerGeometry.layerVisible: dropped rows
-  // stay flat in the grab. Safe side: fewer holes, never a hole without a quad.
+  // Drops live in layerGeometry.layerVisible; dropped rows stay flat in the
+  // grab (fewer holes, never a hole without a quad).
   readonly property bool showLayer: LayerGeometry.layerVisible(win)
-  // Guard-read on revision (maxRank pattern): re-evaluates when the rank map
-  // changes, keeping step and depth in sync across quads.
+  // Rank step; the revision read re-evaluates it when the rank map changes.
   readonly property real layerDepthOut: face.revision >= 0 ? LayerGeometry.layerDepthOut(face.rankOf(quad.trackedId), face.fittedGap) : LayerGeometry.LAYER_EPSILON
-  // Calibration seam state: pending -> flat; measured ->
-  // crop follows the seam rect; full (frameless/maximized) -> identity;
-  // failed -> flat, flagged.
+  // Calibration seam state: pending -> flat; measured -> crop follows the
+  // seam rect; full (frameless/maximized) -> identity; failed -> flat,
+  // flagged.
   property var bbox: null
   property bool bboxFailed: false
-  property int measureCalls: 0
-  // Frame extent per dimension: usable frameGeometry value, else the row size
-  // (frame=grab fallback -> extra 0 -> identity).
+  // Frame extent: the usable frameGeometry value, else the row size.
   function frameDim(dim) {
     if (quad.win === null) {
       return 0;
@@ -106,39 +96,35 @@ Model {
   }
   readonly property real fgW: quad.frameDim("width")
   readonly property real fgH: quad.frameDim("height")
-  // The band only applies where a shadow EXISTS: maximized/fullscreen/borderless
-  // windows have none, and cropping would cut real content.
-  readonly property real shadowBand: win !== null && (win.maximizeMode > 0 || win.fullScreen === true || win.noBorder === true) ? 0 : face.shadowResolved
   // Thumbnail item explicit vs implicit size: the HUD prints both.
   readonly property size itemSize: Qt.size(thumbItem.width, thumbItem.height)
   readonly property size implicitSize: Qt.size(thumbItem.implicitWidth, thumbItem.implicitHeight)
   readonly property var formulaBox: win !== null && win.width > 0 && win.height > 0 ? LayerGeometry.visibleSubRect(win.width, win.height, quad.fgW, quad.fgH) : null
   readonly property bool seamActive: face.bboxProbe !== null && face.bboxProbe !== undefined
   readonly property bool bboxMeasured: bbox !== null && bbox !== undefined && !bboxFailed
-  // The rect driving the capture crop: seam measurement when a probe is wired,
-  // the formula otherwise (runtime: always), inset by the shadow band so the
-  // crop lands on the visible body.
-  readonly property var calibBox: LayerGeometry.insetShadow(seamActive ? (bboxMeasured ? bbox : null) : formulaBox, quad.shadowBand)
+  // Rect driving the capture crop: the seam measurement when a probe is
+  // wired, the formula otherwise, so the crop lands on the visible body.
+  readonly property var calibBox: seamActive ? (bboxMeasured ? bbox : null) : formulaBox
   readonly property bool calibrated: calibBox !== null && calibBox !== undefined
   readonly property bool bboxFull: calibrated && win !== null && LayerGeometry.bboxIsFull(calibBox, win.width, win.height)
   readonly property string bboxState: seamActive ? (bboxFailed ? "failed" : bboxMeasured ? (bboxFull ? "full" : "measured") : showLayer ? "pending" : "off") : calibrated ? (bboxFull ? "off-full" : "off") : "idle"
-  // The crop in Texture coordinates: identity while full, null while the rect
-  // cannot be resolved (the Texture keeps the full item).
+  // Crop in Texture coordinates: null while full or unresolved (the Texture
+  // keeps the full item).
   readonly property var texUv: quad.calibrated && !quad.bboxFull && win !== null ? LayerGeometry.bboxToUv(quad.calibBox, win.width, win.height) : null
   readonly property bool cropped: quad.texUv !== null && quad.texUv !== undefined
-  // Pinned while the window still exists: the flush keys the face map by it
-  // and the depth binding reads it.
+  // Pinned while the window lives: the face map is keyed by it and the depth
+  // binding reads it.
   property var trackedId: null
   // Face desktop re-exposed for picking: a click on a quad selects its
   // face's desktop.
   readonly property QtObject desktop: face.desktop
 
-  // immediate: on activation the id must reach the face's map before the
-  // first paint, else the window shows flat and then jumps onto the ladder.
-  // Stacking changes keep the coalesced (deferred) refresh.
+  // immediate: on activation the id must reach the face map before the first
+  // paint, else the window jumps from flat to the ladder. Stacking changes
+  // keep the deferred refresh.
   function syncOrder(immediate) {
-    // Pin the id while the window still exists; the face derives its map
-    // from the live delegates at flush (no incremental note/forget).
+    // Pin the id while the window exists; the face derives its map from the
+    // live delegates at flush.
     if (quad.win !== null) {
       quad.trackedId = quad.win.internalId;
     }
@@ -149,8 +135,7 @@ Model {
     face.scheduleOrderRefresh();
   }
 
-  // Only the seam feeds measurements; without a probe
-  // this does nothing (zero grabs at runtime).
+  // Only the seam measures; without a probe this does nothing.
   function scheduleMeasure() {
     if (face.bboxProbe === null || face.bboxProbe === undefined) {
       return;
@@ -161,8 +146,8 @@ Model {
     measure();
   }
 
-  // undefined = "not measured yet"; null/degenerate rect = failed calibration
-  // (flat fallback, flagged, never silent).
+  // undefined = not measured yet; null or degenerate rect = failed
+  // calibration (flat fallback, flagged).
   function applyBox(box) {
     if (box === undefined) {
       return;
@@ -181,41 +166,37 @@ Model {
   }
 
   function measure() {
-    quad.measureCalls += 1;
     applyBox(face.bboxProbe(quad));
   }
 
-  // Hand-off gate: a quad paints only after the face grab released its wId;
-  // both sides read the same map, so a window is never drawn twice (flat in
-  // the grab and as a quad) in one frame.
+  // Hand-off gate: the quad paints only after the grab released its wId, so a
+  // window is never drawn twice in one frame.
   readonly property bool released: quad.trackedId !== null && quad.trackedId !== undefined && quad.face.layeredIds[quad.trackedId] === true
-  // A bent quad paints only once its patch exists (Helpers Loader Ready): a
-  // model with no geometry would draw nothing anyway and log per frame.
+  // A bent quad needs its patch (Helpers Loader Ready): no geometry would
+  // draw nothing.
   visible: quad.showLayer && quad.released && (!quad.bent || quad.geometry !== null)
   pickable: true
   castsShadows: false
   receivesShadows: false
-  // Flat/tangent: the built-in #Rectangle primitive. Bent: the custom patch
-  // (Qt wants source "" with custom geometry), still one capture per layer.
+  // Flat: the built-in #Rectangle. Bent: the custom patch (source "" with
+  // custom geometry), still one capture per layer.
   source: quad.bent ? "" : "#Rectangle"
   geometry: quad.bent && bendLoader.item !== null ? bendLoader.item.mesh : null
-  // Mirror feed: the floor copies this geometry instead of a rectangle when
-  // the quad is bent.
+  // Mirror feed: the floor copies the patch instead of a rectangle.
   readonly property string mirrorSource: quad.bent ? "" : "#Rectangle"
   readonly property var mirrorGeometry: quad.bent ? quad.geometry : null
   scale: quad.bent ? Qt.vector3d(1, 1, 1) : Qt.vector3d(win !== null && win.width > 0 ? win.width / 100 : 1, win !== null && win.height > 0 ? win.height / 100 : 1, 1)
   // Flat: the row centre (on the ball/arc when deformed). Bent: only the
-  // ladder offset, the patch carries its own px.
+  // ladder offset, since the patch carries its own px.
   position: Qt.vector3d(quad.bent ? quad.offsetX : quad.placeX, quad.bent ? quad.offsetY : quad.placeY, quad.bent ? quad.offsetZ : quad.placeZ)
   // Tangent plane: identity. Globe: YXZ pitch(-lat) then yaw(lon). Drum:
   // yaw(phi), so +Z is the radial normal. Bent: identity (geometry in px).
   eulerRotation: quad.bent ? Qt.vector3d(0, 0, 0) : quad.spherePose !== null ? Qt.vector3d(-quad.spherePose.latitude * 180 / Math.PI, quad.spherePose.azimuth * 180 / Math.PI, 0) : quad.arcPose !== null ? Qt.vector3d(0, quad.arcPose.azimuth * 180 / Math.PI, 0) : Qt.vector3d(0, 0, 0)
 
-  // Bent window patch (lune / arc / star halves): one ProceduralMesh per
-  // window. Helpers live ONLY in LayerQuadMesh.qml behind this Loader, so a
-  // missing module fails this Loader alone and every layer falls back to its
-  // flat quad (one journal line per face). Rows that never paint (docks,
-  // minimized, empty) build no patch.
+  // Bent patch (lune / arc / star halves), one ProceduralMesh per window.
+  // Helpers live only in LayerQuadMesh.qml, so a missing module fails this
+  // Loader alone and every layer falls back to the flat quad (one journal line
+  // per face). Rows that never paint (docks, minimized, empty) build no patch.
   Loader {
     id: bendLoader
     active: quad.bent && quad.showLayer
@@ -244,26 +225,25 @@ Model {
       item.faceGap = Qt.binding(() => quad.face.faceGap);
     }
   }
-  // The ONE material: unlit capture, two-sided (a flat quad seen from behind
-  // is the same window), crop from the shadow-band rect.
+  // One material: unlit capture, two-sided (a flat quad from behind is the
+  // same window), cropped to the visible body.
   property PrincipledMaterial frontMat: PrincipledMaterial {
     lighting: PrincipledMaterial.NoLighting
     cullMode: Material.NoCulling
-    // threshold over LAYER opacity: >= 0.99 Mask (depth writes settle
-    // overlap), below Blend with the fade. Applies always (oblique overlap).
+    // Mask at layerOpacity >= 0.99 (depth writes settle the overlap), below
+    // that Blend with the fade.
     alphaMode: quad.face.layerOpacity < 0.99 ? PrincipledMaterial.Blend : PrincipledMaterial.Mask
     // Pinned explicitly: never rely on a Qt default moving the edge.
     alphaCutoff: 0.5
     opacity: quad.face.layerOpacity
     baseColorMap: Texture {
-      // Crop (formula rect minus the shadow band) normalised to the Texture
-      // transform; identity while pending/failed/full. bboxToUv flips V
-      // (origin bottom-left).
+      // Crop normalised to the Texture transform (identity while
+      // pending/failed/full); bboxToUv flips V for the bottom-left origin.
       positionU: quad.cropped ? quad.texUv.u0 : 0
       scaleU: quad.cropped ? quad.texUv.su : 1
       positionV: quad.cropped ? quad.texUv.v0 : 0
       scaleV: quad.cropped ? quad.texUv.sv : 1
-      // ONE WindowThumbnail per layer.
+      // One WindowThumbnail per layer.
       sourceItem: KWinComponents.WindowThumbnail {
         id: thumbItem
         wId: quad.showLayer && quad.win !== null ? quad.win.internalId : ""
@@ -280,12 +260,12 @@ Model {
     function onStackingOrderChanged() {
       quad.syncOrder();
     }
-    // No onFrameGeometryChanged handler needed: every resize that matters
-    // reaches the capture item anyway (width/height follow the row).
+    // Every resize that matters reaches the capture item through width/height,
+    // so frameGeometry needs no handler.
   }
 
-  // Resize re-arms the calibration seam (runtime no-op: formula path is pure
-  // binding, no imperative state).
+  // Resize re-arms the seam; a no-op at runtime, where the formula path has no
+  // state.
   Connections {
     target: thumbItem
 
@@ -298,9 +278,8 @@ Model {
     }
   }
 
-  // A recycled row points at a different window: re-pin the id and mark the
-  // face dirty; the flush derives the map from the live delegates (no ghost
-  // hole, no double paint, no stolen entry).
+  // A recycled row points at another window: re-pin the id and mark the face
+  // dirty.
   onWinChanged: quad.syncOrder()
 
   onShowLayerChanged: {
@@ -313,7 +292,7 @@ Model {
     quad.scheduleMeasure();
   }
   Component.onDestruction: {
-    // The face may already be tearing down; its map dies with it anyway.
+    // The face may already be tearing down; its map dies with it.
     if (quad.face !== null && quad.face !== undefined) {
       quad.face.scheduleOrderRefresh();
     }

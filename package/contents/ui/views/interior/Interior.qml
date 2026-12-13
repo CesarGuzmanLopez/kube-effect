@@ -3,9 +3,9 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Interior decorative object: exactly one source paints (InteriorSource);
-// Off paints nothing. Raw kwinrc values resolve here before the paint;
-// AssetUtils/Helpers stay behind Loaders. Solid geometry is READ only.
+// Interior decorative object: exactly one source paints (InteriorSource) and
+// Off paints nothing. Raw kwinrc values resolve here; AssetUtils and Helpers
+// stay behind Loaders. The solid geometry is read only.
 
 import QtQuick
 import QtQuick3D
@@ -18,19 +18,17 @@ import "../../domain/aquarium/atlantisWater.js" as WaterDynamics
 import "../aquarium"
 import "../christmas"
 
-// qmllint: solid is Cube and the loader items concrete holders at runtime;
-// the declared base types hide those members.
+// qmllint: the declared base types hide members that exist at runtime.
 // qmllint disable missing-property
 
 Node {
   id: interior
 
-  // The solid this object decorates (read-only geometry source).
+  // The solid this object decorates; its geometry is read only.
   required property Node solid
 
   // === Inputs: RAW kcfg (Cube aliases bind here; resolvers below) ===
-  // RAW config values (var, not typed: an unsaved null must not coerce past
-  // the resolvers, the windowLayer contract).
+  // Raw kcfg values stay untyped: a null must reach the resolvers as such.
   property var sourceRaw: null
   property var modelFile: null
   property var modelExampleRaw: null
@@ -48,46 +46,40 @@ Node {
   property var facingRaw: null
   property var sideRaw: null
   property bool spin: false
-  // Mirror copies freeze the clip pose (playback false on the holder): the
-  // reflection never runs a second clip clock.
+  // Mirror copies freeze the clip pose: no second clip clock.
   property bool modelPlayback: true
-  // Mirror copy input: the original's live angle (-1 = animate own spin).
+  // Mirror copy input: the original's live angle (-1 spins on its own).
   property real spinCopyAngle: -1
-  // Mirror swim feed: FloorMirror binds the ORIGINAL Aquarium here so the
-  // copy shares its transforms instead of simulating a second school.
+  // Mirror swim feed: the copy follows this aquarium instead of simulating a
+  // second school.
   property var atlantisSwimSource: null
-  // Screen gate (ScreenView.drawOnThisScreen): hidden outputs run no clocks.
+  // Screen gate (drawOnThisScreen): hidden outputs run no clocks.
   property bool screenVisible: true
-  // Effect gate (ScreenView.effect.visible): with the cube closed the
-  // aquarium stays BUILT but runs no simulation: no joint writes, no
-  // bubbles, no water behind an invisible scene.
+  // Effect gate: a closed cube keeps the subtree built but runs no
+  // simulation.
   property bool sceneActive: false
-  // Opening gate (ScreenView.openSettled): the aquarium builds only once
-  // the camera has finished travelling, so the opening transition stays
-  // smooth and the tank appears on the settled cube.
+  // Opening gate (openSettled): the aquarium builds on the settled cube.
   property bool openSettled: true
-  // Camera distance in solid radii (ScreenView binds camera.radius /
-  // safeViewRadius; 1 = touching the solid, 8 = far limit). The aquarium's
-  // LOD keys on it; the cube itself (faces, caps, hull) is never reduced.
+  // Camera distance in solid radii (1 = touching, 8 = far). The interior LOD
+  // keys on it; the cube geometry does not.
   property real viewRatio: 1
-  // Extra LOD step for the floor reflection: the mirrored copy runs a
-  // coarser cadence than the leader.
+  // Extra LOD step for the floor reflection: one step coarser than the
+  // leader.
   property int lodBias: 0
   readonly property int detailLevel: Math.min(2, (interior.viewRatio <= 2.5 ? 0 : interior.viewRatio <= 6 ? 1 : 2) + interior.lodBias)
-  // Fast-spin disturbance 0..1 (ScreenView -> Cube -> here): the aquarium
-  // boosts cruise, jumps and shakes water/bubbles; a slow drag never
-  // reaches the gate (atlantisConstants.spinDisturbance).
+  // Fast-spin disturbance 0..1: boosts cruise, jumps and the water/bubble
+  // shake.
   property real disturbance: 0
-  // The live aquarium block (FloorMirror reads it as the swim leader).
+  // The live aquarium block (the mirror reads it as swim leader).
   readonly property var aquariumBlock: aquarium
-  // Mirror fade input: FloorMirror binds its live strength here so the
-  // copy's materials fade with the reflection (the original keeps 1).
+  // Mirror fade input: the copy's materials ride the floor strength (the
+  // original keeps 1).
   property real mirrorStrength: 1
   property var colorRaw: null
   property var lightYawRaw: null
   property var lightPitchRaw: null
-  // Atlantis aquarium raw kwinrc values (resolved defensively below).
-  // LowQuality: simple shapes instead of the bundled .glb meshes.
+  // Atlantis raw kwinrc values (resolved below).
+  // LowQuality: sprite fish instead of the bundled .glb meshes.
   property var lowQualityRaw: null
   property var atlantisFishOnRaw: null
   property var atlantisFishCountRaw: null
@@ -104,7 +96,7 @@ Node {
   property var atlantisWaterQualityRaw: null
   property var atlantisBreachOnRaw: null
   property var atlantisBreachRateRaw: null
-  // Christmas snow globe raw kwinrc values (resolved defensively below).
+  // Christmas raw kwinrc values (resolved below).
   property var christmasTreesRaw: null
   property var christmasGiftsRaw: null
   property var christmasSnowRaw: null
@@ -115,21 +107,19 @@ Node {
   property var christmasSeedRaw: null
   property var christmasLightModeRaw: null
 
-  // Exactly one source is active, chosen by InteriorSource: the KCM combo
-  // and its stacked pages share these indexes; inactive sources keep their
-  // values stored but never paint.
   // --- Resolved: source selection (exactly one paints) ---
+  // Indexes match the KCM combo order; inactive sources keep their values
+  // stored.
   readonly property int sourceResolved: Constants.interiorSource(sourceRaw)
-  // Included example override: a picked example replaces the manual file;
-  // None answers "". Paths are relative to contents/ and this caller
-  // resolves "../../../" + path (the panorama pattern).
+  // Example override: a picked example replaces the manual file; None
+  // answers "". Paths are relative to contents/, resolved as "../../../" +
+  // path.
   readonly property string examplePath: Constants.examplePath(Constants.modelExample(modelExampleRaw))
   readonly property string exampleSource: examplePath.length > 0 ? Qt.resolvedUrl("../../../" + examplePath) : ""
   readonly property string modelSource: exampleSource.length > 0 ? exampleSource : Constants.modelSource(modelFile)
   readonly property bool modelActive: sourceResolved === Constants.InteriorSource.Model && modelSource.length > 0
-  // Model source with nothing to paint (empty ModelFile AND example None):
-  // warn once per holder; the flag resets when a source comes back. KWin
-  // recreates the view per activation, so the warn repeats per activation.
+  // Model source with nothing to paint: warn once per holder; the flag resets
+  // when a source comes back.
   property bool emptyModelWarned: false
   function checkEmptyModelSource() {
     if (interior.modelSource.length > 0) {
@@ -148,8 +138,8 @@ Node {
     interior.checkImageSource();
   }
   onAtlantisActiveChanged: interior.checkAtlantisVolume()
-  // The desktop model settles after us (faceCount 0 -> N): re-run the warn
-  // check, or a 1-2 desktop start stays silent with an empty tank.
+  // The desktop model settles after us (faceCount 0 -> N): re-run the volume
+  // warn.
   Connections {
     target: interior.solid
     function onFaceCountChanged() {
@@ -162,17 +152,15 @@ Node {
     interior.checkImageSource();
     interior.updateClock();
   }
-  // Atlantis volume warn: once per holder while the solid encloses no
-  // volume; resets when a valid volume returns. The mirror copy stays
-  // silent (the original owns the warn).
+  // Volume warn: once per holder with no enclosed volume; the mirror copy
+  // stays silent.
   property bool atlantisVolumeWarned: false
   function checkAtlantisVolume() {
     if (Atlantis.atlantisVolumeOk(interior.solid.volumeClosed)) {
       interior.atlantisVolumeWarned = false;
       return;
     }
-    // faceCount 0 is the desktop model mid-sync, not "too few desktops":
-    // only a settled count below 3 is a real miss.
+    // faceCount 0 means the desktop model is still syncing.
     if (interior.solid.faceCount < 1) {
       return;
     }
@@ -183,8 +171,7 @@ Node {
   }
   readonly property string imageSource: Constants.interiorImageSource(image)
   readonly property bool imageActive: sourceResolved === Constants.InteriorSource.Image && !modelActive && imageSource.length > 0
-  // Image selected with no usable file (empty field, relative path, remote
-  // URL): the cube stays empty and nothing else explains it.
+  // Image selected with no usable file: the cube stays empty.
   property bool imageEmptyWarned: false
   onImageSourceChanged: interior.checkImageSource()
   function checkImageSource() {
@@ -199,15 +186,13 @@ Node {
   }
   readonly property int preset: sourceResolved === Constants.InteriorSource.Shape ? Constants.interiorObject(objectRaw) : Constants.InteriorObject.Off
   readonly property bool presetActive: preset !== Constants.InteriorObject.Off
-  // Atlantis paints inside any closed solid (the volume gate); the flat
-  // sheet and the 1-2 desktop star paint nothing. Every child and the swim
-  // Timer gate on this flag (the mirror copy inherits it).
+  // Volume gate: Atlantis paints only inside a closed solid. Every child and
+  // the swim clock gate on this flag (the mirror copy inherits it).
   readonly property bool atlantisActive: sourceResolved === Constants.InteriorSource.Atlantis && Atlantis.atlantisVolumeOk(solid.volumeClosed)
   // Christmas: the same closed-volume gate as the aquarium.
   readonly property bool christmasActive: sourceResolved === Constants.InteriorSource.Christmas && Atlantis.atlantisVolumeOk(solid.volumeClosed)
-  // Heavy Atlantis children (one RuntimeLoader per fish/plant) build only
-  // where they can paint: Atlantis source, a closed solid and a visible
-  // screen; the load-time preload pays the .glb parse.
+  // Heavy children (one loader per fish or plant) build only where they can
+  // paint: Atlantis source, closed solid, visible screen.
   readonly property bool atlantisWarm: sourceResolved === Constants.InteriorSource.Atlantis && Atlantis.atlantisVolumeOk(solid.volumeClosed) && interior.screenVisible
   property bool atlantisReady: false
   Timer {
@@ -217,8 +202,7 @@ Node {
     onTriggered: interior.atlantisReady = true
   }
   readonly property bool interiorActive: modelActive || imageActive || presetActive || atlantisActive || christmasActive
-  // Christmas resolved knobs (defensive resolvers, garbage -> schema default).
-  // --- Resolved: Christmas (pure helpers, testable) ---
+  // --- Resolved: Christmas (pure helpers; garbage -> schema default) ---
   readonly property int christmasTrees: Christmas.christmasTrees(christmasTreesRaw)
   readonly property int christmasGifts: Christmas.christmasGifts(christmasGiftsRaw)
   readonly property int christmasSnow: Christmas.christmasSnow(christmasSnowRaw)
@@ -228,8 +212,7 @@ Node {
   readonly property bool christmasGround: Christmas.christmasGround(christmasGroundRaw)
   readonly property int christmasSeed: Christmas.christmasSeed(christmasSeedRaw)
   readonly property int christmasLightMode: Christmas.christmasLightMode(christmasLightModeRaw)
-  // Atlantis resolved knobs (defensive resolvers, garbage -> schema default).
-  // --- Resolved: Atlantis tank (pure helpers, testable) ---
+  // --- Resolved: Atlantis tank (pure helpers; garbage -> schema default) ---
   readonly property bool lowQuality: interior.lowQualityRaw !== false
   readonly property bool atlantisFishOn: Atlantis.atlantisFishOn(atlantisFishOnRaw)
   readonly property int atlantisFishCount: Atlantis.atlantisFishCount(atlantisFishCountRaw)
@@ -246,26 +229,21 @@ Node {
   readonly property int atlantisWaterQuality: Atlantis.atlantisWaterQuality(atlantisWaterQualityRaw)
   readonly property bool atlantisBreachOn: Atlantis.atlantisBreachOn(atlantisBreachOnRaw)
   readonly property int atlantisBreachRate: Atlantis.atlantisBreachRate(atlantisBreachRateRaw)
-  // Swell bound the fish ceiling reserves: the bound includes the FULL
-  // shake add-on (disturbance = 1), so crests stay under the fish ceiling
-  // while the tank is shaken.
+  // Swell bound the fish ceiling reserves, computed at full shake
+  // (disturbance 1), so crests stay below the ceiling.
   readonly property real atlantisWaveColumn: solid.wallHalfHeight * 2 * atlantisWaterLevel / 100
   readonly property real waveAmpBound: WaterDynamics.waveAmplitudeBound(WaterDynamics.swellAmp(WaterDynamics.waveAmplitudeTotal(interior.atlantisWaveColumn, atlantisWaveAmplitude), interior.atlantisWaveColumn, 1))
-  // Species pool (path + swim clip name per species, relative to contents/;
-  // resolved in Aquarium as "../../../" + path): 9 species, the schema cap is 40.
+  // Species pool: path + swim clip per species, relative to contents/.
   readonly property var atlantisFishPool: Atlantis.FISH_POOL
-  // A mirror copy reads the original's live angle and emits no light of its
-  // own: the scene's existing lights light the reflection (a second light
-  // would over-light the real objects too).
+  // Mirror copy: it reads the original's live angle and adds no light.
   readonly property bool isMirrorCopy: spinCopyAngle >= 0
-  // Effective mirror fade for this block's materials: the copy rides the
-  // floor strength, the original stays fully opaque (1).
+  // Fade for this block's materials: the copy rides the floor strength, the
+  // original stays 1.
   readonly property real mirrorOpacity: isMirrorCopy ? mirrorStrength : 1
-  // Live spin angle of the ACTIVE source: the floor mirror binds its copy to
-  // this so both turn in phase (one clock, never two drifting animations).
+  // Live spin angle of the active source: the floor mirror copies it, so both
+  // turn in phase.
   readonly property real spinAngle: modelActive ? (modelBranch.loaderItem !== null ? modelBranch.loaderItem.spinAngle : 0) : imageActive ? imageBranch.spinY : atlantisActive ? 0 : modelBranch.spinY
 
-  // Resolved knobs (core.js).
   // --- Resolved: placement (anchors, offsets, fit) ---
   readonly property int anchorXResolved: Constants.interiorAnchorX(anchorXRaw)
   readonly property int anchorYResolved: Constants.interiorAnchorY(anchorYRaw)
@@ -273,35 +251,30 @@ Node {
   readonly property int unitsY: Constants.interiorOffsetUnits(offsetYUnitsRaw)
   readonly property int facingResolved: Constants.interiorImageFacing(facingRaw)
   readonly property int sideResolved: Constants.interiorSide(sideRaw)
-  // Color entries arrive as QColor objects from KConfigXT (the CapColor
-  // pattern: QML coerces them through a color-typed binding). Only a
-  // hand-edited kwinrc brings a string, and the resolver validates those.
+  // KConfigXT hands QColor objects (a color-typed binding coerces them); only
+  // a hand-edited kwinrc brings a string, which the resolver validates.
   readonly property color colorResolved: typeof colorRaw === "string" ? Constants.interiorColor(colorRaw) : colorRaw === null || colorRaw === undefined ? Constants.INTERIOR_COLOR_DEFAULT : colorRaw
   readonly property real scaleMult: Constants.modelScale(modelScaleRaw)
   readonly property int frameResolved: Constants.interiorFrame(frameRaw)
   readonly property bool viewFrame: frameResolved === Constants.InteriorFrame.View
-  // Fixed: welded to the solid's local axes, no camera-follow; the only
-  // rotation is InteriorSpin.
+  // Fixed: rides the solid's local axes; only InteriorSpin rotates it.
   readonly property bool fixedFrame: frameResolved === Constants.InteriorFrame.Fixed
 
-  // Auto-fit: 60 % of the inner height times ModelScale (one size pipeline
-  // for file, image and preset). Built-in meshes span 100 units, so
-  // unitScale (fit/100) turns that span into px.
-  // Object size follows the interior height (ball radius, star panel or face).
+  // Auto-fit: 60 % of the inner height times ModelScale, shared by file,
+  // image and preset. Built-in meshes span 100 units, so unitScale = fit/100.
   readonly property real fit: Constants.INTERIOR_FIT * solid.wallHalfHeight * 2 * scaleMult
   readonly property real unitScale: fit / 100
 
   // Inner volume: halfY are the cap planes (+/-H/2, drawn or not); halfX is
-  // the nearest inner wall along local X (the solid's wallRadius: apothem,
-  // drum R or ball; the sheet has no wall, so half its face).
+  // the nearest wall along local X (the sheet has none, so half its face).
   readonly property real halfY: solid.wallHalfHeight
   readonly property real halfX: solid.isSheet ? solid.faceSize.width / 2 : solid.wallRadius
   readonly property real offX: Constants.interiorOffsetPx(offsetXRaw, unitsX, halfX)
   readonly property real offY: Constants.interiorOffsetPx(offsetYRaw, unitsY, halfY)
 
-  // Image footprint: Contain in the fit height with the native aspect, never
-  // wider than the volume. Texture exposes no size properties: the hidden
-  // Image probe gives the DECODED size (implicit size, 1x1 seed at first).
+  // Image footprint: Contain in the fit height, never wider than the volume.
+  // A Texture carries no size, so the probe gives the decoded size (1x1 until
+  // it decodes).
   readonly property size imageFitSize: {
     if (!interior.imageActive) {
       return Qt.size(0, 0);
@@ -313,43 +286,35 @@ Node {
   }
 
   // Half-extents the anchor inset subtracts from the walls: the torus spans
-  // exactly the fit, the file model reports its post-fit bounds and the
-  // image its Contain size (0 while pending keeps the anchor centered).
+  // the fit, the file model reports its post-fit bounds, the image its
+  // Contain size (0 while pending keeps the anchor centered).
   readonly property real objHalfX: Placement.objHalf(interior.presetActive, interior.fit, interior.imageActive, interior.imageFitSize.width, modelBranch.loaderItem !== null ? modelBranch.loaderItem.xExtent : 0)
   readonly property real objHalfY: Placement.objHalf(interior.presetActive, interior.fit, interior.imageActive, interior.imageFitSize.height, modelBranch.loaderItem !== null ? modelBranch.loaderItem.yExtent : 0)
-  // Half-depth along the front axis: the file model reports its post-fit Z
+  // Half-depth on the front axis: the file model reports its post-fit Z
   // extent, so a Front park clears the face plane by its real depth; presets
-  // and the image keep fit/2 (rest-pose measure, no spin/clip sweep).
+  // and the image keep fit/2.
   readonly property real objHalfZ: modelBranch.loaderItem !== null ? modelBranch.loaderItem.zExtent / 2 : fit / 2
-  // One object: anchor base + signed offset in the FRAME's axes; depth
-  // comes from interiorZ (sheet: one gap off the plane, never coplanar;
-  // solid: centered under Auto/Behind, Front parks in front of the face).
-  // Star objects park on the panel NODE distance, not on the interior wall:
-  // the folded panel leans in from its ring apothem and the point panel's
-  // crease sits well outside the wall, so a Front object would land inside
-  // the panel.
+  // Anchor base + signed offset in the frame's axes; the depth comes from
+  // interiorZ (a sheet parks one gap off its plane). Star objects park on the
+  // panel node distance, so a Front object lands in front of the panel.
   readonly property real facePlaneDistance: solid.isStar ? solid.starPanelRadius : solid.wallRadius
   readonly property vector3d placement: Qt.vector3d(Constants.interiorAnchorXOffset(anchorXResolved, halfX, objHalfX) + offX, Constants.interiorAnchorYOffset(anchorYResolved, halfY, objHalfY) + offY, Constants.interiorZ(sideResolved, solid.isSheet, interior.facePlaneDistance, solid.sheetGap, objHalfZ))
-  // Placement azimuth of the current face (-1 mid-sync answers 0): in the
-  // SOLID frame a front-parked object rides the panel NODE, not slot 0. Every
-  // star panel is symmetric about its aim azimuth, so the object stays in
-  // front of the panel. The VIEW frame needs no extra rotation (the camera
-  // quaternion maps +Z to the viewer).
+  // Placement azimuth of the current face (-1 mid-sync answers 0): every star
+  // panel is symmetric about its aim azimuth, so a front-parked object rides
+  // the panel node. The view frame needs no extra rotation.
   readonly property real frontAzimuth: solid.currentFaceIndex >= 0 ? solid.faceAzimuth(solid.currentFaceIndex) : 0
-  // View frame rides the placement through the camera quaternion (fixed on
-  // screen); Solid keeps the solid's axes (it turns with the cube). The
-  // root keeps identity rotation; each source applies its own pose.
+  // View frame turns the placement by the camera quaternion (fixed on
+  // screen); the fixed frame keeps the solid's axes.
   position: {
-    // Atlantis owns the whole inner volume: anchors/offsets/frame/side never
-    // move it, so the sheets and the school share ONE identity frame (and
-    // the mirror copy flips about the floor plane exactly).
+    // Atlantis owns the inner volume: anchors, offsets, frame and side never
+    // move it, so the sheets and the school share one identity frame.
     if (interior.atlantisActive) {
       return Qt.vector3d(0, 0, 0);
     }
     if (viewFrame) {
       return solid.interiorCameraRotation.times(placement);
     }
-    // Fixed welds the raw placement: not even the front-park azimuth turns.
+    // Fixed: not even the front-park azimuth turns.
     if (fixedFrame || solid.isSheet || sideResolved !== Constants.InteriorSide.Front) {
       return placement;
     }
@@ -357,8 +322,7 @@ Node {
     turn.rotate(frontAzimuth, Qt.vector3d(0, 1, 0));
     return turn.times(placement);
   }
-  // One switch: source Off hides the whole subtree, light included: the
-  // render tree is the bare solid.
+  // Source Off hides the whole subtree, light included.
   visible: interiorActive
 
   // Debug HUD field: source + the view-frame flag.
@@ -379,9 +343,9 @@ Node {
     return kind;
   }
 
-  // The single interior light (only presets and the file model use lit
-  // materials; faces and the image stay NoLighting). Yaw sweeps the full
-  // circle, pitch the overhead-to-below band; garbage answers the defaults.
+  // The one interior light (presets and the file model only; the image stays
+  // NoLighting). Yaw sweeps the full circle, pitch the overhead band; garbage
+  // answers the defaults.
   readonly property real lightYaw: Constants.interiorLightAngle(lightYawRaw, 20, -180, 180)
   readonly property real lightPitch: Constants.interiorLightAngle(lightPitchRaw, -35, -90, 90)
   DirectionalLight {
@@ -392,8 +356,6 @@ Node {
     castsShadow: false
   }
 
-  // One failure message per activation, shared by every holder: the fix
-  // is named once and the journal does not fill.
   // --- Model branch (own file): user .glb holder + preset torus ----------
   InteriorModelBranch {
     id: modelBranch
@@ -417,7 +379,7 @@ Node {
     presetMaterial: interiorMaterials.preset
   }
 
-  // Compat export: Cube.qml reads the holder for the debug overlay.
+  // Cube reads the holder for the debug overlay.
   property alias modelLoaderItem: modelBranch.loaderItem
 
   // --- Image branch (own file): billboard card + probe + texture -----------
@@ -445,8 +407,7 @@ Node {
     colorMap: imageBranch.texture
   }
 
-  // Atlantis aquarium: N real fish swimming inside the solid. It is created
-  // and destroyed with active (Off paints nothing).
+  // Atlantis aquarium: N fish swimming inside the solid.
   Aquarium {
     id: aquarium
     solid: interior.solid
@@ -490,9 +451,8 @@ Node {
     reliefSeed: interior.atlantisSeed
   }
 
-  // Atlantis seabed decoration: STATIC grass, rocks and corals on the sand
-  // (no clock, the pieces never move; see atlantisFlora.js). The mirror
-  // copy rebuilds the same seeded plan.
+  // Static grass, rocks and corals on the sand (no clock); the mirror copy
+  // rebuilds the same seeded plan.
   AtlantisFlora {
     id: atlantisFlora
     solid: interior.solid
@@ -514,10 +474,9 @@ Node {
     mirrorStrength: interior.mirrorOpacity
   }
 
-  // Rising edge over the shake gate: a short bubble burst from the sand.
-  // The water retunes its swell from the same disturbance (no second edge
-  // detector); the mirror copy shows the leader's same burst.
   // --- Runtime: disturbance gate, swim clock, debug ---
+  // Rising edge over the shake gate: a bubble burst from the sand; the mirror
+  // copy shows the leader's burst.
   readonly property bool disturbed: disturbance > 0.4
   onDisturbedChanged: {
     if (interior.disturbed) {
@@ -525,14 +484,13 @@ Node {
     }
   }
 
-  // Animated work gate: the clock runs only while something actually moves
-  // (school, water swell, bubbles, a live model clip). Static content and
-  // hidden/closed/paused states cost the compositor nothing per tick.
+  // Clock gate: it runs only while something moves (school, swell, bubbles, a
+  // live clip).
   readonly property bool animatedWork: {
     if (!interior.interiorActive || !interior.screenVisible || !interior.sceneActive) {
       return false;
     }
-    // Christmas: the falling snow is per-frame work of its own.
+    // The snow falls every frame.
     if (interior.christmasActive) {
       return true;
     }
@@ -545,9 +503,8 @@ Node {
     const model = modelBranch.loaderItem;
     return model !== null && model.playback && model.pairCount > 0;
   }
-  // Christmas snow globe: static props plus snow and lights driven by the
-  // interior clock (no own timers, no byte reads). Same volume gate as
-  // the aquarium.
+  // Christmas snow globe: static props, snow and lights on the interior clock
+  // (no own timers); same volume gate as the aquarium.
   ChristmasScene {
     id: christmasScene
     solid: interior.solid
@@ -567,15 +524,13 @@ Node {
     mirrorStrength: interior.mirrorOpacity
   }
 
-  // ONE aquarium clock (16 ms): swim (62.5 Hz, 31 Hz above 12 fish), glTF
-  // clips, bubbles (20 Hz) and water (30 Hz) share phases; hidden screens
-  // freeze everything. The flora is static and owns no clock.
+  // One clock: swim, glTF clips, bubbles (20 Hz) and water (30 Hz) share its
+  // phases; hidden screens freeze it. The flora is static.
   property int clockPhase: 0
-  // Test hook: vary or pause the clock to exercise the integrators against
-  // KWin's irregular pacing.
+  // Test hook: vary or pause the clock against KWin's irregular pacing.
   property real clockInterval: 16
-  // Eight-plus fish halve the clock: every tick writes every joint of
-  // every fish, which the compositor pays before the eye notices.
+  // More than seven fish double the interval: every tick writes every joint
+  // of every fish.
   onAtlantisFishCountRawChanged: interior.updateClock()
   function updateClock() {
     interior.clockInterval = Atlantis.atlantisFishCount(interior.atlantisFishCountRaw) > 7 ? 33 : 16;
@@ -590,17 +545,16 @@ Node {
     const now = Date.now();
     const rdt = interior.lastTickMs === 0 ? 0.016 : Math.min(0.10, Math.max(0.001, (now - interior.lastTickMs) / 1000));
     interior.lastTickMs = now;
-    // LOD: far states halve the whole interior cadence. The swim pass gets
-    // the REAL elapsed time (stride and headcount factor included), so a
-    // skipped pass still moves the school at the same px/s.
+    // LOD: far states halve the cadence. A skipped pass still gets the real
+    // elapsed time, so the school keeps its px/s.
     const level = interior.detailLevel;
     const stride = level >= 2 ? 2 : 1;
     const swimEvery = (aquarium.fishCount > 12 ? 2 : 1) * stride;
     if (p % swimEvery === 0 && aquarium.simulating) {
       aquarium.step(rdt * swimEvery);
     }
-    // On a stride-skip tick the whole clip loop is skipped before it
-    // starts: no fish pays a joint write on the tick the swim pass skipped.
+    // A stride-skip tick skips the clip loop too: no joint write on a skipped
+    // swim pass.
     const skipClips = stride > 1 && p % stride !== 0;
     if (!skipClips) {
       const models = aquarium.fishModels;
@@ -627,7 +581,7 @@ Node {
       christmasScene.tickLights(rdt);
     }
   }
-  // Periodic diagnostic dump (DebugOverlay): what the real session is doing.
+  // Periodic diagnostic dump (DebugOverlay).
   Timer {
     interval: 5000
     repeat: true

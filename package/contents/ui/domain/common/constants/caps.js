@@ -13,12 +13,10 @@ const pick = Helpers.pick;
 const percent01 = Helpers.percent01;
 const localSource = Helpers.localSource;
 
-// Cap sides: each cap is configured by its own keys. The content, gradient
-// and fit tables share members and indexes across sides; check-schema
-// mirrors every enum name in main.xml.
-// Background (last, append-only) is OPTIONAL continuity, never a default:
-// it paints the cap with the hull background (colour, gradient or the equirect
-// panorama; Video falls back to the colour). A cap paints its own side.
+// Cap sides: each cap uses only its own keys; the content, gradient and fit
+// tables share indexes across sides (check-schema mirrors every enum in
+// main.xml). Background (last, append-only) is optional continuity: it paints
+// the hull background (colour, gradient or equirect panorama; Video -> colour).
 const CapTopContent = {
   Color: 0,
   Gradient: 1,
@@ -58,7 +56,7 @@ const CapBottomImageFit = {
 };
 
 // Both sides default to their OWN flat colour: a fresh cap paints its side's
-// color (or its side's image), never an invented background.
+// colour (or its side's image), never an invented background.
 const DEFAULT_CAP_TOP_CONTENT = CapTopContent.Color;
 
 const DEFAULT_CAP_BOTTOM_CONTENT = CapBottomContent.Color;
@@ -71,9 +69,8 @@ const DEFAULT_CAP_TOP_IMAGE_FIT = CapTopImageFit.Cover;
 // close the solid without hiding the interior behind them.
 const DEFAULT_CAP_OPACITY = 60;
 
-// Opacity of either cap side: the entries are Int 0..100, the material
-// needs 0..1. Unlike dimOpacity there is no enabled flag: 0 is a REAL
-// transparent cap.
+// Opacity of either cap side: the entries are Int 0..100 and the material
+// wants 0..1. There is no enabled flag, so 0 is a REAL transparent cap.
 function capOpacity(value) {
   return percent01(value, DEFAULT_CAP_OPACITY);
 }

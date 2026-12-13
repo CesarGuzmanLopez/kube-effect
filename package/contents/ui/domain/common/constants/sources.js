@@ -10,9 +10,9 @@
 const capImageSource = CapsMod.capImageSource;
 const localSource = Helpers.localSource;
 
-// Background image: local resources only (file:/image: schemes, bare
-// absolute paths kept): the compositor must not fetch anything on
-// activation. Empty in Image mode means DEFAULT_PANORAMA_PATH.
+// Background image: local resources only (file:/image: schemes, bare absolute
+// paths kept), so nothing is fetched on activation. Empty means
+// DEFAULT_PANORAMA_PATH.
 function backgroundImageSource(value) {
   return capImageSource(value);
 }

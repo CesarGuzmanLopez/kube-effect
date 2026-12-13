@@ -4,23 +4,23 @@
 */
 
 // Offline viewer of the shipped solid geometry (no compositor): renders one
-// shape at one desktop count with the SAME generators and placement Cube.qml
-// uses, then saves a PNG. Run it in a real session (needs a working GL):
+// shape at one desktop count with the same generators and placement Cube.qml
+// uses, then saves a PNG. Needs a real session (working GL):
 //
 //   /usr/lib/qt6/bin/qml scripts/view-solid.qml -- /tmp/solid.png star 6
 //   /usr/lib/qt6/bin/qml scripts/view-solid.qml -- /tmp/solid.png globe 8 1
 //   /usr/lib/qt6/bin/qml scripts/view-solid.qml -- /tmp/solid.png star 8 0 40
 //
-// Shapes: polygon | cylinder | star | globe. Star folds the inverted-V ring
-// at 3-4 and odd counts and folds ONE panel per star point at even counts 6+
-// (the 2N outline is fully covered). The floor plate under the solid is the
-// same footprint floorGeometry.js derives for every shape: a disc, or the
-// 2N star polygon on the point branch. The 4th argument (optional) is 1 to
-// overlay the window-layer quads of three faces; the globe and every star
-// layout have no layers, so the overlay is skipped there. The 5th argument
-// is StarPointDepth (40..95, default from the schema).
-// The qml runtime keeps the loaded file in Qt.application.arguments: the
-// user arguments start after it, so the PNG can never overwrite this script.
+// Shapes: polygon | cylinder | star | globe. Star folds the inverted-V ring at
+// 3-4 and odd counts and folds one panel per star point at even counts 6+ (the
+// 2N outline is fully covered). The floor plate is the footprint
+// floorGeometry.js derives for each shape: a disc, or the 2N star polygon on
+// the point branch. The optional 4th argument is 1 to overlay the window-layer
+// quads of three faces (skipped for the globe and the stars, which this viewer
+// draws without layers); the 5th is StarPointDepth (40..95, default from the
+// schema). The qml runtime keeps the loaded file in Qt.application.arguments,
+// so the user arguments start after it and the PNG never overwrites this
+// script.
 
 import QtQuick
 import "../package/contents/ui/domain/common/constants/core.js" as Constants

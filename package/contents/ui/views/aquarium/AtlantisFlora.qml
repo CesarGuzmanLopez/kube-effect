@@ -8,12 +8,8 @@
 // plan in atlantisFlora.js, with playback OFF (no clock, no sway, no XHR).
 
 // A Repeater3D model change recreates every delegate, so the plan stays
-// stable per (solid, seed) and a per-delegate Timer flips modelFile to
-// spread the .glb reads. The mirror rebuilds the same plan; no follower.
-
-// Corals ship three paths (brain, staghorn, table); an empty CORAL_PATHS
-// keeps that repeater at zero nodes. bush1 stays unused: it reads as a
-// terrestrial tree.
+// stable per (solid, seed); a per-delegate Timer spreads the .glb reads. The
+// mirror rebuilds the same plan, no follower.
 
 // qmllint: solid is Cube at runtime; the declared Node base hides its
 // geometry members (the flora pattern).
@@ -30,7 +26,7 @@ import "../../domain/interior/globeGeometry.js" as GlobeGeo
 Node {
   id: atlantisFlora
 
-  // The solid this flora decorates (read-only geometry source).
+  // The solid this flora decorates.
   required property Node solid
 
   // Decoration switch (AtlantisSeabedOn gates it: the flora dresses the sand).
@@ -63,7 +59,7 @@ Node {
   readonly property real seabedY: sphere ? GlobeGeo.globeBandY(solid.globeRadius) : -solid.wallHalfHeight + 2
   readonly property real inradius: sphere ? GlobeGeo.globeBandRadius(solid.globeRadius) * 0.92 : solid.wallRadius
   readonly property real halfY: solid.wallHalfHeight
-  // Empty coral list -> the coral repeater paints nothing.
+  // Empty CORAL_PATHS keeps the coral repeater at zero nodes.
   readonly property bool coralsOn: Flora.CORAL_PATHS.length > 0
 
   // Seeded plan: grass + rocks (+ corals when their list is filled).
@@ -88,8 +84,8 @@ Node {
   onHalfYChanged: rebuild()
   Component.onCompleted: rebuild()
 
-  // One static piece: the holder centres bounds, so the node sits half its
-  // height above the seabed and the base rests exactly on the floor.
+  // One static piece: the holder centres its bounds, so the node sits half
+  // its height above the seabed and the base rests on the floor.
   Component {
     id: pieceDelegate
     Node {
@@ -98,11 +94,11 @@ Node {
       required property var modelData
       readonly property var piece: modelData !== undefined ? modelData : null
       readonly property bool hasPiece: pieceRoot.piece !== null && pieceRoot.piece !== undefined
-      // The loaded holder (null until the Loader is ready): position reads
-      // its bounds, so the guards below stay null-safe.
+      // Loaded holder (null until ready): position reads its bounds, so the
+      // guards below stay null-safe.
       readonly property var floraModel: floraModelLoader.item !== null && floraModelLoader.item !== undefined ? floraModelLoader.item : null
       // Progressive appearance without touching the model: the delay grows
-      // with the index so the .glb reads do not all land in one frame.
+      // with the index so the .glb reads never land in one frame.
       property bool shown: false
       Timer {
         interval: pieceRoot.index * 80
@@ -111,8 +107,8 @@ Node {
       }
       eulerRotation: Qt.vector3d(0, pieceRoot.hasPiece ? pieceRoot.piece.az : 0, 0)
       position: Qt.vector3d(pieceRoot.hasPiece ? pieceRoot.piece.x : 0, atlantisFlora.seabedY + (pieceRoot.hasPiece ? pieceRoot.piece.y : 0) + 0.5 + (pieceRoot.floraModel !== null && pieceRoot.floraModel.boundsValid ? pieceRoot.floraModel.yExtent / 2 : 0), pieceRoot.hasPiece ? pieceRoot.piece.z : 0)
-      // Isolation: behind a Loader, a missing AssetUtils ends only this
-      // piece; the rest of the scene keeps painting.
+      // Isolation: behind a Loader, a missing AssetUtils ends only this piece;
+      // the rest of the scene keeps painting.
       Loader {
         id: floraModelLoader
         source: "../../scene/model/InteriorModel.qml"
@@ -140,8 +136,8 @@ Node {
     }
   }
 
-  // Grass + rocks: the plan array is replaced only by rebuild(), so the model
-  // and its delegates are stable for the whole activation.
+  // Grass + rocks: only rebuild() replaces the plan array, so the model and
+  // its delegates are stable for the whole activation.
   Repeater3D {
     model: atlantisFlora.floraOn ? atlantisFlora.plan.pieces : []
     delegate: pieceDelegate

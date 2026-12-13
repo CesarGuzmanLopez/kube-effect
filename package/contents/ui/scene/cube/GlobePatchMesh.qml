@@ -3,20 +3,19 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Globe lune mesh holder: ONE ProceduralMesh shared by every face through
-// Model.geometry; Qt requires source "" when custom geometry is set.
-// Zero-size Item root: a Loader only loads Item-based components.
+// Globe lune mesh holder: one ProceduralMesh shared by every face through
+// Cube.faceMesh, with source "" because custom geometry needs it. Zero-sized
+// Item root: a Loader only loads Item-based components.
 
 // Helpers imported ONLY here: Cube loads this through a Loader, so a missing
 // module fails the Loader alone and the faces keep the flat #Rectangle.
 
 // globeGeometry.js contract: equator node at the origin, sphere centre at
 // (0, 0, -R), latitude span = lune half span (a quarter turn minus the polar
-// cap share, so the band is NOT isometric and the desktop stretches on
-// purpose); planar UVs (bottom-left origin), radial normals, CCW from
-// outside. The poles are left to GlobeCapMesh; with the caps off the reserved
-// polar area stays a hole (the band never grows into it). The mesh rebuilds
-// on (W, H, R, N, share).
+// cap share, so the band is deliberately not isometric and the desktop
+// stretches); planar UVs from the bottom-left, radial normals, CCW from
+// outside, pixel units. The poles belong to GlobeCapMesh: with a cap off its
+// polar area stays a hole. Bad inputs answer empty arrays.
 
 import QtQuick
 import QtQuick3D.Helpers
@@ -31,8 +30,8 @@ Item {
   width: 0
   height: 0
 
-  // Bound by Cube.qml through the Loader: width sets the longitude span,
-  // the share the latitude span (band), radius the sphere.
+  // Bound by Cube.qml through the Loader: faceWidth sets the longitude
+  // span, sharePercent the latitude span, radius the sphere.
   property real faceWidth: 1
   property real radius: 0
   // GlobeCapShare (% of the sphere area both caps take together).
@@ -43,7 +42,6 @@ Item {
   property int segmentsU: Constants.GLOBE_SEGMENTS_U
   property int segmentsV: 16
 
-  // One object with the four arrays; the mesh reads them without re-running the trigonometry.
   readonly property var globeGeometry: GlobeGeo.globeLuneGeometry(faceWidth, radius, segmentsU, segmentsV, gap, sharePercent)
 
   property ProceduralMesh mesh: ProceduralMesh {

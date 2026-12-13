@@ -521,9 +521,6 @@ Node {
   property int windowLayerGap: LayerGeometry.GAP_DEFAULT
   property int windowLayerLodFaces: LayerGeometry.LOD_FACES_DEFAULT
   property real windowLayerPlateOpacity: LayerGeometry.PLATE_OPACITY_DEFAULT
-  // Shadow band 0-120 px carried by the capture. Raw here, resolved below.
-  property var windowLayerShadow: LayerGeometry.SHADOW_DEFAULT
-  readonly property real windowLayerShadowResolved: LayerGeometry.shadowUnits(cube.windowLayerShadow)
   // WindowLayerDeform (Bool, factory ON): the window becomes the surface — a
   // subdivided patch on the sphere and the drum (radial normals) and two
   // flat halves on the star; OFF keeps every quad on the plane tangent to the
@@ -634,7 +631,6 @@ Node {
       layerGap: cube.layerGapResolved
       layerPlateOpacity: cube.layerPlateResolved
       layerOpacity: cube.layerOpacity
-      layerShadow: cube.windowLayerShadowResolved
       layerBboxProbe: cube.layerBboxProbe
       // Surface placement while WindowLayerDeform is on, and its numbers.
       layerSurface: cube.layerSurfaceKind

@@ -5,9 +5,9 @@ The generic scripted KCM (kcm_kwin4_genericscripted) reads the metadata key
 X-KWin-Config-TranslationDomain, registers package/contents/locale as the locale
 directory of that domain and loads contents/ui/config.ui through QUiLoader with
 a KLocalizedTranslator. That translator calls ki18nd(domain, sourceText) with no
-context, so catalog entries use a plain msgid unless the .ui <string> carries a
-comment/disambiguation attribute (then ki18ndc -> msgctxt). The source language
-of config.ui is English; the QML runtime string uses i18nd with the same domain.
+context: catalog entries use a plain msgid unless the .ui <string> carries a
+comment/disambiguation attribute (then ki18ndc -> msgctxt). config.ui is English;
+the QML strings use i18nd with the same domain.
 
 Subcommands:
   extract  regenerate po/messages.pot from config.ui <string> elements plus the

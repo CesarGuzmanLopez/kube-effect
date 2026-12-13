@@ -9,54 +9,43 @@ import org.kde.kwin as KWinComponents
 
 import "../../domain/common/geometry/layerGeometry.js" as LayerGeometry
 
-// Window layers of ONE face: quads pushed outwards by stacking rank, derived
-// from the live delegates at each flush; the grab releases exactly
-// layeredIds as holes and never shrinks. LayerQuad owns the geometry: the
-// flat quad on the tangent plane at the face centre (WindowLayerDeform off)
-// or the face surface itself (a bent patch on the ball and the drum, halves
-// split at the crease on the star). The plate sits at z=-2 and is ALWAYS
-// Blend; it only exists on a
-// truly flat face (a flat rectangle would cut a curved or folded one), and
-// quads/plate fade with layerOpacity, never face opacity.
+// Window layers of one face: one quad per layered window, pushed outwards by
+// stacking rank; the grab releases exactly layeredIds as holes. LayerQuad
+// owns the geometry: the flat quad on the tangent plane (WindowLayerDeform
+// off), a bent patch on the ball and the drum, two halves split at the crease
+// on the star. Quads and plate fade with layerOpacity, never face opacity.
 //
 // Qt trap: the id must not be "layers": Node has an int member "layers" and
 // unqualified refs resolve members before ids, so id "layers" reads as 1.
 Node {
   id: root
 
-  // Desktop this face shows (WindowFilterModel input) + 2D identity turning
-  // global window rects into face-local px (same screenGeometry the grab uses).
+  // Desktop this face shows (filter input) and the 2D identity that turns
+  // global window rects into face-local px.
   required property QtObject desktop
   required property size faceSize
-  // The pile lives on the face plane: quads, plate and their px offsets are
-  // in face units, so no extra scale or depth offset is needed.
+  // Quads, plate and offsets are in face px: no extra scale or depth offset.
   property rect screenGeometry: Qt.rect(0, 0, faceSize.width, faceSize.height)
   property string screenName: ""
-  // Shared global window list from Cube (via CubeFace); the filter reads it
-  // instead of owning a per-face WindowModel.
+  // Shared global window list from Cube; the filter reads it instead of
+  // owning a per-face model.
   property var windowModel: null
-  // Quad activation, resolved by Cube from WindowLayering + WindowLayerLodFaces
-  // distance (false => zero nodes, visible effect).
+  // Quad activation, resolved by Cube from WindowLayering and the
+  // WindowLayerLodFaces distance (false builds zero nodes).
   property bool active: false
-  // Resolved by Cube via layerGeometry.js: requested step px (0-600) and plate
-  // alpha (0-1). Budget is the fixed LAYER_DEPTH_CAP for every shape.
+  // Step px (0-600) and plate alpha (0-1), resolved by Cube; fittedGap caps
+  // the depth budget (LAYER_DEPTH_CAP) for every shape.
   property real layerGap: LayerGeometry.GAP_DEFAULT
   property real plateOpacity: LayerGeometry.PLATE_OPACITY_DEFAULT
-  // Calibration seam; runtime always uses the formula (visibleSubRect):
-  // grabToImage on a Texture.sourceItem never completes in KWin and disturbs
-  // the shared texture, so no runtime path calls it.
+  // Calibration seam, null at runtime: grabToImage never completes on a
+  // Texture.sourceItem here, so the crop always uses the formula.
   property var bboxProbe: null
-  // Shadow band request, resolved to 0-120 px (0 = no crop change): the capture
-  // carries the decoration's shadow INSIDE the thumbnail item, so the crop
-  // starts at the visible body.
-  property var layerShadow: LayerGeometry.SHADOW_DEFAULT
-  readonly property real shadowResolved: LayerGeometry.shadowUnits(root.layerShadow)
-  // Effective pile opacity (ScreenView animates): 1 at rest, rotation key while
-  // turning. alphaMode reads THIS: >= 0.99 Mask (depth writes), below Blend.
+  // Effective pile opacity (ScreenView animates it): 1 at rest, rotation key
+  // while turning. alphaMode reads it: Mask at >= 0.99, Blend below.
   property real layerOpacity: 1
-  // Surface placement, resolved by Cube from the ACTIVE meshes: "sphere",
-  // "cylinder", "star" or "flat". deform OFF keeps every quad on the plane
-  // tangent to the face centre; 0 radius/angle inputs degrade to that plane.
+  // Placement inputs, resolved by Cube from the ACTIVE meshes: surface is
+  // "sphere", "cylinder", "star" or "flat"; deform off, or a zero radius,
+  // half-span or angle, keeps every quad on the plane tangent to the face.
   property string surface: "flat"
   property bool deform: true
   property real sphereRadius: 0
@@ -65,25 +54,24 @@ Node {
   property real cylinderRadius: 0
   property bool starPoint: false
   property real starAngle: 0
-  // Set once by the first bent quad whose patch holder cannot load (one
-  // journal line per face; the quads themselves fall back to the flat quad).
+  // Set by the first bent quad whose patch fails to load: one journal line
+  // per face, quads fall back to the flat quad.
   property bool bendWarned: false
 
-  // internalId -> stackingOrder for this face only, derived from the live
-  // quads on each flush (internalId is global and never recycled; rows are).
+  // internalId -> stackingOrder for this face, rebuilt from the live quads at
+  // each flush (ids are global and never recycled; rows are).
   property var orderById: ({})
-  // Bumped once per coalesced refresh; depth bindings read it to re-evaluate
-  // (ranks never depend on delegate completion order).
+  // Bumped once per coalesced refresh; depth bindings read it as their
+  // dependency, so ranks never depend on delegate completion order.
   property int revision: 0
-  // Snapshot id -> true of windows with a quad: CubeFace feeds the face grab so
-  // exactly these ids are released with wId = "".
+  // Snapshot id -> true of windows with a quad: the face grab releases exactly
+  // these ids with wId = "".
   property var layeredIds: ({})
-  // One pending refresh per event-loop cycle: a burst of syncOrder calls
-  // (K quads completing) costs ONE map rebuild and ONE grab re-filter,
-  // not K of each (the O(K^2) rank walk runs once per cycle).
+  // One pending refresh per event-loop cycle: a burst of syncOrder calls costs
+  // one map rebuild and one grab re-filter, not one per quad.
   property bool orderRefreshPending: false
 
-  // revision read registers the dependency (counts up only), so every binding
+  // The revision read is the dependency (it only counts up), so every binding
   // re-evaluates on each coalesced refresh.
   readonly property int maxRank: root.revision >= 0 ? Math.max(0, Object.keys(root.orderById).length - 1) : 0
   readonly property real fittedGap: LayerGeometry.fittedGap(root.layerGap, root.maxRank)
@@ -93,15 +81,14 @@ Node {
       return;
     }
     root.orderRefreshPending = true;
-    // Qt.callLater guards the scope object: a face destroyed before the tick
-    // skips the call (the map dies with the face).
+    // Qt.callLater drops the call if the face is destroyed before the tick.
     Qt.callLater(root.flushOrderRefresh);
   }
 
   function flushOrderRefresh() {
     root.orderRefreshPending = false;
-    // Derive from the LIVE delegates: a recycled row can neither strand its
-    // old id nor delete an entry another delegate already registered.
+    // Derived from the live delegates: a recycled row cannot strand its old
+    // id or delete an entry another delegate registered.
     const next = {};
     for (let i = 0; i < quads.count; ++i) {
       const q = root.quadRef(i);
@@ -115,8 +102,8 @@ Node {
   }
 
   function refreshLayeredIds() {
-    // Fresh object every time: new identity emits the change signal the face
-    // grab binding listens to (in-place mutation would not).
+    // Fresh object every time: the new identity emits the change signal the
+    // grab binding listens to.
     const next = {};
     for (const id in root.orderById) {
       next[id] = true;
@@ -124,8 +111,8 @@ Node {
     root.layeredIds = next;
   }
 
-  // Row centre in face px (Y flipped like the texture): ONE formula for the
-  // quad and the HUD.
+  // Row centre in face px (Y flipped like the texture), the one formula for
+  // every quad.
   function rowCenterX(w) {
     if (w === null || w === undefined) {
       return 0;
@@ -140,7 +127,7 @@ Node {
     return root.faceSize.height / 2 - (w.y - root.screenGeometry.y + w.height / 2);
   }
 
-  // rank = how many layered windows of this face stack BELOW the given id.
+  // rank = how many layered windows of this face stack below the given id.
   function rankOf(id) {
     const mine = root.orderById[id];
     if (mine === undefined) {
@@ -161,19 +148,17 @@ Node {
     return quad === undefined ? null : quad;
   }
 
-  // Live quad feed for the floor mirror (it copies each real quad's SHARED
-  // material and local transform); quadCount reads quads.count so the
-  // mirror's bindings re-resolve when the pile syncs.
+  // Live quad feed for the floor mirror, which copies each real quad's shared
+  // material and local transform; quadCount is quads.count.
   readonly property int quadCount: quads.count
   function quadAt(i) {
     return root.quadRef(i);
   }
-  // Live plate feed for the floor mirror (the dark veil behind the grab
-  // holes): the mirror copies its transform and SHARED Blend material.
+  // Live plate feed for the floor mirror (transform and shared Blend material).
   readonly property alias plateNode: plate
 
-  // The one window source (same three filters as the grab: activity, desktop,
-  // screen). Discards are per-delegate (showLayer): the grab keeps dropped rows.
+  // The one window source (same activity, desktop and screen filters as the
+  // grab); dropped rows stay there via the per-delegate showLayer.
   KWinComponents.WindowFilterModel {
     id: windowFilter
     activity: KWinComponents.Workspace.currentActivity // qmllint disable missing-property
@@ -182,12 +167,10 @@ Node {
     windowModel: root.windowModel
   }
 
-  // Veil just behind the face plane (z=-2): covers the grab holes so the solid
-  // interior never shows, strictly behind every quad (those start at +epsilon).
-  // Blend ALWAYS (uniform veil, nothing to depth-order); fades with the pile.
-  // TRULY FLAT faces only: a flat rectangle would cut a lune, the drum's arc
-  // or a folded star panel, so those faces keep their grab holes bare (the
-  // interior shows through them) with deform on or off.
+  // Veil behind the grab holes (z=-2, always Blend, fades with the pile):
+  // covers the solid interior without ever reaching in front of a quad.
+  // Flat faces only: a rectangle would cut a lune, the drum's arc or a folded
+  // panel, so curved faces keep their holes bare with deform on or off.
   Model {
     id: plate
     visible: root.active && root.surface === "flat" && root.plateOpacity > 0.001
@@ -208,7 +191,7 @@ Node {
   }
 
   // model 0 while the face does not layer (flag off / outside LOD): zero
-  // quads and captures, empty layeredIds, the grab re-attaches every window.
+  // quads and captures, so the grab keeps every window.
   // qmllint disable unqualified
   Repeater3D {
     id: quads
@@ -218,9 +201,9 @@ Node {
     }
   }
 
-  // HUD layers line (Cube.layerBoxSummary): the FIRST shown delegate carries the
-  // window size, capture item/implicit sizes, frameGeometry provenance and the
-  // crop state. "" when nothing layers.
+  // HUD layers line (Cube.layerBoxSummary): the first shown delegate reports
+  // sizes, frameGeometry provenance and crop state; "" while inactive, "idle"
+  // when no window shows.
   function layerDebugSummary() {
     if (!root.active) {
       return "";

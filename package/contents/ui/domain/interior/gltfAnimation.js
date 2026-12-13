@@ -3,18 +3,17 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Shared library scope: the parse cache is one per engine and the top-level
-// code evaluates once (per-context evaluation breaks against undefined during
-// teardown).
+// Shared library scope: one parse cache per engine, so the top-level code
+// must evaluate once.
 .pragma library
 
 // glTF animation reader behind InteriorModel.qml: parses .glb (JSON + BIN)
-// into sampled channels; entry points answer null/0/[] on garbage and never
-// throw. No KWin or scene imports; the caller owns the playback clock.
+// into sampled channels. Entry points answer null/0/[] on garbage and never
+// throw. The caller owns the playback clock and maps channel names onto
+// RuntimeLoader nodes by objectName.
 //
-// Scope: float32 SCALAR/VEC3/VEC4, LINEAR/STEP; sparse, CUBICSPLINE and
-// morph channels are discarded, never interpolated. The caller maps channel
-// names onto RuntimeLoader nodes (objectName keeps the glTF node names).
+// Supported: float32 SCALAR/VEC3/VEC4, LINEAR/STEP. Sparse, CUBICSPLINE and
+// morph channels are discarded, never interpolated.
 
 // glb container constants (little-endian throughout).
 const GLB_MAGIC = 0x46546c67; // "glTF"
@@ -26,9 +25,8 @@ const CHUNK_HEADER_BYTES = 8;
 // accessor.componentType float32: the only component type the player reads.
 const COMPONENT_FLOAT = 5126;
 const TYPE_COMPONENTS = { SCALAR: 1, VEC3: 3, VEC4: 4 };
-// Animation-read size cap: a .glb above 64 MiB is never parsed (the caller
-// warns once and keeps the static model). The cap bounds the synchronous
-// JSON + accessor walk triggered by the file-read callback.
+// Read cap: a .glb above 64 MiB is never parsed (the caller warns once and
+// keeps the static model), bounding the synchronous JSON + accessor walk.
 const MAX_GLB_BYTES = 64 * 1024 * 1024;
 
 // UTF-8 lead-byte classes: [exclusive upper bound, continuation count,
@@ -115,8 +113,7 @@ function parseGlb(buffer) {
     }
     return { json: json, binBase: HEADER_BYTES + CHUNK_HEADER_BYTES + jsonLen + CHUNK_HEADER_BYTES, view: view };
   } catch (error) {
-    // Garbage answers null by contract; the debug line keeps corrupted
-    // containers diagnosable without spamming the normal path.
+    // Corrupt containers answer null; the debug line keeps them diagnosable.
     console.debug("kube-effect: glb container rejected: " + error);
     return null;
   }
@@ -165,9 +162,9 @@ function clipNames(parsed) {
   });
 }
 
-// One parse per asset URL, shared by every holder of it (original, mirror,
-// same-species fish). Small LRU: each entry pins its whole ArrayBuffer, so
-// cycling model files cannot accumulate parses inside kwin_wayland.
+// One parse per asset URL, shared by every holder (original, mirror,
+// same-species fish). The small LRU pins each stored ArrayBuffer, so cycling
+// model files cannot accumulate parses inside kwin_wayland.
 const PARSE_CACHE_MAX = 4;
 const parseCache = Object.create(null);
 // Oldest -> newest key order of parseCache.
@@ -206,39 +203,6 @@ function storeParse(url, parsed) {
 // child joint channel.
 function isRootTranslation(path, nodeName, rootNames) {
   return path === "translation" && rootNames !== null && rootNames !== undefined && rootNames.indexOf(nodeName) >= 0;
-}
-
-// Diagnostics of the ignored root translations: channel count and travel
-// range (glTF units) sampled over the clip; a prebuilt clip skips a second
-// accessor walk.
-function rootTranslationReport(parsed, clipIndex, rootNames, prebuilt) {
-  const clip = prebuilt !== undefined && prebuilt !== null ? prebuilt : buildClip(parsed, clipIndex);
-  if (clip === null) {
-    return { channels: 0, range: 0 };
-  }
-  let channels = 0;
-  let range = 0;
-  const out = [];
-  for (const ch of clip.channels) {
-    if (!isRootTranslation(ch.path, ch.name, rootNames)) {
-      continue;
-    }
-    channels++;
-    let lo = 1e9;
-    let hi = -1e9;
-    for (let i = 0; i <= 24; i++) {
-      const t = clip.duration * i / 24;
-      const v = sampleChannel(ch, t, out);
-      if (v === null) {
-        continue;
-      }
-      const m = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-      lo = Math.min(lo, m);
-      hi = Math.max(hi, m);
-    }
-    range = Math.max(range, hi - lo);
-  }
-  return { channels: channels, range: range };
 }
 
 // Swim clip by name: preferred, then the listed alternates, then the first
@@ -319,7 +283,7 @@ function multiplyTint(tint, base) {
 
 // Float32 samples of one accessor as component arrays. Strict glTF subset:
 // componentType 5126, the expected type, no sparse, buffer 0 (the BIN chunk),
-// range fully inside the bufferView and the chunk. Else null: channel dropped.
+// range inside the bufferView and the chunk. Else null: the channel drops.
 function readAccessor(parsed, bin, index, type) {
   const json = parsed.json;
   if (!Array.isArray(json.accessors) || !Array.isArray(json.bufferViews)) {
@@ -340,9 +304,9 @@ function readAccessor(parsed, bin, index, type) {
   if (bv?.buffer !== 0 || !Number.isInteger(bv?.byteLength)) {
     return null;
   }
-  // Interleaved views declare byteStride and compressed views (meshopt)
-  // carry extensions: reading either as tightly packed yields finite garbage
-  // (an exploded mesh) instead of an honest drop, so the channel is refused.
+  // Interleaved views declare byteStride and compressed (meshopt) views carry
+  // extensions: read as tightly packed they yield finite garbage (an exploded
+  // mesh) instead of an honest drop, so the channel is refused.
   if (bv.byteStride !== undefined && bv.byteStride !== components * 4) {
     return null;
   }
@@ -406,8 +370,7 @@ function buildChannel(parsed, bin, anim, ch, nodes) {
     return null;
   }
   // A channel whose samples never change carries no motion: applying it only
-  // overwrites the joint's rest TRS with a baked offset (deforms the fish for
-  // nothing). Drop it.
+  // overwrites the joint's rest TRS with a baked offset. Drop it.
   const first = values[0];
   const constant = values.every(row => row.every((v, i) => Math.abs(v - first[i]) < 1e-6));
   if (constant) {
@@ -460,11 +423,10 @@ function buildClip(parsed, index) {
 }
 
 // Rotation interpolation: unit-quaternion slerp in glTF [x, y, z, w] order,
-// shortest arc (flip on negative dot) and normalized lerp for nearly
-// identical keys (sin(theta) ~ 0 there).
+// shortest arc (a negative dot flips b) and normalized lerp for nearly
+// identical keys, where sin(theta) ~ 0.
 function slerp(a, b, u, out) {
   let dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
-  // Shortest arc: a negative dot negates b through sign, no copy needed.
   const sign = dot < 0 ? -1 : 1;
   dot = Math.abs(dot);
   const target = Array.isArray(out) ? out : [];
@@ -524,10 +486,9 @@ function sampleChannel(channel, t, out) {
   if (t >= times[last]) {
     return emitRow(values[last], out);
   }
-  // Binary search for the last key <= t (keys are time-ascending; scanning
-  // from 0 costs O(keys) per bone per frame). <= keeps glTF semantics: at a
-  // key time the next interval starts, STEP holds values[i] on
-  // [times[i], times[i+1]) and LINEAR lands on u = 0 there.
+  // Binary search for the last key <= t (keys are time-ascending). <= keeps
+  // glTF semantics: at a key time the next interval starts, so STEP holds
+  // values[i] on [times[i], times[i+1]) and LINEAR lands on u = 0 there.
   let lo = 0;
   let hi = last;
   while (lo < hi) {

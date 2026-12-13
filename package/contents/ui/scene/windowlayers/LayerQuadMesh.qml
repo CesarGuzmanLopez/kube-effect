@@ -3,16 +3,17 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Bent window mesh holder: ONE ProceduralMesh for a layered window, bent the
-// way its face curves — a subdivided surface patch on the globe (lune
-// mapping) and on the drum (phi = x/R), the two flat halves split at the
-// crease on a star panel (layerGeometry's patch generators). UVs stay
-// window-relative, so the capture crop still applies.
-// Zero-size Item root: a Loader only loads Item-based components.
-
-// Helpers imported ONLY here: LayerQuad loads this through a Loader, so a
+// Bent window mesh holder: one ProceduralMesh for a layered window, bent the
+// way its face curves: a subdivided patch on the globe (lune mapping) and on
+// the drum (phi = x/R), the two flat halves split at the crease on a star
+// panel (layerGeometry's patch generators). UVs stay window-relative, so the
+// capture crop still applies.
+//
+// Helpers are imported only here; LayerQuad loads this through a Loader, so a
 // missing module fails that loader alone and every layer falls back to its
 // flat quad (still one capture per window).
+//
+// Zero-size Item root: a Loader only loads Item-based components.
 
 import QtQuick
 import QtQuick3D.Helpers
@@ -26,8 +27,8 @@ Item {
   width: 0
   height: 0
 
-  // Window rect in face-local px plus the face it sits on; bound by LayerQuad
-  // (windowWidth/Height: width/height are Item's own).
+  // Window rect in face-local px and the face size, bound by LayerQuad.
+  // windowWidth/windowHeight stand in for width/height, which are Item's own.
   property real faceX: 0
   property real faceY: 0
   property real windowWidth: 0

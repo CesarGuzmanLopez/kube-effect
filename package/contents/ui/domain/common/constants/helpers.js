@@ -6,7 +6,8 @@
 */
 .import "../geometry/layerGeometry.js" as LayerGeometry
 
-// Finite coercion lives in layerGeometry.js; these are call-site aliases isFiniteNumber/finiteOr (null on garbage).
+// Call-site aliases for the finite coercion in layerGeometry.js (finiteOr
+// answers null on garbage).
 const isFiniteNumber = LayerGeometry.isFiniteNumber;
 const finiteOr = LayerGeometry.finiteOr;
 
@@ -47,9 +48,9 @@ function hexColorOr(rawColor, fallback) {
   return fallback;
 }
 
-// Shared scheme filter: a bare path is kept only when absolute; ".." as a
-// whole segment is rejected (a hand-edited-kwinrc guard, NOT a security
-// boundary). Documented KDE providers like "image://" keep working.
+// Shared scheme filter: a bare path is kept only when absolute and a ".."
+// segment is rejected (a hand-edited-kwinrc guard, not a security boundary).
+// Documented KDE providers like "image://" keep working.
 function localSource(value, schemes) {
   if (value === undefined || value === null) {
     return "";

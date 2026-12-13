@@ -83,7 +83,7 @@
                                         <item>
                                             <widget class="QLabel" name="presetHint">
                                                 <property name="text">
-                                                    <string>A preset wins over Shape, Face displacement, Camera distance, caps, Background mode, Interior source and Floor. Everything else in this dialog keeps applying. The manual groups keep showing your stored values while the preset wins on screen.</string>
+                                                    <string>Everything else in this dialog keeps applying.</string>
                                                 </property>
                                                 <property name="wordWrap">
                                                     <bool>true</bool>
@@ -111,7 +111,7 @@
                                     <item row="0" column="1">
                                         <widget class="QComboBox" name="kcfg_Shape">
                                             <property name="toolTip">
-                                                <string>Polygon: N flat faces on an N-gon (the virgin cube). Cylinder: the same faces curved over isometric arcs. Globe: one latitude band per desktop, closed by two spherical polar caps that together take the cap share below of the sphere's area; the desktop is stretched vertically on purpose and the stretch grows with the desktop count. With both caps off the reserved polar area stays a hole (the band does not extend and no cap is drawn); a 0 % share closes the band at the poles. Star: with 3 or 4 desktops, and with every odd count, each face folds into an inverted V whose outer corners meet on the ring, the ring closes through the fold chord and the lid follows that crease. With an even count of 6 or more each face is folded over one star point: one desktop spans the two sides meeting at an outer vertex, so every side of the 2N-point outline carries a desktop half, the lid and the floor follow that outline and the interior stays inside it. No layout lets a desktop cross another: each one only shares its border with its neighbours. With 1-2 desktops Polygon uses the flat sheet and Cylinder a 3-position drum with the missing ones empty; the background shows through there and the interior stays empty.</string>
+                                                <string>Polygon: N flat faces on an N-gon. Cylinder: the same faces bent on isometric arcs. Globe: one latitude band per desktop, closed by polar caps that take the cap share below of the sphere's area; the desktop is stretched vertically on purpose. Star: 3 or 4 desktops and every odd count fold each face into an inverted V on the ring; an even count of 6 or more folds each desktop over one point of a 2N outline. No layout lets a desktop cross another. With 1-2 desktops Polygon uses the flat sheet and Cylinder a 3-position drum.</string>
                                             </property>
                                             <item>
                                                 <property name="text">
@@ -148,7 +148,7 @@
                                     <item row="1" column="1">
                                         <widget class="QSpinBox" name="kcfg_GlobeCapShare">
                                             <property name="toolTip">
-                                                <string>The two polar caps take this percentage of the sphere's area together; the desktop band keeps the rest. 35 % = 49.5 deg per cap, 50 % = 60 deg, 90 % = 84.3 deg. 0 % closes the band at the poles. With both caps off the polar area stays open as a hole and the band does not grow into it.</string>
+                                                <string>Percentage of the sphere's area the two caps take together: 35 % = 49.5 deg per cap, 50 % = 60 deg, 90 % = 84.3 deg. 0 % closes the band at the poles. With both caps off the polar area stays a hole.</string>
                                             </property>
                                             <property name="minimum">
                                                 <number>0</number>
@@ -362,42 +362,14 @@
                                         <string>Activation</string>
                                     </property>
                                     <layout class="QFormLayout" name="inputForm">
-                                        <item row="0" column="0">
-                                            <widget class="QLabel" name="borderLabel">
-                                                <property name="text">
-                                                    <string>Edges (pointer), e.g. 1,7:</string>
-                                                </property>
-                                            </widget>
-                                        </item>
-                                        <item row="0" column="1">
-                                            <widget class="QLineEdit" name="kcfg_BorderActivate">
-                                                <property name="toolTip">
-                                                    <string>Edge numbers 1-8 separated by COMMAS (e.g. 1,7 = top and top-left). 1=Top 2=TopRight 3=Right 4=BottomRight 5=Bottom 6=BottomLeft 7=Left 8=TopLeft.</string>
-                                                </property>
-                                            </widget>
-                                        </item>
-                                        <item row="1" column="0">
-                                            <widget class="QLabel" name="touchLabel">
-                                                <property name="text">
-                                                    <string>Edges (touch), e.g. 5:</string>
-                                                </property>
-                                            </widget>
-                                        </item>
-                                        <item row="1" column="1">
-                                            <widget class="QLineEdit" name="kcfg_TouchBorderActivate">
-                                                <property name="toolTip">
-                                                    <string>Same as “Edges (pointer)”, but triggered by a touch (e.g. 5 = bottom edge).</string>
-                                                </property>
-                                            </widget>
-                                        </item>
-                                        <item row="2" column="0" colspan="2">
+                                        <item row="0" column="0" colspan="2">
                                             <widget class="QCheckBox" name="kcfg_MouseInvertedX">
                                                 <property name="text">
                                                     <string>Invert mouse X axis</string>
                                                 </property>
                                             </widget>
                                         </item>
-                                        <item row="3" column="0" colspan="2">
+                                        <item row="1" column="0" colspan="2">
                                             <widget class="QCheckBox" name="kcfg_MouseInvertedY">
                                                 <property name="text">
                                                     <string>Invert mouse Y axis</string>
@@ -942,7 +914,7 @@
                                         <item>
                                             <widget class="QLabel" name="capHint">
                                                 <property name="text">
-                                                    <string>Caps close the solid at the top and bottom. Each side has its own background: it draws only while its own switch is on and paints its own content, colour, gradient, image, fit and opacity, deformed onto the cap surface (equirectangular on the globe, planar on the flat lids). The globe paints those caps as they are configured, side by side. The flat sheet turns them off, and on the globe an off side leaves a hole at its pole. With 1–2 desktops the solid is a flat sheet with no caps: both switches do nothing there. Color is the default; Background is optional continuity, never the factory default: it paints the hull background from the Background tab (an equirect Image wraps the same panorama over the polar band, Color and Gradient reuse the background colours, Video paints the background colour).</string>
+                                                    <string>Caps close the solid at the top and bottom. Each side draws only while its own switch is on, using its own content, colour, gradient, image, fit and opacity, deformed onto the cap surface: planar on the flat lids, equirectangular on the globe. With 1-2 desktops the solid is a flat sheet and both switches do nothing.</string>
                                                 </property>
                                                 <property name="wordWrap">
                                                     <bool>true</bool>
@@ -976,7 +948,7 @@
                                                                                     <number>0</number>
                                                                                 </property>
                                                                                 <property name="toolTip">
-                                                                                    <string>Cap content. Color (default) paints this side's own colour. Gradient uses this side's own colour pair and type. Image paints this side's own image and falls back to its own colour when the file is missing. Background is optional continuity, not the default: it paints the hull background, and when the Background mode is Video the cap falls back to its own colour.</string>
+                                                                                    <string>Color paints this side's own colour; Gradient its own colour pair and type; Image its own image, falling back to that colour when the file is missing; Background the hull background.</string>
                                                                                 </property>
                                                                                 <item>
                                                                                     <property name="text">
@@ -1161,7 +1133,7 @@
                                                                                 <item row="2" column="0" colspan="2">
                                                                                     <widget class="QLabel" name="capTopImageHint">
                                                                                         <property name="text">
-                                                                                            <string>Local image of the top cap only, never the bottom cap's file or the Background panorama. On the globe it is read as an equirect panorama and its top polar band wraps the spherical cap (the fit is ignored there); the flat lids scale the whole picture onto the cap. If it is missing or fails to open, the top cap colour is painted and a warning is shown once.</string>
+                                                                                            <string>Local image for this cap only. On the globe it is read as an equirect panorama and its polar band wraps the spherical cap (the fit is ignored); the flat lids scale the whole picture onto the cap. A missing or broken file falls back to this cap's colour.</string>
                                                                                         </property>
                                                                                         <property name="wordWrap">
                                                                                             <bool>true</bool>
@@ -1175,7 +1147,7 @@
                                                                                 <item row="0" column="0" colspan="2">
                                                                                     <widget class="QLabel" name="capTopBackgroundHint">
                                                                                         <property name="text">
-                                                                                            <string>Optional continuity, not the default: this cap paints the hull background from the Background tab. An equirect Image wraps the same panorama over the polar band; Color and Gradient reuse the background colours; Video paints the background colour. The flat caps scale a Background image onto the cap surface.</string>
+                                                                                            <string>Optional continuity: this cap paints the hull background from the Background tab. An equirect Image wraps the same panorama over the polar band; Color and Gradient reuse the background colours; Video paints the background colour.</string>
                                                                                         </property>
                                                                                         <property name="wordWrap">
                                                                                             <bool>true</bool>
@@ -1249,7 +1221,7 @@
                                                                                     <number>0</number>
                                                                                 </property>
                                                                                 <property name="toolTip">
-                                                                                    <string>Cap content. Color (default) paints this side's own colour. Gradient uses this side's own colour pair and type. Image paints this side's own image and falls back to its own colour when the file is missing. Background is optional continuity, not the default: it paints the hull background, and when the Background mode is Video the cap falls back to its own colour.</string>
+                                                                                    <string>Color paints this side's own colour; Gradient its own colour pair and type; Image its own image, falling back to that colour when the file is missing; Background the hull background.</string>
                                                                                 </property>
                                                                                 <item>
                                                                                     <property name="text">
@@ -1434,7 +1406,7 @@
                                                                                 <item row="2" column="0" colspan="2">
                                                                                     <widget class="QLabel" name="capBottomImageHint">
                                                                                         <property name="text">
-                                                                                            <string>Local image of the bottom cap only, never the top cap's file or the Background panorama. On the globe it is read as an equirect panorama and its bottom polar band wraps the spherical cap (the fit is ignored there); the flat lids scale the whole picture onto the cap. If it is missing or fails to open, the bottom cap colour is painted and a warning is shown once.</string>
+                                                                                            <string>Local image for this cap only. On the globe it is read as an equirect panorama and its polar band wraps the spherical cap (the fit is ignored); the flat lids scale the whole picture onto the cap. A missing or broken file falls back to this cap's colour.</string>
                                                                                         </property>
                                                                                         <property name="wordWrap">
                                                                                             <bool>true</bool>
@@ -1448,7 +1420,7 @@
                                                                                 <item row="0" column="0" colspan="2">
                                                                                     <widget class="QLabel" name="capBottomBackgroundHint">
                                                                                         <property name="text">
-                                                                                            <string>Optional continuity, not the default: this cap paints the hull background from the Background tab. An equirect Image wraps the same panorama over the polar band; Color and Gradient reuse the background colours; Video paints the background colour. The flat caps scale a Background image onto the cap surface.</string>
+                                                                                            <string>Optional continuity: this cap paints the hull background from the Background tab. An equirect Image wraps the same panorama over the polar band; Color and Gradient reuse the background colours; Video paints the background colour.</string>
                                                                                         </property>
                                                                                         <property name="wordWrap">
                                                                                             <bool>true</bool>
@@ -1513,7 +1485,7 @@
                                                     <string>Floor under the cube with reflection</string>
                                                 </property>
                                                 <property name="toolTip">
-                                                    <string>Semi-transparent fixed mat under the base of the solid. The reflection is a geometric copy of the cube (a real mirror at any angle) that reuses the captures already made. Off = zero plane, zero mirror nodes (identical virgin cube).</string>
+                                                    <string>Fixed semi-transparent mat under the solid, plus a mirror copy that reuses the face captures. Off: no mat and no mirror nodes.</string>
                                                 </property>
                                             </widget>
                                         </item>
@@ -1812,7 +1784,7 @@
                                         <item>
                                             <widget class="QLabel" name="tabWindowsHint">
                                                 <property name="text">
-                                                    <string>Each window floats in front of its face according to its stacking order and leaves a hole in the grab. Off = virgin cube.</string>
+                                                    <string>Each window floats in front of its face by its stacking order and leaves a hole in the grab. Off: the plain cube.</string>
                                                 </property>
                                                 <property name="wordWrap">
                                                     <bool>true</bool>
@@ -1837,7 +1809,7 @@
                                                             <item row="0" column="1">
                                                                 <widget class="QSpinBox" name="kcfg_WindowLayerGap">
                                                                     <property name="toolTip">
-                                                                        <string>Depth separation between consecutive layers, outward from the face. If the whole stack does not fit within the hard cap of 150 px the step is shared out (the outermost layer lands exactly at the cap); 0 = all layers at +ε, parity with the flat cube.</string>
+                                                                        <string>Depth separation between consecutive layers, outward from the face (px). If the whole stack does not fit under the 150 px cap the step is shared out; 0 = all layers on the face.</string>
                                                                     </property>
                                                                     <property name="minimum">
                                                                         <number>0</number>
@@ -1860,7 +1832,7 @@
                                                             <item row="1" column="1">
                                                                 <widget class="QDoubleSpinBox" name="kcfg_WindowLayerRotationOpacity">
                                                                     <property name="toolTip">
-                                                                        <string>ABSOLUTE opacity of the window layers while the cube rotates (at rest they are always 1). Default 0.3, same as the face rotation opacity: the layers fade like the desktop. With 1.0 the windows stay solid while rotating too and keep their depth order (the outermost layer wins overlaps). With layers off this key does nothing: windows are pixels of the grab and share its transparency. The effective minimum is 0.1: a lower value is raised to 0.1 while rotating (the same floor as the faces).</string>
+                                                                        <string>Opacity of the window layers while the cube turns; at rest they are solid. 0.3 matches the faces, 1 keeps them solid and depth-ordered, and anything below 0.1 is raised to 0.1. Inert while layers are off.</string>
                                                                     </property>
                                                                     <property name="minimum">
                                                                         <double>0</double>
@@ -1905,7 +1877,7 @@
                                                 <item row="0" column="1">
                                                     <widget class="QDoubleSpinBox" name="kcfg_WindowLayerPlateOpacity">
                                                         <property name="toolTip">
-                                                            <string>Dark veil just behind the face plane (z = -2): it covers the holes so the inside of the solid is not visible and always stays behind all layers. Default 0 (no veil): opt-in: at a steep oblique angle the inside of the solid shows through the holes; raise it if it bothers you.</string>
+                                                            <string>Veil just behind the face plane (z = -2) that hides the window holes. Factory 0; only a flat face paints it.</string>
                                                         </property>
                                                         <property name="minimum">
                                                             <double>0</double>
@@ -1922,36 +1894,13 @@
                                                     </widget>
                                                 </item>
                                                 <item row="1" column="0">
-                                                    <widget class="QLabel" name="layerShadowLabel">
-                                                        <property name="text">
-                                                            <string>Shadow band:</string>
-                                                        </property>
-                                                    </widget>
-                                                </item>
-                                                <item row="1" column="1">
-                                                    <widget class="QSpinBox" name="kcfg_WindowLayerShadow">
-                                                        <property name="toolTip">
-                                                            <string>Each window's capture arrives with its shadow INSIDE the thumbnail item: the visible body is inset on all edges. This key crops that many px per side, so the layer starts at the visible body. 0 = no crop.</string>
-                                                        </property>
-                                                        <property name="minimum">
-                                                            <number>0</number>
-                                                        </property>
-                                                        <property name="maximum">
-                                                            <number>120</number>
-                                                        </property>
-                                                        <property name="suffix">
-                                                            <string>px</string>
-                                                        </property>
-                                                    </widget>
-                                                </item>
-                                                <item row="2" column="0">
                                                     <widget class="QLabel" name="layerDeformLabel">
                                                         <property name="text">
                                                             <string>Follow the face surface:</string>
                                                         </property>
                                                     </widget>
                                                 </item>
-                                                <item row="2" column="1">
+                                                <item row="1" column="1">
                                                     <widget class="QCheckBox" name="kcfg_WindowLayerDeform">
                                                         <property name="checked">
                                                             <bool>true</bool>
@@ -1960,17 +1909,7 @@
                                                             <string>Deform</string>
                                                         </property>
                                                         <property name="toolTip">
-                                                            <string>On: each layered window bends with the face surface (sphere/arc/fold). Off: the window sits on the flat plane tangent to its face (classic look)</string>
-                                                        </property>
-                                                    </widget>
-                                                </item>
-                                                <item row="3" column="0" colspan="2">
-                                                    <widget class="QLabel" name="layerShadowHint">
-                                                        <property name="text">
-                                                            <string>Crops the window shadow from the capture. 0 = no crop.</string>
-                                                        </property>
-                                                        <property name="wordWrap">
-                                                            <bool>true</bool>
+                                                            <string>On: each window bends with its face surface (sphere, arc or fold). Off: flat on the plane tangent to its face.</string>
                                                         </property>
                                                     </widget>
                                                 </item>
@@ -1991,7 +1930,7 @@
                                         <item>
                                             <widget class="QLabel" name="advancedLayersHint">
                                                 <property name="text">
-                                                    <string>A cost budget, not an appearance one: each layer pays one capture per frame.</string>
+                                                    <string>Each layer pays one capture per frame; this only limits how many faces pay.</string>
                                                 </property>
                                                 <property name="wordWrap">
                                                     <bool>true</bool>
@@ -2010,7 +1949,7 @@
                                                 <item row="0" column="1">
                                                     <widget class="QSpinBox" name="kcfg_WindowLayerLodFaces">
                                                         <property name="toolTip">
-                                                            <string>Cost budget: layers are instantiated only on the faces within N ring steps of the current desktop's face (0 = all; N=1 pays the current, left and right faces, up to 2N+1). It does not change the appearance, only how many captures per frame are paid.</string>
+                                                            <string>Layers are instantiated only on the faces within N ring steps of the current one (0 = every face). It changes the cost, not the look.</string>
                                                         </property>
                                                         <property name="minimum">
                                                             <number>0</number>
@@ -2109,9 +2048,6 @@
                                                 </item>
                                                 <item row="1" column="1">
                                                     <widget class="QDoubleSpinBox" name="kcfg_ModelScale">
-                                                        <property name="toolTip">
-                                                            <string>Multiplier of the auto-fit (60 % of the interior height). Applies to the model, the image and the shape.</string>
-                                                        </property>
                                                         <property name="decimals">
                                                             <number>2</number>
                                                         </property>
@@ -2142,7 +2078,7 @@
                                                 <item row="3" column="0" colspan="2">
                                                     <widget class="QLabel" name="objectScaleHint">
                                                         <property name="text">
-                                                            <string>Applies to the model, the image and the built-in shape; the aquarium and the snow globe ignore it.</string>
+                                                            <string>Multiplier of the auto-fit (60 % of the interior height); the aquarium and the snow globe ignore it.</string>
                                                         </property>
                                                         <property name="wordWrap">
                                                             <bool>true</bool>
@@ -2318,7 +2254,7 @@
                                             <item row="2" column="1">
                                                 <widget class="QSpinBox" name="kcfg_ModelClip">
                                                     <property name="toolTip">
-                                                        <string>One-time setup for animation: write QML_XHR_ALLOW_FILE_READ=1 in ~/.config/environment.d/kube-effect.conf and re-login; without it the model stays static.</string>
+                                                        <string>Only .glb animates. An index past the last clip keeps the static pose; reading the file needs QML_XHR_ALLOW_FILE_READ=1 in the session environment (see Advanced).</string>
                                                     </property>
                                                     <property name="minimum">
                                                         <number>0</number>
@@ -2331,7 +2267,7 @@
                                             <item row="3" column="0" colspan="2">
                                                 <widget class="QLabel" name="modelAnimHint">
                                                     <property name="text">
-                                                        <string>Animated .glb plays its clips: pick the clip index (0 = first). The file-read setup is in the tooltip of the field.</string>
+                                                        <string>Only .glb animates; 0 = first clip.</string>
                                                     </property>
                                                     <property name="wordWrap">
                                                         <bool>true</bool>
@@ -2341,7 +2277,7 @@
                                             <item row="4" column="0" colspan="2">
                                                 <widget class="QLabel" name="modelSizeHint">
                                                     <property name="text">
-                                                        <string>Object scale (above) multiplies the auto-fit: 1 = auto-fit, 0.8 = 20 % smaller.</string>
+                                                        <string></string>
                                                     </property>
                                                     <property name="wordWrap">
                                                         <bool>true</bool>
@@ -3578,9 +3514,6 @@
                                                 </item>
                                                 <item row="0" column="1">
                                                     <widget class="QSpinBox" name="kcfg_StarPointDepth">
-                                                        <property name="toolTip">
-                                                            <string>Only used by Star with an even count of 6+: lower values give sharper points and fold the desktops harder over each point.</string>
-                                                        </property>
                                                         <property name="minimum">
                                                             <number>40</number>
                                                         </property>
@@ -3594,7 +3527,7 @@
                                         <item>
                                             <widget class="QLabel" name="starPointDepthHint">
                                                 <property name="text">
-                                                    <string>Only the Star shape with an even desktop count of 6 or more reads this.</string>
+                                                    <string>Only the Star shape with an even desktop count of 6 or more reads this; lower values sharpen the points and fold the desktops harder.</string>
                                                 </property>
                                                 <property name="wordWrap">
                                                     <bool>true</bool>
@@ -3620,7 +3553,7 @@
                                         <item>
                                             <widget class="QLabel" name="advancedDiagHint">
                                                 <property name="text">
-                                                    <string>Shows the effect state on screen.</string>
+                                                    <string></string>
                                                 </property>
                                                 <property name="wordWrap">
                                                     <bool>true</bool>
@@ -4163,12 +4096,6 @@ echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</st
             <sender>kcfg_WindowLayering</sender>
             <signal>toggled(bool)</signal>
             <receiver>kcfg_WindowLayerRotationOpacity</receiver>
-            <slot>setEnabled(bool)</slot>
-        </connection>
-        <connection>
-            <sender>kcfg_WindowLayering</sender>
-            <signal>toggled(bool)</signal>
-            <receiver>kcfg_WindowLayerShadow</receiver>
             <slot>setEnabled(bool)</slot>
         </connection>
         <connection>

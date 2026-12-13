@@ -7,21 +7,22 @@
 .import "../common/geometry/layerGeometry.js" as LayerGeometry
 
 // Pure cap mesh generators behind CapMesh.qml: inscribed N-gon, corner chord
-// ring, drum disc, the folded-star gear and the point-star lid. Contract: flat XZ mesh at y = 0
-// centred on the node origin, normals (0, 1, 0), CCW fan from +Y, planar UVs
-// 0.5 + x/(2*uvRadius) and 0.5 + z/(2*uvRadius). halfHeight guards validity
-// only; the node offsets each cap. Degenerate input answers EMPTY arrays.
+// ring, drum disc, folded-star gear and point-star lid. Contract: flat XZ
+// mesh at y = 0 centred on the node origin, normals (0, 1, 0), CCW fan from
+// +Y, planar UVs 0.5 + x/(2*uvRadius) and 0.5 + z/(2*uvRadius). halfHeight
+// only guards validity; the node offsets each cap. Degenerate input answers
+// EMPTY arrays.
 
 // Finite guard for raw kwinrc entries, which can arrive as strings.
 const isFiniteNumber = LayerGeometry.isFiniteNumber;
 
-// Rounding can put betaFace a ulp below halfStep, emitting a sliver
-// triangle; this tolerance collapses that case onto the inscribed N-gon.
+// betaFace an ulp below halfStep would emit a sliver triangle; this snaps it
+// onto the inscribed N-gon.
 const CAP_BETA_TOL = 1e-9;
 
 // Triangle fan shared by every generator: centre vertex 0 plus m ring
 // vertices at azimuths `alphas` on radii `radii` (one number or one per
-// vertex), CCW from +Y. uvRadius scales the planar UVs, 0.5 + x/(2*uvRadius).
+// vertex), CCW from +Y.
 function capFanGeometry(radii, alphas, uvRadius) {
   const m = alphas.length;
   const positions = [];
@@ -55,11 +56,10 @@ function capFanGeometry(radii, alphas, uvRadius) {
 }
 
 
-// Cap ring of the POLYGON solid on the real face corners: inscribed N-gon
-// (n vertices, midpoints on the face azimuth grid) when the faces touch,
-// else 2n corner vertices with straight gap chords. The ring stays inside
-// every face plane and inside its own face width, so the cap seals faces,
-// not the displacement gaps; the branches agree at zero displacement.
+// Cap ring of the polygon solid on the real face corners: the inscribed
+// N-gon (edge midpoints on the face azimuth grid) when the faces touch, else
+// the 2n corner vertices joined by straight gap chords. The ring seals the
+// faces, not the displacement gaps; both branches meet at zero displacement.
 function capPolygonGeometry(apothem, faceWidth, sides, halfHeight) {
   const a = Number(apothem);
   const w = Number(faceWidth);
@@ -96,12 +96,10 @@ function capPolygonGeometry(apothem, faceWidth, sides, halfHeight) {
   return capFanGeometry(rho, alphas, rho);
 }
 
-// Gear lid of the FOLDED star ring (3-4 desktops): the cross-section at
-// +/-`halfHeight` alternates the ring corners (radius `outerRadius`, at the
-// joint azimuths) and the crease (radius `innerRadius`, at the panel-centre
-// azimuths), so the lid follows the folded wall instead of overhanging the
-// crease with a flat regular N-gon. Same conventions as the other caps;
-// degenerate input answers EMPTY arrays.
+// Gear lid of the folded star ring (3-4 desktops): the cross-section
+// alternates the ring corners (radius `outerRadius`, at the joint azimuths)
+// and the crease (radius `innerRadius`, at the panel-centre azimuths), so
+// the lid follows the folded wall. Same conventions as the other caps.
 function capGearGeometry(outerRadius, innerRadius, sides, halfHeight) {
   const outer = Number(outerRadius);
   const inner = Number(innerRadius);
@@ -132,9 +130,9 @@ function capGearGeometry(outerRadius, innerRadius, sides, halfHeight) {
 
 // Star lid of the point-per-panel branch (even counts 6+): a 2N-vertex fan
 // alternating the outline's outer points and inner notches. The outer points
-// sit on the azimuth grid (panel centres), so the lid edge coincides with the
-// panels' bottom/top edges and the solid closes on the wall itself. Same
-// conventions as the other caps; degenerate input answers EMPTY arrays.
+// sit on the azimuth grid (panel centres), so the lid edge coincides with
+// the panel edges and the solid closes on the wall. Same conventions as the
+// other caps.
 function capStarGeometry(outerRadius, innerRadius, points, halfHeight) {
   const outer = Number(outerRadius);
   const inner = Number(innerRadius);
@@ -161,9 +159,9 @@ function capStarGeometry(outerRadius, innerRadius, points, halfHeight) {
   return capFanGeometry(radii, alphas, outer);
 }
 
-// Disc of radius `radius` in the XZ plane, fan-triangulated from the
-// centre (closes the empty wedges too). Same conventions as
-// capPolygonGeometry; `segments` follows the arc mesh, no half-step offset.
+// Disc in the XZ plane, fan-triangulated from the centre (closes the empty
+// wedges of a polygon cap too). `segments` follows the arc mesh, no
+// half-step offset.
 function capDiscGeometry(radius, segments, halfHeight) {
   const r = Number(radius);
   const rawSegments = Number(segments);

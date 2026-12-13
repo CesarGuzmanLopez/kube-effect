@@ -4,8 +4,8 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Interior shared materials: preset tint plus image card. Single
-// responsibility: tint color and mirror fade for both interior materials.
+// Interior materials: preset tint and image card, both carrying the mirror
+// fade.
 
 import QtQuick
 import QtQuick3D
@@ -28,8 +28,8 @@ Node {
     baseColor: materials.baseColor
     roughness: 0.5
     cullMode: Material.NoCulling
-    // Mirror fade: the copy blends at the floor strength (the hull mirror
-    // pattern); the original stays Opaque at opacity 1.
+    // Mirror fade: the copy blends at the floor strength, the original stays
+    // Opaque.
     alphaMode: materials.mirrorCopy ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
     opacity: materials.mirrorOpacity
   }
@@ -40,7 +40,7 @@ Node {
     cullMode: Material.NoCulling
     alphaMode: PrincipledMaterial.Blend
     baseColorMap: materials.colorMap
-    // Mirror fade: already Blend; the copy's alpha rides the floor strength.
+    // Blend always; the copy's alpha rides the floor strength.
     opacity: materials.mirrorOpacity
   }
 }

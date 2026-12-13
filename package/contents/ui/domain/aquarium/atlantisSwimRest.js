@@ -8,19 +8,17 @@
 
 const finiteOr = LayerGeometry.finiteOr;
 const clamp = State.clamp;
-const frandom = State.frandom;
-const unit = State.unit;
 const MIN_SPEED = State.MIN_SPEED;
 const clampPosition = World.clampPosition;
-// A resting fish drops to the sand (a third of the cruise, nose following
-// the drop), holds until the clock runs out, then rejoins the school.
-// True while the rest owns the fish: the caller skips the Boids pass.
+// True while the rest owns the fish: the caller skips the Boids pass. A
+// resting fish drops to the sand at REST_SPEED_SHARE of the cruise, holds
+// until the clock runs out, then rejoins the school.
 const REST_ARRIVE = 6;
 
 const REST_SPEED_SHARE = 0.35;
 
-// Same dt cap as step(): stride ticks reach 66-132 ms, so a tighter clamp
-// would stretch the descent and the hold proportionally.
+// Same dt cap as step(): stride ticks reach 66-132 ms and a tighter clamp
+// would stretch the descent and the hold.
 const REST_DT_MAX = 0.2;
 
 function restStep(fish, rest, walls, halfHeight, dt) {
@@ -31,7 +29,7 @@ function restStep(fish, rest, walls, halfHeight, dt) {
   if (pos === null || pos === undefined) {
     return false;
   }
-  // A garbage spot or position is not a rest: the caller drops it and the
+  // A garbage spot or position rejects the rest; the caller drops it and the
   // fish resumes its normal swim.
   const px = finiteOr(pos.x);
   const py = finiteOr(pos.y);
@@ -44,8 +42,7 @@ function restStep(fish, rest, walls, halfHeight, dt) {
   }
   const h = clamp(finiteOr(dt) === null ? 1 / 62.5 : dt, 0.001, REST_DT_MAX);
   const ticks = h * 62.5;
-  // Aim at the reachable spot: a target outside the solid settles on the face
-  // instead of pulling the body through it.
+  // Aim at the reachable spot: a target outside the solid settles on the face.
   const goal = clampPosition(Qt.vector3d(gx, gy, gz), walls, 0, 0, undefined, halfHeight);
   const tx = goal.x;
   const ty = goal.y;
@@ -76,7 +73,7 @@ function restStep(fish, rest, walls, halfHeight, dt) {
   const blocked = rest.stall >= 3;
   if (blocked || (Math.abs(dx) <= REST_ARRIVE && Math.abs(dy) <= REST_ARRIVE && Math.abs(dz) <= REST_ARRIVE)) {
     // Settle: keep the reached position (contained once) and start the
-    // clock. sx/sy/sz record the SETTLED spot the push check uses.
+    // clock; sx/sy/sz record the SETTLED spot the push check uses.
     const hold = finiteOr(rest.hold);
     const settled = clampPosition(Qt.vector3d(px, py, pz), walls, 0, 0, undefined, halfHeight);
     rest.phase = "hold";
@@ -106,9 +103,9 @@ function restStep(fish, rest, walls, halfHeight, dt) {
   return true;
 }
 
-// Rest gates: a calm tank starts a rest, a hard shake wakes the fish, and
-// a fish pushed off its settled spot wakes too (the non-overlap pass never
-// touches a resting pair, so this is the safety net).
+// Rest gates: a calm tank starts a rest, a hard shake wakes the fish, and so
+// does a push off the settled spot (the non-overlap pass skips resting pairs,
+// so this is the safety net).
 const REST_START_MAX_DISTURBANCE = 0.2;
 
 const REST_WAKE_DISTURBANCE = 0.6;
@@ -125,8 +122,8 @@ function restDisturbed(disturbance) {
   return d !== null && d > REST_WAKE_DISTURBANCE;
 }
 
-// Was the fish pushed off its settled spot? Only the hold phase sits ON
-// the target (the descent travels on purpose), so only it can be pushed.
+// Pushed off the settled spot? Only the hold phase sits ON the target (the
+// descent travels on purpose), so only it can be pushed.
 function restPushed(position, rest, limit) {
   if (position === null || position === undefined || rest === null || rest === undefined) {
     return false;
@@ -147,7 +144,7 @@ function restPushed(position, rest, limit) {
 }
 
 // A sand spot keeps minSep (horizontal) from every OTHER resting fish, so two
-// bodies never share a spot. skipIndex is the fish asking (it is not resting).
+// bodies never share a spot. skipIndex is the fish asking.
 function restSpotFree(x, z, pool, minSep, skipIndex) {
   const px = finiteOr(x) === null ? 0 : x;
   const pz = finiteOr(z) === null ? 0 : z;

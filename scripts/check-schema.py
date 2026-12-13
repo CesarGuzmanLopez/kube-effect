@@ -3,13 +3,12 @@
 
 The generic scripted KCM binds config.ui widgets to config/main.xml entries by
 name, and a non-editable QComboBox to the *stored integer index* of an Enum.
-kwinrc therefore keeps the enum index, so a reordered choice or a core.js
-table out of sync silently changes what every user sees. The KCM also picks the
-widget by the KConfigXT type: KConfigDialogManager writes the widget's user
-property through the skeleton item, so a mismatched pair either drops the value
-or silently truncates it (a QLineEdit for a Url, a QSpinBox for a Double, an
-int widget for a Color). These checks catch exactly that drift, plus the layout
-mistakes the KCM cannot report:
+kwinrc keeps that index, so a reordered choice or a core.js table out of sync
+silently changes what every user sees. KConfigDialogManager writes the widget's
+user property through the skeleton item, so a widget whose class does not match
+the KConfigXT type drops the value or truncates it silently (a QLineEdit for a
+Url, an int widget for a Color). The checks below catch that drift plus the
+layout mistakes the KCM cannot report:
 
   * every Enum default is one of its choices, and choice names are unique;
   * core.js mirrors main.xml: same enum names, same order, indexes 0..n;
@@ -17,19 +16,18 @@ mistakes the KCM cannot report:
   * each widget class matches the entry type (Url -> KUrlRequester,
     Color -> KColorButton, Int -> QSlider/QSpinBox, Double -> QDoubleSpinBox,
     Enum -> QComboBox, Bool -> QCheckBox, String -> QLineEdit);
-  * no two form items share a (row, column) cell within one QFormLayout (the
-    second one is dropped); the layout is walked recursively so widgets nested
-    in tabs, scroll areas and group boxes are checked too;
+  * no two form items share a (row, column) cell within one QFormLayout, tabs,
+    scroll areas and group boxes included (the second one is dropped);
   * Enum combos list the choices in schema order;
   * range widgets (QSlider, spin boxes) use the schema min/max when declared;
-  * <connections> sender/receiver name existing widgets (QUiLoader drops a
-    connection to a typo silently, and the generic KCM has no other logic) and
-    the signal/slot pair agrees: toggled(bool) -> setEnabled/setVisible,
-    valueChanged/currentIndexChanged(int) -> setValue/setCurrentIndex;
-  * <entry> names are unique in main.xml (a duplicate silently collapses);
+  * <connections> name existing widgets (a typo'd connection is dropped
+    silently) and the signal/slot pair agrees: toggled(bool) ->
+    setEnabled/setVisible, valueChanged/currentIndexChanged(int) ->
+    setValue/setCurrentIndex;
+  * <entry> names are unique in main.xml;
   * versionLabel matches "kube-effect " + metadata.json KPlugin.Version;
   * every enum combo driving a QStackedWidget has one page per choice, and
-    page i mentions choice i (normalized text, the check_combo rule).
+    page i mentions choice i (normalized text).
 
 Requires Python 3.11+ (possessive regex quantifiers).
 
@@ -42,8 +40,8 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-# The possessive quantifiers in JS_FIELD need Python 3.11+; fail fast with a
-# clear message instead of a cryptic re.error on older interpreters.
+# JS_FIELD needs Python 3.11+ (possessive quantifiers): fail fast with a clear
+# message instead of a cryptic re.error.
 if sys.version_info < (3, 11):  # noqa: UP036 (guard for older interpreters)
     sys.exit("check-schema.py requires Python 3.11+ (possessive regex quantifiers)")
 
@@ -52,7 +50,7 @@ CONFIG = ROOT / "package/contents/config/main.xml"
 UI = ROOT / "package/contents/ui/config.ui"
 CONSTANTS = ROOT / "package/contents/ui/domain/common/constants/core.js"
 # core.js is a facade: the enum tables and defaults live in the per-section
-# modules, so both readers below must scan them or every check is skipped.
+# modules, so both readers below must scan them or their checks are skipped.
 CONSTANT_MODULES = tuple(
     ROOT / f"package/contents/ui/domain/common/constants/{name}.js"
     for name in (
@@ -67,15 +65,14 @@ CONSTANT_MODULES = tuple(
         "sources",
     )
 )
-# Atlantis kept its defaults in its own namespace so core.js stays small:
-# read_scalar_constants must read BOTH or every DEFAULT_ATLANTIS_* is skipped
-# in silence and the schema gate validates nothing of the aquarium.
+# Atlantis defaults live in their own namespace: read_scalar_constants must
+# read BOTH files or every DEFAULT_ATLANTIS_* is skipped in silence.
 ATLANTIS_CONSTANTS = ROOT / "package/contents/ui/domain/aquarium/atlantisConstants.js"
 CHRISTMAS_CONSTANTS = (
     ROOT / "package/contents/ui/domain/christmas/christmasConstants.js"
 )
 # The WindowLayer* defaults live with their pure geometry helpers: read this
-# file too or every layer default is skipped in silence.
+# file too or every layer default is skipped.
 LAYER_GEOMETRY = ROOT / "package/contents/ui/domain/common/geometry/layerGeometry.js"
 METADATA = ROOT / "package/metadata.json"
 
@@ -86,12 +83,11 @@ JS_SCALAR = re.compile(
     r"\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|\w+\.\w+)\s*;"
 )
 # Possessive quantifiers: the plain form backtracks polynomially on long
-# whitespace/word runs (measured: 20k spaces ~3.9 s, 40k ~15 s). The classes
-# are disjoint, so locking them off costs nothing in matches.
+# whitespace/word runs (20k spaces ~3.9 s). The classes are disjoint, so locking
+# them off costs nothing in matches.
 JS_FIELD = re.compile(r"(\w++)\s*+:\s++(-?\d++)")
 SPIN_CLASSES = {"QSpinBox", "QDoubleSpinBox"}
 RANGE_CLASSES = SPIN_CLASSES | {"QSlider"}
-# KConfigXT type -> widget classes the generic KCM can bind to it.
 # A <connection> only works when the slot takes the signal's argument type:
 # an int signal into setEnabled(bool) is dropped at load, so the KCM looks
 # alive but the gated widget never follows its switch.
@@ -101,6 +97,8 @@ SIGNAL_SLOTS = {
     "valueChanged(int)": {"setValue(int)", SET_CURRENT_INDEX},
     "currentIndexChanged(int)": {"setValue(int)", SET_CURRENT_INDEX},
 }
+
+# KConfigXT type -> widget classes the generic KCM can bind to it.
 WIDGET_CLASSES = {
     "Bool": {"QCheckBox"},
     "Enum": {"QComboBox"},
@@ -112,9 +110,9 @@ WIDGET_CLASSES = {
 }
 
 # Most value defaults use either DEFAULT_<ENTRY> or <ENTRY>_DEFAULT. These
-# aliases cover the intentionally shorter names used by core.js and the
-# window-layer geometry module (GAP_DEFAULT, SHADOW_DEFAULT, ...): without them
-# those entries were silently skipped instead of validated.
+# aliases cover the shorter names used by core.js and the window-layer geometry
+# module (GAP_DEFAULT, PLATE_OPACITY_DEFAULT, ...): without them those entries
+# are skipped instead of validated.
 DEFAULT_CONSTANT_ALIASES = {
     "BackgroundGradientStop": "DEFAULT_GRADIENT_STOP",
     "DimWhileRotatingAmount": "DEFAULT_DIM_AMOUNT",
@@ -123,7 +121,6 @@ DEFAULT_CONSTANT_ALIASES = {
     "WindowLayerLodFaces": "LOD_FACES_DEFAULT",
     "WindowLayerPlateOpacity": "PLATE_OPACITY_DEFAULT",
     "WindowLayerRotationOpacity": "ROTATION_OPACITY_DEFAULT",
-    "WindowLayerShadow": "SHADOW_DEFAULT",
     "WindowLayerDeform": "DEFORM_DEFAULT",
 }
 
@@ -195,8 +192,8 @@ def read_scalar_constants(constants):
 
     Reads the core.js section modules, atlantisConstants.js,
     christmasConstants.js AND layerGeometry.js: the Atlantis, Christmas and
-    WindowLayer* defaults live in those modules, and skipping one used to
-    make the check pass without validating any of its entries."""
+    WindowLayer* defaults live there, and skipping one makes the check pass
+    without validating any of its entries."""
     values = {}
     for path in (
         CONSTANTS,
@@ -308,7 +305,7 @@ def read_connections(root):
 
 
 def _read_form_cells(root):
-    # Cells are only unique inside one layout: every tab/section has its own
+    # Cells are only unique inside one layout: every tab has its own
     # QFormLayout, so a (row, column) pair repeats across them by design.
     # colspan/rowspan occupy several cells: an item spanning (0,0)-(0,1)
     # clashes with a separate (0,1) item, which QFormLayout would drop.
@@ -561,10 +558,9 @@ def main():
     non_enum_defaults = check_non_enum_defaults(entries, constants, problems)
 
     if not UI.exists():
-        # A virgin cube (e.g. the upstream KDE cube) ships no config.ui: it
-        # relies on the generic scripted KCM, which auto-generates the form from
-        # main.xml. There is no UI to cross-check then, so only the enum/schema
-        # and core.js checks run.
+        # A virgin cube (e.g. the upstream KDE cube) ships no config.ui: the
+        # generic scripted KCM generates the form from main.xml, so there is no
+        # UI to cross-check and only the enum/schema and core.js checks run.
         print(
             f"schema: {len(entries)} entries, {non_enum_defaults} non-enum defaults "
             "validated, no config.ui (generic KCM); UI checks skipped"

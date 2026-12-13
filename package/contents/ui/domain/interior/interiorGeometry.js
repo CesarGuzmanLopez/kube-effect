@@ -3,18 +3,17 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Pure contain-fit geometry behind InteriorModel.qml: the largest uniform
-// scale keeping a file model inside the inner volume on all three axes.
-// finiteOr is single-sourced in layerGeometry.js.
+// Pure contain-fit scale behind InteriorModel.qml (finiteOr lives in
+// layerGeometry.js).
 
 .import "../common/geometry/layerGeometry.js" as LayerGeometry
 
 const finiteOr = LayerGeometry.finiteOr;
 
-// Largest uniform scale keeping post-fit bounds inside the box on all
-// axes. Height is mandatory (bad sizeY/fitHeight answers 0, the node stays
-// invisible); X/Z drop out when their size or limit is not positive.
-// ModelScale multiplies outside, through the fit* arguments.
+// Largest uniform scale keeping the post-fit bounds inside the box. Height
+// is mandatory (bad sizeY/fitHeight answers 0 and the node stays invisible);
+// X/Z drop out when their size or limit is not positive. ModelScale
+// multiplies outside, through the fit* arguments.
 function containFitScale(sizeX, sizeY, sizeZ, fitWidth, fitHeight, fitDepth) {
   const sy = finiteOr(sizeY);
   const fh = finiteOr(fitHeight);

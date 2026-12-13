@@ -5,11 +5,11 @@
 */
 
 // Atlantis seabed: the tank floor footprint (floorGeometry.tankFootprint)
-// just above the bottom cap plane (never pokes through the face walls),
+// just above the bottom cap plane (it never pokes through the face walls),
 // painted with the sand texture. Both star layouts carry their 2N outline
-// (the point star's lid polygon, the folded star's gear); drum/globe stay
-// discs and the polygon keeps its N-gon. Helpers live ONLY in
-// AtlantisWaterMesh.qml behind this Loader.
+// (point lid polygon / folded gear); drum/globe stay discs and the polygon
+// keeps its N-gon. Helpers live only in AtlantisWaterMesh.qml, behind the
+// Loader.
 
 import QtQuick
 import QtQuick3D
@@ -24,7 +24,7 @@ import "../../domain/interior/globeGeometry.js" as GlobeGeo
 Node {
   id: atlantisSeabed
 
-  // The solid this seabed lines (read-only geometry source).
+  // The solid this seabed lines.
   required property Node solid
 
   // Seabed switch (AtlantisSeabedOn). Off = no disc, no mesh, zero cost.
@@ -38,11 +38,11 @@ Node {
   property bool meshWarned: false
 
   // Globe: the floor is the equatorial band disc (globeGeometry.js owns the
-  // height; tankShape carries the band radius); every other shape (Polygon,
-  // Cylinder, Star) lines the interior wall just above its bottom plane.
+  // height, tankShape the band radius); every other shape lines the interior
+  // wall just above its bottom plane.
   readonly property bool sphere: solid.globeActive === true
   readonly property real planeY: sphere ? GlobeGeo.globeBandY(solid.globeRadius) : -solid.wallHalfHeight + 2
-  // The ONE footprint source (Cube.tankShape): either star's 2N outline, a
+  // The one footprint source (Cube.tankShape): either star's 2N outline, a
   // disc on the drum/globe, the N-gon radius elsewhere.
   readonly property var footprint: solid.tankShape
   Loader {
@@ -91,9 +91,9 @@ Node {
         scaleV: 2.5
       }
       roughness: 0.9
-      // Blend only while fading (the original stays Opaque): the mirrored
-      // ground keeps a floor at the mirror's own strength so the reflection
-      // does not read as floating plants.
+      // Blend only while fading (the leader stays Opaque): the mirrored ground
+      // keeps a floor at the mirror's own strength instead of reading as
+      // floating plants.
       alphaMode: atlantisSeabed.mirrorStrength < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
       opacity: atlantisSeabed.mirrorStrength < 1 ? Math.min(1, 0.45 + 0.55 * atlantisSeabed.mirrorStrength) : 1.0
     }

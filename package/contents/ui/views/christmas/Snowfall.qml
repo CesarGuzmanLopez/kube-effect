@@ -3,12 +3,10 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Falling snow of the snow globe: a fixed pool of billboarded quads with the
-// six-arm sprite (up to 120 at density 100). Physics live in snowfall.js;
-// this file registers nodes and writes positions from the aquarium clock.
-
-// Disturbance (a fast spin) speeds the flurry up; landed flakes grow a
-// settled cap that melts back slowly. Nothing here owns a timer.
+// Falling snow: a fixed pool of billboarded sprite quads (up to 120 at density
+// 100). Physics live in snowfall.js; this file registers nodes and writes
+// positions. A fast spin speeds the flurry up; landed flakes build a settled
+// cap that melts back. No timer here: the aquarium clock ticks it.
 
 // qmllint: solid is Cube at runtime (declared Node).
 // qmllint disable missing-property
@@ -30,9 +28,8 @@ Node {
   property real disturbance: 0
   property int seed: 0
 
-  // Snow falls in the equatorial band on the globe (globeGeometry.js owns its
-  // floor and radius), so the flurry never leaves the ball; other shapes keep
-  // the whole interior column.
+  // On the globe snow falls in the equatorial band (globeGeometry.js owns its
+  // floor and radius); other shapes keep the whole interior column.
   readonly property bool sphere: snow.solid.globeActive === true
   readonly property real halfY: snow.solid.wallHalfHeight
   readonly property real inradius: snow.sphere ? GlobeGeo.globeBandRadius(snow.solid.globeRadius) : snow.solid.wallRadius
@@ -40,14 +37,13 @@ Node {
   readonly property real topY: snow.sphere ? -GlobeGeo.globeBandY(snow.solid.globeRadius) - 10 : snow.halfY - 10
   readonly property int flakeCount: Snow.flakeCount(snow.density)
 
-  // Flake data (plain numbers) and the live nodes, both owned here.
+  // Flake data (plain numbers) and the live nodes.
   property var flakeState: []
   property var flakeNodes: []
   property var draw: null
-  // Settled snow cap, 0..1: grows with the flakes that land, melts slowly.
+  // Settled cap, 0..1: grows with landing flakes, melts slowly.
   property real settled: 0
-  // Mirror copy fade (Interior.mirrorOpacity): the reflection of the snow is a
-  // faint picture, not a second opaque globe.
+  // Mirror fade: the reflection is a faint copy, not a second opaque globe.
   property real mirrorStrength: 1
   readonly property real fade: Math.max(0, Math.min(1, snow.mirrorStrength))
 
@@ -56,9 +52,8 @@ Node {
   onDensityChanged: snow.rebuild()
   Component.onCompleted: snow.rebuild()
 
-  // Only the DATA is rebuilt: the Repeater3D creates and destroys the
-  // delegates with the model and they register themselves. Clearing
-  // flakeNodes here would forget live delegates and hide the flakes.
+  // Data only: the Repeater3D delegates register themselves, so flakeNodes is
+  // left alone here.
   function rebuild() {
     if (!snow.active || snow.flakeCount <= 0) {
       snow.flakeState = [];
@@ -88,14 +83,14 @@ Node {
     snow.flakeNodes = nodes;
   }
 
-  // One clock tick: physics, accumulation and the node writes, in that order.
+  // One clock tick: physics, accumulation, then the node writes.
   function tick(dt) {
     const state = snow.flakeState;
     if (state.length === 0) {
       return;
     }
     const r = Snow.step(state, dt, snow.disturbance, snow.inradius, snow.topY, snow.floorY, snow.draw);
-    // The settled cap is the resting share of the pool, driving the sheet.
+    // Cap share = resting flakes of the pool.
     snow.settled = state.length > 0 ? r.resting / state.length : 0;
     for (let i = 0; i < state.length; ++i) {
       const node = snow.flakeNodes[i];
@@ -107,9 +102,8 @@ Node {
     }
   }
 
-  // One flake: a billboarded quad with the six-arm sprite. The billboard
-  // euler is ONE binding on the camera quaternion (all flakes read it); each
-  // flake carries its own size from the state.
+  // One flake: a billboarded quad, all sharing one camera-quaternion binding;
+  // each carries its own size from the state.
   Repeater3D {
     model: snow.active ? snow.flakeCount : 0
     delegate: Node {
@@ -152,12 +146,11 @@ Node {
     opacity: 0.95 * snow.fade
   }
 
-  // Settled snow cap: fades in as flakes land, melts back when they stop.
   Model {
     visible: snow.active && snow.settled > 0.01
     source: "#Rectangle"
     eulerRotation: Qt.vector3d(-90, 0, 0)
-    // The cap RISES a few units with the settled share: a pile, not a decal.
+    // The cap rises by the settled share, building a pile.
     position: Qt.vector3d(0, snow.floorY + 1 + 8 * snow.settled, 0)
     scale: Qt.vector3d(snow.inradius * 1.9 / 100, snow.inradius * 1.9 / 100, 1)
     pickable: false

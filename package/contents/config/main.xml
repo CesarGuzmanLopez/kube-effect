@@ -4,9 +4,8 @@
   <group name="">
     <!-- New entries and choices append last: KConfigXT stores integer
          indexes in kwinrc, so existing values never move.-->
-    <!-- 0 = faces glued together (virgin-cube parity); positive
-         separates them, negative overlaps them. In Cylinder/Globe it is
-         the gap between arcs measured along the surface
+    <!-- 0 = faces glued; positive separates them, negative overlaps. In
+         Cylinder and Globe it is the gap between arcs along the surface
          (negatives clamp to 0).-->
     <entry name="CubeFaceDisplacement" type="Double">
       <default>0</default>
@@ -18,40 +17,31 @@
       <min>0.5</min>
       <max>5.0</max>
     </entry>
-    <entry name="BorderActivate" type="String">
-      <default/>
-    </entry>
-    <entry name="TouchBorderActivate" type="String">
-      <default/>
-    </entry>
     <entry name="MouseInvertedX" type="Bool">
       <default>true</default>
     </entry>
     <entry name="MouseInvertedY" type="Bool">
       <default>true</default>
     </entry>
-    <!-- Empty = the included 360 panorama (contents/backgrounds/
-         default-360.jpg) while Background is Image; the KCM requester
-         stays empty for it.-->
+    <!-- Empty = the included 360 panorama
+         (contents/backgrounds/default-360.exr) while Background is Image.-->
     <entry name="SkyBox" type="Url">
       <default/>
     </entry>
     <entry name="BackgroundVideo" type="Url">
-      <!-- Background == Video only: a local clip (file:). It is painted
-                 exactly like an image, so it reuses BackgroundImageLayout,
-                 BackgroundImageFit and BackgroundImageRotate below. Requires
-                 the optional QtMultimedia module (package qt6-multimedia);
-                 without it the colour fallback is painted instead.-->
+      <!-- Background == Video only: a local clip (file:) painted like an
+           image, so it reuses BackgroundImageLayout, BackgroundImageFit and
+           BackgroundImageRotate. Needs qt6-multimedia; without it the
+           background colour is painted.-->
       <default/>
     </entry>
     <entry name="Background" type="Enum">
-      <!-- Image is the installation default: with an empty SkyBox the
-           runtime paints the included panorama (ScreenView.qml).-->
+      <!-- Image is the factory default; an empty SkyBox paints the included
+           panorama.-->
       <default>Image</default>
       <choices>
-        <!-- Index 1 = Image (legacy kwinrc key SkyBox). Video sits at
-                     index 3 so the stored 0/1/2 keep meaning
-                     Color/Image/Gradient.-->
+        <!-- Index 1 = Image (stored under SkyBox). Video appends at 3 so the
+             stored 0/1/2 stay Color/Image/Gradient.-->
         <choice name="Color"/>
         <choice name="Image"/>
         <choice name="Gradient"/>
@@ -59,12 +49,9 @@
       </choices>
     </entry>
     <entry name="BackgroundImageLayout" type="Enum">
-      <!-- How the picture wraps the scene: Equirect (0) = 360 panorama,
-                 Flat (1) = plane layer with the fit. The user picks the mapping
-                 explicitly (QML cannot probe the image ratio without decoding
-                 it). Unknown kwinrc values answer Equirect. Shared by the image
-                 and the video: a 360 clip wraps the scene, a flat clip paints a
-                 layer.-->
+      <!-- Equirect (0) wraps a 360 panorama; Flat (1) paints a plane with
+           the fit. The mapping is explicit because the image ratio cannot be
+           probed. Shared by the image and the video.-->
       <default>Equirect</default>
       <choices>
         <choice name="Equirect"/>
@@ -72,8 +59,7 @@
       </choices>
     </entry>
     <entry name="BackgroundImageFit" type="Enum">
-      <!-- Only used by the Flat mapping: how the picture or clip fills the
-                 screen (the video uses it too).-->
+      <!-- Flat mapping only: how the picture or clip fills the screen.-->
       <default>Cover</default>
       <choices>
         <choice name="Cover"/>
@@ -82,8 +68,8 @@
       </choices>
     </entry>
     <entry name="BackgroundImageRotate" type="Bool">
-      <!-- Equirect only: true wraps the scene (SkyBox) and turns with the
-                 centre, false paints it flat. Shared by the image and the video.-->
+      <!-- Equirect only: whether the panorama turns with the centre. Shared
+           by the image and the video.-->
       <default>true</default>
     </entry>
     <entry name="BackgroundColor" type="Color">
@@ -106,10 +92,9 @@
       <max>100</max>
     </entry>
     <entry name="BackgroundGradientRotation" type="Enum">
-      <!-- Only the Gradient hull uses this: whether the
-                 gradient turns with the cube (Fixed keeps it still). The
-                 radial variant cannot turn around its centre, so it moves the
-                 focal point instead (see HullGradient.qml).-->
+      <!-- Gradient hull only: whether the gradient turns with the cube
+           (Fixed keeps it still). Radial moves the focal point instead
+           (HullGradient.qml).-->
       <default>Fixed</default>
       <choices>
         <choice name="Fixed"/>
@@ -117,9 +102,8 @@
         <choice name="FollowCubeInverse"/>
       </choices>
     </entry>
-    <!-- Face transparency: material opacity of every face; cylinder arcs
-             inherit it. 0.1 floor: an invisible face cannot be picked or
-             clicked.-->
+    <!-- Material opacity of every face; cylinder arcs inherit it. The 0.1
+         floor keeps an invisible face pickable.-->
     <entry name="FaceOpacity" type="Double">
       <default>1</default>
       <min>0.1</min>
@@ -135,7 +119,7 @@
       <min>0</min>
       <max>1000</max>
     </entry>
-    <!-- Advanced tab only: these keys do not appear anywhere else.-->
+    <!-- Advanced tab only.-->
     <entry name="DimWhileRotating" type="Bool">
       <default>false</default>
     </entry>
@@ -145,46 +129,25 @@
       <max>100</max>
     </entry>
     <entry name="CursorScreenOnly" type="Bool">
-      <!-- Default TRUE: on a multi-monitor desktop the cube opens only on the
-           output under the pointer (the other outputs keep showing their
-           desktop), which is what people expect from the classic cube. Turn
-           it off to draw the cube on every output at once. -->
+      <!-- The cube opens only on the output under the pointer; off draws it
+           on every output.-->
       <default>true</default>
     </entry>
-    <!-- DebugOverlay: on-screen diagnostic text. console.log and
-             supportInformation never reach a visible place in this KWin,
-             so the state is painted.-->
+    <!-- On-screen state text: console.log is not visible in this KWin.-->
     <entry name="DebugOverlay" type="Bool">
       <default>false</default>
     </entry>
-    <!-- Shape geometry: polygon = N faces on an N-gon
-             (apothem from the tick); cylinder = the same faces bent onto
-             isometric arcs (R = N(W+g)/2pi, theta = W/R, 64 segments);
-             globe = one latitude band per desktop on the sphere of radius
-             R = N(W+g)/2pi (no 3-slot floor: 1 desktop wraps the whole
-             ball), closed by two spherical polar caps. GlobeCapShare is the
-             percentage of the SPHERE'S AREA the two caps take together, so
-             each cap half-angle is acos(1 - share/100) and the band
-             half-span is pi/2 minus it; the band is deliberately NOT isometric and its
-             vertical stretch grows with N by design (0.566*N*band at 16:9),
-             no key scales it. Caps off leaves that polar area as a HOLE:
-             the band does not extend and no cap is drawn. Share 0 closes the
-             band at the poles (cap half-angle 0);
-             star = 3-4 desktops and every ODD count fold each face into
-             an inverted V: the node sits on the ring apothem so the outer
-             corners meet the N-gon vertices, the lid is a 2N gear following
-             the crease, and the tank keeps an inner margin off that wall
-             (the star points stay dry); EVEN counts from 6 up stay FLAT on
-             alternate sides of a 2N-point star outline whose sides are each
-             exactly one face wide (R_out solved from the chord law), the
-             remaining sides stay empty as the star's negative faces, and the
-             lid is the N-gon inscribed on the interior wall. No panel crosses
-             another: the sides of a simple outline are disjoint.
-             With 1-2 desktops Polygon keeps the flat sheet and
-             Cylinder shows the drum with THREE slots (R = 3(W+g)/2pi, faces
-             at azimuths 0 and 120, empty slots show the hull, turn range
-             open like the closed drum). Stored as the integer index in
-             kwinrc.-->
+    <!-- Polygon: N flat faces on an N-gon. Cylinder: the same faces bent on
+         isometric arcs (R = N(W+g)/2pi, 64 segments). Globe: one latitude
+         band per desktop on the sphere of radius N(W+g)/2pi (no 3-slot
+         floor), closed by two polar caps sized by GlobeCapShare: the
+         percentage of the sphere's area the two caps take together, so each
+         half-angle is acos(1 - share/100). The band is deliberately not
+         isometric. Star: 3-4 desktops and every odd count fold each face
+         into an inverted V on the ring; even counts from 6 up fold each
+         desktop over one point of a 2N outline. No layout lets a desktop
+         cross another. With 1-2 desktops Polygon keeps the flat sheet and
+         Cylinder a 3-slot drum.-->
     <entry name="Shape" type="Enum">
       <default>Polygon</default>
       <choices>
@@ -194,52 +157,29 @@
         <choice name="Star"/>
       </choices>
     </entry>
-    <!-- Caps: the top and bottom closing surfaces of the solid. They have
-             no appearance or switch of their own: each side draws only
-             while ITS switch is on and paints the CapTop*/CapBottom*
-             definition (content, colours, gradient, image, fit, opacity)
-             DEFORMED onto the solid's capping surface: the N-gon lid, the
-             drum disc, the folded 2N gear or the sphere's polar cap, each
-             with that surface's own UVs (planar on the lids, equirectangular
-             on the globe). Enums are stored as INTEGER indexes in kwinrc (a
-             string value breaks the KCM environment); the opacity keys are
-             Int 0-100 like DimWhileRotatingAmount, core.js capOpacity
-             converts them to 0..1. Cap images accept local resources only
-             (file: or bare paths, same filter as the background image): the
-             compositor must not fetch content when the effect activates.
-             Each lid follows its own surface, never a fixed key: the
-             polygon uses the live interior wall, the drum the live
-             cylinderRadius, the folded star its gear outline, the point star
-             the 2N outline and the globe the ball's own surface, so the
-             silhouette stays tied to the solid: there is no shape key here.-->
-    <!-- Globe: the polar caps are the sphere's own surface, split per side:
-             CapTop draws the north cap and CapBottom the south one, and an
-             off side leaves its reserved polar area as a HOLE (the band does
-             not extend). With both off there is no cap at all. Each side
-             paints ITS OWN definition: colour, gradient, its own CapImage or
-             the opt-in Background; nothing is mixed across sides. A cap image
-             is sampled through the cap mesh: on the globe it is read as an
-             equirect panorama and the side keeps its polar band (u around the
-             ring, v from the lune edge to the pole), on the flat lids the
-             whole picture uses the planar cap UVs. The cap ring covers the
-             whole equator including the face gap, so it meets the band
-             watertight. -->
+    <!-- Caps: the closing surfaces of the solid. Each side paints only while
+         its own switch is on, and uses its own CapTop*/CapBottom* definition
+         (content, colours, gradient, image, fit, opacity) deformed onto the
+         capping surface: N-gon lid, drum disc, folded 2N gear, 2N outline or
+         polar cap, each with that surface's UVs (planar on the lids,
+         equirectangular on the globe). Opacity is Int 0-100 and core.js
+         capOpacity converts it to 0..1. Cap images are local only (file: or
+         a bare path): the compositor must not fetch content on activation.
+         The cap ring covers the face gap, so it meets the band watertight.-->
+    <!-- Globe: CapTop draws the north cap and CapBottom the south one; an
+         off side leaves its polar area as a hole, because the band does not
+         extend.-->
     <entry name="CapTop" type="Bool">
       <default>true</default>
     </entry>
     <entry name="CapBottom" type="Bool">
       <default>true</default>
     </entry>
-    <!-- Each cap paints its OWN side's look and Color is the DEFAULT
-             (index 0): the side paints its CapColor (CapColor2 and type only
-             for Gradient) or its CapImage, never the hull background and
-             never the other side's file. Background (last, append-only) is OPTIONAL
-             continuity, never a default: the cap paints the hull background,
-             i.e. an equirect Image wraps the SAME panorama over the polar
-             band, Color/Gradient reuse
-             BackgroundColor/BackgroundColor2/BackgroundGradientType and Video
-             falls back to the background colour. Unknown kwinrc values fall
-             back to Color through core.js capContent.-->
+    <!-- Each side paints its own look, with Color as the default: Color
+         paints CapColor, Gradient adds CapColor2 and the type, Image paints
+         CapImage (falling back to that side's colour), Background
+         (append-only, optional) paints the hull background. Unknown values
+         fall back to Color through core.js capContent.-->
     <entry name="CapTopContent" type="Enum">
       <default>Color</default>
       <choices>
@@ -250,7 +190,7 @@
       </choices>
     </entry>
     <entry name="CapTopColor" type="Color">
-      <!-- Also the fallback when the top cap image is missing or broken.-->
+      <!-- Fallback colour when the top cap image is missing or broken.-->
       <default>#1b3fd8</default>
     </entry>
     <entry name="CapTopColor2" type="Color">
@@ -273,8 +213,7 @@
       <max>100</max>
     </entry>
     <entry name="CapTopImage" type="Url">
-      <!-- Local file only (file: or a bare path); remote URLs are
-                 dropped by core.js capImageSource.-->
+      <!-- Local file only; core.js capImageSource drops remote URLs.-->
       <default/>
     </entry>
     <entry name="CapTopImageFit" type="Enum">
@@ -287,8 +226,7 @@
       </choices>
     </entry>
     <entry name="CapTopOpacity" type="Int">
-      <!-- Top cap opacity 0-100; core.js capOpacity converts it to
-                 0..1. Factory 60: tinted, not opaque.-->
+      <!-- Top cap opacity 0-100; capOpacity converts it to 0..1. Factory 60.-->
       <default>60</default>
       <min>0</min>
       <max>100</max>
@@ -303,7 +241,7 @@
       </choices>
     </entry>
     <entry name="CapBottomColor" type="Color">
-      <!-- Also the fallback when the bottom cap image is missing or broken.-->
+      <!-- Fallback colour when the bottom cap image is missing or broken.-->
       <default>#1b3fd8</default>
     </entry>
     <entry name="CapBottomColor2" type="Color">
@@ -326,8 +264,7 @@
       <max>100</max>
     </entry>
     <entry name="CapBottomImage" type="Url">
-      <!-- Local file only (file: or a bare path); remote URLs are
-                 dropped by core.js capImageSource.-->
+      <!-- Local file only; core.js capImageSource drops remote URLs.-->
       <default/>
     </entry>
     <entry name="CapBottomImageFit" type="Enum">
@@ -340,35 +277,27 @@
       </choices>
     </entry>
     <entry name="CapBottomOpacity" type="Int">
-      <!-- Bottom cap opacity 0-100; core.js capOpacity converts it to
-                 0..1. Factory 60: tinted, not opaque.-->
+      <!-- Bottom cap opacity 0-100; capOpacity converts it to 0..1. Factory
+           60.-->
       <default>60</default>
       <min>0</min>
       <max>100</max>
     </entry>
-    <!-- Window layers (model H): each window of a face becomes a
-             quad pushed OUTWARDS (+z, the face normal) by its stacking rank,
-             and the face grab keeps a transparent hole exactly where that
-             window was (the plate at z = -2 can veil the holes; its factory
-             opacity is 0, so the hole shows the interior until the user
-             raises the key). WindowLayerDeform picks the geometry: ON bends
-             the window with the face surface (a subdivided patch on the ball
-             and the drum, panel halves split at the crease on the star), OFF
-             keeps the flat quad on the plane tangent to the face centre; the
-             plate only exists on a truly flat face.
-             KConfigXT integers only: WindowLayerGap is an Int 0-600 px and
-             WindowLayerPlateOpacity a plain Double 0-1 - the ranges are
-             declared here for the KCM widgets AND re-resolved by
-             layerGeometry.js, so a hand-edited kwinrc can only ever mean a
-             valid depth step, a valid LOD face count (0 = all faces) and a
-             valid plate alpha. WindowLayering defaults FALSE: the 3D window
-             pile is opt-in (the KCM turns it on).-->
+    <!-- Window layers: each window of a face becomes a quad pushed outward
+         along the face normal by its stacking rank, and the face grab keeps
+         a transparent hole where that window was. The plate at z = -2 can
+         veil the holes; its factory opacity is 0. WindowLayerDeform bends
+         the quad with the face surface (a subdivided patch on the ball and
+         the drum, a quad split at the crease on the star); off, it stays
+         flat on the plane tangent to the face centre. The ranges declared
+         here feed the KCM widgets and layerGeometry.js, so a hand-edited
+         kwinrc still means a valid depth step, face count and plate alpha.
+         WindowLayering defaults false: the 3D pile is opt-in.-->
     <entry name="WindowLayering" type="Bool">
       <default>false</default>
     </entry>
     <entry name="WindowLayerGap" type="Int">
-      <!-- Default 41 px: the pile floats a little off the face.
-           0 = flat parity, 600 = far-flying.-->
+      <!-- Depth step between layers, px. Factory 41; 0 = flat parity.-->
       <default>41</default>
       <min>0</min>
       <max>600</max>
@@ -383,19 +312,14 @@
       <min>0</min>
       <max>1</max>
     </entry>
-    <!-- Interior model: the user picks a
-             3D file from their own disk and the effect loads it AS-IS at
-             runtime with RuntimeLoader (QtQuick3D.AssetUtils) — no external
-             conversion, no downloads. ModelFile is a Url and stays
-             LOCAL ONLY (file: or an absolute bare path, the same localSource
-             filter as SkyBox/CapImage): the compositor must never fetch
-             content when the effect activates. Empty = feature off, nothing
-             is loaded and no node is created. Only .glb/.gltf/.obj reach the
-             runtime loader (Qt supports nothing else there), so the KCM hint
-             says it. ModelScale is a plain Double MULTIPLIER of the automatic
-             bounds fit (the effect normalises the model to 60% of the inner
-             height), so a model authored in metres and one authored in
-             hundreds of units both land visible without the user doing math.-->
+    <!-- Interior model: the user picks a 3D file from disk and the effect
+         loads it as-is at runtime with RuntimeLoader (no conversion, no
+         download). ModelFile is a Url and stays LOCAL ONLY (file: or a bare
+         path, the same localSource filter as SkyBox/CapImage): the
+         compositor must not fetch content on activation. Empty = nothing is
+         loaded. Only .glb/.gltf/.obj reach the loader. ModelScale multiplies
+         the automatic bounds fit (the model is normalised to 60 % of the
+         inner height), so models authored at any scale land visible.-->
     <entry name="ModelFile" type="Url">
       <default/>
     </entry>
@@ -404,94 +328,50 @@
       <min>0.05</min>
       <max>50</max>
     </entry>
-    <!-- ModelClip: the 0-based index of the glTF animation clip the
-             effect plays on the user's model. Only binary .glb animates
-             (the player reads its JSON+BIN chunks at runtime and writes
-             the joint transforms per frame); .gltf and .obj stay static.
-             0 = first clip; an index past the file's clip count keeps the
-             static pose. Morph targets and CUBICSPLINE samplers are not
-             supported. Animation reads the file bytes through QML's
-             XMLHttpRequest, which needs QML_XHR_ALLOW_FILE_READ=1 in the
-             session environment (one-time setup, the KCM hint says it);
-             without it the model stays static.-->
+    <!-- ModelClip: 0-based index of the glTF clip to play. Only binary .glb
+         animates (the player reads its JSON and BIN chunks at runtime);
+         .gltf and .obj stay static. An index past the clip count keeps the
+         static pose; morph targets and CUBICSPLINE samplers are not
+         supported. Reading the bytes through QML's XMLHttpRequest needs
+         QML_XHR_ALLOW_FILE_READ=1 in the session environment; without it the
+         model stays static.-->
     <entry name="ModelClip" type="Int">
       <default>0</default>
       <min>0</min>
       <max>99</max>
     </entry>
-    <!-- WindowLayerRotationOpacity (the pile's own fade): the
-             ABSOLUTE opacity of the layer quads while the cube turns. At
-             rest the layers are always 1 (solid windows - the Mask threshold
-             writes depth and the outermost rank wins overlaps by geometry,
-             not by sort centroid). Resolved by layerGeometry.rotationOpacity
-             then fed to the existing Constants.faceOpacity(1, v, cubeMoving)
-             machinery (FaceFadeMs): same animation as the faces, zero new
-             mechanism. Default 0.3 equals FaceRotationOpacity, so out of the
-             box the pile fades exactly like the face; 1.0 keeps the windows
-             solid AND depth-ordered while turning; with WindowLayering false
-             the key is inert (no quads exist).-->
+    <!-- Opacity of the layer quads while the cube turns; at rest they are
+         always solid. Resolved by layerGeometry.rotationOpacity and fed to
+         the FaceFadeMs machinery, so the pile fades like the face. Factory
+         0.3 equals FaceRotationOpacity; 1 keeps the windows solid and
+         depth-ordered while turning. Inert with WindowLayering false.-->
     <entry name="WindowLayerRotationOpacity" type="Double">
       <default>0.3</default>
       <min>0</min>
       <max>1</max>
     </entry>
-    <!-- WindowLayerShadow: the band the window capture carries
-             AROUND the visible body inside the thumbnail item (the
-             decoration's shadow, painted inside the item's texture). The
-             margins are not readable from QML (window.h has no
-             visibleGeometry and no shadow properties), so the user dials
-             this: the capture crop starts that many px inside the item on
-             every side. Default 0 = no crop.-->
-    <entry name="WindowLayerShadow" type="Int">
-      <default>0</default>
-      <min>0</min>
-      <max>120</max>
-    </entry>
-    <!-- WindowLayerDeform: append-last among the WindowLayer* keys. ON
-             (factory) BENDS each layered window with the face surface: a
-             subdivided surface patch on the globe (longitude =
-             px*(W+g)/(W*R), latitude = py/H*2*halfSpan) and on the drum
-             (phi = px/R), radial normals, rect clamped to the face; on BOTH
-             star layouts a quad split at the crease (one flat half per panel
-             side, UV 0..0.5 / 0.5..1). UVs stay window-relative, so the
-             capture crop still applies. Tessellation: one column per 120 px
-             and one row per 240 px of window, clamped to 16 x 8 (one small
-             mesh per window, rebuilt only when its rect, the face size or the
-             radius/span changes). OFF keeps every quad on the plane tangent
-             to the face centre (the classic look). Culling, material, LOD and
-             opacity do not change; the plate/veil stays off on curved and
-             folded faces either way and only paints on a flat one. -->
+    <!-- Append-last. On (factory) bends each layered window with the face
+         surface; off keeps the flat quad on the plane tangent to the face
+         centre. The plate only paints on a flat face either way.-->
     <entry name="WindowLayerDeform" type="Bool">
       <default>true</default>
     </entry>
-    <!-- Interior: ONE object inside the solid, chosen by the
-         exclusive selector InteriorSource - inactive sources keep their
-         stored values but never paint. Works with 1+ desktops; on the flat
-         sheet the node sits on the InteriorSide (Auto by default: centered
-         in the volume on the 3+ solids - seen through the gaps and while
-         turning - behind the plane on the 1-2 sheet; Front parks it in
-         front of the face being looked at). InteriorObject picks a factory
-         primitive (QtQuick3D built-in meshes, no bundled assets);
-         InteriorColor is its material; InteriorSpin is a slow self-rotation
-         (12 s/turn about local Y) for whichever source is active.
-         InteriorAnchorX/Y place the node against the inner volume (Center /
-         wall-left / wall-right and Center / floor / ceiling = the +/-H/2
-         cap planes) and InteriorOffsetX/Y move it from the anchor, signed,
-         unit chosen per axis by InteriorOffsetXUnits/YUnits (Percent clamps
-         to +/-100 = inner wall, Pixels to +/-500). InteriorFrame: Solid
-         keeps the node in the solid's frame (turns with it; the image still
-         billboards by default), View follows the camera orbit so anchors
-         and offsets read as the viewer's left/right and up/down, and Fixed
-         welds the node to the solid's local axes with every camera-follow
-         OFF (billboard and front-park azimuth included): completely still,
-         only InteriorSpin rotates it. InteriorImage is the 2D source (same
-         local-only filter as CapImage) and InteriorImageFacing keeps it
-         Billboard (facing the camera) or Rigid. ModelFile/ModelScale load
-         the user's own file; ModelExample overrides it with an included
-         example; ModelClip picks the animated .glb clip.-->
-    <!-- InteriorObject: the Shape source paints ONE built-in preset, the
-         torus (Helpers geometry, #Cube fallback). Unpublished indexes remap
-         freely: Off=0, Torus=1. -->
+    <!-- Interior: ONE object inside the solid, chosen by the exclusive
+         InteriorSource selector; inactive sources keep their values and
+         paint nothing. On the flat sheet the object sits on InteriorSide
+         (Auto centres it in the volume on the 3+ solids and parks it behind
+         the plane on the 1-2 sheet). InteriorObject picks a factory
+         primitive, InteriorColor its material and InteriorSpin a slow 12
+         s/turn about local Y. InteriorAnchorX/Y place it against the inner
+         volume and InteriorOffsetX/Y move it from the anchor, in the unit
+         InteriorOffset*Units picks (Percent clamps to +/-100, Pixels to
+         +/-500). InteriorFrame: Solid keeps it in the solid's frame, View
+         follows the camera orbit, Fixed welds it to the local axes with
+         every camera-follow off. InteriorImage is the 2D source, local only
+         like CapImage, and InteriorImageFacing keeps it Billboard or Rigid.
+         ModelFile/ModelScale load the user's file; ModelExample overrides
+         it; ModelClip picks the clip.-->
+    <!-- Off=0, Torus=1; the torus is a Helpers mesh with a #Cube fallback.-->
     <entry name="InteriorObject" type="Enum">
       <default>Off</default>
       <choices>
@@ -571,12 +451,10 @@
         <choice name="Front"/>
       </choices>
     </entry>
-    <!-- InteriorLightYaw / InteriorLightPitch: where the interior's
-             DirectionalLight comes FROM, in degrees. Yaw sweeps the full
-             circle (-180..180, default 20), pitch the overhead-to-below band
-             (-90..90, default -35); the resolver clamps and answers the
-             defaults on garbage. Only lit materials notice (shapes and the
-             file model): faces and the image are NoLighting.-->
+    <!-- Direction the interior's DirectionalLight comes from, in degrees:
+         yaw -180..180, pitch -90..90. The resolver clamps and answers the
+         defaults on garbage. Only lit materials notice (shapes and the file
+         model); faces and the image are NoLighting.-->
     <entry name="InteriorLightYaw" type="Int">
       <default>20</default>
       <min>-180</min>
@@ -587,18 +465,13 @@
       <min>-90</min>
       <max>90</max>
     </entry>
-    <!-- Floor with reflection: a fixed horizontal SEMI-TRANSPARENT
-         mat under the solid's bottom cap (y = -H/2 minus FloorDistance),
-         NOT a billboard, plus a TRUE MIRROR: FloorMirror.qml re-renders
-         the faces flipped about the plane (scale 1,-1,1 at y = 2*planeY)
-         reusing each face's OWN grab Texture - one capture, two consumers,
-         zero extra thumbnail work, zero post passes, exact at any camera
-         angle. FloorIOR (Double) is the mirror image strength
-         (Fresnel-style linear: 1 = no reflection, 3 = full mirror; no real
-         material exceeds 3.0) and FloorOpacity the mat's own tint (0 =
-         pure window onto the mirror, 100 = solid mat). Installation
-         default: Floor ON with FloorOpacity 0 = a pure mirror, no mat;
-         Floor off = no plane, no mirror nodes, virgin-cube pixel parity.-->
+    <!-- Floor: a fixed horizontal semi-transparent mat under the bottom cap
+         (y = -H/2 minus FloorDistance), plus a mirror that re-renders the
+         faces flipped about the plane with each face's own grab texture (one
+         capture, two consumers, exact at any angle). FloorIOR is the mirror
+         strength (1 = no reflection, 3 = full mirror) and FloorOpacity the
+         mat's own tint (0 = pure window onto the mirror). Factory: Floor on
+         with FloorOpacity 0. Floor off = no plane and no mirror nodes.-->
     <entry name="Floor" type="Bool">
       <default>true</default>
     </entry>
@@ -625,15 +498,12 @@
       <min>0</min>
       <max>100</max>
     </entry>
-    <!-- InteriorSource: the ONE active source of the interior object.
-         The KCM combo drives a QStackedWidget (the Background-tab pattern)
-         showing only the chosen source's controls, and the runtime paints
-         exactly that source - the others' values stay stored but inert.
-         Atlantis (default) paints the aquarium out of the box (it needs
-         3 or more desktops: the flat sheet keeps the virgin look); Model
-         paints the included example (ModelExample Fox) or the manual file,
-         and Off leaves the interior empty. All explicit choices.
-         Order: Off, Model, Image, Shape, Atlantis.-->
+    <!-- InteriorSource: the one active source. The KCM combo drives a
+         QStackedWidget showing only that source's controls; the runtime
+         paints exactly that source. Atlantis (default) needs 3+ desktops:
+         the flat sheet paints nothing inside. Model paints ModelExample
+         (Fox) or the manual file; Off leaves the interior empty.
+         Append-last.-->
     <entry name="InteriorSource" type="Enum">
       <default>Atlantis</default>
       <choices>
@@ -645,31 +515,23 @@
         <choice name="Christmas"/>
       </choices>
     </entry>
-    <!-- FloorReflectWindows / FloorReflectInterior: what the floor mirror
-         reflects besides the hull (the hull always reflects). Window layers
-         reuse each LayerQuad's SHARED materials and textures - one capture,
-         two consumers, zero extra grabs. The interior loads a SECOND copy of
-         its source while the floor shows (a 3D model loads twice; image and
-         shapes duplicate no capture). Both default true; with Floor off they
-         cost zero nodes (virgin-cube parity). Only an explicit false drops
-         that part of the reflection - unset/garbage keeps the default.-->
+    <!-- FloorReflectWindows / FloorReflectInterior: what the mirror reflects
+         besides the hull, which always reflects. Window layers share each
+         LayerQuad's materials, so no extra capture; the interior loads a
+         second copy while the floor shows (a 3D model loads twice). Both
+         factory true; with Floor off they cost no nodes. Only an explicit
+         false drops that part.-->
     <entry name="FloorReflectWindows" type="Bool">
       <default>true</default>
     </entry>
     <entry name="FloorReflectInterior" type="Bool">
       <default>true</default>
     </entry>
-    <!-- ModelExample: an included example model (contents/examples/)
-         overriding the interior model source. One example per model, all
-         binary .glb (the only format that animates, through the glTF
-         player); .gltf/.obj stay supported through the manual ModelFile.
-         Clownfish is the Sea Fish model by Vinish.dev (CC BY 4.0,
-         attribution embedded in clownfish.glb), animated with 2 clips.
-         Fox is the installation default: textured and animated (3 clips),
-         normalized by the auto-fit. None = the manual ModelFile field is
-         used. Stored as the integer index in kwinrc; these indexes remap
-         freely: the append-last rule protects PUBLISHED kwinrc values and
-         this project is not published yet.-->
+    <!-- ModelExample: an included model (contents/examples/) that overrides
+         the manual file; None uses ModelFile. All examples are binary .glb
+         (the animation player reads only .glb); Clownfish is the Sea Fish
+         model by Vinish.dev (CC BY 4.0, attribution inside the file); Fox is
+         the factory default. Append-last.-->
     <entry name="ModelExample" type="Enum">
       <default>Fox</default>
       <choices>
@@ -679,10 +541,8 @@
         <choice name="Fox"/>
       </choices>
     </entry>
-    <!-- Atlantis aquarium (Fuente = Atlantis, ref Compiz Cube Atlantis):
-         cardumen + agua + suelo marino + flora + burbujas.
-         Peces reales: .glb animados curados (Vinish.dev CC BY 4.0), sin modelar a mano.
-         Append-last rule: stored integer indexes in kwinrc never move.-->
+    <!-- Atlantis aquarium: school, water, seabed, flora and bubbles.
+         Append-last.-->
     <entry name="AtlantisFishOn" type="Bool">
       <default>true</default>
     </entry>
@@ -746,9 +606,9 @@
       <min>0</min>
       <max>2</max>
     </entry>
-    <!-- Breaching: seeded parabolic jumps out of the water (dolphin-style),
-         one fish at a time with a long cooldown. Rate 0 = never, 30 ~ one
-         event / 48 s, 100 ~ one / 20 s. Append-last. -->
+    <!-- Seeded parabolic jumps out of the water, one fish at a time with a
+         long cooldown. Rate 0 = never, 30 is one event per 48 s, 100 one
+         per 20 s. Append-last.-->
     <entry name="AtlantisBreachOn" type="Bool">
       <default>true</default>
     </entry>
@@ -758,9 +618,9 @@
       <max>100</max>
     </entry>
 
-    <!-- Christmas snow globe (InteriorSource.Christmas, append-last). Read
-         only while that source is active; the props are the CC0/CC-BY models
-         under contents/examples/xmas/ (see docs/ATTRIBUTIONS.md). -->
+    <!-- Christmas snow globe (InteriorSource.Christmas, append-last), read
+         only while that source is active. Props come from
+         contents/examples/xmas/ (see docs/ATTRIBUTIONS.md).-->
     <entry name="ChristmasTrees" type="Int">
       <default>4</default>
       <min>0</min>
@@ -802,15 +662,15 @@
         <choice name="Twinkle"/>
       </choices>
     </entry>
-    <!-- Low quality: simple shapes instead of the bundled .glb meshes, so the
-             effect needs nothing installed (no assimp, no assetimporter). -->
+    <!-- Simple shapes instead of the bundled .glb meshes, so no assimp is
+         needed.-->
     <entry name="LowQuality" type="Bool">
       <default>true</default>
     </entry>
-    <!-- Preset: one-click factory setups. While set, the runtime overlays
-             eight solid keys (Shape, gap, zoom, caps, background, interior,
-             floor); the KCM values underneath stay untouched. None/Custom =
-             the manual KCM values. New choices append last. -->
+    <!-- One-click factory setups. While set, the runtime overlays the solid
+         keys (shape, gap, zoom, caps, background, interior, floor); the KCM
+         values underneath stay untouched. None/Custom = the manual values.
+         Append-last.-->
     <entry name="Preset" type="Enum">
       <default>None</default>
       <choices>
@@ -824,8 +684,7 @@
       </choices>
     </entry>
     <!-- Idle camera turn: after Delay seconds without input the camera
-             orbits slowly (never past the turn range) until the next drag,
-             wheel or arrow key. -->
+         orbits slowly until the next drag, wheel or arrow key.-->
     <entry name="AutoRotate" type="Bool">
       <default>false</default>
     </entry>
@@ -834,36 +693,29 @@
       <min>0</min>
       <max>120</max>
     </entry>
-    <!-- Idle orbit speed in TURNS PER 10 SECONDS (real value, 0.01-5):
-             0.15 is a slow drift (5.4 deg/s), 1 is a full lap every 10 s. -->
+    <!-- Idle orbit speed in turns per 10 s: 0.15 is a slow drift (5.4
+         deg/s), 1 is a full lap every 10 s.-->
     <entry name="AutoRotateSpeed" type="Double">
       <default>0.15</default>
       <min>0.01</min>
       <max>5</max>
     </entry>
-    <!-- GlobeCapShare: percentage of the SPHERE'S AREA the two polar caps
-             take together (0-90, factory 35). Each cap half-angle is
-             acos(1 - share/100) radians (two caps cover (1-cos) of the
-             sphere), so 35 keeps 49.5 deg, 50 keeps 60 deg and 90 keeps
-             84.3 deg with an 11 deg band; the band is the rest of the
-             quarter turn. There is no per-desktop clamp and no rim floor:
-             this key is the only knob. 0 closes the band at the poles. Caps
-             off leaves the reserved polar area as a hole; the band never
-             grows into it. -->
+    <!-- Percentage of the sphere's area the two polar caps take together:
+         each half-angle is acos(1 - share/100). Factory 35 keeps 49.5 deg
+         per cap, 50 keeps 60 deg and 90 keeps 84.3 deg with an 11 deg band.
+         0 closes the band at the poles. There is no per-desktop clamp and no
+         rim floor.-->
     <entry name="GlobeCapShare" type="Int">
       <default>35</default>
       <min>0</min>
       <max>90</max>
     </entry>
-    <!-- StarPointDepth: inner/outer radius ratio of the even-count (6+)
-             star outline, in percent (40-95, factory 70). Only the
-             point-per-panel layout reads it: each desktop is folded over one
-             star point, and a lower value pulls the inner points towards the
-             axis, so the points get sharper and the desktops fold harder (the
-             fold is the outline's point angle, not a free tent). The outer
-             radius is solved from the ratio, so every side stays exactly half
-             a face wide at any depth and all 2N sides are covered; out-of-range
-             values clamp and garbage answers the factory depth. -->
+    <!-- Inner/outer radius ratio of the even-count (6+) star outline, in
+         percent. Only the point-per-panel layout reads it: lower values
+         sharpen the points and fold the desktops harder, since the fold is
+         the outline's point angle. The outer radius is solved from the
+         ratio, so every side stays half a face wide at any depth.
+         Out-of-range values clamp.-->
     <entry name="StarPointDepth" type="Int">
       <default>70</default>
       <min>40</min>

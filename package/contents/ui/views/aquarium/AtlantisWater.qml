@@ -4,8 +4,8 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Atlantis water: flat translucent sheet + two tiles scrolling via
-// Texture.positionU/V, plus a CPU swell (wall-attenuated, <= 1 % of the
+// Atlantis water: flat translucent sheet with two tiles scrolling through
+// Texture.positionU/V plus a CPU swell (wall-attenuated, <= 1 % of the
 // column). No shaders; Helpers isolated in AtlantisWaterMesh.qml.
 
 import QtQuick
@@ -28,9 +28,9 @@ Node {
   property int waterOpacity: 45
   property real mirrorStrength: 1
 
-  // Wave knobs: height % of the column (mapped x0.12 internally, hard-capped
-  // at 1 % of the column), phase speed multiplier, mesh quality
-  // (0 low / 1 auto LOD / 2 fine).
+  // Wave knobs: height % of the column (mapped x0.12, hard-capped at 1 % of
+  // the column), phase speed multiplier, mesh quality (0 low / 1 auto LOD /
+  // 2 fine).
   property int waveAmplitudePct: 0
   // Fine specular layer strength (0 = single-layer variant).
   property real sparkleOpacity: 0.12
@@ -38,21 +38,20 @@ Node {
   property int waterQuality: 1
 
   property bool meshWarned: false
-  property real waveClock: 0
 
   // Fast-spin swell add-on, quantised to four buckets (0 / 25 / 50 / 100 %
-  // of 1 % of the water column): rebuilds allocate buffers, so the mesh
-  // retunes only when the bucket changes; bucket 0 returns to the knob.
+  // of 1 % of the water column): the mesh retunes only when the bucket
+  // changes; bucket 0 returns to the knob.
   property real disturbance: 0
-  // Amplitude actually fed to the mesh. Assigned (not bound) so a disturbance
-  // tick never rebuilds the buffers on its own; both handlers below recompute
-  // it, and an unchanged value emits no signal.
+  // Amplitude actually fed to the mesh: assigned, not bound, so only the two
+  // handlers below recompute it (an unchanged value emits no signal) and a
+  // disturbance tick never rebuilds the buffers on its own.
   property real swellAmp: ampTotal
   onAmpTotalChanged: atlantisWater.rebuildMesh()
   onDisturbanceChanged: atlantisWater.rebuildMesh()
-  // The shake adds up to 1 % of the column on top of the knob
-  // (WaterDynamics.swellAmp owns the bucket table). The mesh keeps its
-  // static buffers: only the component table changes (retune).
+  // The shake adds up to 1 % of the column on the knob (WaterDynamics.
+  // swellAmp owns the bucket table); the mesh keeps its buffers and only
+  // retunes the component table.
   function rebuildMesh() {
     atlantisWater.swellAmp = WaterDynamics.swellAmp(atlantisWater.ampTotal, atlantisWater.usableHeight, atlantisWater.disturbance);
   }
@@ -63,13 +62,13 @@ Node {
   readonly property real sheetY: -halfY + (waterLevel / 100) * 2 * halfY
   readonly property real usableHeight: Math.max(0, sheetY + halfY)
   // Water-level circle of the ball (the disc the sheet must not leave);
-  // globeGeometry.js owns the sphere-circle math.
+  // globeGeometry.js owns the math.
   readonly property real sphereRadiusAtSheet: GlobeGeo.sphereRadiusAt(solid.globeRadius, sheetY)
   readonly property real ampTotal: WaterDynamics.waveAmplitudeTotal(usableHeight, waveAmplitudePct)
   readonly property real inradius: sphere ? sphereRadiusAtSheet : solid.wallRadius
   // Walls the sheet is clipped to (atlantisWater.js owns the shape choice):
-  // the drum, the ball and the point star bound a disc, the point star's
-  // being the inscribed one because its 2N outline is concave.
+  // drum, globe and point star bound a disc, inscribed for the star because
+  // its 2N outline is concave.
   readonly property var walls: WaterDynamics.sheetWalls(solid, sphereRadiusAtSheet)
   readonly property bool discWalls: walls.cylinder === true
 
@@ -89,11 +88,10 @@ Node {
   Component.onCompleted: atlantisWater.updateLod()
   readonly property var lodMesh: WaterDynamics.lodMesh(lod)
 
-  // Driven by the aquarium's single clock (30 Hz phase): minimal swell +
-  // two scrolling tile layers with real dt. The sheet stays level (no slosh).
+  // Driven by the aquarium's single clock (30 Hz phase): minimal swell and
+  // two scrolling tile layers with real dt; the sheet stays level (no slosh).
   function tickWater(dt) {
     const h = Math.min(0.10, Math.max(0.001, dt));
-    atlantisWater.waveClock += h;
     if (meshLoader.item !== null) {
       meshLoader.item.waveTime += h;
       meshLoader.item.updateWaves();
@@ -113,8 +111,8 @@ Node {
     source: "AtlantisWaterMesh.qml"
     onLoaded: {
       item.bindSolid(atlantisWater.solid);
-      // Bound, not set: a live shape change must swap the grid too (a stale
-      // N-gon at the point star would leave the solid at the notches).
+      // Bound, not set: a live shape change swaps the grid too (a stale N-gon
+      // at the point star would leave the solid at the notches).
       item.useDisc = Qt.binding(() => atlantisWater.discWalls);
       item.radius = Qt.binding(() => atlantisWater.inradius);
       item.rings = Qt.binding(() => atlantisWater.lodMesh.rings);

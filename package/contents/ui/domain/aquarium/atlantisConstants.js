@@ -4,37 +4,30 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Atlantis resolvers: pure JS, no KWin, no scene. A separate namespace so
-// core.js stays under 1000 lines.
+// Atlantis resolvers: pure JS, no KWin, no scene.
 
-// Clamped like schema ranges; garbage/null answers the schema default.
+// Schema defaults: every resolver answers one of these for null, garbage or
+// out-of-range values.
 const DEFAULT_ATLANTIS_FISH_COUNT = 7;
 const DEFAULT_ATLANTIS_FISH_SPEED = 1;
 const DEFAULT_ATLANTIS_WATER_LEVEL = 80;
 const DEFAULT_ATLANTIS_WATER_OPACITY = 45;
 const DEFAULT_ATLANTIS_SEED = 0;
 const DEFAULT_ATLANTIS_FISH_SIZE = 9;
-// Speed knob ends: the schema value scales around its own default (not a
-// straight line), so the factory setting is 1x and keeps the seeded cruise.
+// Speed knob ends (piecewise around the default, so the factory value is 1x).
 const FISH_SPEED_MIN_MULTIPLIER = 0.25;
 const FISH_SPEED_MAX_MULTIPLIER = 2.5;
-// Contain-fit box of every fish: height x (height * FISH_BODY_ASPECT), so the
-// visible length of each species lands in the same band and the collision
-// body derived from it is meaningful.
+// Contain-fit box of every fish: height x (height * FISH_BODY_ASPECT), so every
+// species lands in one visible-length band and their collision bodies compare.
 const FISH_BODY_ASPECT = 2.4;
 
-// Fast-spin disturbance: the camera's angular speed (deg/s) agitates the tank
-// only above SPIN_THRESHOLD_DEG, so a slow drag leaves the aquarium untouched.
-// SPIN_FULL_DEG maps to a full disturbance (1); above it the value saturates.
+// Fast-spin disturbance: camera angular speed (deg/s) agitates the tank only
+// above SPIN_THRESHOLD_DEG; SPIN_FULL_DEG is a full disturbance (1) and above
+// it the value saturates.
 const SPIN_THRESHOLD_DEG = 70;
 const SPIN_FULL_DEG = 260;
 
-// deg/s between two orientations (quaternion or [scalar, x, y, z] numbers)
-// dtMs apart: 2*acos(min(1, |dot|)). Plain numbers on purpose: a QML
-// value-type read aliases the live rotation, so every delta would read 0.
-//
-// A non-finite, zero or sub-millisecond interval answers 0 (too short to
-// measure), and so does a non-finite dot. ScreenView feeds the live camera.
+// Scalar components of a quaternion (reuses out when it is an array).
 function componentsOf(orientation, out) {
   if (Array.isArray(orientation)) {
     return orientation;
@@ -48,6 +41,10 @@ function componentsOf(orientation, out) {
   return target;
 }
 
+// deg/s between two orientations (quaternion or [scalar, x, y, z] numbers)
+// dtMs apart: 2*acos(min(1, |dot|)), from plain number arrays on purpose: a QML
+// value-type read aliases the live rotation, so every delta would read 0.
+// Non-finite input and intervals under 1 ms answer 0.
 function spinSpeedDeg(prev, cur, dtMs, prevOut, curOut) {
   const ms = Number(dtMs);
   if (prev === null || prev === undefined || cur === null || cur === undefined || !Number.isFinite(ms) || ms < 1) {
@@ -71,9 +68,8 @@ function spinDisturbance(speedDeg) {
   return Math.min(1, Math.max(0, t));
 }
 
-// Range check shared by the integer and floating resolvers: KConfig hands
-// strings, so reject non-finite and out-of-range values (garbage -> default)
-// and hand the number back untouched.
+// Range check shared by every resolver: KConfig hands strings, so non-finite
+// and out-of-range values answer the schema default.
 function clampNumber(value, min, max, def) {
   if (value === undefined || value === null) {
     return def;
@@ -94,10 +90,9 @@ function atlantisFishSize(value) {
   return clampNumber(value, 4, 60, DEFAULT_ATLANTIS_FISH_SIZE);
 }
 
-// Fish speed: the schema value 0..5 maps LINEARLY onto a multiplier
-// 0.25..2.5 (garbage/null -> the schema default's multiplier). The multiplier
-// scales the whole school; each fish keeps its seeded cruise speed as the
-// variety source.
+// Fish speed: the schema value 0..5 maps piecewise-linearly onto a multiplier
+// 0.25..2.5, with the pivot at the default (1x). It scales the whole school;
+// each fish keeps its seeded cruise speed as the variety source.
 function atlantisFishSpeed(value) {
   const v = clampNumber(value, 0, 5, DEFAULT_ATLANTIS_FISH_SPEED);
   const pivot = DEFAULT_ATLANTIS_FISH_SPEED;
@@ -134,8 +129,8 @@ function atlantisBubblesOn(value) {
   return value !== false;
 }
 
-// Seed for deterministic placement / wander / bubble emission: a new value
-// re-rolls the school and the pool (schema range, garbage -> default).
+// Seed for placement, wander and bubble emission: a new value re-rolls the
+// school and the pool.
 function atlantisSeed(value) {
   return clampNumber(value, 0, 999999, DEFAULT_ATLANTIS_SEED);
 }
@@ -170,22 +165,21 @@ function atlantisBreachRate(value) {
   return clampNumber(value, 0, 100, DEFAULT_ATLANTIS_BREACH_RATE);
 }
 
-// Volume gate: the interior (aquarium or snow globe) paints only when the
-// solid really closes at the current desktop count. Cube.volumeClosed is the
-// single source (the flat sheet and the 1-2 desktop star are open; the drum
-// keeps its 3 slots, Globe is a ball and Star closes from 3 panels up).
-// Garbage input answers false (no interior behind an unknown shape).
+// Volume gate: the interior (aquarium or snow globe) paints only where the
+// solid closes at the current desktop count; Cube.volumeClosed is the single
+// source (the flat sheet and the 1-2 desktop star are open; the drum, the
+// globe and a 3+ desktop star close). Anything but true answers false.
 function atlantisVolumeOk(volumeClosed) {
   return volumeClosed === true;
 }
 
-// Fish species pool: 9 models, distinct while the index is under the pool,
-// wrapped past it. Skinned except the three Vinish models; jump: false marks
-// species that never breach; attack: "" disables the proximity attack.
+// Fish species pool: 9 models, wrapped past the pool length. Skinned except the
+// three Vinish models; jump: false marks species that never breach; attack: ""
+// disables the proximity attack.
 //
 // The shipped .glb files are RuntimeLoader-readable: float32 rotations, PNG
 // textures, no meshopt or KTX2, and no stray scene nodes (Qt paints every
-// scene node it finds). Licences and provenance live in REUSE.toml.
+// node). Licences and provenance live in REUSE.toml.
 const FISH_POOL = [
   { path: "examples/clownfish.glb", axis: "Zp", size: 0, clips: ["Swim", "Idle"], attack: "", roll: 0, pitchOff: 0 },
   { path: "examples/clownfish-vuena.glb", axis: "Zp", size: 0, clips: ["swim", "swim_fast"], attack: "", roll: 0, pitchOff: 0, skinned: true },

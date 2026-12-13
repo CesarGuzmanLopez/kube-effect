@@ -4,11 +4,10 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Aquarium mirror: the reflected school copies the leader transforms (no
-// second Boids, no second file read): bindings only, Qt owns the delegates.
-// Single responsibility: the mirror view. The school (knobs, registry,
-// materials) and the leader (transforms, models) arrive as whole objects,
-// the same pattern Aquarium uses for its solid.
+// Aquarium mirror: bindings only, the reflected school copies the leader
+// transforms (no second Boids, no second file read). The school (knobs,
+// registry, materials) and the leader (transforms, models) arrive as whole
+// objects; Qt owns the delegates.
 
 pragma ComponentBehavior: Bound
 
@@ -28,8 +27,6 @@ Node {
   property var school: null
   property var leader: null
 
-  // The reflected school copies the leader transforms (no second Boids, no
-  // second file read): bindings only, Qt owns the delegates.
   Repeater3D {
     model: mirror.school.active && mirror.school.following && mirror.leader !== null && mirror.leader !== undefined ? mirror.leader.fishState.length : 0
     delegate: Node {
@@ -40,8 +37,8 @@ Node {
       position: leaderNode !== null ? leaderNode.position : Qt.vector3d(0, 0, 0)
       rotation: leaderNode !== null ? leaderNode.rotation : Qt.quaternion(1, 0, 0, 0)
       // FloorMirror's node (scale 1,-1,1 at 2*planeY) is the reflection
-      // itself: copy the leader's scale verbatim. A second Y flip here
-      // would cancel the flip and the reflected school would swim upright.
+      // itself: copy the leader's scale verbatim, a second Y flip here would
+      // cancel it and the reflected school would swim upright.
       scale: leaderNode !== null ? leaderNode.scale : Qt.vector3d(1, 1, 1)
       // One Loader per reflected fish, parsed only while the leader draws
       // a real model: a copy never loads behind a leader fallback.
@@ -72,9 +69,8 @@ Node {
           width: 1,
           length: 1
         })
-      // The reflection copies the leader delegate's OWN state, never the
-      // quality knobs: fallback needs the leader shown AND falling back, so
-      // a high-quality tank never shows a sprite fish in the mirror.
+      // Copies the leader delegate's own state, never the quality knobs: the
+      // sprite shows only where the leader shows AND falls back.
       readonly property var leaderModelNow: mirror.leader !== null && mirror.leader !== undefined && mirror.leader.fishModels[index] !== undefined ? mirror.leader.fishModels[index] : null
       readonly property bool fallback: leaderNode !== null && leaderNode.fallback === true && leaderNode.shown === true
       // Same size as the leader quad (the contain-fit box is the body).
@@ -98,6 +94,4 @@ Node {
       Component.onDestruction: mirror.school.unregister(index, mirrorRoot)
     }
   }
-
-  // Quaternion helper (pure maths; the swim step composes yaw/pitch/roll).
 }

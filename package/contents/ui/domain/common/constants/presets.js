@@ -6,10 +6,9 @@
 .import "./background.js" as BackgroundMod
 .import "./interior.js" as InteriorMod
 
-// Preset (main.xml order): one-click factory setups. None/Custom answer
-// the manual KCM values; the five factory presets overlay eight solid keys
-// (Shape, gap, zoom, caps, background, interior, floor) at runtime. Enum
-// values are the stored kwinrc indexes, so they reuse the source tables.
+// Preset (main.xml order): None/Custom answer the manual KCM values; the five
+// factory presets overlay eight solid keys (Shape, gap, zoom, caps, background,
+// interior, floor) at runtime. Values are the stored kwinrc indexes.
 const Preset = {
   None: 0,
   Classic: 1,
@@ -22,10 +21,9 @@ const Preset = {
 
 const DEFAULT_PRESET = Preset.None;
 
-// Virgin cube, glued cube, drum, aquarium and snow globe. The snow globe
-// keeps both spherical caps ON: they close the reserved polar area and each
-// side paints its own Caps-tab background (the preset never picks one); gap 0
-// glues faces together.
+// Classic, glued cube, drum, aquarium and snow globe. The snow globe keeps
+// both spherical caps ON: they close the reserved polar area and each side
+// paints its own Caps-tab background (the preset never picks one).
 function presetTable(value) {
   if (value === Preset.Classic) {
     return {

@@ -3,20 +3,17 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Cylinder arc mesh holder: ONE ProceduralMesh shared by every face through
-// Model.geometry; Qt requires source "" when custom geometry is set.
-// Zero-size Item root: a Loader only loads Item-based components.
+// Cylinder arc mesh holder: one ProceduralMesh shared by every face through
+// Cube.faceMesh, with source "" because custom geometry needs it. Zero-sized
+// Item root: a Loader only loads Item-based components.
 
 // Helpers imported ONLY here: Cube loads this through a Loader, so a missing
 // module fails the Loader alone and the faces keep the flat #Rectangle.
 
 // arcGeometry.js contract: arc length exactly W or the texture compresses;
-// isometric UVs (u = s/W, v = t/H, bottom-left origin), radial normals, CCW
-// from outside; centred node, axis at (0, 0, -R).
-
-// Faces differ only by position/eulerRotation.y: distinct transparent-pass
-// sort centroids. The mesh rebuilds only when (faceWidth, faceHeight,
-// radius) change.
+// UVs u = s/W, v = t/H from the bottom-left, radial normals, CCW from
+// outside; node centred, drum axis at (0, 0, -R), pixel units. Bad inputs
+// answer empty arrays.
 
 import QtQuick
 import QtQuick3D.Helpers
@@ -31,13 +28,12 @@ Item {
   width: 0
   height: 0
 
-  // Bound by Cube.qml through the Loader; segments fixed at CYLINDER_SEGMENTS.
+  // Bound by Cube.qml through the Loader.
   property real faceWidth: 1
   property real faceHeight: 1
   property real radius: 0
   property int segments: Constants.CYLINDER_SEGMENTS
 
-  // One object with the four arrays; the mesh reads them without re-running the trigonometry.
   readonly property var arcGeometry: ArcGeo.cylinderArcGeometry(faceWidth, faceHeight, radius, segments)
 
   property ProceduralMesh mesh: ProceduralMesh {

@@ -5,7 +5,7 @@
 
 // Atlantis bubble emission (pure JS): footprint walls, emission points and
 // respawn state. Node registration and painting stay in AtlantisBubbles.qml;
-// `draw` is the caller's seeded RNG (in [0, 1)).
+// `draw` is the caller's seeded RNG in [0, 1).
 
 .import "../common/geometry/hullGeometry.js" as Hull
 .import "../common/geometry/wallGeometry.js" as WallGeo
@@ -13,13 +13,13 @@
 
 // Fresh footprint walls (read-only): the drum radius, the point star's
 // inscribed disc or the N-gon half-planes of the interior wall (Polygon and
-// the folded Star share the core walls). The optional ceilingY is the highest
-// point the pool reaches (the water surface): on the globe the disc is
-// clamped by the sphere there, so no bubble side leaves the ball.
+// the folded Star share the core walls). ceilingY is the highest point the
+// pool reaches (the water surface): on the globe the sphere clamps the disc
+// there, so no bubble side leaves the ball.
 function footprintWalls(solid, ceilingY) {
   const s = solid;
-  // Sphere-active only: a globe whose lune mesh failed keeps the flat
-  // polygon walls the tank resolved (apothem, no ball).
+  // Sphere-active only: a globe whose lune mesh failed keeps the tank's flat
+  // polygon walls (apothem, no ball).
   if (s.globeActive === true) {
     const r = s.globeRadius;
     const band = GlobeGeo.globeBandRadius(r);
@@ -62,9 +62,9 @@ function emissionPoint(walls, draw, halfDiag) {
   return Hull.samplePoint(walls, draw, halfDiag + 4);
 }
 
-// Pool floor: the band floor on the globe (a little above the seabed plane)
-// and 4 px above the solid floor otherwise. The ball's floor sits at -R/2,
-// far above -R, so bubbles never start under the seabed or outside the ball.
+// Pool floor: the globe's band floor (just above the seabed plane) or 4 px
+// above the solid floor. The ball's floor sits at -R/2, far above -R, so
+// bubbles never start under the seabed or outside the ball.
 function poolStartY(halfY, sphere, radius) {
   const h = Number(halfY);
   if (sphere === true) {

@@ -4,10 +4,9 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
-// Aquarium school fish: one simulated fish (mesh holder or sprite
-// fallback). Single responsibility: the school view delegate. Simulation
-// state arrives as the whole school object, the pattern Aquarium uses for
-// its solid; the activation model (Repeater) stays in Aquarium.qml.
+// Aquarium school fish: one simulated fish (mesh holder or sprite fallback).
+// Simulation state arrives as the whole school object; the activation
+// Repeater stays in Aquarium.qml.
 
 pragma ComponentBehavior: Bound
 
@@ -26,9 +25,8 @@ Node {
   // --- inputs (bound by the Repeater site) -------------------------------
   required property int index
   property var school: null
-  // Only the .glb read is staggered (delay grows with the index): the
-  // delegate exists from the start, and piling loads into one frame
-  // would block the compositor.
+  // Only the .glb read is staggered (index * 120 ms): the delegate exists
+  // from the start and the loads never pile into one frame.
   property bool shown: false
   Timer {
     interval: fishRoot.index * 120
@@ -78,18 +76,17 @@ Node {
     }
     onItemChanged: fishRoot.school.register(fishRoot.index, fishRoot, fishModelLoader.item)
   }
-  // Zero-dependency fallback: camera-facing sprite quad; the inverse
-  // scale cancels the variant scale, so numbers are plain pixels. A
-  // holder failing INSIDE asks for it through its own modelFailed flag.
+  // Zero-dependency fallback: camera-facing sprite quad; the inverse scale
+  // cancels the variant scale, so numbers are plain pixels. A holder failing
+  // inside asks for it through its own modelFailed flag.
   readonly property bool fallback: fishRoot.school.lowQuality || fishModelLoader.status === Loader.Error || (fishModelLoader.item !== null && fishModelLoader.item.modelFailed === true)
   readonly property real fbLength: fishRoot.school.budget() * Atlantis.FISH_BODY_ASPECT * fishRoot.variant.height
   Node {
     id: fallbackFish
     visible: fishRoot.fallback && fishRoot.shown
     scale: Qt.vector3d(1 / Math.max(0.01, Math.abs(fishRoot.scale.x)), 1, 1 / Math.max(0.01, Math.abs(fishRoot.scale.z)))
-    // 2D sprite: the quad always faces the camera, so the fish keeps its
-    // size and never turns edge-on. The reflection draws the same quad
-    // with mirrorSpriteEuler, so both schools show one picture.
+    // Always camera-facing: the fish keeps its size and never turns edge-on;
+    // the reflection draws the same quad with mirrorSpriteEuler.
     Model {
       source: "#Rectangle"
       pickable: false
@@ -104,11 +101,4 @@ Node {
   // into it, and with LowQuality the loader callbacks never run.
   Component.onCompleted: fishRoot.school.register(fishRoot.index, fishRoot, fishModelLoader.item)
   Component.onDestruction: fishRoot.school.unregister(index, fishRoot)
-
-  // Quaternion helper (pure maths; the pose composes yaw/pitch/roll).
-  function axisAngle(x, y, z, deg) {
-    const half = deg * Math.PI / 360;
-    const s = Math.sin(half);
-    return Qt.quaternion(Math.cos(half), x * s, y * s, z * s);
-  }
 }

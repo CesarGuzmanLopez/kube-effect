@@ -4,10 +4,9 @@
 """Hunt the QML/JS runtime errors qmllint cannot see.
 
 The effect is pure QML + JS, so a function body that names a variable it never
-declared fails ONLY at runtime: QML throws ReferenceError on the first call,
-the rest of the function never runs, and the scene silently keeps its initial
-state (the 0.1 regression froze every fish at the origin this way, in both the
-sprite and the .glb path, while the whole test suite stayed green).
+declared fails ONLY at runtime: QML throws ReferenceError on the first call, the
+rest of the function never runs, and the scene silently keeps its initial state
+with the test suite green.
 
 Two checks, both static, both on function bodies only:
   free   an identifier that is neither a parameter, nor a local declaration,
