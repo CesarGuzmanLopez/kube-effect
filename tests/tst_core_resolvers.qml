@@ -234,6 +234,14 @@ TestCase {
     // The flag is stricter than truthiness: only true flips it.
     compare(Constants.lowQualityEffective(false, "true"), false);
     compare(Constants.lowQualityEffective(false, 1), false);
+    compare(Constants.lowQualityEffective(false, undefined), false);
+    compare(Constants.lowQualityEffective(true, undefined), true);
+    // Strict booleans: a string is not the switch (a hand-edited kwinrc);
+    // with the factory default false both answers are the same value, so the
+    // contract is "non-boolean input never turns the switch ON".
+    compare(Constants.lowQuality(0), false);
+    compare(Constants.lowQuality("false"), false);
+    compare(Constants.lowQuality("true"), false);
   }
 
   function test_facade_exports_all() {

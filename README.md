@@ -130,7 +130,7 @@ KWin / Plasma 6.5+ on Wayland (Qt 6.9; 6.7+ recommended for the per-screen
 APIs), the QtQuick3D module of Qt 6 and **assimp**. `qt6-quick3d` lists
 assimp as optional: without it Qt rejects every .glb, and the effect switches
 the aquarium and the snow globe to their sprites and simple props by itself
-(one `kube-effect:` journal line names assimp). The default 360 background is
+(each affected subsystem logs one `kube-effect:` line naming assimp). The default 360 background is
 an EXR and needs Qt's EXR image plugin.
 
 | Distro | Required | Optional | EXR plugin |

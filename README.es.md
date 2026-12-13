@@ -137,8 +137,9 @@ espejo, tapas activas, capas de ventana apagadas, caras opacas en reposo y a
 KWin / Plasma 6.5+ en Wayland (Qt 6.9; 6.7+ recomendado por las APIs por
 pantalla), el módulo QtQuick3D de Qt 6 y **assimp**. `qt6-quick3d` declara
 assimp como opcional: sin él Qt rechaza todos los .glb y el efecto pasa solo
-el acuario y la bola de nieve a sus sprites y props simples (una línea del
-journal que empieza por `kube-effect:` nombra assimp). El fondo 360° de
+el acuario y la bola de nieve a sus sprites y props simples (cada subsistema
+afectado escribe una línea del journal que empieza por `kube-effect:` y nombra
+assimp). El fondo 360° de
 fábrica es EXR y necesita el plugin de imagen EXR de Qt.
 
 | Distro | Necesario | Opcional | Plugin EXR |

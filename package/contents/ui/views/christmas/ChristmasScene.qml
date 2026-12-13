@@ -69,6 +69,19 @@ Node {
       console.warn("kube-effect: interior model failed (" + text + "); the snow globe switches to simple prop meshes");
     }
   }
+  // A prop (or the central Loader) that never produced an item asks for the
+  // simple meshes. It must NOT flip the gate itself: the gate empties the
+  // Repeater3D models, and shrinking a repeater deletes its delegates, i.e.
+  // the Loader whose statusChanged is on the stack. One journal line per
+  // activation (modelWarned) and the flip lands on the next turn.
+  function noteModelUnavailable() {
+    if (scene.modelWarned) {
+      return;
+    }
+    scene.modelWarned = true;
+    failureGate.restart();
+  }
+
   // Applies the failure gate on the next event-loop turn: noteModelFailure
   // arrives from a prop's own handler, and switching the quality there would
   // delete that prop mid-call. The Timer dies with the scene.
@@ -168,9 +181,8 @@ Node {
         source: "../../scene/model/InteriorModel.qml"
         onStatusChanged: {
           if (status === Loader.Error && !scene.modelWarned) {
-            scene.modelWarned = true;
-            // No item exists: flipping the quality here deletes nothing alive.
-            scene.modelFailed = true;
+            // Deferred flip: this Loader is inside the gate it feeds.
+            scene.noteModelUnavailable();
             console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils missing?); the snow globe switches to simple prop meshes");
           }
         }

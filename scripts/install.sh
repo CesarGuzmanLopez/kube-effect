@@ -129,17 +129,17 @@ sudo_ready() { # ask for sudo only when a root step is about to run
   sudo -v <&3 || die "sudo was refused"
 }
 
-run_root() {
+run_root() { # root steps never read stdin: a piped script keeps its bytes
   if [ "$(id -u)" -eq 0 ]; then
-    run "$@"
+    run_nostdin "$@"
     return
   fi
   if [ "$dry_run" -eq 1 ]; then
-    run sudo "$@"
-    return
+    printf '  would run: sudo %s </dev/null\n' "$(quote_cmd "$@")"
+    return 0
   fi
   sudo_ready
-  run sudo "$@"
+  run_nostdin sudo "$@"
 }
 
 ask() { # ask "question" -> 0 yes, 1 no; no terminal means yes
@@ -163,10 +163,14 @@ while [ $# -gt 0 ]; do
   --no-deps) with_deps=0 ;;
   --ref)
     [ $# -ge 2 ] || die_usage "--ref needs a value"
+    case $2 in -*) die_usage "--ref needs a tag or branch, not another flag" ;; esac
     ref=$2
     shift
     ;;
-  --ref=*) ref=${1#*=} ;;
+  --ref=*)
+    ref=${1#*=}
+    case $ref in "" | -*) die_usage "--ref needs a tag or branch" ;; esac
+    ;;
   -h | --help)
     usage
     exit 0
@@ -198,6 +202,7 @@ detect_distro() {
   esac
   if [ -z "$pm" ]; then
     local token
+    # shellcheck disable=SC2086 # ID_LIKE is a space-separated list by design
     for token in $os_like; do
       case $token in
       arch) pm=pacman ;;
@@ -341,15 +346,22 @@ resolve_source() {
   if [ -n "$ref" ]; then
     clone_cmd+=(--branch "$ref")
   fi
+  # The tarball path is GitHub-only (/archive/<ref>.tar.gz): a mirror of the
+  # repository needs git, never KUBE_REPO + curl.
+  local -a fetch=(curl -fsSL)
+  case $REPO in
+  https://*) fetch+=(--proto '=https' --tlsv1.2) ;;
+  *) warn "KUBE_REPO is not https; the tarball download is not TLS-pinned" ;;
+  esac
   if [ "$dry_run" -eq 1 ]; then
     # Nothing is fetched: print the planned paths and commands only.
     work_dir="${TMPDIR:-/tmp}/kube-effect-install.XXXXXX"
     if [ "$mode" = git ]; then
-      run git "${clone_cmd[@]}" "$REPO" "$work_dir/src"
+      run_nostdin git "${clone_cmd[@]}" "$REPO" "$work_dir/src"
       src_dir="$work_dir/src"
     else
-      run curl -fsSL -o "$work_dir/src.tar.gz" "$(tarball_url)"
-      run tar -xzf "$work_dir/src.tar.gz" -C "$work_dir"
+      run_nostdin "${fetch[@]}" -o "$work_dir/src.tar.gz" "$(tarball_url)"
+      run_nostdin tar -xzf "$work_dir/src.tar.gz" -C "$work_dir"
       src_dir="$work_dir/kube-effect-<version>"
     fi
     return 0
@@ -363,7 +375,7 @@ resolve_source() {
     run_nostdin git "${clone_cmd[@]}" "$REPO" "$work_dir/src" || die "git clone failed"
     src_dir="$work_dir/src"
   else
-    run_nostdin curl -fsSL -o "$work_dir/src.tar.gz" "$(tarball_url)" || die "download failed"
+    run_nostdin "${fetch[@]}" -o "$work_dir/src.tar.gz" "$(tarball_url)" || die "download failed"
     run_nostdin tar -xzf "$work_dir/src.tar.gz" -C "$work_dir" || die "extract failed"
     src_dir=$(find "$work_dir" -maxdepth 1 -mindepth 1 -type d -name 'kube-effect-*' | head -1)
     [ -n "$src_dir" ] || die "the tarball did not contain a kube-effect-* directory"
@@ -385,6 +397,21 @@ detect_versions() {
   fi
   if [ -z "$out" ] && [ -x /usr/lib/qt6/bin/qtpaths ]; then
     out=$(/usr/lib/qt6/bin/qtpaths --qt-version 2>/dev/null) || out=""
+  fi
+  if [ -z "$out" ]; then
+    # Runtime-only systems ship no qtpaths6 (Debian puts it in
+    # qt6-base-dev-tools): ask the package database for the runtime version.
+    case $pm in
+    apt)
+      for p in libqt6core6t64 libqt6core6; do
+        out=$(dpkg-query -W -f='${Version}' "$p" 2>/dev/null) || out=""
+        [ -n "$out" ] && break
+      done
+      ;;
+    pacman) out=$(pacman -Q qt6-base 2>/dev/null | awk '{print $2}') || out="" ;;
+    dnf) out=$(rpm -q --qf '%{VERSION}' qt6-qtbase 2>/dev/null) || out="" ;;
+    zypper) out=$(rpm -q --qf '%{VERSION}' libQt6Core6 2>/dev/null) || out="" ;;
+    esac
   fi
   qt_version=$(printf '%s' "$out" | grep -oE '[0-9]+(\.[0-9]+)+' | head -1) || qt_version=""
 }
@@ -501,9 +528,17 @@ install_effect() {
   [ "$system_install" -eq 1 ] && show_args+=(--global)
   if kpackagetool6 "${show_args[@]}" --show "$EFFECT_ID" >/dev/null 2>&1; then
     action=--upgrade
-    note "effect: already installed, upgrading"
+    if [ "$dry_run" -eq 1 ]; then
+      note "effect: already installed; would upgrade"
+    else
+      note "effect: already installed, upgrading"
+    fi
   else
-    note "effect: installing"
+    if [ "$dry_run" -eq 1 ]; then
+      note "effect: would install"
+    else
+      note "effect: installing"
+    fi
   fi
   if [ "$system_install" -eq 1 ]; then
     run_root kpackagetool6 --global --type KWin/Effect "$action" "$pkg_dir" || die "kpackagetool6 failed"
@@ -531,15 +566,25 @@ configure() {
     warn "kwriteconfig6 is missing (KConfig); set [Effect-$EFFECT_ID] LowQuality=false and [Plugins] ${EFFECT_ID}Enabled=true in $cfg by hand"
     return 0
   fi
-  # Only these two keys: every other value in the file stays untouched.
+  # Only these two keys: every other value in the file stays untouched. A
+  # failed write must never read as "configured".
+  local rc=0
   if [ "$system_install" -eq 1 ]; then
-    run_root kwriteconfig6 --file "$cfg" --group "Effect-$EFFECT_ID" --key LowQuality false
-    run_root kwriteconfig6 --file "$cfg" --group Plugins --key "${EFFECT_ID}Enabled" true
+    run_root kwriteconfig6 --file "$cfg" --group "Effect-$EFFECT_ID" --key LowQuality false || rc=1
+    run_root kwriteconfig6 --file "$cfg" --group Plugins --key "${EFFECT_ID}Enabled" true || rc=1
   else
-    run kwriteconfig6 --file "$cfg" --group "Effect-$EFFECT_ID" --key LowQuality false
-    run kwriteconfig6 --file "$cfg" --group Plugins --key "${EFFECT_ID}Enabled" true
+    run kwriteconfig6 --file "$cfg" --group "Effect-$EFFECT_ID" --key LowQuality false || rc=1
+    run kwriteconfig6 --file "$cfg" --group Plugins --key "${EFFECT_ID}Enabled" true || rc=1
   fi
-  note "configured $cfg: LowQuality=false, ${EFFECT_ID}Enabled=true"
+  if [ "$rc" -ne 0 ]; then
+    warn "could not write both keys into $cfg; set [Effect-$EFFECT_ID] LowQuality=false and [Plugins] ${EFFECT_ID}Enabled=true by hand"
+    return 1
+  fi
+  if [ "$dry_run" -eq 1 ]; then
+    note "would configure $cfg: LowQuality=false, ${EFFECT_ID}Enabled=true"
+  else
+    note "configured $cfg: LowQuality=false, ${EFFECT_ID}Enabled=true"
+  fi
   note ""
   note "Apply it to the running session:"
   note "  qdbus6 org.kde.KWin /KWin reconfigure"
@@ -548,6 +593,16 @@ configure() {
 }
 
 # ----------------------------------------------------------------- main ---
+# Root never owns a desktop session: a per-user install would land in /root
+# and the running KWin would never see it. Make the mode explicit instead.
+if [ "$(id -u)" -eq 0 ] && [ "$system_install" -eq 0 ]; then
+  if [ "$dry_run" -eq 1 ]; then
+    warn "running as root: a real run would stop here (pass --system)"
+  else
+    die "running as root: pass --system for a system-wide install, or run the installer as your desktop user"
+  fi
+fi
+
 detect_distro
 if [ -z "$pm" ]; then
   generic_hint
@@ -564,8 +619,13 @@ note "source: $src_origin"
 
 install_deps
 install_effect
-configure
+# A failed kwinrc write is a warning: the effect itself is already installed.
+configure || true
 
 note ""
-note "done. Enable the effect in System Settings -> Desktop Effects if it is still off,"
-note "and disable the built-in Cube (both register Meta+C)."
+if [ "$dry_run" -eq 1 ]; then
+  note "dry run: nothing was installed or written."
+else
+  note "done. Enable the effect in System Settings -> Desktop Effects if it is still off,"
+  note "and disable the built-in Cube (both register Meta+C)."
+fi

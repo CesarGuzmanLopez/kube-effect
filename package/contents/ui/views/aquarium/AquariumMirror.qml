@@ -49,8 +49,8 @@ Node {
         onLoaded: {
           item.sceneParent = Qt.binding(() => mirrorRoot);
           // One journal line per activation: the reflection reports through
-          // the leader's gate, never a second time for the same library.
-          item.warningSink = Qt.binding(() => mirror.leader !== null && mirror.leader !== undefined ? mirror.leader : mirror.school);
+          // the leader's gate (failureSink), never twice for one library.
+          item.warningSink = Qt.binding(() => mirror.school.failureSink);
           item.modelFile = Qt.binding(() => mirrorRoot.leaderModel !== null && mirrorRoot.leaderModel !== undefined ? mirrorRoot.leaderModel.modelFile : "");
           item.playback = Qt.binding(() => false);
           item.mirrorCopy = Qt.binding(() => true);

@@ -46,10 +46,10 @@ Node {
       source: "../../scene/model/InteriorModel.qml"
       onStatusChanged: {
         if (status === Loader.Error && !prop.globe.modelWarned) {
-          prop.globe.modelWarned = true;
-          // No item exists: flipping the quality here deletes nothing alive.
-          prop.globe.modelFailed = true;
-          console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils missing?); the snow-globe props stay hidden");
+          // The scene defers the flip: doing it here would empty the
+          // Repeater3D models and delete this delegate mid-handler.
+          prop.globe.noteModelUnavailable();
+          console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils missing?); the snow globe switches to simple prop meshes");
         }
       }
       onLoaded: {

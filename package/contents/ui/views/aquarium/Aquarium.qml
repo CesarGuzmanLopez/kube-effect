@@ -89,6 +89,9 @@ Node {
   // Both schools paint the sprite fish: requested LowQuality (no .glb attempt
   // at all) OR a load that already failed (assimp missing, undecodable file).
   readonly property bool lowQualityEffective: Quality.lowQualityEffective(aquarium.lowQuality, aquarium.modelFailed)
+  // Journal/gate owner: the reflection reports through its leader, so the
+  // same missing library logs one line per activation, not one per school.
+  readonly property var failureSink: aquarium.followAquarium !== null && aquarium.followAquarium !== undefined ? aquarium.followAquarium.failureSink : aquarium
   readonly property bool simulating: active && !following && fishState.length > 0
 
   onActiveChanged: active ? initFish() : clearFish()
@@ -121,6 +124,18 @@ Node {
       }
     }
     aquarium.poolAttacks = any;
+  }
+
+  // A fish Loader that never produced an item asks for the sprite school:
+  // deferred, because the caller sits inside the Loader the gate would
+  // deactivate. One line per activation for the whole school.
+  function noteModelUnavailable() {
+    if (aquarium.modelWarned) {
+      return;
+    }
+    aquarium.modelWarned = true;
+    failureGate.restart();
+    console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils or assimp missing?); the school switches to sprite fish");
   }
 
   // One failure message per activation for every fish holder.

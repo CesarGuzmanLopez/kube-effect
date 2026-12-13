@@ -214,8 +214,8 @@ Node {
   readonly property int christmasSeed: Christmas.christmasSeed(christmasSeedRaw)
   readonly property int christmasLightMode: Christmas.christmasLightMode(christmasLightModeRaw)
   // --- Resolved: Atlantis tank (pure helpers; garbage -> schema default) ---
-  // LowQuality: an explicit request OR a failed .glb load makes the scene
-  // paint its sprite/simple variant (Aquarium/Christmas own the failure flag).
+  // LowQuality REQUEST (resolved kcfg). The failure fallback is the scene's
+  // own: Aquarium/ChristmasScene add lowQualityEffective from their load gate.
   readonly property bool lowQuality: Constants.lowQuality(interior.lowQualityRaw)
   readonly property bool atlantisFishOn: Atlantis.atlantisFishOn(atlantisFishOnRaw)
   readonly property int atlantisFishCount: Atlantis.atlantisFishCount(atlantisFishCountRaw)

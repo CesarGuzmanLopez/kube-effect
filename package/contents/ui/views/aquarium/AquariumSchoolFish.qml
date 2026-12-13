@@ -52,11 +52,10 @@ Node {
     // Low quality (requested or failed) never loads the mesh at all.
     active: !fishRoot.school.lowQualityEffective
     onStatusChanged: {
-      if (status === Loader.Error && !fishRoot.school.modelWarned) {
-        fishRoot.school.modelWarned = true;
-        // No item exists: flipping the quality here deletes nothing alive.
-        fishRoot.school.modelFailed = true;
-        console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils or assimp missing?); the school switches to sprite fish");
+      // The sink defers the flip: the gate would deactivate this very Loader
+      // from inside its own status handler.
+      if (status === Loader.Error) {
+        fishRoot.school.failureSink.noteModelUnavailable();
       }
     }
     onLoaded: {

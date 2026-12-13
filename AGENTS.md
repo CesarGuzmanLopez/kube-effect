@@ -333,8 +333,9 @@ resuelven desde la carpeta del QML que las declara.
   `StarPointDepth=70`,
   `InteriorSpin=false`, `LowQuality=false` (modelos .glb incluidos; un fallo de
   carga —sin assimp o archivo ilegible— cambia la escena a su variante
-  sprite/simple sola, con UN aviso que nombra assimp, y no reintenta; la flora
-  sigue leyendo .glb y necesita assimp),
+  sprite/simple sola, con un aviso por subsistema (acuario, bola, flora) que
+  nombra assimp, y no reintenta; la flora sigue leyendo .glb y necesita
+  assimp),
   `InteriorSource=Atlantis`, `ModelExample=Fox`, `ModelScale=0.8`,
   `AtlantisFishCount=7`, `AtlantisFishSize=9`, `AtlantisFishSpeed=1.0`,
   `attack: ""` en todas las especies (evento de proximidad apagado).
