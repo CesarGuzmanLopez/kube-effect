@@ -41,12 +41,16 @@ Item {
   property int segments: Constants.CYLINDER_SEGMENTS
   // Follows cube.cylinderActive: disc over the drum, N-gon over the polygon.
   property bool useDisc: false
-  // Folded star (3-4 desktops and odd counts): the lid is a gear joining the
-  // ring corners (gearOuter) and the crease (gearInner), so it follows the
-  // folded wall.
+  // Folded star (3-4 desktops and odd counts): the lid walks the folded wall
+  // (crease gearInner, panel corner gearCorner at gearCornerAngle) and closes
+  // the gap up to the ring vertex (gearOuter).
   property bool useGear: false
   property real gearOuter: 0
   property real gearInner: 0
+  // Panel corner of the folded star: the lid follows the glass there and
+  // closes the gap up to the ring vertex.
+  property real gearCorner: 0
+  property real gearCornerAngle: 0
   // Point star (even counts 6+): the lid is the 2N-vertex outline itself, so
   // it follows the walls instead of a disc inscribed at the tank.
   property bool useStar: false
@@ -56,7 +60,7 @@ Item {
 
   // One object with the four arrays; the mesh reads them without re-running
   // the trigonometry.
-  readonly property var capGeometry: useDisc ? CapGeometry.capDiscGeometry(radius, segments, halfHeight) : useGear ? CapGeometry.capGearGeometry(gearOuter, gearInner, sides, halfHeight) : useStar ? CapGeometry.capStarGeometry(starOuter, starInner, starPoints, halfHeight) : CapGeometry.capPolygonGeometry(apothem, faceWidth, sides, halfHeight)
+  readonly property var capGeometry: useDisc ? CapGeometry.capDiscGeometry(radius, segments, halfHeight) : useGear ? CapGeometry.capGearGeometry(gearInner, gearOuter, gearCorner, gearCornerAngle, sides, halfHeight) : useStar ? CapGeometry.capStarGeometry(starOuter, starInner, starPoints, halfHeight) : CapGeometry.capPolygonGeometry(apothem, faceWidth, sides, halfHeight)
 
   property ProceduralMesh mesh: ProceduralMesh {
     primitiveMode: ProceduralMesh.Triangles

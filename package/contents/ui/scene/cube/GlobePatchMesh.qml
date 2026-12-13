@@ -31,18 +31,16 @@ Item {
   height: 0
 
   // Bound by Cube.qml through the Loader: faceWidth sets the longitude
-  // span, sharePercent the latitude span, radius the sphere.
+  // span, sharePercent the latitude span, radius the sphere. The gap lives in
+  // the radius (R = N(W + g)/2pi), so the lune spans W/R and the slit stays.
   property real faceWidth: 1
   property real radius: 0
   // GlobeCapShare (% of the sphere area both caps take together).
   property int sharePercent: Constants.DEFAULT_GLOBE_CAP_SHARE
-  // Face gap: the lune chord includes it, so the N lunes tile the equator
-  // with no slit under the cap ring.
-  property real gap: 0
   property int segmentsU: Constants.GLOBE_SEGMENTS_U
   property int segmentsV: 16
 
-  readonly property var globeGeometry: GlobeGeo.globeLuneGeometry(faceWidth, radius, segmentsU, segmentsV, gap, sharePercent)
+  readonly property var globeGeometry: GlobeGeo.globeLuneGeometry(faceWidth, radius, segmentsU, segmentsV, sharePercent)
 
   property ProceduralMesh mesh: ProceduralMesh {
     primitiveMode: ProceduralMesh.Triangles

@@ -1,10 +1,9 @@
-# AGENTS.md — kube-effect
+# AGENTS.md: kube-effect
 
 Efecto de escritorio para KWin (cubo de escritorios) en QML puro con
 QtQuick3D. Id `kube-effect`. El artefacto es `package/`
 (KPackage type `KWin/Effect`). Docs en español; código y comentarios en
-inglés; `config.ui` en inglés con traducciones en `po/`. Un cambio por vez,
-verificado antes del siguiente.
+inglés; `config.ui` en inglés con traducciones en `po/`.
 
 ## Reglas
 
@@ -16,7 +15,9 @@ verificado antes del siguiente.
   `sceneActive`.
 - **Los escritorios nunca se cruzan**: el plegado invertido comparte solo la
   arista con su vecino y el plegado por punta solo el vértice interior, cada
-  panel con su sector; `tests/tst_starCrossing.qml` es el gate.
+  panel con su sector; `tests/tst_starCrossing.qml` es el gate. El gap de
+  `CubeFaceDisplacement` es separación real en toda forma y los negativos
+  valen 0 salvo en el polígono (que solapa): así el invariante vale siempre.
 - Las pruebas visuales las hace el usuario (sesión propia o arnés anidado);
   sin capturas salvo pedido explícito. Sin commit sin esa verificación
   cuando cambie el render.
@@ -26,21 +27,27 @@ verificado antes del siguiente.
 
 ## Repo
 
-- `package/metadata.json` — `KPackageStructure=KWin/Effect`,
+- `package/metadata.json`: `KPackageStructure=KWin/Effect`,
   `X-Plasma-API=declarativescript`, `X-KDE-ConfigModule=kcm_kwin4_genericscripted`,
   `X-KWin-Config-TranslationDomain=kwin_effect_kube_effect`.
   `KPlugin.Version` es la fuente del `versionLabel` del KCM.
-- `contents/config/main.xml` — esquema KConfigXT.
-- `contents/ui/config.ui` — KCM genérico: un widget `kcfg_*` por entry,
+- `contents/config/main.xml`: esquema KConfigXT.
+- `contents/ui/config.ui`: KCM genérico: un widget `kcfg_*` por entry,
   6 pestañas (General, Background, Appearance, Windows, Interior,
   Advanced), dependencias entre switches con `<connections>`, sin
-  lógica propia.
-- `contents/locale/<lang>/LC_MESSAGES/*.mo` — generados, 6 idiomas.
-- `contents/backgrounds/` — HDRI `default-360.exr` (fondo de fábrica, Poly
+  lógica propia. Lleva stacks por choice: `shapeStack` (indexado por
+  `Shape`: Polygon, Cylinder, Globe, Star), `bgModeStack`,
+  `bgPictureStack`, `capTopStack`, `capBottomStack`, `interiorStack` y
+  `modelSourceStack`. Las opciones que lee una sola forma viven solo en la
+  página de esa forma (`shapeStack`: `GlobeCapShare` en Globe,
+  `StarPointDepth` en Star). El grupo de mapeo/ajuste/rotación del fondo
+  vive en la página Image de `bgModeStack`; la página Video apunta a él.
+- `contents/locale/<lang>/LC_MESSAGES/*.mo`: generados, 6 idiomas.
+- `contents/backgrounds/`: HDRI `default-360.exr` (fondo de fábrica, Poly
   Haven CC0; `.jpg` es solo preview), `snow-01.jpg`, `snow-flake.png`,
   `sand-composite.jpg`, `water-surface.png`, `water-sparkle.png`, sprites
   `fish-1..3.png`.
-- `contents/examples/` — modelos: 3 ejemplos del KCM (`ModelExample`:
+- `contents/examples/`: modelos: 3 ejemplos del KCM (`ModelExample`:
   melatonina RDKit, clownfish Vinish CC BY 4.0, fox Khronos CC BY 4.0;
   default Fox), el pool de 9 peces Atlantis (`FISH_POOL` en
   `atlantisConstants.js`; Vuena/tevy CC0, Vinish CC BY 4.0), flora estática
@@ -49,13 +56,13 @@ verificado antes del siguiente.
   rotaciones float32, sin LOD1 (Qt pinta todos los nodos).
   `scripts/gen-model-bytes.py` vuelca los clips a `modelBytes.js` (base64).
 
-### `contents/ui/` — escena
+### `contents/ui/`: escena
 
 Estructura (sin duplicados; una sola copia por archivo):
 `main.qml` (raíz, único entry point de KWin) + `modelBytes.js` (generado),
-`domain/` (JS puro por feature: `aquarium/` —`atlantisSwim.js` fachada sobre
+`domain/` (JS puro por feature: `aquarium/` (`atlantisSwim.js` fachada sobre
 `atlantisSwimState/Rest/World.js`, `atlantisBehavior/Constants/Flora/Substrate/
-Water.js`, `atlantisBubbles.js`, `atlantisVolume.js`)—; `christmas/`;
+Water.js`, `atlantisBubbles.js`, `atlantisVolume.js`); `christmas/`;
 `interior/` (geometría y colocación: arcos, tapas, globo y
 `starGeometry.js` con plegado invertido y plegado por punta);
 `common/{scalars,rng}.js`,
@@ -66,46 +73,46 @@ mismo contorno, con el disco de banda del globo),
 `common/constants/{helpers,background,camera,cylinder,caps,interior,floor,
 presets,sources}.js` con `core.js` como fachada `Constants.*`),
 `scene/` (nodos/controles QML: `camera/`, `cube/`, `background/`, `floor/`,
-`windowlayers/`, `debug/`, `model/` —`InteriorModel.qml`, compartido—) y
-`views/` (composición por feature: `aquarium/` —`Aquarium.qml` +
-`AquariumSchoolFish.qml` (delegate) + `AquariumMirror.qml` (reflejo)—, `christmas/`
-—`ChristmasScene.qml` + `ChristmasProp.qml` (delegate) +
+`windowlayers/`, `debug/`, `model/` (`InteriorModel.qml`, compartido)) y
+`views/` (composición por feature: `aquarium/` (`Aquarium.qml` +
+`AquariumSchoolFish.qml` (delegate) + `AquariumMirror.qml` (reflejo)), `christmas/`
+(`ChristmasScene.qml` + `ChristmasProp.qml` (delegate) +
 `ChristmasMaterials.qml` (paleta low-quality) + `Snowfall.qml` +
-`ChristmasLights.qml`—, `interior/` —`Interior.qml` (controller) +
+`ChristmasLights.qml`), `interior/` (`Interior.qml` (controller) +
 `InteriorModelBranch.qml` (holder .glb + torus) + `InteriorImageBranch.qml`
 (card + probe + textura) + `InteriorMaterials.qml` (tint + mirror fade) +
-`InteriorTorus.qml`—). Dirección de dependencias:
+`InteriorTorus.qml`)). Dirección de dependencias:
 `views → scene/model`, `scene → views/interior` solo vía `Cube`/`FloorMirror`
 (al interior como propiedad/tipo); `domain` no importa QML de escena.
 Los imports QML entre carpetas son por directorio (`import "../cube"`); los JS,
 por fichero. Las rutas de assets (`Qt.resolvedUrl`, `Loader.source`) se
 resuelven desde la carpeta del QML que las declara.
 
-- `main.qml` — SceneEffect raíz; un solo `ShortcutHandler` (`Meta+C`,
+- `main.qml`: SceneEffect raíz; un solo `ShortcutHandler` (`Meta+C`,
   reasignable).
 - `Cube.qml` / `CubeFace.qml` / `CapsPair.qml` / `Cap*.qml` /
-  `Star*Mesh.qml` — sólido N-gono/cilindro con huecos de ventana, capas de
+  `Star*Mesh.qml`: sólido N-gono/cilindro con huecos de ventana, capas de
   cara y tapas; el panel plegado de la estrella.
-- `ScreenView.qml` / `DesktopView.qml` / `CubeCameraController.qml` —
+- `ScreenView.qml` / `DesktopView.qml` / `CubeCameraController.qml`:
   vista por pantalla/escritorio y cámara. `ScreenCube.qml` (`scene/camera/`,
   raíz `Cube`) concentra el wiring estático (RAW kcfg + resolvers);
   `ScreenView` solo alimenta bindings vivos (pose, gate, LOD, opacidades).
   El sampler de spin no corre en outputs que no dibujan y salta en idle.
-- `HullBackground.qml` (+`HullGradient/Radial/Video.qml`) — fondo del
+- `HullBackground.qml` (+`HullGradient/Radial/Video.qml`): fondo del
   casco: color/gradiente/imagen/vídeo, degrada con Loader.
-- `Interior.qml` (`views/interior/`, controller) — objeto interior con una
+- `Interior.qml` (`views/interior/`, controller): objeto interior con una
   sola fuente activa (`InteriorSource`). El gate de volumen
   (`atlantisVolumeOk(Cube.volumeClosed)`) vale para Atlantis y Christmas: con
   1-2 escritorios la hoja plana y Star no pintan nada. Conserva todas las
   props (aliases con `Cube.qml`); las ramas son vistas tontas con inputs
   resueltos. El warn de volumen reintenta al asentar el modelo
   (`solid.faceCount`).
-- `InteriorModel.qml` (`scene/model/`, compartido) — .glb/.gltf/.obj (único
+- `InteriorModel.qml` (`scene/model/`, compartido): .glb/.gltf/.obj (único
   import de AssetUtils, tras Loader). Player de clips propio: `clipName` por
   nombre (nunca cae al índice 0), `motionGain`, `playback` (pose estática),
   `mirrorCopy`. Los modelos incluidos leen `modelBytes.js`; solo un archivo
   del usuario pasa por XMLHttpRequest.
-- `Aquarium.qml` (+`atlantis*.js`) — cardumen Boids de `InteriorModel`
+- `Aquarium.qml` (+`atlantis*.js`): cardumen Boids de `InteriorModel`
   animado; espejo sigue los transforms del líder (una sola simulación).
   Contención con extents reales post-fit; la huella horizontal es el
   círculo inscrito (las esquinas entre caras dejan costura); el empuje de
@@ -115,25 +122,26 @@ resuelven desde la carpeta del QML que las declara.
   `AquariumSchoolFish.qml` (delegate: `school`) reciben el objeto entero.
   Texturas con `source: cond ? url : ""` (agua/arena solo si su flag).
 - `ChristmasScene.qml` (+`christmas*.js`, `Snowfall.qml`,
-  `ChristmasLights.qml`, `lights.js`) — bola de nieve; guirnaldas entre
+  `ChristmasLights.qml`, `lights.js`): bola de nieve; guirnaldas entre
   esquinas adyacentes (en cualquiera de las dos estrellas, entre vértices del
   mismo contorno 2N del suelo); pool fijo de billboardes; todo estático salvo
   el reloj del acuario. `ChristmasProp.qml` (delegate: `globe`) y
   `ChristmasMaterials.qml` (paleta, un `fade`). `tickLights` no corre
   con luces apagadas; texturas con gate (`groundOn`, `snow.active`).
 - `AtlantisBubbles.qml` / `AtlantisFlora.qml` / `AtlantisWater*.qml` /
-  `AtlantisSeabed.qml` — burbujas (pool fijo de 12), flora seeded estática
+  `AtlantisSeabed.qml`: burbujas (pool fijo de 12), flora seeded estática
   y láminas de agua/suelo sobre el mesh de tapa (`capGeometry.js`). La
   arena (y el suelo de nieve) usa `Cube.tankShape` (`tankFootprint`): en
-  ambos layouts de estrella es el mismo polígono 2N de su fondo (el de la tapa
-  por punta, el engranaje del plegado; la fase pone un punto exterior o una
-  muesca en +Z), en tambor/globo un disco (el del globo es el de la banda,
+  el layout por punta es el polígono 2N de la tapa; en el plegado sigue siendo
+  el engranaje 2N (junta + pliegue, fase 1: no incorpora la esquina del panel,
+  así que con gap alcanza el vértice del anillo y tapa la boca de la rendija
+  a ras de suelo), en tambor/globo un disco (el del globo es el de la banda,
   encogido por `GLOBE_TANK_INSET` 0.985 para que su borde plano nunca cruce la
   malla teselada) y en polígono el N-gono interior del muro. `atlantisSubstrate.js` genera la
   estrella como abanico radial del polígono 2N (anillo exterior = el contorno
   exacto, ningún triángulo fuera de la huella); las guirnaldas leen el mismo
   `tankShape.star`.
-- `Floor.qml` / `FloorMirror.qml` — tapete y reflejo geométrico (copia
+- `Floor.qml` / `FloorMirror.qml`: tapete y reflejo geométrico (copia
   volteada, fade por material Blend propio). El espejo del acuario invierte
   el culling (`BackFace`↔`FrontFace`: la escala negativa invierte el
   winding) y corre un LOD más grueso (`lodBias: 1`). Plano y huella salen de
@@ -141,12 +149,13 @@ resuelven desde la carpeta del QML que las declara.
   (`activeCapMesh`, globo incluido) para que el reflejo no desborde el
   tapete.
 - `WindowLayers.qml` / `LayerQuad.qml` / `LayerQuadMesh.qml`
-  (`scene/windowlayers/`) / `layerGeometry.js` (`domain/common/geometry/`) —
+  (`scene/windowlayers/`) / `layerGeometry.js` (`domain/common/geometry/`):
   capas 3D opcionales por ventana. `WindowLayerDeform` (Bool, fábrica ON)
   escoge la geometría por forma: globo y tambor = parche de superficie
   subdividido (`globeLayerPatch` / `cylinderLayerPatch` sobre
-  `globeLayerPlacement`: longitud px·(W+g)/(W·R) y latitud py/H·2·halfSpan
-  en la bola, longitud px/R en el arco; normales radiales, rect recortado a
+  `globeLayerPlacement`: longitud px/R y latitud py/H·2·halfSpan en la bola
+  (el gap vive en R, la luna mide W), longitud px/R en el arco; normales
+  radiales, rect recortado a
   la cara, UV relativas a la ventana); estrella (ambos layouts) = quad
   partido en el pliegue, cada mitad plana sobre su lado del panel
   (`starLayerPatch` / `starLayerSurface`, UV 0..0.5 / 0.5..1, misma arista
@@ -162,7 +171,7 @@ resuelven desde la carpeta del QML que las declara.
   Culling, material, LOD y opacidad no cambian. El velo/plato (`z=-2`) queda
   apagado en toda cara curva o plegada (globo, tambor y estrella) y solo pinta
   en una cara plana.
-- `domain/common/constants/core.js` — fachada `Constants.*`; enums y
+- `domain/common/constants/core.js`: fachada `Constants.*`; enums y
   escalares viven en los módulos por sección. `arcGeometry.js`,
   `capGeometry.js`, `gltfAnimation.js`, `interiorGeometry.js` y
   `modelBytes.js` (generado) son JS puro sin KWin.
@@ -172,6 +181,8 @@ resuelven desde la carpeta del QML que las declara.
 
 - Cada entry tiene exactamente un widget `kcfg_*` y viceversa; la clase de
   widget casa con el tipo del entry; cada entry vive en un `<group>`.
+- Un widget `kcfg_*` cuelga de una sola página: un control condicionado por
+  un enum va en la página del stack de ese enum, nunca duplicado.
 - Los módulos de `domain/common/constants/` (vía la fachada `core.js`) reflejan `main.xml`: mismos nombres de enum, orden e
   índices 0..n-1. Defaults Enum válidos entre sus choices.
 - Los combos Enum listan choices en orden; cada combo que maneja un
@@ -188,11 +199,13 @@ resuelven desde la carpeta del QML que las declara.
   No hay casquetes con aspecto ni switch propios: cada lado se pinta mientras
   su switch (CapTop el norte, CapBottom el sur) está encendido, con el
   contenido/color/gradiente/imagen/ajuste/opacidad de su lado aplicado sobre
-  la superficie de cierre (tapa N-gono, disco del tambor, engranaje 2N del
-  plegado o casquete esférico, con las UV de esa superficie: planas en las
-  tapas, equirectangulares en el globo). En Globe su anillo
-  (radio R = N(W+g)/2π) cubre el gap de `CubeFaceDisplacement`; un lado
-  apagado deja su zona polar como hueco. Cada tapa tiene su propio fondo y el
+  la superficie de cierre (tapa N-gono, disco del tambor, engranaje 4N del
+  plegado con gap o casquete esférico, con las UV de esa superficie: planas en
+  tapas, equirectangulares en el globo). En Globe el anillo polar es
+  CONTINUO (radio R = N(W+g)/2π) y cierra también sobre las rendijas de
+  `CubeFaceDisplacement`: sus columnas siguen el span de cada luna para que
+  la costura con la banda sea hermética; un lado apagado deja su zona polar
+  como hueco. Cada tapa tiene su propio fondo y el
   globo las pinta tal cual, sin color ni opacidad añadidos ni sustituciones
   entre lados. El contenido por defecto es `Color` (`CapTopColor`/
   `CapBottomColor`, `*Color2` + gradiente); con `Image` pinta solo la imagen
@@ -213,7 +226,8 @@ resuelven desde la carpeta del QML que las declara.
   (default Fox) override de archivo; None devuelve el control a
   `ModelFile`. `InteriorObject`: Off=0, Torus=1.
 - `Shape`: Polygon=0, Cylinder=1, Globe=2, Star=3 (append-last). Globe = una
-  banda por escritorio (R = N(W+g)/2π, sin suelo de 3) cerrada por dos
+  banda por escritorio (R = N(W+g)/2π; con 1 escritorio el gap se ignora,
+  R = W/2π, porque no tiene vecino, sin suelo de 3) cerrada por dos
   casquetes esféricos del mismo radio (parte de la bola).
   `GlobeCapShare` (Int 0..90) es el porcentaje del área de la esfera que
   ocupan los dos casquetes: cada semiángulo es acos(1 − share/100), así que
@@ -226,9 +240,10 @@ resuelven desde la carpeta del QML que las declara.
   banda no se extiende y el mesh del casquete no se dibuja). La banda no es
   isométrica: el escritorio se estira a propósito y el estiramiento crece con
   N (0.566·N·banda en 16:9: ≈1.20× con 3 y 4.0× con 10 al 35 % de fábrica);
-  ninguna clave lo escala. La banda incluye el gap de la cara, así N lunas
-  teselan el ecuador sin rendija bajo el anillo de la tapa. El interior vive
-  en la banda ecuatorial:
+  ninguna clave lo escala. El radio lleva el gap (R = N(W+g)/2π) pero cada
+  luna mide su propio ancho: el span es W/R dentro de una ranura de (W+g)/R,
+  así queda una rendija real de g/R entre escritorios (la tapa la cubre por
+  arriba). El interior vive en la banda ecuatorial:
   suelo -R/2, huella √(R²-(R/2)²), recortada por la esfera en la superficie
   del agua (`globeGeometry.js` es la fuente de esa banda, la teselación y el
   radio del círculo a una altura). La ALTURA del interior en el globo es la de
@@ -241,41 +256,47 @@ resuelven desde la carpeta del QML que las declara.
   el espejo siguen leyendo `wallHalfHeight` (el radio de la bola).
   Star = dos disposiciones por paridad (`starGeometry.js` es la única
   fuente): con 3-4 escritorios y con todo N impar las caras se pliegan en V
-  invertida con el nodo en la apotema del anillo (a = W·cos(tent)/(2·tan(π/N)),
-  juego de radios `starRingRadius`/`starOuterRadius`), los vértices exteriores
-  coinciden con los del N-gono, la arista exterior del pliegue mide un lado del
-  N-gono (el anillo cierra) y la tapa es un engranaje 2N
-  (`capGearGeometry`); cada panel vive en su sector angular y solo comparte la
-  arista con el siguiente. Con N par ≥ 6 se aplica el layout por punta: un
-  escritorio entero se pliega sobre cada punta de la estrella. El contorno
-  tiene 2N vértices alternados, N puntos exteriores en R_out y N muescas en
-  R_in = k·R_out, con k = `StarPointDepth`/100 (Int 40..95, fábrica 70). El
+  invertida con el nodo en la apotema del anillo (a = (W·cos(tent) + g)/
+  (2·tan(π/N)), juego de radios `starRingRadius`/`starOuterRadius`), los
+  vértices exteriores dejan g/2 hasta el vértice del N-gono, la arista exterior
+  del pliegue más el gap mide un lado del N-gono (el anillo cierra y entre
+  paneles quedan g de recorrido por el anillo, g·cos(π/N) en línea recta) y
+  la tapa es un engranaje que sigue la esquina del panel y cierra hasta el
+  vértice del N-gono (4N vértices con gap, 2N pegados; `capGearGeometry`);
+  cada panel vive en su sector angular y solo comparte la arista con el
+  siguiente. Con N par ≥ 6 se aplica el layout por punta: un escritorio entero
+  se pliega sobre cada punta de la estrella. El contorno tiene 2N vértices
+  alternados, N puntos
+  exteriores en R_out y N muescas en R_in = k·R_out, con k =
+  `StarPointDepth`/100 (Int 40..95, fábrica 70). El
   panel de la punta i abarca los dos lados que se unen en su vértice exterior
   O (muesca anterior → O → muesca siguiente) y cada mitad es un rectángulo
-  plano W/2×H: las N caras cubren las 2N aristas del contorno, sin caras
-  negativas ni huecos en el muro, y solo se tocan en el vértice interior, que
-  comparte la arista vertical con su vecino. El lado mide exactamente W/2, así
-  que R_out = (W/2)/√(1 + k² − 2k·cos(π/N)); el pliegue sale del ángulo de la
-  punta (φ = 2·asin(R_in·sin(π/N)/(W/2))): con k → 1 la estrella se aplana
-  hacia el 2N-gono y con k = 0.4 el escritorio se dobla fuerte
-  (φ ≈ 34° con 6 escritorios). El nodo va en el pliegue (el vértice exterior)
-  y la cámara, las flechas, el clic y los estados apuntan al mismo grid de
-  puntas (`faceAzimuth`), porque el panel es simétrico respecto de su radial;
-  `Interior.frontAzimuth` usa ese grid. El contorno alterna N puntos con N
-  muescas (2N vértices, siempre par) y este layout queda reservado a los
+  plano W/2×H: las N caras cubren las 2N aristas del contorno (con g > 0 dejan
+  g/2 abierto en cada extremo, la rendija) sin caras negativas, y solo se
+  tocan en el vértice interior, que comparte la arista vertical con su vecino.
+  El lado mide (W + g)/2 (la mitad del panel W/2 más g/2 de rendija en cada
+  extremo), así que R_out = ((W+g)/2)/√(1 + k² − 2k·cos(π/N)); el pliegue sale
+  del ángulo de la punta (φ = 2·asin(R_in·sin(π/N)/((W+g)/2))): con k → 1 la
+  estrella se aplana hacia el 2N-gono y con k = 0.4 el escritorio se dobla
+  fuerte (φ ≈ 34° con 6 escritorios). El nodo va en el pliegue (el vértice
+  exterior) y la cámara, las flechas, el clic y los estados apuntan al mismo
+  grid de puntas (`faceAzimuth`), porque el panel es simétrico respecto de su
+  radial; `Interior.frontAzimuth` usa ese grid. El contorno alterna N puntos
+  con N muescas (2N vértices, siempre par) y este layout queda reservado a los
   conteos pares; con N impar se usa el anillo plegado, que cierra por la
   cuerda del pliegue. k más bajo da puntas más afiladas y pliegue más
   profundo; fuera de rango se recorta y un valor basura contesta el 70 % de
   fábrica. UV con la columna 0.5 en el pliegue y 0/1 en los extremos, una cara
-  completa por panel. La tapa y el suelo son el mismo polígono 2N
-  (`capStarGeometry`, `floorGeometry.js`; el plegado usa el engranaje
-  `capGearGeometry` y el suelo del tanque lo replica con fase 1), así siguen
-  el muro en vez de un disco. `tests/tst_starCrossing.qml` muestrea con SAT
+  completa por panel. La tapa y el suelo siguen el muro en vez de un disco
+  (`capStarGeometry`, `floorGeometry.js`): en la rama por punta el mismo
+  polígono 2N; en el plegado la TAPA es un engranaje que sigue la esquina del
+  panel (4N con gap, 2N pegados; `capGearGeometry`) y el suelo del tanque
+  replica el engranaje 2N con fase 1. `tests/tst_starCrossing.qml` muestrea con SAT
   triángulos reales en 3,4,5,6,7,8,10 y comprueba el muro por muestreo.
   Los núcleos son tangentes a los paneles: el tanque usa el muro menos
-  `STAR_WALL_MARGIN` (en la rama por punta, la distancia mínima eje→lado: con
-  el corte de fábrica suele ser la muesca y con cortes profundos el pie
-  perpendicular cae dentro del lado), agua/flora/peces viven en el núcleo y
+  `STAR_WALL_MARGIN` (en la rama por punta, la distancia mínima eje→segmento
+  del panel: con gap > 0 el segmento acaba en la esquina del panel y no en la
+  muesca), agua/flora/peces viven en el núcleo y
   las puntas de la estrella quedan secas (decisión de diseño).
   `Cube.wallRadius`/`wallHalfHeight` (fachada `wallGeometry.js`) son la
   ÚNICA fuente de tamaño del interior: el cilindro usa su radio, el globo la
@@ -323,7 +344,8 @@ resuelven desde la carpeta del QML que las declara.
   tras la espera sin input, sin salir del rango de giro.
 - Defaults de fábrica: `Floor=true` con `FloorOpacity=0` (espejo puro),
   `Background=Image` con `SkyBox` vacío → HDRI incluido,
-  `CubeFaceDisplacement=0` (caras pegadas), `WindowLayering=false`,
+  `CubeFaceDisplacement=0` (caras pegadas; >0 separa en toda forma, <0 solo
+  solapa en el polígono), `WindowLayering=false`,
   `WindowLayerDeform=true` (las capas siguen la superficie de su cara),
   `FaceOpacity=1`,
   `FaceRotationOpacity`/`WindowLayerRotationOpacity=0.3`,
@@ -331,11 +353,15 @@ resuelven desde la carpeta del QML que las declara.
   el interior; se sube a mano si molesta),
   `CapTopOpacity`/`CapBottomOpacity=60`, `STAR_TENT_DEG=20`,
   `StarPointDepth=70`,
-  `InteriorSpin=false`, `LowQuality=false` (modelos .glb incluidos; un fallo de
-  carga —sin assimp o archivo ilegible— cambia la escena a su variante
-  sprite/simple sola, con un aviso por subsistema (acuario, bola, flora) que
-  nombra assimp, y no reintenta; la flora sigue leyendo .glb y necesita
-  assimp),
+  `InteriorSpin=false`, `LowQuality=false` (modelos .glb incluidos; la
+  variante efectiva es `lowQualityEffective(requested, modelFailed)` de
+  `domain/common/constants/interior.js`: un fallo de carga (sin assimp o
+  archivo ilegible) cambia la escena a su variante sprite/simple. El volcado
+  se aplica un turno de bucle de eventos después del fallo (un Loader no
+  puede borrar su propio delegate dentro de su handler de estado) y queda
+  fijo por activación, con una línea `kube-effect:` por subsistema afectado
+  (acuario, bola, flora) que nombra assimp; la flora sigue leyendo .glb y
+  necesita assimp),
   `InteriorSource=Atlantis`, `ModelExample=Fox`, `ModelScale=0.8`,
   `AtlantisFishCount=7`, `AtlantisFishSize=9`, `AtlantisFishSpeed=1.0`,
   `attack: ""` en todas las especies (evento de proximidad apagado).
@@ -349,7 +375,7 @@ resuelven desde la carpeta del QML que las declara.
 
 `scripts/verify.sh` (exit 0 = verde; `--fix` aplica qmlformat):
 
-1. qmllint — errores fuera; warnings solo en
+1. qmllint: errores fuera; warnings solo en
    `ALLOWED='import unused-imports id-shadows-member property-override unresolved-type'`.
    `unqualified` y `missing-property` NO se admiten: el ruido de runtime se
    silencia con `qmllint disable` en el sitio, nunca ampliando ALLOWED.
@@ -358,7 +384,7 @@ resuelven desde la carpeta del QML que las declara.
 2. qmlformat (IndentWidth=2, `.qmlformat.ini`).
 3. xmllint `config.ui`/`main.xml`; 4. JSON de `metadata.json`;
    5. `check-schema.py` (contratos de arriba; requiere Python 3.11+);
-   5b. `hunt-free-vars.py` — variables libres y TDZ en cuerpos JS de QML
+   5b. `hunt-free-vars.py`: variables libres y TDZ en cuerpos JS de QML
    (qmllint no modela el ámbito local; una ReferenceError congela la escena
    en silencio);
    6. `bash -n` de `kwin-nested-test.sh`, `kube-preset.sh` e
@@ -464,8 +490,8 @@ resuelva avisa y sigue, no tumba la transacción.
 
 Corre desde el checkout o pipeado (`curl … | bash`). Con el script en un
 archivo y `../package/metadata.json` al lado instala ese árbol; si no (pipe,
-o `package/` ausente) trae el fuente a un `mktemp -d` con trap —nunca al
-directorio actual—: `git clone --depth 1` de la rama POR DEFECTO (sin
+o `package/` ausente) trae el fuente a un `mktemp -d` con trap (nunca al
+directorio actual): `git clone --depth 1` de la rama POR DEFECTO (sin
 `--branch`; re-ejecutar actualiza porque el efecto ya instalado va con
 `--upgrade`), y el tarball de GitHub (`/archive/<rama>.tar.gz`, la rama de
 `git ls-remote --symref … HEAD`, o `main` si no hay git) con `curl`+`tar`

@@ -50,7 +50,6 @@ Node {
   property bool deform: true
   property real sphereRadius: 0
   property real bandHalfSpan: 0
-  property real faceGap: 0
   property real cylinderRadius: 0
   property bool starPoint: false
   property real starAngle: 0

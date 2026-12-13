@@ -84,12 +84,12 @@ Activar Kube Effect*.
 
 | Pestaña | Qué ajustas |
 |---|---|
-| General | Forma, geometría, calidad, inversión del ratón, atajo |
+| General | Forma, geometría, pantalla, calidad, inversión del ratón, atajo |
 | Fondo | Color, degradado, imagen o vídeo 360°; mapeo, ajuste, rotación |
 | Apariencia | Opacidad de caras, tapas, suelo y reflejo |
 | Ventanas | Capas 3D por ventana (siguen la superficie o planas) |
 | Interior | Fuente (acuario, bola de nieve, modelo, imagen, toro), colocación |
-| Avanzado | Oscurecido, pantalla, diagnóstico, dependencias, comando de entorno para modelos animados |
+| Avanzado | Oscurecido, diagnóstico, dependencias, comando de entorno para modelos animados |
 
 De fábrica: polígono, el HDRI de estudio incluido en el casco, el acuario
 Atlantis con los modelos .glb incluidos, suelo

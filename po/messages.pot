@@ -113,7 +113,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Polygon (3+): separates the faces; negative overlaps them, and with 1-2 desktops it does not apply. Cylinder: gap between arcs along the surface, in the drum and the 3-position 1-2 drum; negative = 0. Globe: gap between the desktop bands along the surface; negative = 0."
+"Polygon (3+): separates the faces; negative overlaps them, and with 1-2 desktops it does not apply. Cylinder, Globe and Star: real space between desktops along the surface (the drum with its 3-position 1-2 layout, the desktop bands and both star layouts); negative = 0. The caps still close over the gap."
 msgstr ""
 
 #: package/contents/ui/config.ui

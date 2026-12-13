@@ -35,6 +35,8 @@ function plan(kind, values) {
     radius: Math.max(0, num(values.radius, 0)),
     gearOuter: Math.max(0, num(values.gearOuter, 0)),
     gearInner: Math.max(0, num(values.gearInner, 0)),
+    gearCorner: Math.max(0, num(values.gearCorner, 0)),
+    gearCornerAngle: Math.max(0, num(values.gearCornerAngle, 0)),
     starPoints: Math.floor(num(values.starPoints, 0)),
     starOuter: Math.max(0, num(values.starOuter, 0)),
     starInner: Math.max(0, num(values.starInner, 0)),
@@ -55,6 +57,7 @@ function capPlan(inputs) {
     return plan(KIND.Globe, {
       radius: source.globeRadius,
       halfSpan: source.globeHalfSpan,
+      faceWidth: source.faceWidth,
       halfHeight: halfHeight,
       y: 0
     });
@@ -71,6 +74,8 @@ function capPlan(inputs) {
   if (source.starFolded === true) {
     values.gearOuter = source.starFoldOuter;
     values.gearInner = source.starCrease;
+    values.gearCorner = source.starFoldCorner;
+    values.gearCornerAngle = source.starFoldCornerAngle;
     return plan(KIND.Gear, values);
   }
   if (source.starPoint === true) {

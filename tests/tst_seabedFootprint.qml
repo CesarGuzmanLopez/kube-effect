@@ -195,7 +195,9 @@ TestCase {
       fuzzyCompare(p.z, pointOutline[i].z, 0.01, "cap star z " + i);
     }
     // Folded star gear: the crease (inner radius) on the panel azimuth.
-    const capGear = CapGeo.capGearGeometry(outer, inner, N, 450);
+    // Glued ring: the panel corner IS the ring vertex, so the lid is the 2N
+    // gear the tank polygon follows (with a gap the lid adds the corner).
+    const capGear = CapGeo.capGearGeometry(inner, outer, outer, Math.PI / N, N, 450);
     const gearOutline = Sub.starOutline({ points: N, outer: outer, inner: inner, phase: 1 });
     compare(gearOutline.length, 2 * N);
     for (let i = 0; i < gearOutline.length; ++i) {

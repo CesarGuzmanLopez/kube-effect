@@ -96,16 +96,21 @@ function capPolygonGeometry(apothem, faceWidth, sides, halfHeight) {
   return capFanGeometry(rho, alphas, rho);
 }
 
-// Gear lid of the folded star ring (3-4 desktops): the cross-section
-// alternates the ring corners (radius `outerRadius`, at the joint azimuths)
-// and the crease (radius `innerRadius`, at the panel-centre azimuths), so
-// the lid follows the folded wall. Same conventions as the other caps.
-function capGearGeometry(outerRadius, innerRadius, sides, halfHeight) {
-  const outer = Number(outerRadius);
-  const inner = Number(innerRadius);
+// Gear lid of the folded star ring (3-4 desktops): the cross-section walks
+// the WALL, not just the ring. Per panel it visits the crease (innerRadius, at
+// the panel-centre azimuth), the panel corner (cornerRadius, cornerAngle from
+// the centre), the ring corner (outerRadius, joint azimuth) and the next
+// panel's near corner, so the lid stays flush with every panel edge and still
+// closes the gap between them. Glued panels (corner == ring vertex) collapse
+// to the plain 2N gear. Same conventions as the other caps.
+function capGearGeometry(creaseRadius, jointRadius, cornerRadius, cornerAngle, sides, halfHeight) {
+  const inner = Number(creaseRadius);
+  const outer = Number(jointRadius);
+  const corner = Number(cornerRadius);
+  const angle = Number(cornerAngle);
   const rawSides = Number(sides);
   const h = Number(halfHeight);
-  if (!isFiniteNumber(outer) || outer <= 0 || !isFiniteNumber(inner) || inner <= 0 || inner >= outer || !isFiniteNumber(h) || h <= 0 || !isFiniteNumber(rawSides) || Math.floor(rawSides) < 3) {
+  if (!isFiniteNumber(inner) || inner <= 0 || !isFiniteNumber(outer) || outer <= 0 || inner >= outer || !isFiniteNumber(corner) || corner <= 0 || corner > outer + 1e-6 || !isFiniteNumber(angle) || angle <= 0 || !isFiniteNumber(h) || h <= 0 || !isFiniteNumber(rawSides) || Math.floor(rawSides) < 3) {
     return {
       positions: [],
       normals: [],
@@ -115,15 +120,24 @@ function capGearGeometry(outerRadius, innerRadius, sides, halfHeight) {
   }
   const n = Math.floor(rawSides);
   const step = (2 * Math.PI) / n;
+  const half = Math.PI / n;
+  const cornerOffset = Math.min(half, angle);
   const alphas = [];
   const radii = [];
-  // Panel k is centred at k*step: its crease is the inner point there and
-  // the joint with panel k+1 is the ring corner half a step later.
+  const push = (alpha, rho) => {
+    const last = alphas.length - 1;
+    // A glued panel's corner IS the ring vertex: keep one of them.
+    if (last >= 0 && Math.abs(alpha - alphas[last]) < 1e-9 && Math.abs(rho - radii[last]) < 1e-6) {
+      return;
+    }
+    alphas.push(alpha);
+    radii.push(rho);
+  };
   for (let k = 0; k < n; ++k) {
-    alphas.push(step * k);
-    radii.push(inner);
-    alphas.push(step * (k + 0.5));
-    radii.push(outer);
+    push(step * k, inner);
+    push(step * k + cornerOffset, corner);
+    push(step * k + half, outer);
+    push(step * (k + 1) - cornerOffset, corner);
   }
   return capFanGeometry(radii, alphas, outer);
 }

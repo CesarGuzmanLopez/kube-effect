@@ -161,9 +161,9 @@ function layerWithinLod(index, currentFaceIndex, faceCount, lod) {
 // Face-local px (x, y; origin at the face centre, y UP) -> the point the SAME
 // grab px lands on when the lune mesh maps the face texture onto the sphere.
 // The face node frame puts the sphere centre at (0, 0, -R) and the lune
-// generator maps texture px LINEARLY to angles: the lune chord is W + gap and
-// its longitude span (W + gap)/R, so one grab px owns (W + gap)/(W*R) rad
-// (x/R with the factory gap of 0). Latitude = y/H * 2*halfSpan: every
+// generator maps texture px LINEARLY to angles: the lune spans its own width,
+// W/R rad, so one grab px owns 1/R rad (x/R). The gap lives in the sphere
+// radius, never in the lune span. Latitude = y/H * 2*halfSpan: every
 // longitude shares the band's vertical span, so the desktop is stretched on
 // purpose. A very large window's corners still float off the curve (a quad is
 // flat by construction).
@@ -171,7 +171,7 @@ function layerWithinLod(index, currentFaceIndex, faceCount, lod) {
 // quad centre in the face frame. A quad is FLAT: its centre hugs the ball,
 // its corners float off it (inherent to a flat quad on a sphere).
 // Degenerate input answers radius 0 so the caller keeps the flat placement.
-function globeLayerPlacement(faceX, faceY, faceWidth, faceHeight, radius, halfSpan, faceGap) {
+function globeLayerPlacement(faceX, faceY, faceHeight, radius, halfSpan) {
   const r = finiteOr(radius);
   if (r === null || r <= 0) {
     return {
@@ -192,14 +192,12 @@ function globeLayerPlacement(faceX, faceY, faceWidth, faceHeight, radius, halfSp
   }
   const x = finiteOr(faceX) === null ? 0 : Number(faceX);
   const y = finiteOr(faceY) === null ? 0 : Number(faceY);
-  const width = finiteOr(faceWidth);
   const height = finiteOr(faceHeight);
-  const gap = finiteOr(faceGap) === null ? 0 : Math.max(0, Number(faceGap));
   const span = finiteOr(halfSpan);
   // A garbage/zero band would collapse the placement onto the equator: keep
   // the mesh's own maximum latitude as the safe answer.
   const latitudeSpan = span === null || span <= 0 ? Math.PI / 4 : Math.min(Math.PI / 2 * 0.999, span);
-  const azimuth = width !== null && width > 0 ? x * (width + gap) / (width * r) : x / r;
+  const azimuth = x / r;
   const latitude = height === null || height <= 0 ? 0 : y / height * 2 * latitudeSpan;
   const sinLatitude = Math.sin(latitude);
   const cosLatitude = Math.cos(latitude);
@@ -446,8 +444,8 @@ function starLayerPatch(rect, face, layout) {
 // A layered window on a curved face is a SUBDIVIDED surface patch, not a flat
 // quad: the window rect (face px) is clamped to the face, cut into cols x
 // rows cells and every vertex goes to the surface with the SAME mapping the
-// face mesh uses (globe: longitude = px*(W+g)/(W*R), latitude =
-// py/H*2*halfSpan; drum: phi = px/R). Normals are the radial unit of the
+// face mesh uses (globe: longitude = px/R, latitude = py/H*2*halfSpan; drum:
+// phi = px/R). Normals are the radial unit of the
 // surface, so the content bends with it and stays lit like the face. UVs stay
 // relative to the UNCROPPED rect, so the capture crop still applies and a
 // clamped rect crops the window instead of stretching it (same rule as the
@@ -524,7 +522,6 @@ function curvedLayerPatch(rect, face, layout, mode) {
   if (bounds === null || radius === null || radius <= 0) {
     return emptyPatch();
   }
-  const faceW = bounds.faceW;
   const faceH = bounds.faceH;
   const w = bounds.w;
   const h = bounds.h;
@@ -536,8 +533,6 @@ function curvedLayerPatch(rect, face, layout, mode) {
   const y1 = bounds.y1;
   const onSphere = mode === "sphere";
   const halfSpan = finiteOr(config.halfSpan);
-  const gapValue = finiteOr(config.gap);
-  const gap = gapValue === null ? 0 : Math.max(0, gapValue);
   const budget = layerPatchBudget(w, h);
   const cols = budget.cols;
   const rows = budget.rows;
@@ -550,7 +545,7 @@ function curvedLayerPatch(rect, face, layout, mode) {
     const y = y0 + (y1 - y0) * (j / rows);
     for (let i = 0; i <= cols; ++i) {
       const x = x0 + (x1 - x0) * (i / cols);
-      const point = onSphere ? globeLayerPlacement(x, y, faceW, faceH, radius, halfSpan, gap) : cylinderLayerPlacement(x, y, radius);
+      const point = onSphere ? globeLayerPlacement(x, y, faceH, radius, halfSpan) : cylinderLayerPlacement(x, y, radius);
       positions.push(Qt.vector3d(point.position.x, point.position.y, point.position.z));
       normals.push(Qt.vector3d(point.normal.x, point.normal.y, point.normal.z));
       uvs.push(Qt.vector2d((x - left) / w, (y - bottom) / h));

@@ -82,12 +82,12 @@ languages.
 
 | Tab | What you set |
 |---|---|
-| General | Shape, geometry, quality, mouse inversion, shortcut |
+| General | Shape, geometry, screen, quality, mouse inversion, shortcut |
 | Background | Colour, gradient, image or 360° video; mapping, fit, rotation |
 | Appearance | Face opacity, caps, floor and reflection |
 | Windows | 3D window layers (surface-following or flat) |
 | Interior | Source (aquarium, snow globe, model, image, torus), placement |
-| Advanced | Dim, screen, diagnostics, dependencies, animated-models env command |
+| Advanced | Dim, diagnostics, dependencies, animated-models env command |
 
 Factory: polygon shape, the included studio HDRI on the hull, the Atlantis
 aquarium with the bundled .glb models, mirror floor, caps on,

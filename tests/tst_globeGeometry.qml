@@ -1,14 +1,20 @@
 // SPDX-FileCopyrightText: 2026 Cesar Guzman
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtTest 1.3
+import "../package/contents/ui/domain/common/constants/core.js" as Constants
 import "../package/contents/ui/domain/interior/arcGeometry.js" as Arc
 import "../package/contents/ui/domain/interior/globeGeometry.js" as Globe
 
 TestCase {
   name: "GlobeGeometry"
 
+  // Longitude of a lune vertex in the face frame (sphere centre at (0,0,-R)).
+  function luneAzimuth(p, radius) {
+    return Math.atan2(p.x, p.z + radius);
+  }
+
   function test_lune_counts_normals_uvs_winding() {
-    var g = Globe.globeLuneGeometry(20, 20, 4, 2, 0, 30);
+    var g = Globe.globeLuneGeometry(20, 20, 4, 2, 30);
     compare(g.positions.length, 15);
     compare(g.normals.length, 15);
     compare(g.uvs.length, 15);
@@ -28,12 +34,12 @@ TestCase {
     var cross = Qt.vector3d(ab.y * ac.z - ab.z * ac.y, ab.z * ac.x - ab.x * ac.z, ab.x * ac.y - ab.y * ac.x);
     var nn = g.normals[g.indexes[t0]];
     verify(cross.x * nn.x + cross.y * nn.y + cross.z * nn.z > 0);
-    compare(Globe.globeLuneGeometry(0, 20, 4, 2, 0, 30).positions.length, 0);
-    compare(Globe.globeLuneGeometry(20, 0, 4, 2, 0, 30).positions.length, 0);
+    compare(Globe.globeLuneGeometry(0, 20, 4, 2, 30).positions.length, 0);
+    compare(Globe.globeLuneGeometry(20, 0, 4, 2, 30).positions.length, 0);
   }
 
   function test_equator_matches_arc_and_band_edges() {
-    var g = Globe.globeLuneGeometry(20, 20, 4, 2, 0, 30);
+    var g = Globe.globeLuneGeometry(20, 20, 4, 2, 30);
     var arc = Arc.cylinderArcGeometry(20, 10, 20, 4);
     var row = 1 * 5;
     for (var i = 0; i < 5; ++i) {
@@ -61,17 +67,21 @@ TestCase {
       const width = 120;
       const height = width / ratio;
       const radius = count * width / (2 * Math.PI);
-      const lune = Globe.globeLuneGeometry(width, radius, 12, 8, 0, 30);
+      const lune = Globe.globeLuneGeometry(width, radius, 12, 8, 30);
       const halfSpan = Globe.globeLuneHalfSpan(30);
-      const cap = Globe.globeCapGeometry(radius, halfSpan, 12, 4);
+      const cap = Globe.globeCapGeometry(radius, halfSpan, width, count, 12, 4);
       const luneRow = 8 * 13;
+      // The cap ring starts on the lune-0 CENTRE column (phi = 0), which is
+      // column 6 of the lune.
       const capRow = 0;
-      const lunePoint = lune.positions[luneRow];
+      const lunePoint = lune.positions[luneRow + 6];
       const capPoint = cap.positions[capRow];
       fuzzyCompare(lunePoint.y, capPoint.y, 1e-4);
       const luneRadial = Math.hypot(lunePoint.x, lunePoint.z + radius);
       const capRadial = Math.hypot(capPoint.x, capPoint.z);
       fuzzyCompare(luneRadial, capRadial, 1e-4);
+      // Same azimuth, not only the same circle: the seam shares vertices.
+      fuzzyCompare(luneAzimuth(lunePoint, radius), Math.atan2(capPoint.x, capPoint.z), 1e-4);
     }
   }
 
@@ -84,14 +94,15 @@ TestCase {
     fuzzyCompare(Globe.sphereRadiusAt(100, 0), 100, 1e-12);
     fuzzyCompare(Globe.sphereRadiusAt(100, 60), 80, 1e-12);
     compare(Globe.sphereRadiusAt(100, 101), 0);
+    fuzzyCompare(Globe.globeLuneSpan(160, 80), 2, 1e-12);
+    compare(Globe.globeLuneSpan(0, 80), 0);
+    compare(Globe.globeLuneSpan(160, 0), 0);
     for (var n = 1; n <= 12; ++n) {
       var segU = Globe.globeSegU(n);
       verify(segU >= 8 && segU <= 64);
       compare(segU % 2, 0);
-      compare(Globe.globeCapSegU(n), n * segU);
     }
     compare(Globe.globeSegU(0), Globe.globeSegU(1));
-    compare(Globe.globeCapSegU(NaN), Globe.globeSegU(1));
   }
 
   function test_band_half_height_is_the_lune_rim() {
@@ -109,7 +120,7 @@ TestCase {
         fuzzyCompare(halfY, radius * (1 - share / 100), 1e-9);
         fuzzyCompare(halfY, radius * Math.sin(Math.PI / 2 - Globe.globeCapHalfAngle(share)), 1e-9);
         // Same single source as the mesh: the lune rim sits exactly there.
-        const lune = Globe.globeLuneGeometry(width, radius, 8, 6, 0, share);
+        const lune = Globe.globeLuneGeometry(width, radius, 8, 6, share);
         let rim = 0;
         for (let i = 0; i < lune.positions.length; ++i) {
           rim = Math.max(rim, Math.abs(lune.positions[i].y));
@@ -130,33 +141,52 @@ TestCase {
     compare(Globe.globeBandHalfHeight(-10, 35), 0);
   }
 
-  function test_lune_chord_includes_face_gap() {
-    // R = N*(W+g)/2pi: the lune chord measures W + g, a whole 2pi/N slot, so
-    // the N lunes tile the equator with no slit under the cap ring.
-    const width = 100;
-    const height = 60;
-    const gap = 20;
-    const count = 4;
-    const radius = (count * (width + gap)) / (2 * Math.PI);
-    const withGap = Globe.globeLuneGeometry(width, radius, 8, 2, gap, 30);
-    const plain = Globe.globeLuneGeometry(width, radius, 8, 2, 0, 30);
-    function span(g) {
-      const first = g.positions[0];
-      const last = g.positions[8];
-      return Math.atan2(last.x, last.z + radius) - Math.atan2(first.x, first.z + radius);
+  function test_gap_is_a_real_slit_between_lunes() {
+    // The cylinder law on the sphere: R = N*(W + g)/2pi, the lune spans its
+    // OWN width (W/R) and the slot is (W + g)/R, so a slit of g/R stays open
+    // between neighbours. N counts desktops without the 3-slot floor.
+    const width = 160;
+    const gaps = [0, 80, 200];
+    for (let n = 2; n <= 10; ++n) {
+      for (const gap of gaps) {
+        const radius = Constants.globeRadius(n, width, gap);
+        fuzzyCompare(radius, n * (width + gap) / (2 * Math.PI), 1e-9);
+        const segU = 8;
+        const lune = Globe.globeLuneGeometry(width, radius, segU, 2, 30);
+        const row = 1 * (segU + 1);
+        const span = luneAzimuth(lune.positions[row + segU], radius) - luneAzimuth(lune.positions[row], radius);
+        const slot = 2 * Math.PI / n;
+        // The mesh stores float32: read the span with px tolerance.
+        fuzzyCompare(span, width / radius, 1e-5, "panel span N=" + n + " g=" + gap);
+        fuzzyCompare(span, Globe.globeLuneSpan(width, radius), 1e-5);
+        // Division round-trips, so the slot identity is read in px tolerance.
+        fuzzyCompare(slot, (width + gap) / radius, 1e-6, "slot N=" + n + " g=" + gap);
+        fuzzyCompare(slot - span, gap / radius, 1e-5, "slit N=" + n + " g=" + gap);
+        // Two neighbours: the edge of one to the edge of the next.
+        const edge = span / 2;
+        const nextEdge = slot - span / 2;
+        fuzzyCompare(nextEdge - edge, gap / radius, 1e-5);
+        verify(span < slot + 1e-5, "panel inside its slot N=" + n);
+      }
     }
-    fuzzyCompare(span(withGap), (2 * Math.PI) / count, 1e-6);
-    fuzzyCompare(span(plain), width / radius, 1e-6);
-    verify(span(withGap) > span(plain));
-    // Negative or garbage gaps clamp to the glued chord.
-    fuzzyCompare(span(Globe.globeLuneGeometry(width, radius, 8, 2, -50, 30)), width / radius, 1e-6);
-    fuzzyCompare(span(Globe.globeLuneGeometry(width, radius, 8, 2, "x", 30)), width / radius, 1e-6);
+    // One desktop wraps the whole ball and has no neighbour: the gap is
+    // ignored there, so the single lune still closes the equator.
+    for (const gap of [0, 80, 200]) {
+      const lone = Constants.globeRadius(1, width, gap);
+      fuzzyCompare(lone, width / (2 * Math.PI), 1e-12);
+      fuzzyCompare(Globe.globeLuneSpan(width, lone), 2 * Math.PI, 1e-12);
+    }
+    // Negative and garbage gaps clamp to the glued ring (polygon only keeps
+    // its overlap), like the cylinder.
+    fuzzyCompare(Constants.globeRadius(4, width, -50), Constants.globeRadius(4, width, 0), 1e-12);
+    fuzzyCompare(Constants.globeRadius(4, width, "x"), Constants.globeRadius(4, width, 0), 1e-12);
+    fuzzyCompare(Constants.globeRadius(4, width, undefined), Constants.globeRadius(4, width, 0), 1e-12);
   }
 
   function test_lune_is_on_sphere_and_uses_face_longitude() {
     const width = 160;
     const radius = 4 * width / (2 * Math.PI);
-    const g = Globe.globeLuneGeometry(width, radius, 20, 6, 0, 30);
+    const g = Globe.globeLuneGeometry(width, radius, 20, 6, 30);
     let maxError = 0;
     for (let i = 0; i < g.positions.length; ++i) {
       const p = g.positions[i];
@@ -165,8 +195,8 @@ TestCase {
     verify(maxError < 1e-4);
     const first = g.positions[0];
     const last = g.positions[20];
-    const firstPhi = Math.atan2(first.x, first.z + radius);
-    const lastPhi = Math.atan2(last.x, last.z + radius);
+    const firstPhi = luneAzimuth(first, radius);
+    const lastPhi = luneAzimuth(last, radius);
     fuzzyCompare(lastPhi - firstPhi, width / radius, 1e-6);
   }
 }

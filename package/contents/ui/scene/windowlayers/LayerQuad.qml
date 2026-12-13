@@ -41,7 +41,7 @@ Model {
     if (!quad.onSphere) {
       return null;
     }
-    return LayerGeometry.globeLayerPlacement(quad.localX, quad.localY, face.faceSize.width, face.faceSize.height, face.sphereRadius, face.bandHalfSpan, face.faceGap);
+    return LayerGeometry.globeLayerPlacement(quad.localX, quad.localY, face.faceSize.height, face.sphereRadius, face.bandHalfSpan);
   }
   // Drum: phi = x/R on the arc, radial normal; null on the tangent plane.
   readonly property bool onArc: deformOn && face.surface === "cylinder" && face.cylinderRadius > 0
@@ -222,7 +222,6 @@ Model {
       item.surface = Qt.binding(() => quad.face.surface);
       item.radius = Qt.binding(() => quad.face.surface === "sphere" ? quad.face.sphereRadius : quad.face.cylinderRadius);
       item.bandHalfSpan = Qt.binding(() => quad.face.bandHalfSpan);
-      item.faceGap = Qt.binding(() => quad.face.faceGap);
     }
   }
   // One material: unlit capture, two-sided (a flat quad from behind is the

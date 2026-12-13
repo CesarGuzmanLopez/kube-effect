@@ -175,7 +175,7 @@ TestCase {
       { x: W / 4, y: -H / 8 }
     ];
     for (const rect of rects) {
-      const p = G.globeLayerPlacement(rect.x, rect.y, W, H, R, halfSpan);
+      const p = G.globeLayerPlacement(rect.x, rect.y, H, R, halfSpan);
       compare(p.radius, R);
       // |p| == R measured from the sphere centre; normal == p/|p|.
       const dx = p.position.x;
@@ -190,23 +190,23 @@ TestCase {
       verify(p.position.z <= 1e-9);
     }
     // Face centre: equator at azimuth 0, the normal is the face's own +Z.
-    const centre = G.globeLayerPlacement(0, 0, W, H, R, halfSpan);
+    const centre = G.globeLayerPlacement(0, 0, H, R, halfSpan);
     fuzzyCompare(centre.azimuth, 0, 1e-12);
     fuzzyCompare(centre.latitude, 0, 1e-12);
     fuzzyCompare(centre.normal.z, 1, 1e-12);
     fuzzyCompare(centre.position.z, 0, 1e-12);
     // Top/bottom rows land exactly on the band edge (never past the pole).
-    const top = G.globeLayerPlacement(0, H / 2, W, H, R, halfSpan);
+    const top = G.globeLayerPlacement(0, H / 2, H, R, halfSpan);
     fuzzyCompare(top.latitude, halfSpan, 1e-12);
     fuzzyCompare(top.position.y, R * Math.sin(halfSpan), 1e-6);
-    const bottom = G.globeLayerPlacement(0, -H / 2, W, H, R, halfSpan);
+    const bottom = G.globeLayerPlacement(0, -H / 2, H, R, halfSpan);
     fuzzyCompare(bottom.latitude, -halfSpan, 1e-12);
-    // The face gap widens the lune chord: the SAME grab px owns more
-    // longitude, so the quad stays on its texture point and inside the edge.
-    const gapped = G.globeLayerPlacement(W / 2, 0, W, H, R, halfSpan, 100);
-    fuzzyCompare(gapped.azimuth, W / 2 * (W + 100) / (W * R), 1e-12);
-    verify(gapped.azimuth <= (W + 100) / (2 * R) + 1e-12);
-    fuzzyCompare(Math.hypot(gapped.position.x, gapped.position.y, gapped.position.z + R), R, 1e-6);
+    // The lune spans its own width: the face edge lands exactly on the lune
+    // edge (W/2 px -> W/(2R) rad). The gap lives in the radius, never in the
+    // span, so the mapping does not read it.
+    const edge = G.globeLayerPlacement(W / 2, 0, H, R, halfSpan);
+    fuzzyCompare(edge.azimuth, 0.5 * W / R, 1e-12);
+    fuzzyCompare(Math.hypot(edge.position.x, edge.position.y, edge.position.z + R), R, 1e-6);
   }
 
   function test_globe_layer_mapping_is_monotone_across_the_face() {
@@ -221,8 +221,8 @@ TestCase {
     for (let step = 0; step <= 8; ++step) {
       const x = (step / 8 - 0.5) * W;
       const y = (step / 8 - 0.5) * H;
-      const alongX = G.globeLayerPlacement(x, 0, W, H, R, halfSpan);
-      const alongY = G.globeLayerPlacement(0, y, W, H, R, halfSpan);
+      const alongX = G.globeLayerPlacement(x, 0, H, R, halfSpan);
+      const alongY = G.globeLayerPlacement(0, y, H, R, halfSpan);
       verify(alongX.azimuth >= previousAzimuth - 1e-12);
       verify(alongY.latitude >= previousLatitude - 1e-12);
       previousAzimuth = alongX.azimuth;
@@ -233,12 +233,12 @@ TestCase {
   function test_globe_layer_placement_degrades_to_flat() {
     // No ball radius (flat face / failed globe mesh): radius 0 tells the quad
     // to keep its flat placement instead of collapsing onto the origin.
-    const none = G.globeLayerPlacement(120, -80, 1600, 900, 0, 0);
+    const none = G.globeLayerPlacement(120, -80, 900, 0, 0);
     compare(none.radius, 0);
     compare(none.position.z, 0);
     fuzzyCompare(none.normal.z, 1, 1e-12);
     // Garbage coordinates answer the face centre, never NaN.
-    const garbage = G.globeLayerPlacement(NaN, undefined, 1600, 900, 800, Math.PI / 4);
+    const garbage = G.globeLayerPlacement(NaN, undefined, 900, 800, Math.PI / 4);
     compare(garbage.radius, 800);
     verify(Number.isFinite(garbage.position.x) && Number.isFinite(garbage.position.y));
   }
@@ -510,8 +510,7 @@ TestCase {
         h: H
       }, {
         radius: R,
-        halfSpan: halfSpan,
-        gap: 0
+        halfSpan: halfSpan
       });
       const cols = G.layerPatchBudget(rect.w, rect.h).cols;
       const rows = G.layerPatchBudget(rect.w, rect.h).rows;
@@ -591,9 +590,9 @@ TestCase {
       };
       verify(cross.x * n.x + cross.y * n.y + cross.z * n.z > 0, "winding");
     }
-    // The face gap widens the lune exactly like the mesh: the right edge of
-    // a full-width window lands on the lune edge (W + g)/(2R).
-    const gapped = G.globeLayerPatch({
+    // The window never reads the gap: a full-width window lands on the lune
+    // edge (W/2R) exactly like the mesh, whose span is the face width.
+    const full = G.globeLayerPatch({
       x: 0,
       y: 0,
       w: W,
@@ -603,11 +602,10 @@ TestCase {
       h: H
     }, {
       radius: R,
-      halfSpan: halfSpan,
-      gap: 100
+      halfSpan: halfSpan
     });
-    const last = gapped.positions[gapped.positions.length - 1];
-    fuzzyCompare(Math.atan2(last.x, last.z + R), (W + 100) / (2 * R), 1e-5);
+    const last = full.positions[full.positions.length - 1];
+    fuzzyCompare(Math.atan2(last.x, last.z + R), W / (2 * R), 1e-5);
     fuzzyCompare(Math.asin(last.y / R), halfSpan, 1e-5);
   }
 
@@ -628,8 +626,7 @@ TestCase {
       h: H
     }, {
       radius: R,
-      halfSpan: halfSpan,
-      gap: 0
+      halfSpan: halfSpan
     });
     verify(patch.positions.length > 0);
     for (const p of patch.positions) {

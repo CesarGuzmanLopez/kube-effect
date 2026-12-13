@@ -74,7 +74,7 @@ Text {
     // (fallback) = Cylinder without mesh; blend=1 = rotate-blend.
     line2 += " lq=" + (solid.lowQualityResolved ? 1 : 0) + " shape=" + Constants.shapeName(solid.shape) + " int=" + solid.interiorSummary;
     if (solid.cylinderActive) {
-      line2 += " R=" + solid.cylinderRadius.toFixed(0) + " g_eff=" + solid.cylinderGap.toFixed(0);
+      line2 += " R=" + solid.cylinderRadius.toFixed(0) + " g_eff=" + solid.faceGap.toFixed(0);
       if (solid.faceCount < solid.geometryCount) {
         line2 += " slots=" + solid.faceCount + "/" + solid.geometryCount;
       }

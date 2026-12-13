@@ -40,10 +40,9 @@ Item {
   // Star panel: crease layout and fold angle.
   property bool pointPanels: false
   property real angleDegrees: 0
-  // Curved faces: ball/drum radius, globe band half-span and face gap.
+  // Curved faces: ball/drum radius and globe band half-span.
   property real radius: 0
   property real bandHalfSpan: 0
-  property real faceGap: 0
 
   readonly property var patch: {
     if (layerQuadHolder.surface === "sphere") {
@@ -57,8 +56,7 @@ Item {
         h: layerQuadHolder.faceHeight
       }, {
         radius: layerQuadHolder.radius,
-        halfSpan: layerQuadHolder.bandHalfSpan,
-        gap: layerQuadHolder.faceGap
+        halfSpan: layerQuadHolder.bandHalfSpan
       });
     }
     if (layerQuadHolder.surface === "cylinder") {

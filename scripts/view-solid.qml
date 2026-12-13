@@ -97,6 +97,8 @@ Window {
     const foldRing = Star.starRingRadius(faceW, slots, tent);
     const foldOuter = Star.starOuterRadius(faceW, slots, tent);
     const foldInner = Star.starInnerRadius(faceW, slots, tent);
+    const foldCorner = Star.starPanelCornerRadius(faceW, slots, tent);
+    const foldCornerAngle = Star.starPanelCornerAngle(faceW, slots, tent);
     const pointOuter = Star.starPointOuterRadius(faceW, slots, depth);
     const pointInner = Star.starPointInnerRadius(faceW, slots, depth);
     const pointAngle = Star.starPointAngle(faceW, slots, depth);
@@ -125,7 +127,7 @@ Window {
     for (let i = 0; i < count; ++i) {
       const color = tints[i % tints.length];
       if (isGlobe) {
-        placeTriangles(Globe.globeLuneGeometry(faceW, ball, Globe.globeSegU(faces), 12, 0, Constants.DEFAULT_GLOBE_CAP_SHARE), color, (360 * i) / faces, ball);
+        placeTriangles(Globe.globeLuneGeometry(faceW, ball, Globe.globeSegU(faces), 12, Constants.DEFAULT_GLOBE_CAP_SHARE), color, (360 * i) / faces, ball);
       } else if (isCyl) {
         placeTriangles(Arc.cylinderArcGeometry(faceW, faceH, drum, 32), color, (360 * i) / slots, drum);
       } else if (starFolded) {
@@ -143,17 +145,18 @@ Window {
 
     const capsOn = !sheet && !(isStar && count < 3);
     if (isGlobe) {
-      const cap = Globe.globeCapGeometry(ball, Globe.globeLuneHalfSpan(Constants.DEFAULT_GLOBE_CAP_SHARE), Globe.globeCapSegU(faces), 8);
+      const cap = Globe.globeCapGeometry(ball, Globe.globeLuneHalfSpan(Constants.DEFAULT_GLOBE_CAP_SHARE), faceW, faces, Globe.globeSegU(faces), 8);
       for (let t = 0; t < cap.indexes.length; t += 3) {
         const tri = [cap.indexes[t], cap.indexes[t + 1], cap.indexes[t + 2]].map(k => cap.positions[k]);
         tris.push({ p: tri, c: capTint });
         tris.push({ p: tri.map(p => ({ x: -p.x, y: -p.y, z: p.z })), c: capTint });
       }
     } else if (capsOn) {
-      // Folded star: the gear lid follows the crease. Point star: the 2N
+      // Folded star: the gear lid follows the wall (crease, panel corner,
+      // ring vertex). Point star: the 2N
       // outline itself. Every other shape: the flat lid (disc or the face
       // N-gon).
-      const lid = starFolded ? Cap.capGearGeometry(foldOuter, foldInner, slots, half) : starPoint ? Cap.capStarGeometry(pointOuter, pointInner, slots, half) : isCyl ? Cap.capDiscGeometry(drum, 48, half) : Cap.capPolygonGeometry(apothem, faceW, slots, half);
+      const lid = starFolded ? Cap.capGearGeometry(foldInner, foldOuter, foldCorner, foldCornerAngle, slots, half) : starPoint ? Cap.capStarGeometry(pointOuter, pointInner, slots, half) : isCyl ? Cap.capDiscGeometry(drum, 48, half) : Cap.capPolygonGeometry(apothem, faceW, slots, half);
       for (let t = 0; t < lid.indexes.length; t += 3) {
         const tri = [lid.indexes[t], lid.indexes[t + 1], lid.indexes[t + 2]].map(k => lid.positions[k]);
         tris.push({ p: tri.map(p => ({ x: p.x, y: half, z: p.z })), c: capTint });

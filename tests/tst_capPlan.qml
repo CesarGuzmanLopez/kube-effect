@@ -26,6 +26,8 @@ TestCase {
   readonly property real foldedTent: Star.starTentDegrees(faceWidth, 5, Constants.STAR_TENT_DEG)
   readonly property real foldOuter: Star.starOuterRadius(faceWidth, 5, foldedTent)
   readonly property real foldCrease: Star.starInnerRadius(faceWidth, 5, foldedTent)
+  readonly property real foldCorner: Star.starPanelCornerRadius(faceWidth, 5, foldedTent)
+  readonly property real foldCornerAngle: Star.starPanelCornerAngle(faceWidth, 5, foldedTent)
   readonly property real pointOuter: Star.starPointOuterRadius(faceWidth, 6, Constants.DEFAULT_STAR_POINT_DEPTH)
   readonly property real pointInner: Star.starPointInnerRadius(faceWidth, 6, Constants.DEFAULT_STAR_POINT_DEPTH)
 
@@ -63,15 +65,15 @@ TestCase {
         kind: "globe",
         y: 0,
         footprint: { wallRadius: ball, faceWidth: faceWidth, globeActive: true },
-        mesh: plan => Globe.globeCapGeometry(plan.radius, plan.halfSpan, Globe.globeCapSegU(sides), 4, true)
+        mesh: plan => Globe.globeCapGeometry(plan.radius, plan.halfSpan, plan.faceWidth, sides, Globe.globeSegU(sides), 4, true)
       },
       {
         name: "star folded",
-        plan: { globeActive: false, cylinderActive: false, starFolded: true, starPoint: false, wallRadius: drum, starWallRadius: Wall.starTankRadius(Star.starPointWallRadius(faceWidth, 5, Constants.DEFAULT_STAR_POINT_DEPTH)), starFoldOuter: foldOuter, starCrease: foldCrease, faceWidth: faceWidth, halfHeight: halfHeight, sides: 5 },
+        plan: { globeActive: false, cylinderActive: false, starFolded: true, starPoint: false, wallRadius: drum, starWallRadius: Wall.starTankRadius(Star.starPointWallRadius(faceWidth, 5, Constants.DEFAULT_STAR_POINT_DEPTH)), starFoldOuter: foldOuter, starCrease: foldCrease, starFoldCorner: foldCorner, starFoldCornerAngle: foldCornerAngle, faceWidth: faceWidth, halfHeight: halfHeight, sides: 5 },
         kind: "gear",
         y: halfHeight,
         footprint: { wallRadius: drum, faceWidth: faceWidth, starFolded: true, starFoldOuter: foldOuter },
-        mesh: plan => Cap.capGearGeometry(plan.gearOuter, plan.gearInner, plan.sides, plan.halfHeight)
+        mesh: plan => Cap.capGearGeometry(plan.gearInner, plan.gearOuter, plan.gearCorner, plan.gearCornerAngle, plan.sides, plan.halfHeight)
       },
       {
         name: "star point",

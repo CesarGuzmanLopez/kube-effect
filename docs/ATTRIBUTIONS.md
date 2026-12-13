@@ -21,8 +21,8 @@ model and its licence do not change.
 | `clownfish.glb` | Vinish.dev | CC BY 4.0 | https://vinish.dev/free-3d-models/ |
 | `seahorse.glb` | Vinish.dev | CC BY 4.0 | https://vinish.dev/free-3d-models/ |
 | `reef-fish-vinish.glb` | Vinish.dev | CC BY 4.0 | https://vinish.dev/free-3d-models/ |
-| `clownfish-vuena.glb` | Vuena — "Cute Pets & Wildlife: Ocean & Sea Life" | CC0 1.0 | Vuena asset pack (LICENSE waiver) |
-| `sea-turtle-vuena.glb` | Vuena — "Cute Pets & Wildlife: Ocean & Sea Life" | CC0 1.0 | Vuena asset pack (LICENSE waiver) |
+| `clownfish-vuena.glb` | Vuena, "Cute Pets & Wildlife: Ocean & Sea Life" | CC0 1.0 | Vuena asset pack (LICENSE waiver) |
+| `sea-turtle-vuena.glb` | Vuena, "Cute Pets & Wildlife: Ocean & Sea Life" | CC0 1.0 | Vuena asset pack (LICENSE waiver) |
 | `reef-fish.glb` | tevy / Iñaki Ruiz Salinas | CC0 1.0 | https://tevy.dev/models |
 | `reef-shark.glb` | tevy / Iñaki Ruiz Salinas | CC0 1.0 | https://tevy.dev/models |
 | `manta-ray.glb` | tevy / Iñaki Ruiz Salinas | CC0 1.0 | https://tevy.dev/models |
@@ -44,15 +44,15 @@ The corals ship untextured and are tinted per species in `atlantisFlora.js`.
 
 | File | Author | Licence | Source |
 |---|---|---|---|
-| `default-360.exr` | Poly Haven — "Photo Studio Loft Hall" HDRI | CC0 1.0 | https://polyhaven.com/a/photo_studio_loft_hall |
+| `default-360.exr` | Poly Haven, "Photo Studio Loft Hall" HDRI | CC0 1.0 | https://polyhaven.com/a/photo_studio_loft_hall |
 | `default-360.jpg` | same HDRI, tone-mapped by the project owner | CC0 1.0 | https://polyhaven.com/a/photo_studio_loft_hall |
-| `snow-01.jpg` | Poly Haven — "Snow 01" | CC0 1.0 | https://polyhaven.com/a/snow_01 |
+| `snow-01.jpg` | Poly Haven, "Snow 01" | CC0 1.0 | https://polyhaven.com/a/snow_01 |
 | `sand-composite.jpg` | Poly Haven, recombined by the project owner | CC0 1.0 | https://polyhaven.com |
-| `fish-1.png`, `fish-2.png`, `fish-3.png` | Cesar Gerardo Guzman Lopez (sprite fallback for the low-quality fish) | GPL-3.0-or-later | — |
-| `snow-flake.png` | Cesar Gerardo Guzman Lopez (original) | GPL-3.0-or-later | — |
-| `water-surface.png` | Cesar Gerardo Guzman Lopez (procedural caustics) | GPL-3.0-or-later | — |
-| `water-sparkle.png` | Cesar Gerardo Guzman Lopez (procedural caustics) | GPL-3.0-or-later | — |
-| `bubble-1.png` | Cesar Gerardo Guzman Lopez (original) | GPL-3.0-or-later | — |
+| `fish-1.png`, `fish-2.png`, `fish-3.png` | Cesar Gerardo Guzman Lopez (sprite fallback for the low-quality fish) | GPL-3.0-or-later | n/a |
+| `snow-flake.png` | Cesar Gerardo Guzman Lopez (original) | GPL-3.0-or-later | n/a |
+| `water-surface.png` | Cesar Gerardo Guzman Lopez (procedural caustics) | GPL-3.0-or-later | n/a |
+| `water-sparkle.png` | Cesar Gerardo Guzman Lopez (procedural caustics) | GPL-3.0-or-later | n/a |
+| `bubble-1.png` | Cesar Gerardo Guzman Lopez (original) | GPL-3.0-or-later | n/a |
 
 ## Bundled models
 

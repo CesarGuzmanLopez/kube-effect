@@ -4,9 +4,10 @@
   <group name="">
     <!-- New entries and choices append last: KConfigXT stores integer
          indexes in kwinrc, so existing values never move.-->
-    <!-- 0 = faces glued; positive separates them, negative overlaps. In
-         Cylinder and Globe it is the gap between arcs along the surface
-         (negatives clamp to 0).-->
+    <!-- Real space between desktops on every shape; 0 glues them. Negative
+         overlaps the Polygon faces only: Cylinder, Globe and Star clamp
+         negatives to 0 because their slot must measure W + g. The closing
+         surfaces stay full and still cover the gap.-->
     <entry name="CubeFaceDisplacement" type="Double">
       <default>0</default>
       <min>-500</min>
@@ -140,7 +141,8 @@
     <!-- Polygon: N flat faces on an N-gon. Cylinder: the same faces bent on
          isometric arcs (R = N(W+g)/2pi, 64 segments). Globe: one latitude
          band per desktop on the sphere of radius N(W+g)/2pi (no 3-slot
-         floor), closed by two polar caps sized by GlobeCapShare: the
+         floor; with 1 desktop the gap is ignored, R = W/2pi), closed by two
+         polar caps sized by GlobeCapShare: the
          percentage of the sphere's area the two caps take together, so each
          half-angle is acos(1 - share/100). The band is deliberately not
          isometric. Star: 3-4 desktops and every odd count fold each face
@@ -160,8 +162,9 @@
     <!-- Caps: the closing surfaces of the solid. Each side paints only while
          its own switch is on, and uses its own CapTop*/CapBottom* definition
          (content, colours, gradient, image, fit, opacity) deformed onto the
-         capping surface: N-gon lid, drum disc, folded 2N gear, 2N outline or
-         polar cap, each with that surface's UVs (planar on the lids,
+         capping surface: N-gon lid, drum disc, folded gear (2N glued / 4N
+         with the gap, it follows the panel corner), 2N outline or polar cap,
+         each with that surface's UVs (planar on the lids,
          equirectangular on the globe). Opacity is Int 0-100 and core.js
          capOpacity converts it to 0..1. Cap images are local only (file: or
          a bare path): the compositor must not fetch content on activation.

@@ -36,7 +36,8 @@ function globeCapSharePercent(raw) {
 
 // Sphere of N lunes: one lune's equatorial arc measures W + g, so
 // R = N(W + g)/2pi. The count is NOT floored at 3: one desktop wraps the whole
-// sphere (W/R = 2pi), two split it into hemispheres.
+// sphere (W/R = 2pi) and has no neighbour, so the gap is ignored there; two
+// split it into hemispheres.
 function globeRadius(count, faceWidth, gap) {
   const faces = Number(count);
   const width = Number(faceWidth);
@@ -44,7 +45,7 @@ function globeRadius(count, faceWidth, gap) {
     return 0;
   }
   const value = finiteOr(gap);
-  const effectiveGap = value === null ? 0 : Math.max(0, value);
+  const effectiveGap = faces < 2 || value === null ? 0 : Math.max(0, value);
   return (faces * (width + effectiveGap)) / (2 * Math.PI);
 }
 

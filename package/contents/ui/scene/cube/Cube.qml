@@ -76,7 +76,8 @@ Node {
   readonly property bool isGlobe: shape === Constants.Shape.Globe
   // Star intent: 3-4 desktops and every ODD count fold the panels into an
   // inverted V; EVEN counts from 6 up fold ONE panel over each star point, so
-  // all 2N outline sides are covered. Two layouts, never a crossing star.
+  // all 2N outline sides are covered. Two layouts, never a crossing star: the
+  // gap only moves the panels apart along the ring.
   readonly property bool isStar: shape === Constants.Shape.Star
   // Flat sheet: Polygon below 3 desktops, or the fallback when Cylinder
   // or Globe has no mesh. 0 faces = empty group node.
@@ -100,14 +101,15 @@ Node {
   // fixed 1 px Z-fights at 4K depth). Computed from faceSize, NOT from
   // viewRadius: that breaks the sheetGap/viewRadius/faceDistance cycle.
   readonly property real sheetGap: Math.max(1, 0.5 * faceSize.width * 0.005)
-  // Linear surface separation g (also the empty drum wedges). Negatives
-  // clamp to 0: the arc must measure exactly W or the texture compresses;
-  // the polygon keeps negative overlap.
-  readonly property real cylinderGap: Math.max(0, isFinite(faceDisplacement) ? faceDisplacement : 0)
+  // Real space g between desktops on every ring solid (the empty drum wedges
+  // too). Negatives clamp to 0: an arc or a lune must measure exactly W or the
+  // texture compresses. The polygon keeps its negative overlap.
+  readonly property real faceGap: Math.max(0, isFinite(faceDisplacement) ? faceDisplacement : 0)
   // R = N*(W + g)/2pi with N = geometryCount and the user gap included.
-  readonly property real cylinderRadius: Constants.cylinderRadius(geometryCount, faceSize.width, cylinderGap)
+  readonly property real cylinderRadius: Constants.cylinderRadius(geometryCount, faceSize.width, faceGap)
   // Sphere radius: R = N*(W + g)/2pi with N = globeCount (no 3-slot floor).
-  readonly property real globeRadius: Constants.globeRadius(globeCount, faceSize.width, cylinderGap)
+  // The lune spans its own W, so g/R stays open between neighbours.
+  readonly property real globeRadius: Constants.globeRadius(globeCount, faceSize.width, faceGap)
   // GlobeCapShare: the only knob of the reserved polar zone, a share of the
   // sphere's area (capHalf = acos(1 - share/100), no per-desktop clamp).
   // Each side follows its own switch like the flat caps: an off side leaves
@@ -122,38 +124,41 @@ Node {
   readonly property real globeHalfSpan: GlobeGeo.globeLuneHalfSpan(globeCapShareResolved)
   readonly property real globeCapHalf: GlobeGeo.globeCapHalfAngle(globeCapShareResolved)
   readonly property int globeSegU: GlobeGeo.globeSegU(globeCount)
-  readonly property int globeCapSegU: GlobeGeo.globeCapSegU(globeCount)
   // Radius the camera and the solid measure: the drum/sphere R.
   readonly property real solidRadius: globeActive ? globeRadius : cylinderRadius
   // Star layout by parity (starGeometry.js owns the rule): 3-4 and every ODD
   // count FOLD each panel into an inverted V (crease towards the axis, outer
   // corners on the ring N-gon vertices). EVEN counts from 6 up fold ONE panel
   // per star point: the desktop spans the two sides meeting at an outer
-  // vertex, so all 2N sides are covered, the wall has no gaps and no desktop
-  // can cross a neighbour (each panel owns its sector and only the inner
-  // vertices meet).
+  // vertex, so all 2N sides carry a panel and no desktop can cross a
+  // neighbour (each panel owns its sector; the face gap opens g/2 at each
+  // end of its side and the full lid still closes over the slit).
   readonly property int starSlots: Math.max(3, faceRepeater.count)
   readonly property bool starPointPanels: isStar && StarGeo.starPointPanels(starSlots)
   readonly property bool starFolded: isStar && !starPointPanels
   // Fold branch: the angle shrinks with few desktops so the ring closes and
   // the crease leaves room for the interior. The node sits on the ring
-  // APOTHEM (panel corners on the N-gon vertices) and the camera frames the
-  // circumradius.
+  // APOTHEM (panel corners g/2 inside the N-gon vertices, so neighbours leave
+  // the gap) and the camera frames the circumradius.
   readonly property real starTent: StarGeo.starTentDegrees(faceSize.width, starSlots, Constants.STAR_TENT_DEG)
-  readonly property real starRingRadius: StarGeo.starRingRadius(faceSize.width, starSlots, starTent)
-  readonly property real starFoldOuterRadius: StarGeo.starOuterRadius(faceSize.width, starSlots, starTent)
-  readonly property real starCreaseRadius: StarGeo.starInnerRadius(faceSize.width, starSlots, starTent)
+  readonly property real starRingRadius: StarGeo.starRingRadius(faceSize.width, starSlots, starTent, faceGap)
+  readonly property real starFoldOuterRadius: StarGeo.starOuterRadius(faceSize.width, starSlots, starTent, faceGap)
+  readonly property real starCreaseRadius: StarGeo.starInnerRadius(faceSize.width, starSlots, starTent, faceGap)
+  // Panel corner of the folded branch: the glass edge, g/2 inside the ring
+  // vertex. The gear lid reads it so it stays flush with the glass.
+  readonly property real starPanelCornerRadius: starFolded ? StarGeo.starPanelCornerRadius(faceSize.width, starSlots, starTent, faceGap) : 0
+  readonly property real starPanelCornerAngle: starFolded ? StarGeo.starPanelCornerAngle(faceSize.width, starSlots, starTent, faceGap) : 0
   // Point branch: the 2N-vertex outline is solved from StarPointDepth so each
-  // side is exactly half a face wide; the panel's fold is the point angle and
-  // the camera frames the outer points.
-  readonly property real starPointOuterRadius: starPointPanels ? StarGeo.starPointOuterRadius(faceSize.width, starSlots, starPointDepth) : 0
-  readonly property real starPointInnerRadius: starPointPanels ? StarGeo.starPointInnerRadius(faceSize.width, starSlots, starPointDepth) : 0
-  readonly property real starPointAngle: starPointPanels ? StarGeo.starPointAngle(faceSize.width, starSlots, starPointDepth) : 0
+  // side is half a face plus half the gap (g/2 open at each end); the panel's
+  // fold is the point angle and the camera frames the outer points.
+  readonly property real starPointOuterRadius: starPointPanels ? StarGeo.starPointOuterRadius(faceSize.width, starSlots, starPointDepth, faceGap) : 0
+  readonly property real starPointInnerRadius: starPointPanels ? StarGeo.starPointInnerRadius(faceSize.width, starSlots, starPointDepth, faceGap) : 0
+  readonly property real starPointAngle: starPointPanels ? StarGeo.starPointAngle(faceSize.width, starSlots, starPointDepth, faceGap) : 0
   // Layout-resolved values every consumer reads. Core = the surface the
-  // panels touch (fold crease / closest approach of a point side, usually
-  // its inner vertex); the tank keeps the same STAR_WALL_MARGIN off it on
-  // both branches.
-  readonly property real starCoreRadius: starFolded ? starCreaseRadius : StarGeo.starPointWallRadius(faceSize.width, starSlots, starPointDepth)
+  // panels touch (fold crease / closest approach of a point PANEL segment,
+  // which ends at the corner once the gap unglues it from the notch); the
+  // tank keeps the same STAR_WALL_MARGIN off it on both branches.
+  readonly property real starCoreRadius: starFolded ? starCreaseRadius : StarGeo.starPointWallRadius(faceSize.width, starSlots, starPointDepth, faceGap)
   readonly property real starWallRadius: WallGeo.starTankRadius(starCoreRadius)
   readonly property real starOuterRadius: starFolded ? starFoldOuterRadius : starPointOuterRadius
   // Panel node distance: the fold ring apothem or the point crease.
@@ -325,7 +330,6 @@ Node {
       item.faceWidth = Qt.binding(() => cube.faceSize.width);
       item.radius = Qt.binding(() => cube.globeRadius);
       item.segmentsU = Qt.binding(() => cube.globeSegU);
-      item.gap = Qt.binding(() => cube.cylinderGap);
       item.sharePercent = Qt.binding(() => cube.globeCapShareResolved);
     }
   }
@@ -544,9 +548,6 @@ Node {
   // other shape, where the flat pile keeps the face plane.
   readonly property real layerSphereRadius: cube.globeActive ? cube.globeRadius : 0
   readonly property real layerBandHalfSpan: cube.globeActive ? cube.globeHalfSpan : 0
-  // The lune chord grows with the face gap (the mesh's longitude span too):
-  // the placement reads the SAME gap the globe mesh does.
-  readonly property real layerFaceGap: cube.globeActive ? cube.cylinderGap : 0
   // Drum arc placement radius and the star fold: the tent (inverted-V
   // branch) or the outline point angle (one panel per star point).
   readonly property real layerCylinderRadius: cube.cylinderActive ? cube.cylinderRadius : 0
@@ -640,7 +641,6 @@ Node {
       layerDeform: cube.windowLayerDeformResolved
       layerSphereRadius: cube.layerSphereRadius
       layerBandHalfSpan: cube.layerBandHalfSpan
-      layerFaceGap: cube.layerFaceGap
       layerCylinderRadius: cube.layerCylinderRadius
       layerStarPoint: cube.layerStarPoint
       layerStarAngle: cube.layerStarAngle

@@ -97,7 +97,9 @@ Node {
     starOuter: pair.solid.starPointOuterRadius,
     starInner: pair.solid.starPointInnerRadius,
     starFoldOuter: pair.solid.starFoldOuterRadius,
-    starCrease: pair.solid.starCreaseRadius
+    starCrease: pair.solid.starCreaseRadius,
+    starFoldCorner: pair.solid.starPanelCornerRadius,
+    starFoldCornerAngle: pair.solid.starPanelCornerAngle
   })
   // Mesh allocation only (the mesh is shared by both sides); the DRAWING gate
   // is per side, never this OR.
@@ -129,6 +131,8 @@ Node {
       item.useGear = Qt.binding(() => pair.plan.useGear);
       item.gearOuter = Qt.binding(() => pair.plan.gearOuter);
       item.gearInner = Qt.binding(() => pair.plan.gearInner);
+      item.gearCorner = Qt.binding(() => pair.plan.gearCorner);
+      item.gearCornerAngle = Qt.binding(() => pair.plan.gearCornerAngle);
       item.useStar = Qt.binding(() => pair.plan.useStar);
       item.starOuter = Qt.binding(() => pair.plan.starOuter);
       item.starInner = Qt.binding(() => pair.plan.starInner);
@@ -156,7 +160,9 @@ Node {
     onLoaded: {
       item.radius = Qt.binding(() => pair.plan.radius);
       item.halfSpan = Qt.binding(() => pair.plan.halfSpan);
-      item.segmentsU = Qt.binding(() => pair.solid.globeCapSegU);
+      item.faceWidth = Qt.binding(() => pair.plan.faceWidth);
+      item.count = Qt.binding(() => pair.solid.globeCount);
+      item.columns = Qt.binding(() => pair.solid.globeSegU);
       item.capsOn = Qt.binding(() => pair.solid.globeCapsOn);
     }
   }

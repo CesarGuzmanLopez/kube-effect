@@ -31,11 +31,11 @@ TestCase {
   }
 
   // Panel triangles exactly as the scene draws them.
-  function panelSurfaces(n, depth) {
+  function panelSurfaces(n, depth, gap) {
     const surfaces = [];
     if (Star.starFolded(n)) {
       const tent = Star.starTentDegrees(faceWidth, n, Constants.STAR_TENT_DEG);
-      const ring = Star.starRingRadius(faceWidth, n, tent);
+      const ring = Star.starRingRadius(faceWidth, n, tent, gap);
       const geo = Star.starPanelGeometry(faceWidth, faceHeight, tent);
       for (let i = 0; i < n; ++i) {
         const tris = [];
@@ -52,8 +52,8 @@ TestCase {
     }
     // Point branch: ONE desktop folded over each star point. The node rides
     // the crease (outer point) and the two halves end on the inner notches.
-    const outer = Star.starPointOuterRadius(faceWidth, n, depth);
-    const point = Star.starPointAngle(faceWidth, n, depth);
+    const outer = Star.starPointOuterRadius(faceWidth, n, depth, gap);
+    const point = Star.starPointAngle(faceWidth, n, depth, gap);
     const geo = Star.starPointPanelGeometry(faceWidth, faceHeight, point);
     for (let i = 0; i < n; ++i) {
       const tris = [];
@@ -295,6 +295,35 @@ TestCase {
                   verify(!trianglesOverlap(t1, t2), "panels cross N=" + n + " depth=" + depth + " " + i + "/" + j);
                 }
               }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // The gap never lets a desktop cross another: it only pushes the panels
+  // apart along the same ring, so every pair stays separated (adjacent ones
+  // by the gap itself, thicker than the SAT epsilon).
+  function test_gap_keeps_the_panels_apart() {
+    for (const n of [3, 4, 5, 6, 7, 8, 10]) {
+      for (const gap of [80, 200]) {
+        const panels = panelSurfaces(n, Constants.DEFAULT_STAR_POINT_DEPTH, gap);
+        compare(panels.length, n);
+        for (let i = 0; i < n; ++i) {
+          for (let j = i + 1; j < n; ++j) {
+            const adjacent = adjacentPanels(n, i, j);
+            for (const t1 of panels[i].tris) {
+              for (const t2 of panels[j].tris) {
+                verify(!trianglesOverlap(t1, t2), "panels cross N=" + n + " g=" + gap + " " + i + "/" + j);
+              }
+            }
+            if (adjacent) {
+              // Adjacent panels are now APART by the gap (the point branch
+              // shortens the visible slit to g*cos(point/2)).
+              const apart = surfaceDistance(panels[i], panels[j], 6);
+              verify(apart > 0.4 * gap, "gap closed N=" + n + " g=" + gap + " " + i + "/" + j + " d=" + apart);
+              verify(apart <= gap + 0.5, "gap wider than asked N=" + n + " g=" + gap + " d=" + apart);
             }
           }
         }

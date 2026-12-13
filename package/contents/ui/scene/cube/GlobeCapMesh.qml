@@ -31,13 +31,17 @@ Item {
   property real radius: 0
   // Latitude half-span of the desktop band: the cap ring starts on that edge.
   property real halfSpan: 0
-  property int segmentsU: Constants.GLOBE_SEGMENTS_U
+  // Lune width and count: the ring columns follow the lune spans (watertight
+  // seam) while the ring still closes the whole turn.
+  property real faceWidth: 1
+  property int count: 1
+  property int columns: Constants.GLOBE_SEGMENTS_U
   property int segmentsV: 8
   // Either side on draws the ring; both off answers empty arrays and each
   // reserved polar area stays a hole.
   property bool capsOn: true
 
-  readonly property var capGeometry: GlobeGeo.globeCapGeometry(radius, halfSpan, segmentsU, segmentsV, capsOn)
+  readonly property var capGeometry: GlobeGeo.globeCapGeometry(radius, halfSpan, faceWidth, count, columns, segmentsV, capsOn)
 
   property ProceduralMesh mesh: ProceduralMesh {
     primitiveMode: ProceduralMesh.Triangles

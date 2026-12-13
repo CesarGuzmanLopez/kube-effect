@@ -128,12 +128,31 @@ TestCase {
   }
 
   function test_lids_follow_the_walls() {
-    // Folded: the 2N gear follows the crease (2N ring vertices + centre).
+    // Folded, glued: the 2N gear follows the crease (2N ring vertices +
+    // centre); the panel corner collapses onto the ring vertex.
     const n = 5;
     const tent = Star.starTentDegrees(faceWidth, n, Constants.STAR_TENT_DEG);
-    const gear = Cap.capGearGeometry(Star.starOuterRadius(faceWidth, n, tent), Star.starInnerRadius(faceWidth, n, tent), n, halfHeight);
+    const gear = Cap.capGearGeometry(Star.starInnerRadius(faceWidth, n, tent), Star.starOuterRadius(faceWidth, n, tent), Star.starPanelCornerRadius(faceWidth, n, tent), Star.starPanelCornerAngle(faceWidth, n, tent), n, halfHeight);
     compare(gear.positions.length, 2 * n + 1);
     compare(gear.indexes.length, 3 * 2 * n);
+    // The gap only grows the ring: the lid adds a vertex at each panel
+    // corner (4N) so it stays flush with the glass and still closes over the
+    // slits up to the ring vertex (one per joint, one crease per centre).
+    for (const gap of [80, 200]) {
+      const outer = Star.starOuterRadius(faceWidth, n, tent, gap);
+      const crease = Star.starInnerRadius(faceWidth, n, tent, gap);
+      const corner = Star.starPanelCornerRadius(faceWidth, n, tent, gap);
+      const cornerAngle = Star.starPanelCornerAngle(faceWidth, n, tent, gap);
+      const gapped = Cap.capGearGeometry(crease, outer, corner, cornerAngle, n, halfHeight);
+      // The lid follows the wall (corner) and closes the slit (ring vertex).
+      compare(gapped.positions.length, 4 * n + 1);
+      verify(outer > Star.starOuterRadius(faceWidth, n, tent, 0), "ring grows with the gap");
+      for (let k = 0; k < n; ++k) {
+        fuzzyCompare(Math.hypot(gapped.positions[1 + 4 * k].x, gapped.positions[1 + 4 * k].z), crease, 0.05);
+        fuzzyCompare(Math.hypot(gapped.positions[2 + 4 * k].x, gapped.positions[2 + 4 * k].z), corner, 0.05);
+        fuzzyCompare(Math.hypot(gapped.positions[3 + 4 * k].x, gapped.positions[3 + 4 * k].z), outer, 0.05);
+      }
+    }
     // Point star: the lid is the same 2N outline (outer points on the
     // azimuth grid, inner notches half a step later) + centre, so it closes
     // the walls instead of an inscribed disc.

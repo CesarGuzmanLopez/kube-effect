@@ -40,6 +40,8 @@ TestCase {
     const foldedTent = Star.starTentDegrees(faceWidth, 5, 20);
     const foldOuter = Star.starOuterRadius(faceWidth, 5, foldedTent);
     const foldCrease = Star.starInnerRadius(faceWidth, 5, foldedTent);
+    const foldCorner = Star.starPanelCornerRadius(faceWidth, 5, foldedTent);
+    const foldCornerAngle = Star.starPanelCornerAngle(faceWidth, 5, foldedTent);
     const apothem = 0.5 * faceWidth / Math.tan(Math.PI / 6);
     const drum = drumRadius(faceWidth);
     const pointOuter = Star.starPointOuterRadius(faceWidth, 6, Constants.DEFAULT_STAR_POINT_DEPTH);
@@ -81,7 +83,7 @@ TestCase {
       footprint: { wallRadius: drum, faceWidth: faceWidth, cylinderActive: false, globeActive: true, starFolded: false, sheet: false },
       expected: drum,
       wallHalfHeight: drum,
-      cap: Globe.globeCapGeometry(drum, globeCapHalf, Globe.globeCapSegU(4), 4, true),
+      cap: Globe.globeCapGeometry(drum, globeCapHalf, faceWidth, 4, Globe.globeSegU(4), 4, true),
       star: null
     });
     // Folded star: the gear lid spans the fold ring outer radius.
@@ -90,7 +92,7 @@ TestCase {
       footprint: { wallRadius: drum, faceWidth: faceWidth, cylinderActive: false, globeActive: false, starFolded: true, starFoldOuter: foldOuter, sheet: false },
       expected: foldOuter,
       wallHalfHeight: halfHeight,
-      cap: Cap.capGearGeometry(foldOuter, foldCrease, 5, halfHeight),
+      cap: Cap.capGearGeometry(foldCrease, foldOuter, foldCorner, foldCornerAngle, 5, halfHeight),
       star: null
     });
     // Point star: the plate IS the 2N lid polygon, not a disc.

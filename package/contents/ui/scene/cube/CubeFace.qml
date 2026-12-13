@@ -60,7 +60,6 @@ Node {
   property bool layerDeform: true
   property real layerSphereRadius: 0
   property real layerBandHalfSpan: 0
-  property real layerFaceGap: 0
   property real layerCylinderRadius: 0
   property bool layerStarPoint: false
   property real layerStarAngle: 0
@@ -119,7 +118,6 @@ Node {
     deform: faceRoot.layerDeform
     sphereRadius: faceRoot.layerSphereRadius
     bandHalfSpan: faceRoot.layerBandHalfSpan
-    faceGap: faceRoot.layerFaceGap
     cylinderRadius: faceRoot.layerCylinderRadius
     starPoint: faceRoot.layerStarPoint
     starAngle: faceRoot.layerStarAngle
