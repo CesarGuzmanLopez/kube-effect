@@ -20,6 +20,9 @@ const Preset = {
 };
 
 const DEFAULT_PRESET = Preset.None;
+// PresetName: empty = no user preset. The KCM only stores the name; the file
+// lives under ${XDG_DATA_HOME}/kwin/effects/kube-effect/presets/<name>.json.
+const DEFAULT_PRESET_NAME = "";
 
 // Classic, glued cube, drum, aquarium and snow globe. The snow globe keeps
 // both spherical caps ON: they close the reserved polar area and each side
@@ -98,4 +101,122 @@ function presetPick(preset, key, raw) {
   }
   const value = table[key];
   return value === undefined ? raw : value;
+}
+
+// --- user presets -----------------------------------------------------------
+// One JSON file per name under ${XDG_DATA_HOME}/kwin/effects/kube-effect/
+// presets, holding exactly the eight overlay keys with numeric/bool values
+// (enum names already resolved to their kwinrc index). The script
+// scripts/kube-preset.sh writes them; the effect only reads.
+
+const USER_PRESET_KEYS = ["Shape", "CubeFaceDisplacement", "DistanceFactor", "CapTop", "CapBottom", "Background", "InteriorSource", "Floor"];
+const USER_PRESET_NUMBERS = ["Shape", "CubeFaceDisplacement", "DistanceFactor", "Background", "InteriorSource"];
+const USER_PRESET_BOOLS = ["CapTop", "CapBottom", "Floor"];
+// A preset is a handful of keys: anything bigger is not one.
+const USER_PRESET_MAX_BYTES = 65536;
+
+// A user preset is a file NAME, never a path: a hand-edited kwinrc must not
+// escape the presets folder. Spaces and non-ASCII letters are fine (the
+// script sanitizes what it creates).
+function userPresetName(raw) {
+  if (typeof raw !== "string") {
+    return "";
+  }
+  const name = raw.trim();
+  if (name.length === 0 || name.length > 128) {
+    return "";
+  }
+  if (name.startsWith(".") || name.includes("..")) {
+    return "";
+  }
+  if (name.includes("/") || name.includes("\\")) {
+    return "";
+  }
+  return name;
+}
+
+// JSON numbers may arrive as strings after a hand edit: accept both.
+function userPresetNumber(value) {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
+  if (typeof value === "string") {
+    const text = value.trim();
+    if (text.length === 0) {
+      return null;
+    }
+    const parsed = Number(text);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+}
+
+function userPresetBool(value) {
+  if (value === true || value === false) {
+    return value;
+  }
+  if (value === 1 || value === 0) {
+    return value === 1;
+  }
+  if (typeof value === "string") {
+    const text = value.trim().toLowerCase();
+    if (text === "true" || text === "1") {
+      return true;
+    }
+    if (text === "false" || text === "0") {
+      return false;
+    }
+  }
+  return null;
+}
+
+// Defensive read of one preset file: only the eight known keys survive (an
+// unknown one can never reach the scene), a missing or garbage key is DROPPED
+// so the factory/manual layer answers it, and the numbers are left raw for the
+// existing resolvers to clamp. Returns {ok, values, error}.
+function parseUserPreset(text) {
+  if (typeof text !== "string" || text.trim().length === 0) {
+    return { ok: false, values: null, error: "empty file" };
+  }
+  if (text.length > USER_PRESET_MAX_BYTES) {
+    return { ok: false, values: null, error: "file larger than " + USER_PRESET_MAX_BYTES + " bytes" };
+  }
+  let data = null;
+  try {
+    data = JSON.parse(text);
+  } catch (error) {
+    return { ok: false, values: null, error: "invalid JSON (" + String(error) + ")" };
+  }
+  if (data === null || typeof data !== "object" || Array.isArray(data)) {
+    return { ok: false, values: null, error: "the top level must be a JSON object" };
+  }
+  const values = {};
+  for (const key of USER_PRESET_KEYS) {
+    const raw = data[key];
+    if (raw === undefined) {
+      continue;
+    }
+    let parsed = null;
+    if (USER_PRESET_NUMBERS.includes(key)) {
+      parsed = userPresetNumber(raw);
+    } else if (USER_PRESET_BOOLS.includes(key)) {
+      parsed = userPresetBool(raw);
+    }
+    if (parsed !== null) {
+      values[key] = parsed;
+    }
+  }
+  return { ok: true, values: values, error: "" };
+}
+
+// Layering: a key from the user file wins, then the factory preset table,
+// then the manual KCM value. userValues may be null (no file) or partial.
+function resolvePreset(userValues, factoryPreset, key, raw) {
+  if (userValues !== null && userValues !== undefined) {
+    const value = userValues[key];
+    if (value !== undefined) {
+      return value;
+    }
+  }
+  return presetPick(factoryPreset, key, raw);
 }

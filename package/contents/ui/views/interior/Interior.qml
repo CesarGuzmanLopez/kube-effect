@@ -15,6 +15,7 @@ import "../../domain/interior/interiorPlacement.js" as Placement
 import "../../domain/aquarium/atlantisConstants.js" as Atlantis
 import "../../domain/christmas/christmasConstants.js" as Christmas
 import "../../domain/aquarium/atlantisWater.js" as WaterDynamics
+import "../../domain/interior/globeGeometry.js" as GlobeGeo
 import "../aquarium"
 import "../christmas"
 
@@ -231,7 +232,7 @@ Node {
   readonly property int atlantisBreachRate: Atlantis.atlantisBreachRate(atlantisBreachRateRaw)
   // Swell bound the fish ceiling reserves, computed at full shake
   // (disturbance 1), so crests stay below the ceiling.
-  readonly property real atlantisWaveColumn: solid.wallHalfHeight * 2 * atlantisWaterLevel / 100
+  readonly property real atlantisWaveColumn: interior.interiorHalfHeight * 2 * atlantisWaterLevel / 100
   readonly property real waveAmpBound: WaterDynamics.waveAmplitudeBound(WaterDynamics.swellAmp(WaterDynamics.waveAmplitudeTotal(interior.atlantisWaveColumn, atlantisWaveAmplitude), interior.atlantisWaveColumn, 1))
   // Species pool: path + swim clip per species, relative to contents/.
   readonly property var atlantisFishPool: Atlantis.FISH_POOL
@@ -260,14 +261,22 @@ Node {
   // Fixed: rides the solid's local axes; only InteriorSpin rotates it.
   readonly property bool fixedFrame: frameResolved === Constants.InteriorFrame.Fixed
 
+  // Interior half height: the sphere keeps its content in the equatorial band
+  // (globeGeometry.js owns the height, R*(1 - GlobeCapShare/100)), every other
+  // shape between its cap planes. Sized content (fit, offsets, wave column)
+  // reads this, never the ball radius; the caps, the floor plate and the
+  // mirror keep wallHalfHeight.
+  readonly property real interiorHalfHeight: solid.globeActive ? GlobeGeo.globeBandHalfHeight(solid.globeRadius, solid.globeCapShareResolved) : solid.wallHalfHeight
+
   // Auto-fit: 60 % of the inner height times ModelScale, shared by file,
   // image and preset. Built-in meshes span 100 units, so unitScale = fit/100.
-  readonly property real fit: Constants.INTERIOR_FIT * solid.wallHalfHeight * 2 * scaleMult
+  readonly property real fit: Constants.INTERIOR_FIT * interior.interiorHalfHeight * 2 * scaleMult
   readonly property real unitScale: fit / 100
 
-  // Inner volume: halfY are the cap planes (+/-H/2, drawn or not); halfX is
-  // the nearest wall along local X (the sheet has none, so half its face).
-  readonly property real halfY: solid.wallHalfHeight
+  // Inner volume: halfY is the interior half height (the band edge on the
+  // sphere); halfX is the nearest wall along local X (the sheet has none, so
+  // half its face).
+  readonly property real halfY: interior.interiorHalfHeight
   readonly property real halfX: solid.isSheet ? solid.faceSize.width / 2 : solid.wallRadius
   readonly property real offX: Constants.interiorOffsetPx(offsetXRaw, unitsX, halfX)
   readonly property real offY: Constants.interiorOffsetPx(offsetYRaw, unitsY, halfY)

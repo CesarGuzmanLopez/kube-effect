@@ -58,7 +58,9 @@ Node {
 
   // Globe: the shaft is the ball, so the sheet rides the sphere radius.
   readonly property bool sphere: solid.globeActive === true
-  readonly property real halfY: solid.wallHalfHeight
+  // Interior half height: the band edge on the sphere (the sheet must stay
+  // inside the glass), the cap plane everywhere else.
+  readonly property real halfY: sphere ? GlobeGeo.globeBandHalfHeight(solid.globeRadius, solid.globeCapShareResolved) : solid.wallHalfHeight
   readonly property real sheetY: -halfY + (waterLevel / 100) * 2 * halfY
   readonly property real usableHeight: Math.max(0, sheetY + halfY)
   // Water-level circle of the ball (the disc the sheet must not leave);

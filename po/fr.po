@@ -64,8 +64,36 @@ msgstr "Personnalisé (utiliser mes réglages)"
 
 #: package/contents/ui/config.ui
 msgid "Everything else in this dialog keeps applying."
+msgstr "Le reste de ce dialogue continue de s'appliquer."
+
+#: package/contents/ui/config.ui
+msgid ""
+"Name of a user preset JSON file in ${XDG_DATA_HOME:-~/.local/share}/kwin/"
+"effects/kube-effect/presets/ (usually ~/.local/share/kwin/effects/kube-"
+"effect/presets/). The file must contain the eight overlay keys with numeric "
+"or boolean values: Shape, CubeFaceDisplacement, DistanceFactor, CapTop, "
+"CapBottom, Background, InteriorSource and Floor. While it loads it overrides "
+"the factory preset; a missing or broken file falls back to it and logs one "
+"warning. Reading the file needs QML_XHR_ALLOW_FILE_READ=1 in the session "
+"environment (the same requirement as user .glb models); scripts/kube-"
+"preset.sh saves, loads and deletes these files."
 msgstr ""
-"Le reste de ce dialogue continue de s'appliquer."
+"Nom d'un fichier JSON de préréglage utilisateur dans "
+"${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/ "
+"(généralement ~/.local/share/kwin/effects/kube-effect/presets/). Le fichier "
+"doit contenir les huit clés de superposition avec des valeurs numériques ou "
+"booléennes : Shape, CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, "
+"Background, InteriorSource et Floor. Pendant son chargement, il remplace le "
+"préréglage d'usine ; s'il est absent ou corrompu, le préréglage d'usine est "
+"utilisé et un avertissement est consigné. Sa lecture nécessite "
+"QML_XHR_ALLOW_FILE_READ=1 dans l'environnement de la session (même exigence "
+"que les modèles .glb utilisateur) ; scripts/kube-preset.sh enregistre, charge "
+"et supprime ces fichiers."
+
+#: package/contents/ui/config.ui
+msgid "User preset file name (empty = none)"
+msgstr ""
+"Nom du fichier de préréglage utilisateur (vide = aucun)"
 
 #: package/contents/ui/config.ui
 msgid "Shape:"
@@ -84,8 +112,8 @@ msgid ""
 msgstr ""
 "Polygone : N faces planes sur un N-gone. Cylindre : les mêmes faces courbées "
 "sur des arcs isométriques. Globe : une bande de latitude par bureau, fermée "
-"par des calottes polaires qui occupent ensemble la part de calotte "
-"ci-dessous de la surface de la sphère ; le bureau est étiré verticalement à "
+"par des calottes polaires qui occupent ensemble la part de calotte ci-"
+"dessous de la surface de la sphère ; le bureau est étiré verticalement à "
 "dessein. Étoile : avec 3 ou 4 bureaux et tout nombre impair, chaque face se "
 "plie en V inversé sur l'anneau ; avec un nombre pair de 6 ou plus, chaque "
 "bureau se plie sur une pointe d'un contour à 2N. Aucune disposition ne "
@@ -870,8 +898,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid "Only .glb animates; 0 = first clip."
-msgstr ""
-"Seul un .glb s'anime ; 0 = premier clip."
+msgstr "Seul un .glb s'anime ; 0 = premier clip."
 
 #: package/contents/ui/config.ui
 msgid "2D image (file://):"
@@ -1254,8 +1281,7 @@ msgid ""
 "lower values sharpen the points and fold the desktops harder."
 msgstr ""
 "Seule la forme Étoile avec un nombre pair de 6 bureaux ou plus lit ceci ; "
-"des valeurs plus basses affûtent les pointes et plient les bureaux plus "
-"fort."
+"des valeurs plus basses affûtent les pointes et plient les bureaux plus fort."
 
 #: package/contents/ui/config.ui
 msgid "Diagnostics"

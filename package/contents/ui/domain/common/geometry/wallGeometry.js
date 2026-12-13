@@ -5,7 +5,10 @@
 
 // Interior wall of the solid (pure JS). One responsible file: Cube.qml
 // binds these and every tank consumer (water, seabed, flora, bubbles,
-// school, snow, lights) reads only wallRadius / wallHalfHeight.
+// school, snow, lights) reads only wallRadius / wallHalfHeight. On the globe
+// wallHalfHeight is the ball radius: the closing surfaces (caps, floor plate,
+// mirror) read it, while the sized content uses the band half height of
+// globeGeometry.globeBandHalfHeight.
 //
 // Polygon measures its apothem; Cylinder its drum radius; Globe its ball;
 // Star its core wall less STAR_WALL_MARGIN: the exact minimum

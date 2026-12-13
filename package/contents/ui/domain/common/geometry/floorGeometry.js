@@ -24,6 +24,14 @@ const num = Scalars.num;
 // least this far below the cap, so the plate stays visible.
 const FLOOR_MIN_GAP = 1;
 
+// Tank floor inset on the globe. The seabed/snow disc sits at globeBandY (half
+// a radius below the equator) with the sphere circle there, so its rim would
+// lie ON the ideal ball; the lune band is a chord mesh running a hair inside
+// that ball, and the FLAT disc rim then pokes out through the glass. Inset the
+// radius: flat geometry has no chord of its own, so this is the only way to
+// keep every point of the floor strictly inside the band mesh.
+const GLOBE_TANK_INSET = 0.985;
+
 // Gap from the bottom cap plane to the plate, clamped to the schema range
 // (FloorDistance is 0..500 px) and floored at FLOOR_MIN_GAP.
 function floorGap(distance) {
@@ -108,8 +116,9 @@ function shapeFootprint(inputs) {
 // Tank floor footprint: the sand/seabed, the snow ground and the garlands read
 // this ONE mapping. It is the plate footprint on every flat and drum solid and
 // on the globe the equatorial band disc the tank floor lives on
-// (globeFloorRadius, the ball circle at globeBandY), never the ball radius the
-// plate uses below it. Both star layouts carry their own 2N outline: the point
+// (globeFloorRadius, the ball circle at globeBandY, inset by GLOBE_TANK_INSET so
+// it never crosses the tessellated band), never the ball radius the plate uses
+// below it. Both star layouts carry their own 2N outline: the point
 // star its lid polygon (phase 0, outer point on +Z) and the folded star the
 // gear of its bottom (phase 1, crease on the panel azimuth), so the substrate
 // covers the star instead of the inscribed N-gon. The caller keeps its own
@@ -119,7 +128,8 @@ function shapeFootprint(inputs) {
 function tankFootprint(inputs) {
   const source = inputs !== null && inputs !== undefined ? inputs : {};
   const globe = source.globeActive === true;
-  const wall = globe ? Math.max(0, num(source.globeFloorRadius, num(source.wallRadius, 0))) : Math.max(0, num(source.wallRadius, 0));
+  const globeFloor = Math.max(0, num(source.globeFloorRadius, num(source.wallRadius, 0)));
+  const wall = globe ? globeFloor * GLOBE_TANK_INSET : Math.max(0, num(source.wallRadius, 0));
   if (source.starFolded === true) {
     const points = Math.floor(num(source.starPoints, 0));
     const outer = Math.max(0, num(source.starFoldOuter, 0));

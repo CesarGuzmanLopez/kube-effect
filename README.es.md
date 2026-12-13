@@ -51,7 +51,7 @@ Activar Kube Effect*.
 ## Ajustes
 
 *Preferencias del sistema → Efectos del escritorio → Kube Effect*: 6 pestañas,
-106 ajustes, 6 idiomas.
+107 ajustes, 6 idiomas.
 
 | Pestaña | Qué ajustas |
 |---|---|
@@ -79,6 +79,13 @@ espejo, tapas activas, capas de ventana apagadas, caras opacas en reposo y a
   .glb/.gltf/.obj. Solo .glb anima (elige el índice del clip). Los archivos
   del usuario necesitan `QML_XHR_ALLOW_FILE_READ=1`; el KCM muestra el
   comando en *Avanzado*.
+- **Tus presets**: un archivo JSON con las ocho claves de overlay (forma, gap,
+  zoom, tapas, fondo, interior, suelo) en
+  `~/.local/share/kwin/effects/kube-effect/presets/`. Pon su nombre en
+  *General → Preset*: gana sobre los presets de fábrica y tus valores
+  manuales, y si falta o está roto registra un aviso y usa el de fábrica.
+  Para leerlo hace falta `QML_XHR_ALLOW_FILE_READ=1` (igual que los modelos
+  propios); `scripts/kube-preset.sh` guarda, carga y borra estos archivos.
 - **Imagen 2D en el interior**: Billboard mira a la cámara; Rigid queda fija
   en el marco.
 - **Tapas**: cada lado tiene su propio fondo (color, degradado o su propia

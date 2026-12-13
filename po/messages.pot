@@ -56,6 +56,15 @@ msgid "Everything else in this dialog keeps applying."
 msgstr ""
 
 #: package/contents/ui/config.ui
+msgid ""
+"Name of a user preset JSON file in ${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/ (usually ~/.local/share/kwin/effects/kube-effect/presets/). The file must contain the eight overlay keys with numeric or boolean values: Shape, CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, Background, InteriorSource and Floor. While it loads it overrides the factory preset; a missing or broken file falls back to it and logs one warning. Reading the file needs QML_XHR_ALLOW_FILE_READ=1 in the session environment (the same requirement as user .glb models); scripts/kube-preset.sh saves, loads and deletes these files."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "User preset file name (empty = none)"
+msgstr ""
+
+#: package/contents/ui/config.ui
 msgid "Shape:"
 msgstr ""
 

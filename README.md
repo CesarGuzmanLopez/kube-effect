@@ -49,7 +49,7 @@ Toggle Kube Effect*.
 
 ## Options
 
-*System Settings → Desktop Effects → Kube Effect*: 6 tabs, 106 settings, 6
+*System Settings → Desktop Effects → Kube Effect*: 6 tabs, 107 settings, 6
 languages.
 
 | Tab | What you set |
@@ -76,6 +76,13 @@ aquarium with LowQuality on (nothing extra to install), mirror floor, caps on,
 - **Your own model**: *Interior → Source → Model*, a .glb/.gltf/.obj file.
   Only .glb animates (pick a clip index). User files need
   `QML_XHR_ALLOW_FILE_READ=1`; the KCM shows the command under *Advanced*.
+- **Your own presets**: a JSON file with the eight overlay keys (shape, gap,
+  zoom, both caps, background, interior, floor) in
+  `~/.local/share/kwin/effects/kube-effect/presets/`. Name it in *General →
+  Preset*: it wins over the factory presets and your manual values, and a
+  missing or broken file logs one warning and falls back. Reading it needs
+  `QML_XHR_ALLOW_FILE_READ=1` (as user models do); `scripts/kube-preset.sh`
+  saves, loads and deletes these files.
 - **2D image interior**: Billboard faces the camera; Rigid stays in the frame.
 - **Caps**: each side has its own background (colour, gradient or its own
   image), fit and opacity under *Appearance*. The *Background* choice is

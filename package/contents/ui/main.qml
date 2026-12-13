@@ -5,6 +5,7 @@
     SPDX-License-Identifier: CC0-1.0
 */
 
+import QtCore
 import QtQuick
 import org.kde.kwin as KWinComponents
 
@@ -25,6 +26,10 @@ KWinComponents.SceneEffect {
   // Output under the pointer when the effect activates (CursorScreenOnly).
   property string cursorScreenName: ""
 
+  // User preset overlay: ScreenCube resolves it ahead of the factory Preset.
+  // One read for every output; null while no user file applies.
+  readonly property var userPresetValues: userPreset.values
+
   // SceneEffect resolves its delegate once, so one delegate covers every
   // desktop count: Cube switches to the flat sheet below 3.
   delegate: cubeComponent
@@ -32,6 +37,15 @@ KWinComponents.SceneEffect {
   Component {
     id: cubeComponent
     ScreenView {}
+  }
+
+  // ${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/
+  // <PresetName>.json; a missing or broken file logs once and falls back to
+  // the factory Preset.
+  UserPreset {
+    id: userPreset
+    presetName: effect.configuration.PresetName
+    folder: StandardPaths.writableLocation(StandardPaths.GenericDataLocation) + "/kwin/effects/kube-effect/presets"
   }
 
   KWinComponents.ShortcutHandler {
@@ -103,6 +117,8 @@ KWinComponents.SceneEffect {
       deactivateTimer.stop();
     }
     cursorScreenName = screenUnderCursorName();
+    // Re-read the preset file: an edit needs no compositor restart.
+    userPreset.reload();
     // State first, window second: showing the view in the same frame would
     // expose one frame of bare hull.
     activated = true;

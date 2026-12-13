@@ -64,8 +64,35 @@ msgstr "Benutzerdefiniert (meine Einstellungen nutzen)"
 
 #: package/contents/ui/config.ui
 msgid "Everything else in this dialog keeps applying."
+msgstr "Alles andere in diesem Dialog gilt weiter."
+
+#: package/contents/ui/config.ui
+msgid ""
+"Name of a user preset JSON file in ${XDG_DATA_HOME:-~/.local/share}/kwin/"
+"effects/kube-effect/presets/ (usually ~/.local/share/kwin/effects/kube-"
+"effect/presets/). The file must contain the eight overlay keys with numeric "
+"or boolean values: Shape, CubeFaceDisplacement, DistanceFactor, CapTop, "
+"CapBottom, Background, InteriorSource and Floor. While it loads it overrides "
+"the factory preset; a missing or broken file falls back to it and logs one "
+"warning. Reading the file needs QML_XHR_ALLOW_FILE_READ=1 in the session "
+"environment (the same requirement as user .glb models); scripts/kube-"
+"preset.sh saves, loads and deletes these files."
 msgstr ""
-"Alles andere in diesem Dialog gilt weiter."
+"Name einer JSON-Datei für ein Benutzer-Preset in "
+"${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/ "
+"(normalerweise ~/.local/share/kwin/effects/kube-effect/presets/). Die Datei "
+"muss die acht Overlay-Schlüssel mit numerischen oder booleschen Werten "
+"enthalten: Shape, CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, "
+"Background, InteriorSource und Floor. Während sie geladen wird, ersetzt sie "
+"das Werk-Preset; fehlt sie oder ist sie defekt, wird das Werk-Preset verwendet "
+"und eine Warnung protokolliert. Zum Lesen ist QML_XHR_ALLOW_FILE_READ=1 in der "
+"Sitzungsumgebung nötig (dieselbe Voraussetzung wie bei .glb-Modellen des "
+"Benutzers); scripts/kube-preset.sh speichert, lädt und löscht diese Dateien."
+
+#: package/contents/ui/config.ui
+msgid "User preset file name (empty = none)"
+msgstr ""
+"Dateiname des Benutzer-Presets (leer = keins)"
 
 #: package/contents/ui/config.ui
 msgid "Shape:"
@@ -448,8 +475,7 @@ msgstr ""
 "solange ihr eigener Schalter an ist, mit ihrem eigenen Inhalt, Farbe, "
 "Verlauf, Bild, Anpassung und Deckkraft, verformt auf die Kappenfläche: "
 "planar auf den flachen Deckeln, äquirektangulär an der Kugel. Bei 1-2 "
-"Desktops ist der Körper ein flaches Blatt und beide Schalter bewirken "
-"nichts."
+"Desktops ist der Körper ein flaches Blatt und beide Schalter bewirken nichts."
 
 #: package/contents/ui/config.ui
 msgid "Top cap content:"
@@ -869,8 +895,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid "Only .glb animates; 0 = first clip."
-msgstr ""
-"Nur .glb wird animiert; 0 = erster Clip."
+msgstr "Nur .glb wird animiert; 0 = erster Clip."
 
 #: package/contents/ui/config.ui
 msgid "2D image (file://):"

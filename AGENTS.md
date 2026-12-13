@@ -127,8 +127,9 @@ resuelven desde la carpeta del QML que las declara.
   arena (y el suelo de nieve) usa `Cube.tankShape` (`tankFootprint`): en
   ambos layouts de estrella es el mismo polígono 2N de su fondo (el de la tapa
   por punta, el engranaje del plegado; la fase pone un punto exterior o una
-  muesca en +Z), en tambor/globo un disco (el globo el de la banda) y en
-  polígono el N-gono interior del muro. `atlantisSubstrate.js` genera la
+  muesca en +Z), en tambor/globo un disco (el del globo es el de la banda,
+  encogido por `GLOBE_TANK_INSET` 0.985 para que su borde plano nunca cruce la
+  malla teselada) y en polígono el N-gono interior del muro. `atlantisSubstrate.js` genera la
   estrella como abanico radial del polígono 2N (anillo exterior = el contorno
   exacto, ningún triángulo fuera de la huella); las guirnaldas leen el mismo
   `tankShape.star`.
@@ -230,7 +231,14 @@ resuelven desde la carpeta del QML que las declara.
   en la banda ecuatorial:
   suelo -R/2, huella √(R²-(R/2)²), recortada por la esfera en la superficie
   del agua (`globeGeometry.js` es la fuente de esa banda, la teselación y el
-  radio del círculo a una altura).
+  radio del círculo a una altura). La ALTURA del interior en el globo es la de
+  la banda, no el radio de la bola: `globeBandHalfHeight(R, share)` =
+  R·sin(π/2 − capHalf) = R·(1 − GlobeCapShare/100), el borde de la luna (el
+  auto-fit de modelo/imagen, las props de nieve, la columna de agua/nieve, la
+  flora, las burbujas y el cardumen se dimensionan con esa mitad; con el 35 %
+  de fábrica es 0.65R, no R). Los switches de tapa no intervienen: solo
+  deciden si el área polar reservada se pinta. Las tapas, el plato del suelo y
+  el espejo siguen leyendo `wallHalfHeight` (el radio de la bola).
   Star = dos disposiciones por paridad (`starGeometry.js` es la única
   fuente): con 3-4 escritorios y con todo N impar las caras se pliegan en V
   invertida con el nodo en la apotema del anillo (a = W·cos(tent)/(2·tan(π/N)),
@@ -275,7 +283,9 @@ resuelven desde la carpeta del QML que las declara.
   tangencia y el plegado por punta su distancia mínima eje→lado menos ese
   margen (el polígono conserva su apotema); agua, lecho, flora, burbujas,
   peces, nieve y luces solo leen esos dos (o sus alias), más la banda del globo
-  de `globeGeometry.js`.
+  de `globeGeometry.js`. En el globo `wallHalfHeight` (= R) NO es la altura
+  del interior: la columna es la banda (`globeBandHalfHeight`) y solo las
+  superficies de cierre (tapas, plato, espejo) leen R.
   Suelo (`floorGeometry.js` es la fuente única): el plano queda
   `FloorDistance` px bajo `-wallHalfHeight`, con un mínimo de 1 px para no
   competir en Z con la tapa inferior. `FloorSize` solo escala la huella
@@ -289,7 +299,27 @@ resuelven desde la carpeta del QML que las declara.
   del tapete.
   `Preset` (None/Classic/Glued/Cylinder/Atlantis/Snow/Custom) sobreescribe en
   runtime forma, gap, zoom, tapas, fondo, interior y suelo; los valores
-  manuales siguen guardados. `AutoRotate`/`AutoRotateDelay` giran la cámara
+  manuales siguen guardados. `PresetName` añade presets de usuario: un JSON
+  por nombre en
+  `${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/<nombre>.json`
+  con exactamente las ocho claves del overlay (enums como índice de kwinrc,
+  el resto números/bools). Precedencia clave a clave: archivo de usuario →
+  `Preset` de fábrica → valor manual del KCM; una clave ausente o basura cae
+  a la capa siguiente y los números pasan por los resolvers. `presets.js` es
+  la fuente pura del parse/merge (`parseUserPreset`, `resolvePreset`,
+  `userPresetName`); el efecto hace un XMLHttpRequest síncrono sobre
+  `Qt.resolvedUrl` de la ruta absoluta, cachea el objeto, lo relee al cambiar
+  el nombre y en cada apertura, y ante archivo ausente/roto registra UNA
+  advertencia `kube-effect:` y cae al preset de fábrica. Leer `file://`
+  exige `QML_XHR_ALLOW_FILE_READ=1` en el entorno de la sesión (mismo gate
+  que los .glb del usuario). `scripts/kube-preset.sh` (bash, no interactivo)
+  gestiona esos archivos: `list`, `show <nombre>`, `save <nombre>` (foto
+  de los ocho valores actuales de kwinrc, con defaults de `main.xml`),
+  `load <nombre>` (los escribe en kwinrc y fija `PresetName`; imprime el
+  `qdbus6 org.kde.KWin /KWin reconfigure` para aplicarlo) y
+  `delete <nombre>` (borra el archivo y limpia `PresetName` si apuntaba a
+  él). Nombres: letras, dígitos, espacio, `-` y `_` (sin puntos ni rutas).
+  `AutoRotate`/`AutoRotateDelay` giran la cámara
   tras la espera sin input, sin salir del rango de giro.
 - Defaults de fábrica: `Floor=true` con `FloorOpacity=0` (espejo puro),
   `Background=Image` con `SkyBox` vacío → HDRI incluido,
@@ -327,7 +357,7 @@ resuelven desde la carpeta del QML que las declara.
    5b. `hunt-free-vars.py` — variables libres y TDZ en cuerpos JS de QML
    (qmllint no modela el ámbito local; una ReferenceError congela la escena
    en silencio);
-   6. `bash -n kwin-nested-test.sh`;
+   6. `bash -n` de `kwin-nested-test.sh` y `kube-preset.sh`;
    7. store-only: `package/` solo QML/JS/XML/UI/JSON + `.mo` + assets
    binarios declarados; 7b/7c exigen el panorama y cada ruta de
    `EXAMPLE_PATHS`/`FISH_POOL`/`GRASS_PATHS`/`ROCK_PATHS`/`CORAL_PATHS`/

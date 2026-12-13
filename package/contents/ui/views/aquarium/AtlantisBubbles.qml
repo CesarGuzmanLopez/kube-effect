@@ -25,6 +25,7 @@ import QtQuick3D
 import "../../domain/common/geometry/hullGeometry.js" as Hull
 import "../../domain/aquarium/atlantisBubbles.js" as Bubbles
 import "../../domain/aquarium/atlantisSwimWorld.js" as SwimWorld
+import "../../domain/interior/globeGeometry.js" as GlobeGeo
 
 Node {
   id: atlantisBubbles
@@ -57,7 +58,9 @@ Node {
   // the whole pool inside the new walls, never a stale mid-column rise.
   // Sphere-active only: a failed globe mesh keeps the flat solid sizing.
   readonly property bool sphere: solid.globeActive === true   // qmllint disable missing-property
-  readonly property real halfY: solid.wallHalfHeight   // qmllint disable missing-property
+  // Interior half height: the band edge on the sphere (the column ends with
+  // the glass), the cap plane everywhere else.
+  readonly property real halfY: atlantisBubbles.sphere ? GlobeGeo.globeBandHalfHeight(atlantisBubbles.solid.globeRadius, atlantisBubbles.solid.globeCapShareResolved) : atlantisBubbles.solid.wallHalfHeight   // qmllint disable missing-property
   // Water surface of the column and the highest point a normal bubble
   // reaches: the globe footprint is clamped by the sphere at that ceiling, so
   // the top bubble stays inside the ball.
@@ -65,7 +68,7 @@ Node {
   // Pool floor: the band floor on the globe (never -R, under the seabed).
   readonly property real bubbleStartY: Bubbles.poolStartY(atlantisBubbles.halfY, atlantisBubbles.sphere, atlantisBubbles.solid.globeRadius)   // qmllint disable missing-property
   readonly property real bubbleTopY: Bubbles.poolTopY(atlantisBubbles.bubbleStartY, atlantisBubbles.surfaceY)
-  readonly property string footprintKey: solid.faceCount + "|" + (solid.cylinderActive === true) + "|" + (solid.starPointPanels === true) + "|" + sphere + "|" + solid.wallRadius.toFixed(1) + "|" + solid.wallHalfHeight.toFixed(1)   // qmllint disable missing-property
+  readonly property string footprintKey: solid.faceCount + "|" + (solid.cylinderActive === true) + "|" + (solid.starPointPanels === true) + "|" + sphere + "|" + solid.wallRadius.toFixed(1) + "|" + halfY.toFixed(1)   // qmllint disable missing-property
   onFootprintKeyChanged: {
     if (atlantisBubbles.bubblesOn) {
       for (const st of atlantisBubbles.bubbleState) {

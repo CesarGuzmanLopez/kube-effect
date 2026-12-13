@@ -84,6 +84,22 @@ function globeLuneHalfSpan(sharePercent) {
   return Math.PI / 2 - globeCapHalfAngle(sharePercent);
 }
 
+// Half height of the equatorial band: the lune rim sits at latitude
+// +-halfSpan, so the band tops out at R*sin(halfSpan) = R*sin(pi/2 - capHalf)
+// = R*(1 - share/100). This is the interior height on the sphere: the model/
+// image fit, the Christmas props, the water/snow column, the flora, the
+// bubbles and the school size from it. The caps, the floor plate and the
+// mirror keep wallHalfHeight (the ball radius). GlobeCapShare is the only
+// knob: the cap switches decide whether the reserved polar area is painted,
+// never how tall the band is.
+function globeBandHalfHeight(radius, sharePercent) {
+  const r = Number(radius);
+  if (!isFiniteNumber(r) || r <= 0) {
+    return 0;
+  }
+  return r * Math.sin(Math.PI / 2 - globeCapHalfAngle(sharePercent));
+}
+
 // One desktop lune of the sphere of radius R, around the equator: the node
 // sits on the equator at azimuth 0 and the sphere centre at (0, 0, -R), so
 // the N lunes share the band and the caps close the poles.

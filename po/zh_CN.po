@@ -62,8 +62,31 @@ msgstr "自定义（使用我的设置）"
 
 #: package/contents/ui/config.ui
 msgid "Everything else in this dialog keeps applying."
+msgstr "此对话框中的其他设置照常生效。"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Name of a user preset JSON file in ${XDG_DATA_HOME:-~/.local/share}/kwin/"
+"effects/kube-effect/presets/ (usually ~/.local/share/kwin/effects/kube-"
+"effect/presets/). The file must contain the eight overlay keys with numeric "
+"or boolean values: Shape, CubeFaceDisplacement, DistanceFactor, CapTop, "
+"CapBottom, Background, InteriorSource and Floor. While it loads it overrides "
+"the factory preset; a missing or broken file falls back to it and logs one "
+"warning. Reading the file needs QML_XHR_ALLOW_FILE_READ=1 in the session "
+"environment (the same requirement as user .glb models); scripts/kube-"
+"preset.sh saves, loads and deletes these files."
 msgstr ""
-"此对话框中的其他设置照常生效。"
+"用户预设 JSON 文件的名称，位于 "
+"${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/（通常为 "
+"~/.local/share/kwin/effects/kube-effect/presets/）。文件必须包含八个覆盖键，值为数字或布尔值：Shape、CubeFaceDisplacement、DistanceFactor、CapTop、CapBottom、Background、InteriorSource "
+"和 Floor。加载时它会覆盖出厂预设；文件缺失或损坏时将回退到出厂预设并记录一条警告。读取该文件需要会话环境中的 "
+"QML_XHR_ALLOW_FILE_READ=1（与用户 .glb 模型的要求相同）；scripts/kube-preset.sh "
+"可保存、加载和删除这些文件。"
+
+#: package/contents/ui/config.ui
+msgid "User preset file name (empty = none)"
+msgstr ""
+"用户预设文件名（空 = 无）"
 
 #: package/contents/ui/config.ui
 msgid "Shape:"
@@ -665,8 +688,7 @@ msgstr "开销 (LOD)"
 #: package/contents/ui/config.ui
 msgid ""
 "Each layer pays one capture per frame; this only limits how many faces pay."
-msgstr ""
-"每个图层每帧支付一次捕获；这只限制有多少面需要支付。"
+msgstr "每个图层每帧支付一次捕获；这只限制有多少面需要支付。"
 
 #: package/contents/ui/config.ui
 msgid "Faces with layers (0 = all):"
@@ -742,8 +764,7 @@ msgstr "旋转活动对象：模型、图像或形状。"
 msgid ""
 "Multiplier of the auto-fit (60 % of the interior height); the aquarium and "
 "the snow globe ignore it."
-msgstr ""
-"自动适配 (内部高度的 60 %) 的倍率；水族箱和雪花球忽略它。"
+msgstr "自动适配 (内部高度的 60 %) 的倍率；水族箱和雪花球忽略它。"
 
 #: package/contents/ui/config.ui
 msgid "Off: no object inside the solid."
@@ -816,8 +837,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid "Only .glb animates; 0 = first clip."
-msgstr ""
-"只有 .glb 会有动画；0 = 第一个片段。"
+msgstr "只有 .glb 会有动画；0 = 第一个片段。"
 
 #: package/contents/ui/config.ui
 msgid "2D image (file://):"

@@ -72,9 +72,12 @@ Node {
   }
 
   // Interior wall of the solid, so every prop stays inside. On the globe the
-  // props stand on the aquarium's equatorial band (globeGeometry.js owns it).
+  // props stand on the aquarium's equatorial band and only reach its height
+  // (globeGeometry.js owns the floor, the radius and the band height).
   readonly property bool sphere: scene.solid.globeActive === true
-  readonly property real halfY: scene.solid.wallHalfHeight
+  // Interior half height: the band edge on the sphere (never the ball radius,
+  // or the tree leaves the glass), the cap plane everywhere else.
+  readonly property real halfY: scene.sphere ? GlobeGeo.globeBandHalfHeight(scene.solid.globeRadius, scene.solid.globeCapShareResolved) : scene.solid.wallHalfHeight
   readonly property real floorY: scene.sphere ? GlobeGeo.globeBandY(scene.solid.globeRadius) : -scene.halfY
   readonly property real inradius: scene.sphere ? GlobeGeo.globeBandRadius(scene.solid.globeRadius) : scene.solid.wallRadius
   // Snow ground: just above the floor plane (never z-fighting a cap).
@@ -98,11 +101,12 @@ Node {
     onLoaded: {
       item.bindSolid(scene.solid);
       item.footprint = Qt.binding(() => scene.groundShape);
-      // Globe: the floor is the band disc, so the relief rides its radius.
-      if (scene.sphere) {
-        item.useDisc = Qt.binding(() => true);
-        item.halfHeight = Qt.binding(() => scene.groundShape.radius);
-      }
+      // Must stay bound: globeActive arrives AFTER this Loader loads, and a
+      // one-shot check here leaves the snow ground clipped to the N-gon.
+      item.useDisc = Qt.binding(() => scene.solid.globeActive === true || scene.solid.cylinderActive === true);
+      // Same reason: the relief height rides the band radius on the ball and
+      // wallHalfHeight everywhere else.
+      item.halfHeight = Qt.binding(() => scene.solid.globeActive === true ? GlobeGeo.globeBandRadius(scene.solid.globeRadius) : scene.solid.wallHalfHeight);
       item.relief = true;
       item.reliefSeed = Qt.binding(() => scene.seed);
       item.segments = Qt.binding(() => Constants.CYLINDER_SEGMENTS);

@@ -58,7 +58,9 @@ Node {
   readonly property bool sphere: solid.globeActive === true
   readonly property real seabedY: sphere ? GlobeGeo.globeBandY(solid.globeRadius) : -solid.wallHalfHeight + 2
   readonly property real inradius: sphere ? GlobeGeo.globeBandRadius(solid.globeRadius) * 0.92 : solid.wallRadius
-  readonly property real halfY: solid.wallHalfHeight
+  // Interior half height: the band edge on the sphere (the plants size from
+  // it), the cap plane everywhere else.
+  readonly property real halfY: sphere ? GlobeGeo.globeBandHalfHeight(solid.globeRadius, solid.globeCapShareResolved) : solid.wallHalfHeight
   // Empty CORAL_PATHS keeps the coral repeater at zero nodes.
   readonly property bool coralsOn: Flora.CORAL_PATHS.length > 0
 

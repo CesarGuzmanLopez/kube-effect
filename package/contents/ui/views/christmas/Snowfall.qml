@@ -31,8 +31,13 @@ Node {
   // On the globe snow falls in the equatorial band (globeGeometry.js owns its
   // floor and radius); other shapes keep the whole interior column.
   readonly property bool sphere: snow.solid.globeActive === true
-  readonly property real halfY: snow.solid.wallHalfHeight
-  readonly property real inradius: snow.sphere ? GlobeGeo.globeBandRadius(snow.solid.globeRadius) : snow.solid.wallRadius
+  // Interior half height: the band edge on the sphere. Only the flat shapes
+  // read it (the sphere uses the band floor and its mirror for topY), but it
+  // stays one notion of the interior column for every shape.
+  readonly property real halfY: snow.sphere ? GlobeGeo.globeBandHalfHeight(snow.solid.globeRadius, snow.solid.globeCapShareResolved) : snow.solid.wallHalfHeight
+  // Horizontal extent: the tank footprint (Cube.tankShape), so flakes spawn on
+  // the same inset disc as the snow ground instead of on the band mesh.
+  readonly property real inradius: snow.sphere ? snow.solid.tankShape.radius : snow.solid.wallRadius
   readonly property real floorY: snow.sphere ? GlobeGeo.globeBandY(snow.solid.globeRadius) + 6 : -snow.halfY + 6
   readonly property real topY: snow.sphere ? -GlobeGeo.globeBandY(snow.solid.globeRadius) - 10 : snow.halfY - 10
   readonly property int flakeCount: Snow.flakeCount(snow.density)

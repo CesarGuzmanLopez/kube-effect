@@ -19,12 +19,12 @@ Cube {
   id: cube
 
   // --- solid (RAW kcfg; resolved in Cube.qml) ---
-  // A preset overlays these solid keys while set; None/Custom answer the
-  // manual KCM values.
-  faceDisplacement: Constants.presetPick(effect.configuration.Preset, "CubeFaceDisplacement", effect.configuration.CubeFaceDisplacement)
+  // resolvePreset layers the user's JSON file over the factory Preset, then
+  // the manual KCM value (None/Custom leave the factory layer empty).
+  faceDisplacement: Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "CubeFaceDisplacement", effect.configuration.CubeFaceDisplacement)
   // Coerced to Polygon on a hand-edited value; Cube picks sheet vs drum below
   // 3 desktops.
-  shape: Constants.shape(Constants.presetPick(effect.configuration.Preset, "Shape", effect.configuration.Shape))
+  shape: Constants.shape(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "Shape", effect.configuration.Shape))
   // GlobeCapShare: share of the sphere area, no preset overlay; Cube resolves
   // it and gates the cap pair.
   globeCapShare: effect.configuration.GlobeCapShare
@@ -35,7 +35,7 @@ Cube {
   // --- background: the hull's source, reused by the Cap Background content ---
   // An empty SkyBox in Image mode paints the bundled panorama
   // (DEFAULT_PANORAMA_PATH).
-  backgroundMode: Constants.backgroundMode(Constants.presetPick(effect.configuration.Preset, "Background", effect.configuration.Background))
+  backgroundMode: Constants.backgroundMode(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "Background", effect.configuration.Background))
   backgroundImageSource: {
     const source = Constants.backgroundImageSource(effect.configuration.SkyBox);
     if (source.length > 0 || backgroundMode !== Constants.Background.Image) {
@@ -53,8 +53,8 @@ Cube {
   // --- caps: RAW per-side kwinrc (resolved per cap in CapsPair) ---
   // RAW config; Cube resolves every enum and range, so a hand-edited kwinrc
   // cannot reach the paint with a broken index.
-  capTop: Constants.presetPick(effect.configuration.Preset, "CapTop", effect.configuration.CapTop)
-  capBottom: Constants.presetPick(effect.configuration.Preset, "CapBottom", effect.configuration.CapBottom)
+  capTop: Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "CapTop", effect.configuration.CapTop)
+  capBottom: Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "CapBottom", effect.configuration.CapBottom)
   capTopContent: effect.configuration.CapTopContent
   capBottomContent: effect.configuration.CapBottomContent
   capTopColor: effect.configuration.CapTopColor
@@ -80,7 +80,7 @@ Cube {
   windowLayerDeform: effect.configuration.WindowLayerDeform
 
   // --- interior: image, model and spin (RAW; resolved in Interior.qml) ---
-  interiorSource: Constants.presetPick(effect.configuration.Preset, "InteriorSource", effect.configuration.InteriorSource)
+  interiorSource: Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "InteriorSource", effect.configuration.InteriorSource)
   interiorModelFile: effect.configuration.ModelFile
   interiorModelExample: effect.configuration.ModelExample
   interiorModelScale: effect.configuration.ModelScale
@@ -131,7 +131,7 @@ Cube {
   interiorChristmasLightMode: effect.configuration.ChristmasLightMode
 
   // --- floor + mirror: RAW keys (resolved in Floor/FloorMirror) ---
-  floorEnabled: Constants.floorEnabled(Constants.presetPick(effect.configuration.Preset, "Floor", effect.configuration.Floor))
+  floorEnabled: Constants.floorEnabled(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "Floor", effect.configuration.Floor))
   floorDistance: effect.configuration.FloorDistance
   floorSize: effect.configuration.FloorSize
   floorColor: effect.configuration.FloorColor

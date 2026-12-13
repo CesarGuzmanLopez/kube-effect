@@ -52,12 +52,12 @@ Node {
     onLoaded: {
       item.bindSolid(atlantisSeabed.solid);
       item.footprint = Qt.binding(() => atlantisSeabed.footprint);
-      if (atlantisSeabed.sphere) {
-        // The tank floor is the band disc: never the polygon clamp.
-        item.useDisc = Qt.binding(() => true);
-        // The relief height rides the band radius, not the ball radius.
-        item.halfHeight = Qt.binding(() => atlantisSeabed.footprint.radius);
-      }
+      // Must stay bound: globeActive arrives AFTER this Loader loads (the lune
+      // mesh is behind its own Loader), so the band disc would keep the N-gon.
+      item.useDisc = Qt.binding(() => atlantisSeabed.solid.globeActive === true || atlantisSeabed.solid.cylinderActive === true);
+      // Same reason: the relief height rides the band radius once the ball
+      // exists, and wallHalfHeight is the drum/polygon/star fallback.
+      item.halfHeight = Qt.binding(() => atlantisSeabed.solid.globeActive === true ? GlobeGeo.globeBandRadius(atlantisSeabed.solid.globeRadius) : atlantisSeabed.solid.wallHalfHeight);
       item.relief = true;
       item.reliefSeed = Qt.binding(() => atlantisSeabed.reliefSeed);
       item.segments = Qt.binding(() => Constants.CYLINDER_SEGMENTS);

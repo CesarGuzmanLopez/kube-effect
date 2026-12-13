@@ -162,7 +162,9 @@ Node {
   // tangency margin off its core, the drum its radius, the globe the ball
   // ONLY while its lune mesh exists (globeActive). A failed sphere falls back
   // to the polygon wall (apothem, half a face), so the tank never keeps ball
-  // sizing over flat faces. Caps and every interior consumer size from these.
+  // sizing over flat faces. Caps, floor plate and mirror size from these; the
+  // globe's interior HEIGHT is the band half height (globeGeometry.js), so
+  // content stays under the glass instead of filling the ball.
   readonly property var wall: WallGeo.solidWall({
     globeActive: cube.globeActive,
     cylinderActive: cube.cylinderActive,
@@ -198,8 +200,9 @@ Node {
   readonly property var floorStar: floorShape.star
   // Tank floor footprint (floorGeometry.tankFootprint): the seabed, the snow
   // ground and the garlands read this SAME mapping. On the globe it is the
-  // equatorial band disc the tank floor sits on (globeBandRadius), not the
-  // ball radius the plate uses below it. Both star layouts carry their 2N
+  // equatorial band disc the tank floor sits on (globeBandRadius inset by
+  // GLOBE_TANK_INSET, so the flat rim never crosses the tessellated band), not
+  // the ball radius the plate uses below it. Both star layouts carry their 2N
   // outline: the point star the lid polygon, the folded star the gear of its
   // bottom (crease radius included), never the inscribed N-gon.
   readonly property var tankShape: FloorGeo.tankFootprint({

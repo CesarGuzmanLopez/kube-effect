@@ -4,6 +4,7 @@ import "../package/contents/ui/domain/christmas/christmasPlan.js" as Plan
 import "../package/contents/ui/domain/christmas/lights.js" as Lights
 import "../package/contents/ui/domain/christmas/snowfall.js" as Snow
 import "../package/contents/ui/domain/christmas/christmasConstants.js" as Christmas
+import "../package/contents/ui/domain/interior/globeGeometry.js" as Globe
 
 TestCase {
   name: "Christmas"
@@ -39,6 +40,43 @@ TestCase {
       verify(piece !== null);
       verify(Math.hypot(piece.x, piece.z) <= inradius + 1e-6);
       verify(piece.y - piece.height / 2 >= floor - 1e-6);
+    }
+  }
+
+  function test_globe_scene_stays_inside_the_band() {
+    // Interior height on the sphere = the band height, never the ball radius:
+    // the tree (68 % of the column) and the snow ground must stay under the
+    // band edge and inside the ball at the band floor. The ball-sized column
+    // (the bug) leaves the glass at every share. A face wide enough that the
+    // plan's 20 px interior floor never kicks in.
+    const width = 800;
+    const shares = [0, 35, 50, 90];
+    for (let n = 2; n <= 10; ++n) {
+      const radius = n * width / (2 * Math.PI);
+      for (const share of shares) {
+        const halfY = Globe.globeBandHalfHeight(radius, share);
+        const floor = Globe.globeBandY(radius);
+        const inradius = Globe.globeBandRadius(radius);
+        const groundY = floor + 2;
+        const plan = Plan.christmasPlan(3, inradius, floor, 2 * halfY, 6, 4, true, true);
+        // Same 68 % budget the plan and ChristmasLights read.
+        fuzzyCompare(plan.central.height, 0.68 * 2 * halfY, 1e-9);
+        const top = plan.central.y + plan.central.height / 2;
+        verify(top <= halfY + 1e-6, "tree under the band n=" + n + " share=" + share);
+        const pieces = [plan.central].concat(plan.pines).concat(plan.gifts).concat([plan.snowman, plan.santa]);
+        for (const piece of pieces) {
+          verify(piece !== null);
+          const pieceTop = piece.y + piece.height / 2;
+          const pieceBase = piece.y - piece.height / 2;
+          verify(pieceTop <= halfY + 1e-6, "piece under the band n=" + n + " share=" + share);
+          verify(Math.hypot(piece.x, pieceTop, piece.z) <= radius + 1e-6, "piece inside the ball n=" + n);
+          verify(Math.hypot(piece.x, pieceBase, piece.z) <= radius + 1e-6, "piece on the ground n=" + n);
+        }
+        // Snow ground disc: rim on the sphere circle at the band floor.
+        verify(Math.hypot(inradius, groundY) <= radius + 1e-6, "ground inside the ball n=" + n);
+        // The ball-sized fit this fix removes: 68 % of 2R leaves the band.
+        verify(0.68 * 2 * radius > halfY + 1e-6);
+      }
     }
   }
 

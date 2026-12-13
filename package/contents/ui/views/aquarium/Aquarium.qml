@@ -17,6 +17,7 @@ import "../../domain/aquarium/atlantisSwim.js" as Swim
 import "../../domain/aquarium/atlantisBehavior.js" as Behavior
 import "../../domain/aquarium/atlantisConstants.js" as Atlantis
 import "../../domain/aquarium/atlantisVolume.js" as Volume
+import "../../domain/interior/globeGeometry.js" as GlobeGeo
 
 // qmllint: solid is Cube at runtime; holders/nodes are concrete types.
 // qmllint disable missing-property
@@ -159,8 +160,13 @@ Node {
     return pose;
   }
 
+  // Interior column: the band edge on the sphere (same height the volume and
+  // the water sheet read), the cap plane everywhere else.
+  readonly property bool sphere: aquarium.solid.globeActive === true
+  readonly property real interiorHalfHeight: aquarium.sphere ? GlobeGeo.globeBandHalfHeight(aquarium.solid.globeRadius, aquarium.solid.globeCapShareResolved) : aquarium.solid.wallHalfHeight
+
   function budget() {
-    return Volume.budget(aquarium.solid.wallHalfHeight * 2, aquarium.fishSize);
+    return Volume.budget(aquarium.interiorHalfHeight * 2, aquarium.fishSize);
   }
 
   // The species' own rest clip, when the pack ships one.

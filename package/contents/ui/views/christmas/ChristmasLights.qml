@@ -37,9 +37,13 @@ Node {
   // Globe: the string hangs in the equatorial band (globeGeometry.js owns its
   // floor and radius); every other shape uses the interior wall.
   readonly property bool sphere: garland.solid.globeActive === true
-  readonly property real halfY: garland.solid.wallHalfHeight
+  // Interior half height: the band edge on the sphere (the tree budget must
+  // stay under the glass), the cap plane everywhere else.
+  readonly property real halfY: garland.sphere ? GlobeGeo.globeBandHalfHeight(garland.solid.globeRadius, garland.solid.globeCapShareResolved) : garland.solid.wallHalfHeight
   readonly property real floorY: garland.sphere ? GlobeGeo.globeBandY(garland.solid.globeRadius) : -garland.halfY
-  readonly property real floorRadius: garland.sphere ? GlobeGeo.globeBandRadius(garland.solid.globeRadius) : garland.solid.wallRadius
+  // Rim radius: the tank footprint (Cube.tankShape), the SAME inset disc the
+  // snow ground draws, so the garland never crosses the band mesh.
+  readonly property real floorRadius: garland.sphere ? garland.solid.tankShape.radius : garland.solid.wallRadius
   // Tree height budget: matches christmasPlan.js (68 % of the interior).
   readonly property real treeHeight: 2 * garland.halfY * 0.68
   readonly property real poleHeight: garland.halfY * 0.62

@@ -193,8 +193,13 @@ function floorReflectInterior(raw) { return FloorMod.floorReflectInterior(raw); 
 // --- presets ---
 const Preset = PresetMod.Preset;
 const DEFAULT_PRESET = PresetMod.DEFAULT_PRESET;
+const DEFAULT_PRESET_NAME = PresetMod.DEFAULT_PRESET_NAME;
+const USER_PRESET_KEYS = PresetMod.USER_PRESET_KEYS;
 function presetTable(value) { return PresetMod.presetTable(value); }
 function presetPick(preset, key, raw) { return PresetMod.presetPick(preset, key, raw); }
+function userPresetName(raw) { return PresetMod.userPresetName(raw); }
+function parseUserPreset(text) { return PresetMod.parseUserPreset(text); }
+function resolvePreset(userValues, factoryPreset, key, raw) { return PresetMod.resolvePreset(userValues, factoryPreset, key, raw); }
 // --- sources ---
 function backgroundImageSource(value) { return SourcesMod.backgroundImageSource(value); }
 function videoSource(value) { return SourcesMod.videoSource(value); }

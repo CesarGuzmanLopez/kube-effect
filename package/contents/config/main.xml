@@ -721,5 +721,15 @@
       <min>40</min>
       <max>95</max>
     </entry>
+    <!-- User preset: name of a JSON file under
+         ${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/
+         with exactly the eight overlay keys (Shape, CubeFaceDisplacement,
+         DistanceFactor, CapTop, CapBottom, Background, InteriorSource,
+         Floor). It wins over the factory Preset, which wins over the manual
+         values. Empty = none. Reading it needs QML_XHR_ALLOW_FILE_READ=1 in
+         the session environment (same as user .glb models). Append-last.-->
+    <entry name="PresetName" type="String">
+      <default/>
+    </entry>
   </group>
 </kcfg>

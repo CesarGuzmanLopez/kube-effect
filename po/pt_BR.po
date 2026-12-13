@@ -64,8 +64,35 @@ msgstr "Personalizado (usar minhas configurações)"
 
 #: package/contents/ui/config.ui
 msgid "Everything else in this dialog keeps applying."
+msgstr "O restante deste diálogo continua valendo."
+
+#: package/contents/ui/config.ui
+msgid ""
+"Name of a user preset JSON file in ${XDG_DATA_HOME:-~/.local/share}/kwin/"
+"effects/kube-effect/presets/ (usually ~/.local/share/kwin/effects/kube-"
+"effect/presets/). The file must contain the eight overlay keys with numeric "
+"or boolean values: Shape, CubeFaceDisplacement, DistanceFactor, CapTop, "
+"CapBottom, Background, InteriorSource and Floor. While it loads it overrides "
+"the factory preset; a missing or broken file falls back to it and logs one "
+"warning. Reading the file needs QML_XHR_ALLOW_FILE_READ=1 in the session "
+"environment (the same requirement as user .glb models); scripts/kube-"
+"preset.sh saves, loads and deletes these files."
 msgstr ""
-"O restante deste diálogo continua valendo."
+"Nome de um arquivo JSON de predefinição do usuário em "
+"${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/ "
+"(normalmente ~/.local/share/kwin/effects/kube-effect/presets/). O arquivo deve "
+"conter as oito chaves de sobreposição com valores numéricos ou booleanos: "
+"Shape, CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, Background, "
+"InteriorSource e Floor. Enquanto carrega, ele substitui a predefinição de "
+"fábrica; se o arquivo estiver ausente ou quebrado, a de fábrica é usada e um "
+"aviso é registrado. A leitura exige QML_XHR_ALLOW_FILE_READ=1 no ambiente da "
+"sessão (o mesmo requisito dos modelos .glb do usuário); scripts/kube-preset.sh "
+"salva, carrega e apaga esses arquivos."
+
+#: package/contents/ui/config.ui
+msgid "User preset file name (empty = none)"
+msgstr ""
+"Nome do arquivo de predefinição do usuário (vazio = nenhum)"
 
 #: package/contents/ui/config.ui
 msgid "Shape:"
@@ -852,13 +879,11 @@ msgid ""
 "(see Advanced)."
 msgstr ""
 "Só .glb anima. Um índice além do último clipe mantém a pose estática; ler o "
-"arquivo exige QML_XHR_ALLOW_FILE_READ=1 no ambiente da sessão (ver "
-"Avançado)."
+"arquivo exige QML_XHR_ALLOW_FILE_READ=1 no ambiente da sessão (ver Avançado)."
 
 #: package/contents/ui/config.ui
 msgid "Only .glb animates; 0 = first clip."
-msgstr ""
-"Só .glb anima; 0 = primeiro clipe."
+msgstr "Só .glb anima; 0 = primeiro clipe."
 
 #: package/contents/ui/config.ui
 msgid "2D image (file://):"

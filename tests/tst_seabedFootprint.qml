@@ -52,7 +52,9 @@ TestCase {
     out.push({
       name: "globe",
       inputs: { wallRadius: drum, globeFloorRadius: band, faceWidth: faceWidth, cylinderActive: false, globeActive: true, starFolded: false, sheet: false },
-      radius: band,
+      // The band disc is inset (GLOBE_TANK_INSET): a flat rim on the ideal
+      // sphere pokes out through the tessellated lune band.
+      radius: band * FloorGeo.GLOBE_TANK_INSET,
       star: null,
       plateStar: null
     });
@@ -216,6 +218,58 @@ TestCase {
         const az = k * 360 / sides * Math.PI / 180;
         verify(p.x * Math.sin(az) + p.z * Math.cos(az) <= apothem + 0.01, "polygon sand leaves the N-gon");
       }
+    }
+  }
+
+  // The globe tank floor is a FLAT disc inside a chord-mesh ball, so its rim
+  // must stay strictly under the glass at every ball size and cap share: the
+  // sphere circle at the floor (globeBandRadius) is the hard limit and the
+  // footprint keeps a margin under it.
+  function test_globe_floor_disc_stays_inside_the_glass() {
+    const shares = [0, 35, 90];
+    const balls = [300, 450, 800, 1600, 2500];
+    for (const ball of balls) {
+      const circle = Globe.globeBandRadius(ball);
+      const planeY = Globe.globeBandY(ball);
+      const tank = FloorGeo.tankFootprint({
+        wallRadius: ball,
+        globeFloorRadius: circle,
+        faceWidth: faceWidth,
+        cylinderActive: false,
+        globeActive: true,
+        starFolded: false,
+        sheet: false
+      });
+      const tag = "globe ball " + ball;
+      compare(tank.star, null, tag + " stays a disc");
+      verify(tank.radius < circle, tag + " footprint inset below its floor circle");
+      fuzzyCompare(tank.radius, circle * FloorGeo.GLOBE_TANK_INSET, 1e-9, tag + " inset radius");
+      verify(tank.radius > 0.95 * circle, tag + " still fills the band");
+      // The mesh the sand/snow drawings build on that footprint.
+      const g = Sub.substrateGeometry(tank.radius, 16, circle, 11, 4, 0, true, null);
+      for (const share of shares) {
+        // The cap share only decides which sphere patch closes the glass ABOVE
+        // the floor; the floor circle, and so this disc, is the same.
+        verify(Globe.globeBandHalfHeight(ball, share) > 0, tag + " band height share " + share);
+        for (let a = 0; a < 72; ++a) {
+          const angle = a * Math.PI / 36;
+          const x = Math.sin(angle) * tank.radius;
+          const z = Math.cos(angle) * tank.radius;
+          verify(Math.hypot(x, planeY, z) < ball, tag + " rim crosses the ball, share " + share);
+        }
+        for (const p of g.positions) {
+          const rho = Math.hypot(p.x, p.z);
+          // Qt.vector3d is float32: allow its ~1e-4 px rounding.
+          verify(rho <= tank.radius + 0.01, tag + " sand leaves the footprint, share " + share);
+          verify(Math.hypot(p.x, planeY + p.y, p.z) < ball, tag + " sand crosses the ball, share " + share);
+        }
+      }
+      // The relief still reaches the inset rim instead of hiding inside it.
+      let reached = 0;
+      for (const p of g.positions) {
+        reached = Math.max(reached, Math.hypot(p.x, p.z));
+      }
+      fuzzyCompare(reached, tank.radius, 0.01, tag + " sand reaches the rim");
     }
   }
 

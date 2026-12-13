@@ -94,6 +94,42 @@ TestCase {
     compare(Globe.globeCapSegU(NaN), Globe.globeSegU(1));
   }
 
+  function test_band_half_height_is_the_lune_rim() {
+    // The interior height of the sphere is the band, not the ball radius:
+    // R*sin(pi/2 - capHalf) = R*(1 - GlobeCapShare/100). The cap switches are
+    // NOT an input (they only decide whether the reserved polar area paints),
+    // so the helper takes radius + share.
+    compare(Globe.globeBandHalfHeight.length, 2);
+    const width = 120;
+    const shares = [0, 35, 50, 90];
+    for (let n = 2; n <= 10; ++n) {
+      const radius = n * width / (2 * Math.PI);
+      for (const share of shares) {
+        const halfY = Globe.globeBandHalfHeight(radius, share);
+        fuzzyCompare(halfY, radius * (1 - share / 100), 1e-9);
+        fuzzyCompare(halfY, radius * Math.sin(Math.PI / 2 - Globe.globeCapHalfAngle(share)), 1e-9);
+        // Same single source as the mesh: the lune rim sits exactly there.
+        const lune = Globe.globeLuneGeometry(width, radius, 8, 6, 0, share);
+        let rim = 0;
+        for (let i = 0; i < lune.positions.length; ++i) {
+          rim = Math.max(rim, Math.abs(lune.positions[i].y));
+        }
+        fuzzyCompare(rim, halfY, 1e-6);
+        verify(halfY <= radius + 1e-9);
+      }
+    }
+    // Share only shrinks the band: 0 closes the poles, 90 leaves a 10 % cap.
+    fuzzyCompare(Globe.globeBandHalfHeight(100, 0), 100, 1e-12);
+    fuzzyCompare(Globe.globeBandHalfHeight(100, 90), 10, 1e-9);
+    verify(Globe.globeBandHalfHeight(100, 50) > Globe.globeBandHalfHeight(100, 90));
+    // Garbage answers the schema default share (35) or an empty band.
+    fuzzyCompare(Globe.globeBandHalfHeight(100, NaN), 65, 1e-9);
+    fuzzyCompare(Globe.globeBandHalfHeight(100, "x"), 65, 1e-9);
+    compare(Globe.globeBandHalfHeight(0, 35), 0);
+    compare(Globe.globeBandHalfHeight(NaN, 35), 0);
+    compare(Globe.globeBandHalfHeight(-10, 35), 0);
+  }
+
   function test_lune_chord_includes_face_gap() {
     // R = N*(W+g)/2pi: the lune chord measures W + g, a whole 2pi/N slot, so
     // the N lunes tile the equator with no slit under the cap ring.

@@ -64,8 +64,35 @@ msgstr "Personalizado (usar mis ajustes)"
 
 #: package/contents/ui/config.ui
 msgid "Everything else in this dialog keeps applying."
+msgstr "El resto de este diálogo sigue aplicándose."
+
+#: package/contents/ui/config.ui
+msgid ""
+"Name of a user preset JSON file in ${XDG_DATA_HOME:-~/.local/share}/kwin/"
+"effects/kube-effect/presets/ (usually ~/.local/share/kwin/effects/kube-"
+"effect/presets/). The file must contain the eight overlay keys with numeric "
+"or boolean values: Shape, CubeFaceDisplacement, DistanceFactor, CapTop, "
+"CapBottom, Background, InteriorSource and Floor. While it loads it overrides "
+"the factory preset; a missing or broken file falls back to it and logs one "
+"warning. Reading the file needs QML_XHR_ALLOW_FILE_READ=1 in the session "
+"environment (the same requirement as user .glb models); scripts/kube-"
+"preset.sh saves, loads and deletes these files."
 msgstr ""
-"El resto de este diálogo sigue aplicándose."
+"Nombre de un archivo JSON de preset de usuario en "
+"${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/ "
+"(normalmente ~/.local/share/kwin/effects/kube-effect/presets/). El archivo "
+"debe contener las ocho claves de overlay con valores numéricos o booleanos: "
+"Shape, CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, Background, "
+"InteriorSource y Floor. Mientras carga, sustituye al preset de fábrica; si el "
+"archivo falta o está roto, se usa el de fábrica y se registra un aviso. Leerlo "
+"requiere QML_XHR_ALLOW_FILE_READ=1 en el entorno de la sesión (el mismo "
+"requisito que los modelos .glb del usuario); scripts/kube-preset.sh guarda, "
+"carga y borra estos archivos."
+
+#: package/contents/ui/config.ui
+msgid "User preset file name (empty = none)"
+msgstr ""
+"Nombre del archivo de preset de usuario (vacío = ninguno)"
 
 #: package/contents/ui/config.ui
 msgid "Shape:"
@@ -862,8 +889,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid "Only .glb animates; 0 = first clip."
-msgstr ""
-"Solo .glb anima; 0 = primer clip."
+msgstr "Solo .glb anima; 0 = primer clip."
 
 #: package/contents/ui/config.ui
 msgid "2D image (file://):"
