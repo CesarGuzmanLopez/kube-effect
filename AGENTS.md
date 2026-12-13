@@ -391,6 +391,9 @@ resuelven desde la carpeta del QML que las declara.
    5b. `hunt-free-vars.py`: variables libres y TDZ en cuerpos JS de QML
    (qmllint no modela el ámbito local; una ReferenceError congela la escena
    en silencio);
+   5c. `check-qml-keys.py`: `Keys.on<Nombre>Pressed/Released` solo con las
+   teclas documentadas; el objeto adjunto `Keys` no tiene señal por letra y
+   un `onJPressed` deja el efecto sin cargar;
    6. `bash -n` de `kwin-nested-test.sh`, `kube-preset.sh` e
    `install.sh`;
    7. store-only: `package/` solo QML/JS/XML/UI/JSON + `.mo` + assets

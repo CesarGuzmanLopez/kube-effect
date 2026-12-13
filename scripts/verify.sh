@@ -95,6 +95,12 @@ python3 scripts/check-schema.py || bad "check-schema"
 python3 scripts/hunt-free-vars.py --self-test || bad "hunt-free-vars (self-test)"
 python3 scripts/hunt-free-vars.py || bad "hunt-free-vars"
 
+# 5c. handlers Keys.on<Nombre>Pressed/Released: el objeto adjunto Keys solo
+# tiene una señal por tecla documentada. onHPressed no existe y el componente
+# no se instancia ("Type ScreenView unavailable"), con qmllint en verde; las
+# letras van por Keys.onPressed y event.key.
+python3 scripts/check-qml-keys.py || bad "check-qml-keys"
+
 # 6. el arnés debe seguir siendo bash válido
 bash -n scripts/kwin-nested-test.sh && note "kwin-nested-test.sh: sintaxis OK" || bad "kwin-nested-test.sh"
 bash -n scripts/kube-preset.sh && note "kube-preset.sh: sintaxis OK" || bad "kube-preset.sh"

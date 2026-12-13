@@ -422,10 +422,30 @@ Item {
   Keys.onEscapePressed: effect.deactivate()
   Keys.onLeftPressed: cameraController.rotateToLeft()
   Keys.onRightPressed: cameraController.rotateToRight()
-  Keys.onHPressed: cameraController.nudgeAzimuth(-1)
-  Keys.onLPressed: cameraController.nudgeAzimuth(1)
-  Keys.onKPressed: cameraController.nudgeElevation(1)
-  Keys.onJPressed: cameraController.nudgeElevation(-1)
+  // hjkl: `Keys` has no per-letter signals, so the letters go through the
+  // generic handler and event.key (Ctrl/Alt/Meta combos stay untouched).
+  Keys.onPressed: event => {
+    if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) {
+      return;
+    }
+    switch (event.key) {
+    case Qt.Key_H:
+      cameraController.nudgeAzimuth(-1);
+      break;
+    case Qt.Key_L:
+      cameraController.nudgeAzimuth(1);
+      break;
+    case Qt.Key_K:
+      cameraController.nudgeElevation(1);
+      break;
+    case Qt.Key_J:
+      cameraController.nudgeElevation(-1);
+      break;
+    default:
+      return;
+    }
+    event.accepted = true;
+  }
   Keys.onUpPressed: cameraController.zoomBy(1)
   Keys.onDownPressed: cameraController.zoomBy(-1)
   Keys.onEnterPressed: root.switchToSelected()
