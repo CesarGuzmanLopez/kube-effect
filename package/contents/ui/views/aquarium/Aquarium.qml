@@ -1,7 +1,7 @@
 /*
     SPDX-FileCopyrightText: 2026 Cesar Guzman
 
-    SPDX-License-Identifier: CC0-1.0
+    SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 // Atlantis aquarium: a glTF school inside the solid, simulated over
@@ -14,6 +14,7 @@ import QtQuick
 import QtQuick3D
 
 import "../../domain/aquarium/atlantisSwim.js" as Swim
+import "../../domain/common/constants/interior.js" as Quality
 import "../../domain/aquarium/atlantisBehavior.js" as Behavior
 import "../../domain/aquarium/atlantisConstants.js" as Atlantis
 import "../../domain/aquarium/atlantisVolume.js" as Volume
@@ -75,11 +76,19 @@ Node {
   // Any pool species ships an attack clip (recomputed on pool changes);
   // gates the O(n^2) proximity pass.
   property bool poolAttacks: false
-  // One warning per activation when the model module is missing.
+  // Warning gate: one journal line per activation, not per fish.
   property bool modelWarned: false
-  // LowQuality (factory default): both schools paint the sprite fish, no
-  // .glb, so leader and reflection agree.
+  // One-way failure gate (sticky until KWin rebuilds the view): a .glb that
+  // cannot load switches the school to the sprites. noteModelFailure sets it
+  // one turn later, because that call arrives from the holder's own handler
+  // and deactivating its Loader right there would delete the caller mid-call;
+  // a delegate whose Loader never produced an item sets it at once.
+  property bool modelFailed: false
+  // Requested quality (resolved kcfg).
   property bool lowQuality: false
+  // Both schools paint the sprite fish: requested LowQuality (no .glb attempt
+  // at all) OR a load that already failed (assimp missing, undecodable file).
+  readonly property bool lowQualityEffective: Quality.lowQualityEffective(aquarium.lowQuality, aquarium.modelFailed)
   readonly property bool simulating: active && !following && fishState.length > 0
 
   onActiveChanged: active ? initFish() : clearFish()
@@ -120,12 +129,24 @@ Node {
       return;
     }
     aquarium.modelWarned = true;
+    failureGate.restart();
     const text = String(reason);
     if (text.indexOf("Unsupported") >= 0) {
-      console.warn("kube-effect: no .glb can be read: install assimp (optional dependency of qt6-quick3d). Arch \"sudo pacman -S assimp\", Fedora \"sudo dnf install assimp\", Debian/Ubuntu \"sudo apt install libassimp5\", openSUSE \"sudo zypper install libassimp5\". Log in again afterwards; the school paints sprites until then.");
+      console.warn("kube-effect: no .glb can be read (assimp missing?): the aquarium switches to sprite fish. Install assimp (optional dependency of qt6-quick3d): Arch \"sudo pacman -S assimp\", Fedora \"sudo dnf install assimp\", Debian/Ubuntu \"sudo apt install libassimp5\", openSUSE \"sudo zypper install libassimp6\". Log in again afterwards.");
     } else {
-      console.warn("kube-effect: interior model failed (" + text + "); the school paints sprites");
+      console.warn("kube-effect: interior model failed (" + text + "); the aquarium switches to sprite fish");
     }
+  }
+
+  // Applies the failure gate on the next event-loop turn: noteModelFailure
+  // arrives from the holder's own handler, and switching the quality there
+  // would deactivate its Loader and delete the caller mid-call. A Timer dies
+  // with the scene, so a pending turn never touches a torn-down object.
+  Timer {
+    id: failureGate
+    interval: 0
+    repeat: false
+    onTriggered: aquarium.modelFailed = true
   }
 
   // Usable volume walls: face half-planes or drum radius, cut to the water
@@ -383,7 +404,7 @@ Node {
     }
   }
 
-  // Fallback fish: a camera-facing quad with the CC0 sprite; three colour
+  // Fallback fish: a camera-facing quad with the sprite; three colour
   // variants share three materials (one set for both schools).
   readonly property var fishSpriteEuler: {
     const n = aquarium.solid.interiorCameraRotation.times(Qt.vector3d(0, 0, 1));

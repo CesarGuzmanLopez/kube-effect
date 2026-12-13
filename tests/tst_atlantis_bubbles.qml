@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: CC0-1.0 */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 import QtTest 1.3
 import "../package/contents/ui/domain/aquarium/atlantisBubbles.js" as Bubbles
 import "../package/contents/ui/domain/common/geometry/hullGeometry.js" as Hull

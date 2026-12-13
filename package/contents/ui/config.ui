@@ -35,13 +35,13 @@
                             <item>
                                 <widget class="QGroupBox" name="presetGroup">
                                     <property name="title">
-                                        <string>Preset (overrides the groups below)</string>
+                                        <string>Preset</string>
                                     </property>
                                     <layout class="QVBoxLayout" name="presetLayout">
                                         <item>
                                             <widget class="QComboBox" name="kcfg_Preset">
                                                 <property name="toolTip">
-                                                    <string>While a factory preset is selected it REPLACES these keys: shape, face displacement, camera distance, both caps, background mode, interior source and floor. Your manual values stay stored and come back with None or Custom.</string>
+                                                    <string>Replaces these keys: shape, face displacement, camera distance, both caps, background, interior source and floor. Manual values stay stored and return with None or Custom.</string>
                                                 </property>
                                                 <item>
                                                     <property name="text">
@@ -83,7 +83,7 @@
                                         <item>
                                             <widget class="QLabel" name="presetHint">
                                                 <property name="text">
-                                                    <string>Everything else in this dialog keeps applying.</string>
+                                                    <string></string>
                                                 </property>
                                                 <property name="wordWrap">
                                                     <bool>true</bool>
@@ -93,7 +93,7 @@
                                         <item>
                                             <widget class="QLineEdit" name="kcfg_PresetName">
                                                 <property name="toolTip">
-                                                    <string>Name of a user preset JSON file in ${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/ (usually ~/.local/share/kwin/effects/kube-effect/presets/). The file must contain the eight overlay keys with numeric or boolean values: Shape, CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, Background, InteriorSource and Floor. While it loads it overrides the factory preset; a missing or broken file falls back to it and logs one warning. Reading the file needs QML_XHR_ALLOW_FILE_READ=1 in the session environment (the same requirement as user .glb models); scripts/kube-preset.sh saves, loads and deletes these files.</string>
+                                                    <string>Name of a user preset JSON file in ${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/, with exactly the eight overlay keys Shape, CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, Background, InteriorSource and Floor. It wins over the factory preset; a missing or broken file falls back to it and logs one warning. Reading it needs QML_XHR_ALLOW_FILE_READ=1 in the session environment, the same as user .glb models. scripts/kube-preset.sh lists, saves, loads and deletes these files.</string>
                                                 </property>
                                                 <property name="placeholderText">
                                                     <string>User preset file name (empty = none)</string>
@@ -121,7 +121,7 @@
                                     <item row="0" column="1">
                                         <widget class="QComboBox" name="kcfg_Shape">
                                             <property name="toolTip">
-                                                <string>Polygon: N flat faces on an N-gon. Cylinder: the same faces bent on isometric arcs. Globe: one latitude band per desktop, closed by polar caps that take the cap share below of the sphere's area; the desktop is stretched vertically on purpose. Star: 3 or 4 desktops and every odd count fold each face into an inverted V on the ring; an even count of 6 or more folds each desktop over one point of a 2N outline. No layout lets a desktop cross another. With 1-2 desktops Polygon uses the flat sheet and Cylinder a 3-position drum.</string>
+                                                <string>Polygon: N flat faces on an N-gon. Cylinder: the same faces bent on isometric arcs. Globe: one latitude band per desktop, closed by polar caps sized by the globe cap share; the desktop is stretched vertically on purpose. Star: 3-4 desktops and every odd count fold each face into an inverted V on the ring; an even count of 6 or more folds each desktop over one point of a 2N outline. No layout lets a desktop cross another. With 1-2 desktops Polygon uses the flat sheet and Cylinder a 3-position drum.</string>
                                             </property>
                                             <item>
                                                 <property name="text">
@@ -145,40 +145,122 @@
                                             </item>
                                         </widget>
                                     </item>
-                                    <item row="1" column="0">
-                                        <widget class="QLabel" name="globeCapShareLabel">
-                                            <property name="text">
-                                                <string>Globe cap share (% of sphere area):</string>
-                                            </property>
-                                            <property name="buddy">
-                                                <cstring>kcfg_GlobeCapShare</cstring>
-                                            </property>
-                                        </widget>
-                                    </item>
-                                    <item row="1" column="1">
-                                        <widget class="QSpinBox" name="kcfg_GlobeCapShare">
-                                            <property name="toolTip">
-                                                <string>Percentage of the sphere's area the two caps take together: 35 % = 49.5 deg per cap, 50 % = 60 deg, 90 % = 84.3 deg. 0 % closes the band at the poles. With both caps off the polar area stays a hole.</string>
-                                            </property>
-                                            <property name="minimum">
-                                                <number>0</number>
-                                            </property>
-                                            <property name="maximum">
-                                                <number>90</number>
-                                            </property>
-                                        </widget>
-                                    </item>
-                                    <item row="2" column="0" colspan="2">
-                                        <widget class="QLabel" name="globeCapShareHint">
-                                            <property name="text">
-                                                <string>Only used by the Globe shape.</string>
-                                            </property>
-                                            <property name="wordWrap">
-                                                <bool>true</bool>
-                                            </property>
-                                        </widget>
-                                    </item>
                                 </layout>
+                            </item>
+                            <item>
+                                <widget class="QStackedWidget" name="shapeStack">
+                                    <property name="sizePolicy">
+                                        <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                            <horstretch>0</horstretch>
+                                            <verstretch>0</verstretch>
+                                        </sizepolicy>
+                                    </property>
+                                    <property name="currentIndex">
+                                        <number>0</number>
+                                    </property>
+                                    <widget class="QWidget" name="shapePolygonPage">
+                                        <attribute name="title">
+                                            <string>Polygon</string>
+                                        </attribute>
+                                        <layout class="QVBoxLayout" name="shapePolygonLayout">
+                                            <item>
+                                                <widget class="QLabel" name="shapePolygonHint">
+                                                    <property name="text">
+                                                        <string></string>
+                                                    </property>
+                                                    <property name="wordWrap">
+                                                        <bool>true</bool>
+                                                    </property>
+                                                </widget>
+                                            </item>
+                                        </layout>
+                                    </widget>
+                                    <widget class="QWidget" name="shapeCylinderPage">
+                                        <attribute name="title">
+                                            <string>Cylinder</string>
+                                        </attribute>
+                                        <layout class="QVBoxLayout" name="shapeCylinderLayout">
+                                            <item>
+                                                <widget class="QLabel" name="shapeCylinderHint">
+                                                    <property name="text">
+                                                        <string></string>
+                                                    </property>
+                                                    <property name="wordWrap">
+                                                        <bool>true</bool>
+                                                    </property>
+                                                </widget>
+                                            </item>
+                                        </layout>
+                                    </widget>
+                                    <widget class="QWidget" name="shapeGlobePage">
+                                        <layout class="QFormLayout" name="shapeGlobeForm">
+                                            <item row="0" column="0">
+                                                <widget class="QLabel" name="globeCapShareLabel">
+                                                    <property name="text">
+                                                        <string>Globe cap share (%):</string>
+                                                    </property>
+                                                    <property name="buddy">
+                                                        <cstring>kcfg_GlobeCapShare</cstring>
+                                                    </property>
+                                                </widget>
+                                            </item>
+                                            <item row="0" column="1">
+                                                <widget class="QSpinBox" name="kcfg_GlobeCapShare">
+                                                    <property name="toolTip">
+                                                        <string>Percentage of the sphere's area the two caps take together: 35 % = 49.5° per cap, 50 % = 60°, 90 % = 84.3°. 0 % closes the band at the poles. With both caps off the polar area stays a hole.</string>
+                                                    </property>
+                                                    <property name="minimum">
+                                                        <number>0</number>
+                                                    </property>
+                                                    <property name="maximum">
+                                                        <number>90</number>
+                                                    </property>
+                                                </widget>
+                                            </item>
+                                            <item row="1" column="0" colspan="2">
+                                                <widget class="QLabel" name="globeCapShareHint">
+                                                    <property name="text">
+                                                        <string></string>
+                                                    </property>
+                                                    <property name="wordWrap">
+                                                        <bool>true</bool>
+                                                    </property>
+                                                </widget>
+                                            </item>
+                                        </layout>
+                                    </widget>
+                                    <widget class="QWidget" name="shapeStarPage">
+                                        <layout class="QFormLayout" name="shapeStarForm">
+                                            <item row="0" column="0">
+                                                <widget class="QLabel" name="starPointDepthLabel">
+                                                    <property name="text">
+                                                        <string>Star point depth (%):</string>
+                                                    </property>
+                                                </widget>
+                                            </item>
+                                            <item row="0" column="1">
+                                                <widget class="QSpinBox" name="kcfg_StarPointDepth">
+                                                    <property name="minimum">
+                                                        <number>40</number>
+                                                    </property>
+                                                    <property name="maximum">
+                                                        <number>95</number>
+                                                    </property>
+                                                </widget>
+                                            </item>
+                                            <item row="1" column="0" colspan="2">
+                                                <widget class="QLabel" name="starPointDepthHint">
+                                                    <property name="text">
+                                                        <string>Only the Star shape with an even desktop count of 6 or more; lower values sharpen the points and fold the desktops harder.</string>
+                                                    </property>
+                                                    <property name="wordWrap">
+                                                        <bool>true</bool>
+                                                    </property>
+                                                </widget>
+                                            </item>
+                                        </layout>
+                                    </widget>
+                                </widget>
                             </item>
                             <item>
                                 <widget class="QGroupBox" name="appGroup">
@@ -208,7 +290,7 @@
                                         <item row="0" column="1">
                                             <widget class="QDoubleSpinBox" name="kcfg_CubeFaceDisplacement">
                                                 <property name="toolTip">
-                                                    <string>In Polygon (3+): separates the faces (negative = they overlap); with 1-2 it is the sheet and does not apply. In Cylinder it is the gap between arcs measured along the surface, ALWAYS (drum and 1-2 drum with 3 positions; negative = 0). In Globe it is the gap between the desktop bands, measured along the surface (negative = 0).</string>
+                                                    <string>Polygon (3+): separates the faces; negative overlaps them, and with 1-2 desktops it does not apply. Cylinder: gap between arcs along the surface, in the drum and the 3-position 1-2 drum; negative = 0. Globe: gap between the desktop bands along the surface; negative = 0.</string>
                                                 </property>
                                                 <property name="minimum">
                                                     <double>-500.0</double>
@@ -261,9 +343,6 @@
                                                 <property name="text">
                                                     <string>Only on the screen with the pointer</string>
                                                 </property>
-                                                <property name="toolTip">
-                                                    <string>On: the cube opens only where the pointer is. Off: it draws on every output at once.</string>
-                                                </property>
                                             </widget>
                                         </item>
                                     </layout>
@@ -281,7 +360,7 @@
                                                     <string>Slowly orbit when idle</string>
                                                 </property>
                                                 <property name="toolTip">
-                                                    <string>After the delay without drag, wheel or arrow input, the camera orbits slowly until the next input.</string>
+                                                    <string>After the delay without drag, wheel or arrow input; the next input stops it.</string>
                                                 </property>
                                             </widget>
                                         </item>
@@ -349,14 +428,14 @@
                                         <item>
                                             <widget class="QCheckBox" name="kcfg_LowQuality">
                                                 <property name="text">
-                                                    <string>Low quality: simple shapes, nothing to install</string>
+                                                    <string>Low quality (sprite fish)</string>
                                                 </property>
                                             </widget>
                                         </item>
                                         <item>
                                             <widget class="QLabel" name="qualityHint">
                                                 <property name="text">
-                                                    <string>On, the aquarium and the snow globe use simple shapes with nothing to install. Off, they load the bundled .glb models and need assimp (optional for qt6-quick3d).</string>
+                                                    <string>Off (factory): the aquarium and the snow globe load the bundled .glb models, which need assimp (optional for qt6-quick3d). If a model cannot be read, the effect falls back to the sprites and simple props on its own. The flora loads .glb either way.</string>
                                                 </property>
                                                 <property name="wordWrap">
                                                     <bool>true</bool>
@@ -498,11 +577,14 @@
                                         <number>1</number>
                                     </property>
                                     <widget class="QWidget" name="bgColorPage">
+                                        <attribute name="title">
+                                            <string>Color</string>
+                                        </attribute>
                                         <layout class="QFormLayout" name="bgColorForm">
                                             <item row="0" column="0" colspan="2">
                                                 <widget class="QLabel" name="bgColorHint">
                                                     <property name="text">
-                                                        <string>Color mode: the background color above is painted.</string>
+                                                        <string></string>
                                                     </property>
                                                     <property name="wordWrap">
                                                         <bool>true</bool>
@@ -516,7 +598,7 @@
                                             <item row="0" column="0">
                                                 <widget class="QLabel" name="bgImageLabel">
                                                     <property name="text">
-                                                        <string>Background image (2:1 = 360 panorama; normal photo = Flat):</string>
+                                                        <string>Background image (2:1 = 360 panorama, other ratios = Flat):</string>
                                                     </property>
                                                     <property name="wordWrap">
                                                         <bool>true</bool>
@@ -529,11 +611,115 @@
                                             <item row="1" column="0" colspan="2">
                                                 <widget class="QLabel" name="bgImageHint">
                                                     <property name="text">
-                                                        <string>Equirect wraps the scene; Flat uses the fit below. Rotation needs Equirect.</string>
+                                                        <string>Equirect wraps the scene; Flat uses the fit of Image/video display. Rotation needs Equirect.</string>
                                                     </property>
                                                     <property name="wordWrap">
                                                         <bool>true</bool>
                                                     </property>
+                                                </widget>
+                                            </item>
+                                            <item row="2" column="0" colspan="2">
+                                                <widget class="QGroupBox" name="bgPictureGroup">
+                                                    <property name="title">
+                                                        <string>Image/video display</string>
+                                                    </property>
+                                                    <layout class="QFormLayout" name="bgPictureForm">
+                                                        <item row="0" column="0">
+                                                            <widget class="QLabel" name="bgImageMappingLabel">
+                                                                <property name="text">
+                                                                    <string>Mapping (image or video):</string>
+                                                                </property>
+                                                            </widget>
+                                                        </item>
+                                                        <item row="0" column="1">
+                                                            <widget class="QComboBox" name="kcfg_BackgroundImageLayout">
+                                                                <item>
+                                                                    <property name="text">
+                                                                        <string>Equirect (360)</string>
+                                                                    </property>
+                                                                </item>
+                                                                <item>
+                                                                    <property name="text">
+                                                                        <string>Flat</string>
+                                                                    </property>
+                                                                </item>
+                                                            </widget>
+                                                        </item>
+                                                        <item row="1" column="0" colspan="2">
+                                                            <widget class="QStackedWidget" name="bgPictureStack">
+                                                                <property name="sizePolicy">
+                                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                                                        <horstretch>0</horstretch>
+                                                                        <verstretch>0</verstretch>
+                                                                    </sizepolicy>
+                                                                </property>
+                                                                <property name="currentIndex">
+                                                                    <number>0</number>
+                                                                </property>
+                                                                <widget class="QWidget" name="bgImageEquirectPage">
+                                                                    <layout class="QVBoxLayout" name="bgImageEquirectLayout">
+                                                                        <item>
+                                                                            <widget class="QLabel" name="bgImageEquirectLabel">
+                                                                                <property name="text">
+                                                                                    <string></string>
+                                                                                </property>
+                                                                                <property name="wordWrap">
+                                                                                    <bool>true</bool>
+                                                                                </property>
+                                                                            </widget>
+                                                                        </item>
+                                                                        <item>
+                                                                            <widget class="QCheckBox" name="kcfg_BackgroundImageRotate">
+                                                                                <property name="text">
+                                                                                    <string>Rotate with the center (Equirect only)</string>
+                                                                                </property>
+                                                                            </widget>
+                                                                        </item>
+                                                                    </layout>
+                                                                </widget>
+                                                                <widget class="QWidget" name="bgImageFlatPage">
+                                                                    <layout class="QVBoxLayout" name="bgImageFlatLayout">
+                                                                        <item>
+                                                                            <widget class="QLabel" name="bgImageFitLabel">
+                                                                                <property name="text">
+                                                                                    <string>Flat image fit:</string>
+                                                                                </property>
+                                                                            </widget>
+                                                                        </item>
+                                                                        <item>
+                                                                            <widget class="QComboBox" name="kcfg_BackgroundImageFit">
+                                                                                <item>
+                                                                                    <property name="text">
+                                                                                        <string>Cover</string>
+                                                                                    </property>
+                                                                                </item>
+                                                                                <item>
+                                                                                    <property name="text">
+                                                                                        <string>Contain</string>
+                                                                                    </property>
+                                                                                </item>
+                                                                                <item>
+                                                                                    <property name="text">
+                                                                                        <string>Stretch</string>
+                                                                                    </property>
+                                                                                </item>
+                                                                            </widget>
+                                                                        </item>
+                                                                    </layout>
+                                                                </widget>
+                                                            </widget>
+                                                        </item>
+                                                        <item row="2" column="0" colspan="2">
+                                                            <widget class="QLabel" name="bgPictureHint">
+                                                                <property name="text">
+                                                                    <string>Only with Image or Video. Fit applies to Flat and rotation to Equirect.</string>
+                                                                </property>
+                                                                <property name="wordWrap">
+                                                                    <bool>true</bool>
+                                                                </property>
+                                                            </widget>
+                                                        </item>
+                                                    </layout>
                                                 </widget>
                                             </item>
                                         </layout>
@@ -642,7 +828,7 @@
                                                     <item row="2" column="0" colspan="4">
                                                         <widget class="QLabel" name="bgGradientHint">
                                                             <property name="text">
-                                                                <string>Linear or radial gradient. Background orientation is Fixed, Follow cube or Follow cube (inverse).</string>
+                                                                <string></string>
                                                             </property>
                                                             <property name="wordWrap">
                                                                 <bool>true</bool>
@@ -681,7 +867,17 @@
                                             <item row="1" column="0" colspan="2">
                                                 <widget class="QLabel" name="bgVideoHint">
                                                     <property name="text">
-                                                        <string>MP4/WebM; 2:1 = 360 panorama. Uses the mapping, fit and rotation of the “Image/video display” group.</string>
+                                                        <string>MP4/WebM; 2:1 = 360 panorama.</string>
+                                                    </property>
+                                                    <property name="wordWrap">
+                                                        <bool>true</bool>
+                                                    </property>
+                                                </widget>
+                                            </item>
+                                            <item row="2" column="0" colspan="2">
+                                                <widget class="QLabel" name="bgVideoPictureHint">
+                                                    <property name="text">
+                                                        <string>Video reuses the mapping, fit and rotation of Image/video display. Switch Background mode to Image to change them.</string>
                                                     </property>
                                                     <property name="wordWrap">
                                                         <bool>true</bool>
@@ -690,110 +886,6 @@
                                             </item>
                                         </layout>
                                     </widget>
-                                </widget>
-                            </item>
-                            <item>
-                                <widget class="QGroupBox" name="bgPictureGroup">
-                                    <property name="title">
-                                        <string>Image/video display</string>
-                                    </property>
-                                    <layout class="QFormLayout" name="bgPictureForm">
-                                        <item row="0" column="0">
-                                            <widget class="QLabel" name="bgImageMappingLabel">
-                                                <property name="text">
-                                                    <string>Mapping (image or video):</string>
-                                                </property>
-                                            </widget>
-                                        </item>
-                                        <item row="0" column="1">
-                                            <widget class="QComboBox" name="kcfg_BackgroundImageLayout">
-                                                <item>
-                                                    <property name="text">
-                                                        <string>Equirect (360)</string>
-                                                    </property>
-                                                </item>
-                                                <item>
-                                                    <property name="text">
-                                                        <string>Flat</string>
-                                                    </property>
-                                                </item>
-                                            </widget>
-                                        </item>
-                                        <item row="1" column="0" colspan="2">
-                                            <widget class="QStackedWidget" name="bgPictureStack">
-                                                <property name="sizePolicy">
-                                                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                                                        <horstretch>0</horstretch>
-                                                        <verstretch>0</verstretch>
-                                                    </sizepolicy>
-                                                </property>
-                                                <property name="currentIndex">
-                                                    <number>0</number>
-                                                </property>
-                                                <widget class="QWidget" name="bgImageEquirectPage">
-                                                    <layout class="QVBoxLayout" name="bgImageEquirectLayout">
-                                                        <item>
-                                                            <widget class="QLabel" name="bgImageEquirectLabel">
-                                                                <property name="text">
-                                                                    <string>Equirect mapping: the panorama wraps the scene.</string>
-                                                                </property>
-                                                                <property name="wordWrap">
-                                                                    <bool>true</bool>
-                                                                </property>
-                                                            </widget>
-                                                        </item>
-                                                        <item>
-                                                            <widget class="QCheckBox" name="kcfg_BackgroundImageRotate">
-                                                                <property name="text">
-                                                                    <string>Rotate with the center (360 only)</string>
-                                                                </property>
-                                                            </widget>
-                                                        </item>
-                                                    </layout>
-                                                </widget>
-                                                <widget class="QWidget" name="bgImageFlatPage">
-                                                    <layout class="QVBoxLayout" name="bgImageFlatLayout">
-                                                        <item>
-                                                            <widget class="QLabel" name="bgImageFitLabel">
-                                                                <property name="text">
-                                                                    <string>Flat mapping: fit of the picture.</string>
-                                                                </property>
-                                                            </widget>
-                                                        </item>
-                                                        <item>
-                                                            <widget class="QComboBox" name="kcfg_BackgroundImageFit">
-                                                                <item>
-                                                                    <property name="text">
-                                                                        <string>Cover</string>
-                                                                    </property>
-                                                                </item>
-                                                                <item>
-                                                                    <property name="text">
-                                                                        <string>Contain</string>
-                                                                    </property>
-                                                                </item>
-                                                                <item>
-                                                                    <property name="text">
-                                                                        <string>Stretch</string>
-                                                                    </property>
-                                                                </item>
-                                                            </widget>
-                                                        </item>
-                                                    </layout>
-                                                </widget>
-                                            </widget>
-                                        </item>
-                                        <item row="2" column="0" colspan="2">
-                                            <widget class="QLabel" name="bgPictureHint">
-                                                <property name="text">
-                                                    <string>Mapping, fit and rotation apply only when the background mode is Image or Video: fit only with Flat, rotation only with Equirect.</string>
-                                                </property>
-                                                <property name="wordWrap">
-                                                    <bool>true</bool>
-                                                </property>
-                                            </widget>
-                                        </item>
-                                    </layout>
                                 </widget>
                             </item>
                             <item>
@@ -885,7 +977,7 @@
                                         <item row="3" column="0" colspan="2">
                                             <widget class="QLabel" name="faceOpacityHint">
                                                 <property name="text">
-                                                    <string>Fade while rotating; the background dimming is separate (Advanced).</string>
+                                                    <string>Fade time of the opacity change; background dimming is separate (Advanced).</string>
                                                 </property>
                                                 <property name="wordWrap">
                                                     <bool>true</bool>
@@ -924,7 +1016,7 @@
                                         <item>
                                             <widget class="QLabel" name="capHint">
                                                 <property name="text">
-                                                    <string>Caps close the solid at the top and bottom. Each side draws only while its own switch is on, using its own content, colour, gradient, image, fit and opacity, deformed onto the cap surface: planar on the flat lids, equirectangular on the globe. With 1-2 desktops the solid is a flat sheet and both switches do nothing.</string>
+                                                    <string>Each side paints only while its own switch is on, with its own content, colours, gradient, image, fit and opacity, deformed onto the cap surface (planar on the flat lids, equirectangular on the globe). With 1-2 desktops the solid is a flat sheet and both switches do nothing.</string>
                                                 </property>
                                                 <property name="wordWrap">
                                                     <bool>true</bool>
@@ -958,7 +1050,7 @@
                                                                                     <number>0</number>
                                                                                 </property>
                                                                                 <property name="toolTip">
-                                                                                    <string>Color paints this side's own colour; Gradient its own colour pair and type; Image its own image, falling back to that colour when the file is missing; Background the hull background.</string>
+                                                                                    <string>Color: this side's colour. Gradient: its colour pair and type. Image: its image, falling back to that colour. Background: the hull background.</string>
                                                                                 </property>
                                                                                 <item>
                                                                                     <property name="text">
@@ -1004,11 +1096,14 @@
                                                                             <number>0</number>
                                                                         </property>
                                                                         <widget class="QWidget" name="capTopColorPage">
+                                                                            <attribute name="title">
+                                                                                <string>Color</string>
+                                                                            </attribute>
                                                                             <layout class="QFormLayout" name="capTopColorForm">
                                                                                 <item row="0" column="0" colspan="2">
                                                                                     <widget class="QLabel" name="capTopColorHint">
                                                                                         <property name="text">
-                                                                                            <string>Flat color of the top cap.</string>
+                                                                                            <string></string>
                                                                                         </property>
                                                                                         <property name="wordWrap">
                                                                                             <bool>true</bool>
@@ -1093,7 +1188,7 @@
                                                                                 <item row="2" column="0" colspan="4">
                                                                                     <widget class="QLabel" name="capTopGradientHint">
                                                                                         <property name="text">
-                                                                                            <string>Linear or radial gradient between the two top cap colors.</string>
+                                                                                            <string></string>
                                                                                         </property>
                                                                                         <property name="wordWrap">
                                                                                             <bool>true</bool>
@@ -1143,7 +1238,7 @@
                                                                                 <item row="2" column="0" colspan="2">
                                                                                     <widget class="QLabel" name="capTopImageHint">
                                                                                         <property name="text">
-                                                                                            <string>Local image for this cap only. On the globe it is read as an equirect panorama and its polar band wraps the spherical cap (the fit is ignored); the flat lids scale the whole picture onto the cap. A missing or broken file falls back to this cap's colour.</string>
+                                                                                            <string>Local image for this side. On the globe it is read as an equirect panorama and its polar band wraps the cap (fit ignored); flat lids scale the whole picture. A missing or broken file falls back to the cap colour.</string>
                                                                                         </property>
                                                                                         <property name="wordWrap">
                                                                                             <bool>true</bool>
@@ -1157,7 +1252,7 @@
                                                                                 <item row="0" column="0" colspan="2">
                                                                                     <widget class="QLabel" name="capTopBackgroundHint">
                                                                                         <property name="text">
-                                                                                            <string>Optional continuity: this cap paints the hull background from the Background tab. An equirect Image wraps the same panorama over the polar band; Color and Gradient reuse the background colours; Video paints the background colour.</string>
+                                                                                            <string>Paints the hull background of the Background tab. Equirect Image wraps the same panorama over the polar band; Color and Gradient reuse the background colours; Video paints the background colour.</string>
                                                                                         </property>
                                                                                         <property name="wordWrap">
                                                                                             <bool>true</bool>
@@ -1231,7 +1326,7 @@
                                                                                     <number>0</number>
                                                                                 </property>
                                                                                 <property name="toolTip">
-                                                                                    <string>Color paints this side's own colour; Gradient its own colour pair and type; Image its own image, falling back to that colour when the file is missing; Background the hull background.</string>
+                                                                                    <string>Color: this side's colour. Gradient: its colour pair and type. Image: its image, falling back to that colour. Background: the hull background.</string>
                                                                                 </property>
                                                                                 <item>
                                                                                     <property name="text">
@@ -1277,11 +1372,14 @@
                                                                             <number>0</number>
                                                                         </property>
                                                                         <widget class="QWidget" name="capBottomColorPage">
+                                                                            <attribute name="title">
+                                                                                <string>Color</string>
+                                                                            </attribute>
                                                                             <layout class="QFormLayout" name="capBottomColorForm">
                                                                                 <item row="0" column="0" colspan="2">
                                                                                     <widget class="QLabel" name="capBottomColorHint">
                                                                                         <property name="text">
-                                                                                            <string>Flat color of the bottom cap.</string>
+                                                                                            <string></string>
                                                                                         </property>
                                                                                         <property name="wordWrap">
                                                                                             <bool>true</bool>
@@ -1366,7 +1464,7 @@
                                                                                 <item row="2" column="0" colspan="4">
                                                                                     <widget class="QLabel" name="capBottomGradientHint">
                                                                                         <property name="text">
-                                                                                            <string>Linear or radial gradient between the two bottom cap colors.</string>
+                                                                                            <string></string>
                                                                                         </property>
                                                                                         <property name="wordWrap">
                                                                                             <bool>true</bool>
@@ -1416,7 +1514,7 @@
                                                                                 <item row="2" column="0" colspan="2">
                                                                                     <widget class="QLabel" name="capBottomImageHint">
                                                                                         <property name="text">
-                                                                                            <string>Local image for this cap only. On the globe it is read as an equirect panorama and its polar band wraps the spherical cap (the fit is ignored); the flat lids scale the whole picture onto the cap. A missing or broken file falls back to this cap's colour.</string>
+                                                                                            <string>Local image for this side. On the globe it is read as an equirect panorama and its polar band wraps the cap (fit ignored); flat lids scale the whole picture. A missing or broken file falls back to the cap colour.</string>
                                                                                         </property>
                                                                                         <property name="wordWrap">
                                                                                             <bool>true</bool>
@@ -1430,7 +1528,7 @@
                                                                                 <item row="0" column="0" colspan="2">
                                                                                     <widget class="QLabel" name="capBottomBackgroundHint">
                                                                                         <property name="text">
-                                                                                            <string>Optional continuity: this cap paints the hull background from the Background tab. An equirect Image wraps the same panorama over the polar band; Color and Gradient reuse the background colours; Video paints the background colour.</string>
+                                                                                            <string>Paints the hull background of the Background tab. Equirect Image wraps the same panorama over the polar band; Color and Gradient reuse the background colours; Video paints the background colour.</string>
                                                                                         </property>
                                                                                         <property name="wordWrap">
                                                                                             <bool>true</bool>
@@ -1495,7 +1593,7 @@
                                                     <string>Floor under the cube with reflection</string>
                                                 </property>
                                                 <property name="toolTip">
-                                                    <string>Fixed semi-transparent mat under the solid, plus a mirror copy that reuses the face captures. Off: no mat and no mirror nodes.</string>
+                                                    <string>A fixed mat under the solid plus a mirror copy that reuses the face captures.</string>
                                                 </property>
                                             </widget>
                                         </item>
@@ -1723,7 +1821,7 @@
                                                                         <string>Reflect the layered windows</string>
                                                                     </property>
                                                                     <property name="toolTip">
-                                                                        <string>Also reflects the window layers. Cost: zero extra captures (they share the already captured textures); only extra mirror nodes while the floor is on.</string>
+                                                                        <string>Reuses the captured window textures, so no extra captures.</string>
                                                                     </property>
                                                                 </widget>
                                                             </item>
@@ -1733,14 +1831,14 @@
                                                                         <string>Reflect the interior object</string>
                                                                     </property>
                                                                     <property name="toolTip">
-                                                                        <string>Also reflects the interior object. The 3D model is loaded a second time while the floor is visible (the image and the shapes do not duplicate captures).</string>
+                                                                        <string>A 3D model is loaded a second time while the floor is visible; the image and the shapes do not duplicate captures.</string>
                                                                     </property>
                                                                 </widget>
                                                             </item>
                                                             <item row="7" column="0" colspan="2">
                                                                 <widget class="QLabel" name="floorHint">
                                                                     <property name="text">
-                                                                        <string>Reflecting the layered windows needs window layers on. Reflecting the interior does nothing while the interior source is Off. Camera below the plane: the floor and the mirror hide themselves.</string>
+                                                                        <string>Window reflection needs window layers on; interior reflection needs the interior source on. With the camera below the plane the floor and the mirror hide.</string>
                                                                     </property>
                                                                     <property name="wordWrap">
                                                                         <bool>true</bool>
@@ -1794,7 +1892,7 @@
                                         <item>
                                             <widget class="QLabel" name="tabWindowsHint">
                                                 <property name="text">
-                                                    <string>Each window floats in front of its face by its stacking order and leaves a hole in the grab. Off: the plain cube.</string>
+                                                    <string>Each window floats in front of its face by stacking order.</string>
                                                 </property>
                                                 <property name="wordWrap">
                                                     <bool>true</bool>
@@ -1819,7 +1917,7 @@
                                                             <item row="0" column="1">
                                                                 <widget class="QSpinBox" name="kcfg_WindowLayerGap">
                                                                     <property name="toolTip">
-                                                                        <string>Depth separation between consecutive layers, outward from the face (px). If the whole stack does not fit under the 150 px cap the step is shared out; 0 = all layers on the face.</string>
+                                                                        <string>Depth step between consecutive layers, outward from the face. If the stack does not fit under the 150 px cap the step shrinks; 0 = all layers on the face.</string>
                                                                     </property>
                                                                     <property name="minimum">
                                                                         <number>0</number>
@@ -1842,7 +1940,7 @@
                                                             <item row="1" column="1">
                                                                 <widget class="QDoubleSpinBox" name="kcfg_WindowLayerRotationOpacity">
                                                                     <property name="toolTip">
-                                                                        <string>Opacity of the window layers while the cube turns; at rest they are solid. 0.3 matches the faces, 1 keeps them solid and depth-ordered, and anything below 0.1 is raised to 0.1. Inert while layers are off.</string>
+                                                                        <string>While the cube turns; at rest they are solid. 0.3 matches the faces, 1 keeps them solid and ordered, below 0.1 is raised to 0.1. Inert while layers are off.</string>
                                                                     </property>
                                                                     <property name="minimum">
                                                                         <double>0</double>
@@ -1906,7 +2004,7 @@
                                                 <item row="1" column="0">
                                                     <widget class="QLabel" name="layerDeformLabel">
                                                         <property name="text">
-                                                            <string>Follow the face surface:</string>
+                                                            <string>Deformation:</string>
                                                         </property>
                                                     </widget>
                                                 </item>
@@ -1916,7 +2014,7 @@
                                                             <bool>true</bool>
                                                         </property>
                                                         <property name="text">
-                                                            <string>Deform</string>
+                                                            <string>Follow the face surface</string>
                                                         </property>
                                                         <property name="toolTip">
                                                             <string>On: each window bends with its face surface (sphere, arc or fold). Off: flat on the plane tangent to its face.</string>
@@ -1940,7 +2038,7 @@
                                         <item>
                                             <widget class="QLabel" name="advancedLayersHint">
                                                 <property name="text">
-                                                    <string>Each layer pays one capture per frame; this only limits how many faces pay.</string>
+                                                    <string>Each layer pays one capture per frame; this limits how many faces pay.</string>
                                                 </property>
                                                 <property name="wordWrap">
                                                     <bool>true</bool>
@@ -1959,7 +2057,7 @@
                                                 <item row="0" column="1">
                                                     <widget class="QSpinBox" name="kcfg_WindowLayerLodFaces">
                                                         <property name="toolTip">
-                                                            <string>Layers are instantiated only on the faces within N ring steps of the current one (0 = every face). It changes the cost, not the look.</string>
+                                                            <string>Only faces within N ring steps of the current one get layers; 0 = every face. Cost only, not the look.</string>
                                                         </property>
                                                         <property name="minimum">
                                                             <number>0</number>
@@ -2015,7 +2113,7 @@
                                                             <number>4</number>
                                                         </property>
                                                         <property name="toolTip">
-                                                            <string>A single object inside the solid. The other sources keep their value but are not painted.</string>
+                                                            <string>Only one object is painted; the other sources keep their values.</string>
                                                         </property>
                                                         <item>
                                                             <property name="text">
@@ -2080,9 +2178,6 @@
                                                         <property name="text">
                                                             <string>Self rotation (12 s/turn)</string>
                                                         </property>
-                                                        <property name="toolTip">
-                                                            <string>Rotates the active object: model, image or shape.</string>
-                                                        </property>
                                                     </widget>
                                                 </item>
                                                 <item row="3" column="0" colspan="2">
@@ -2112,11 +2207,14 @@
                                         <number>4</number>
                                     </property>
                                     <widget class="QWidget" name="offPage">
+                                        <attribute name="title">
+                                            <string>Off</string>
+                                        </attribute>
                                         <layout class="QVBoxLayout" name="offPageLayout">
                                             <item>
                                                 <widget class="QLabel" name="offHint">
                                                     <property name="text">
-                                                        <string>Off: no object inside the solid.</string>
+                                                        <string></string>
                                                     </property>
                                                     <property name="wordWrap">
                                                         <bool>true</bool>
@@ -2180,6 +2278,9 @@
                                                         <number>3</number>
                                                     </property>
                                                     <widget class="QWidget" name="customFilePage">
+                                                        <attribute name="title">
+                                                            <string>Custom file (None)</string>
+                                                        </attribute>
                                                         <layout class="QFormLayout" name="customFilePageForm">
                                                             <item row="0" column="0">
                                                                 <widget class="QLabel" name="modelFileLabel">
@@ -2201,7 +2302,7 @@
                                                             <item row="1" column="0" colspan="2">
                                                                 <widget class="QLabel" name="modelFormatsHint">
                                                                     <property name="text">
-                                                                        <string>Custom file (None) formats: .glb (textures inside), .gltf or .obj. No Draco/meshopt.</string>
+                                                                        <string>Formats: .glb (textures inside), .gltf or .obj. No Draco/meshopt.</string>
                                                                     </property>
                                                                     <property name="wordWrap">
                                                                         <bool>true</bool>
@@ -2215,7 +2316,7 @@
                                                             <item>
                                                                 <widget class="QLabel" name="melatoninGlbHint">
                                                                     <property name="text">
-                                                                        <string>Built-in example: Melatonin (.glb).</string>
+                                                                        <string>Melatonin is static: no animation clips.</string>
                                                                     </property>
                                                                     <property name="wordWrap">
                                                                         <bool>true</bool>
@@ -2229,7 +2330,7 @@
                                                             <item>
                                                                 <widget class="QLabel" name="clownfishGlbHint">
                                                                     <property name="text">
-                                                                        <string>Built-in example: Clownfish (.glb), animated with 2 clips.</string>
+                                                                        <string>Clownfish has 2 animation clips.</string>
                                                                     </property>
                                                                     <property name="wordWrap">
                                                                         <bool>true</bool>
@@ -2243,7 +2344,7 @@
                                                             <item>
                                                                 <widget class="QLabel" name="foxGlbHint">
                                                                     <property name="text">
-                                                                        <string>Built-in example: Fox (.glb), animated with 3 clips.</string>
+                                                                        <string>Fox has 3 animation clips.</string>
                                                                     </property>
                                                                     <property name="wordWrap">
                                                                         <bool>true</bool>
@@ -2264,7 +2365,7 @@
                                             <item row="2" column="1">
                                                 <widget class="QSpinBox" name="kcfg_ModelClip">
                                                     <property name="toolTip">
-                                                        <string>Only .glb animates. An index past the last clip keeps the static pose; reading the file needs QML_XHR_ALLOW_FILE_READ=1 in the session environment (see Advanced).</string>
+                                                        <string>Only .glb animates; 0 = first clip. An index past the last clip keeps the static pose. A user file needs QML_XHR_ALLOW_FILE_READ=1 in the session environment (Advanced).</string>
                                                     </property>
                                                     <property name="minimum">
                                                         <number>0</number>
@@ -2277,7 +2378,7 @@
                                             <item row="3" column="0" colspan="2">
                                                 <widget class="QLabel" name="modelAnimHint">
                                                     <property name="text">
-                                                        <string>Only .glb animates; 0 = first clip.</string>
+                                                        <string></string>
                                                     </property>
                                                     <property name="wordWrap">
                                                         <bool>true</bool>
@@ -2339,7 +2440,7 @@
                                             <item row="0" column="1">
                                                 <widget class="QComboBox" name="kcfg_InteriorObject">
                                                     <property name="toolTip">
-                                                        <string>The torus is built by the effect at runtime: no files or licenses.</string>
+                                                        <string>Built by the effect at runtime; no files.</string>
                                                     </property>
                                                     <item>
                                                         <property name="text">
@@ -2366,7 +2467,7 @@
                                             <item row="2" column="0" colspan="2">
                                                 <widget class="QLabel" name="shapeOffHint">
                                                     <property name="text">
-                                                        <string>Disabled is equivalent to Interior source Off.</string>
+                                                        <string>Equivalent to Source = Off.</string>
                                                     </property>
                                                     <property name="wordWrap">
                                                         <bool>true</bool>
@@ -2390,7 +2491,7 @@
                                             <item>
                                                 <widget class="QLabel" name="atlantisVolumeHint">
                                                     <property name="text">
-                                                        <string>Needs 3+ desktops; with 1–2 it stays hidden.</string>
+                                                        <string>Needs 3+ desktops; with 1-2 it stays hidden.</string>
                                                     </property>
                                                     <property name="wordWrap">
                                                         <bool>true</bool>
@@ -2631,7 +2732,7 @@
                                                         <bool>false</bool>
                                                     </property>
                                                                 <property name="toolTip">
-                                                                    <string>Swell height as % of the water column (mapped to 12 % of this value), hard-capped at 1 % of the water column so crests never clash with the surface.</string>
+                                                                    <string>Swell height as % of the water column: the value is scaled to 12 % and capped at 1 % of the column, so crests never clash with the surface.</string>
                                                                 </property>
                                                                 <property name="minimum">
                                                                     <number>0</number>
@@ -2767,7 +2868,7 @@
                                             <item>
                                                 <widget class="QLabel" name="christmasVolumeHint">
                                                     <property name="text">
-                                                        <string>Needs 3+ desktops; with 1–2 it stays hidden.</string>
+                                                        <string>Needs 3+ desktops; with 1-2 it stays hidden.</string>
                                                     </property>
                                                     <property name="wordWrap">
                                                         <bool>true</bool>
@@ -2855,7 +2956,7 @@
                                                         <string>Snow, lights and ground</string>
                                                     </property>
                                                     <layout class="QGridLayout" name="christmasWeatherForm">
-                                                        <item row="0" column="0">
+                                                        <item row="1" column="0">
                                                             <widget class="QLabel" name="christmasSnowLabel">
                                                                 <property name="text">
                                                                     <string>Snow density:</string>
@@ -2918,7 +3019,7 @@
                                                                 </item>
                                                             </widget>
                                                         </item>
-                                                        <item row="1" column="0">
+                                                        <item row="0" column="0">
                                                             <widget class="QLabel" name="christmasLightsLabel">
                                                                 <property name="text">
                                                                     <string>Lights:</string>
@@ -3123,9 +3224,6 @@
                                                         </item>
                                                         <item>
                                                             <widget class="QComboBox" name="kcfg_InteriorOffsetXUnits">
-                                                                <property name="toolTip">
-                                                                    <string>Unit of Offset X.</string>
-                                                                </property>
                                                                 <item>
                                                                     <property name="text">
                                                                         <string>Percent</string>
@@ -3189,9 +3287,6 @@
                                                         </item>
                                                         <item>
                                                             <widget class="QComboBox" name="kcfg_InteriorOffsetYUnits">
-                                                                <property name="toolTip">
-                                                                    <string>Unit of Offset Y.</string>
-                                                                </property>
                                                                 <item>
                                                                     <property name="text">
                                                                         <string>Percent</string>
@@ -3256,7 +3351,7 @@
                                                 <item row="7" column="0" colspan="2">
                                                     <widget class="QLabel" name="positionHint">
                                                         <property name="text">
-                                                            <string>Anchors, offsets, frame and side move the model, the image, the built-in shape and the snow globe; the aquarium always fills the volume and ignores them. Anchors: caps and interior wall. Offset in % (wall) or px.</string>
+                                                            <string>Anchors, offsets, frame and side move the model, the image, the built-in shape and the snow globe; the aquarium ignores them. Offsets are % of the wall or px.</string>
                                                         </property>
                                                         <property name="wordWrap">
                                                             <bool>true</bool>
@@ -3413,7 +3508,7 @@
                                                 <item row="2" column="0" colspan="2">
                                                     <widget class="QLabel" name="lightHint">
                                                         <property name="text">
-                                                            <string>Light direction. The light only affects the built-in shape and the 3D model.</string>
+                                                            <string>Only the built-in shape and the 3D model are lit.</string>
                                                         </property>
                                                         <property name="wordWrap">
                                                             <bool>true</bool>
@@ -3448,7 +3543,7 @@
                             <item>
                                 <widget class="QGroupBox" name="advancedDimGroup">
                                     <property name="title">
-                                        <string>Dim while rotating</string>
+                                        <string>Background dimming</string>
                                     </property>
                                     <layout class="QVBoxLayout" name="advancedDimLayout">
                                         <item>
@@ -3457,14 +3552,14 @@
                                                     <bool>false</bool>
                                                 </property>
                                                 <property name="text">
-                                                    <string>Dim the background while rotating</string>
+                                                    <string>Dim while rotating</string>
                                                 </property>
                                             </widget>
                                         </item>
                                         <item>
                                             <widget class="QLabel" name="advancedDimHint">
                                                 <property name="text">
-                                                    <string>Darkens the background while you rotate.</string>
+                                                    <string></string>
                                                 </property>
                                                 <property name="wordWrap">
                                                     <bool>true</bool>
@@ -3503,46 +3598,6 @@
                                                     </widget>
                                                 </item>
                                             </layout>
-                                        </item>
-                                    </layout>
-                                </widget>
-                            </item>
-                            <item>
-                                <widget class="QGroupBox" name="advancedStarGroup">
-                                    <property name="title">
-                                        <string>Star shape</string>
-                                    </property>
-                                    <layout class="QVBoxLayout" name="advancedStarLayout">
-                                        <item>
-                                            <layout class="QFormLayout" name="advancedStarForm">
-                                                <item row="0" column="0">
-                                                    <widget class="QLabel" name="starPointDepthLabel">
-                                                        <property name="text">
-                                                            <string>Star point depth (%):</string>
-                                                        </property>
-                                                    </widget>
-                                                </item>
-                                                <item row="0" column="1">
-                                                    <widget class="QSpinBox" name="kcfg_StarPointDepth">
-                                                        <property name="minimum">
-                                                            <number>40</number>
-                                                        </property>
-                                                        <property name="maximum">
-                                                            <number>95</number>
-                                                        </property>
-                                                    </widget>
-                                                </item>
-                                            </layout>
-                                        </item>
-                                        <item>
-                                            <widget class="QLabel" name="starPointDepthHint">
-                                                <property name="text">
-                                                    <string>Only the Star shape with an even desktop count of 6 or more reads this; lower values sharpen the points and fold the desktops harder.</string>
-                                                </property>
-                                                <property name="wordWrap">
-                                                    <bool>true</bool>
-                                                </property>
-                                            </widget>
                                         </item>
                                     </layout>
                                 </widget>
@@ -3755,7 +3810,7 @@
                                         <item>
                                             <widget class="QLabel" name="envHint">
                                                 <property name="text">
-                                                    <string>Only a model you pick needs this once, then log out and back in:</string>
+                                                    <string>Only a 3D file you pick needs this once; log out and back in after.</string>
                                                 </property>
                                                 <property name="sizePolicy">
                                                     <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -3835,7 +3890,7 @@ echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</st
                                         <item>
                                             <widget class="QLabel" name="creditLabel">
                                                 <property name="text">
-                                                    <string>By Cesar Gerardo Guzman Lopez. If it is useful to you, please star the repository:</string>
+                                                    <string>By Cesar Gerardo Guzman Lopez.</string>
                                                 </property>
                                                 <property name="sizePolicy">
                                                     <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -3864,7 +3919,7 @@ echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</st
                                         <item>
                                             <widget class="QLabel" name="licenseLabel">
                                                 <property name="text">
-                                                    <string>Licence: CC0-1.0 (public domain). Bundled assets keep their own licence.</string>
+                                                    <string>Licence: GPL-3.0-or-later. Bundled third-party assets keep their own licence.</string>
                                                 </property>
                                                 <property name="sizePolicy">
                                                     <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -3880,7 +3935,7 @@ echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</st
                                         <item>
                                             <widget class="QLabel" name="assetLicenseLabel">
                                                 <property name="text">
-                                                    <string>Bundled assets: CC0-1.0 or CC BY 4.0; see docs/ATTRIBUTIONS.md.</string>
+                                                    <string>Third-party assets: CC0-1.0 or CC BY 4.0; see docs/ATTRIBUTIONS.md.</string>
                                                 </property>
                                                 <property name="sizePolicy">
                                                     <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -4055,6 +4110,12 @@ echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</st
             <slot>setCurrentIndex(int)</slot>
         </connection>
         <connection>
+            <sender>kcfg_Shape</sender>
+            <signal>currentIndexChanged(int)</signal>
+            <receiver>shapeStack</receiver>
+            <slot>setCurrentIndex(int)</slot>
+        </connection>
+        <connection>
             <sender>kcfg_DimWhileRotating</sender>
             <signal>toggled(bool)</signal>
             <receiver>kcfg_DimWhileRotatingAmount</receiver>
@@ -4113,6 +4174,12 @@ echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</st
             <signal>toggled(bool)</signal>
             <receiver>kcfg_WindowLayerDeform</receiver>
             <slot>setEnabled(bool)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_WindowLayering</sender>
+            <signal>toggled(bool)</signal>
+            <receiver>kcfg_FloorReflectWindows</receiver>
+            <slot>setVisible(bool)</slot>
         </connection>
         <connection>
             <sender>kcfg_CapTop</sender>

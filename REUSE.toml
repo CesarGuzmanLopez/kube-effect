@@ -1,13 +1,15 @@
 version = 1
 
 # Embedded SPDX headers: every QML/JS under package/contents/ui carries its
-# own header (CC0-1.0). LICENSES/ holds the licence texts themselves; neither
-# is annotated here.
+# own header (GPL-3.0-or-later). LICENSES/ holds the licence texts themselves;
+# neither is annotated here.
 #
 # Outbound licence: the project owner's code, config, docs, screenshots,
-# procedural textures and CI are CC0-1.0 (public-domain dedication, the most
-# permissive option: commercial use, modification and redistribution with no
-# attribution required). Third-party assets keep their own licence and are
+# procedural textures and CI are GPL-3.0-or-later (free software: anyone may
+# use, study, share and modify them, and derivative works stay free). The
+# QML/JS files derived from KDE's cube example keep Vlad Zahorodnii's
+# copyright line and ship under the same GPL-3.0-or-later; the original CC0
+# grant allowed relicensing. Third-party assets keep their own licence and are
 # credited in README.md and docs/ATTRIBUTIONS.md.
 
 [[annotations]]
@@ -46,7 +48,7 @@ path = [
   "sonar-project.properties",
 ]
 SPDX-FileCopyrightText = "2026 Cesar Guzman"
-SPDX-License-Identifier = "CC0-1.0"
+SPDX-License-Identifier = "GPL-3.0-or-later"
 
 # Poly Haven textures (CC0). sand-composite.jpg is a CC0 sand albedo
 # recombined by the project owner; snow-01.jpg is the "Snow 01" texture.

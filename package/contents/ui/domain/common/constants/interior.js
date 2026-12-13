@@ -2,7 +2,7 @@
     SPDX-FileCopyrightText: 2023 Vlad Zahorodnii <vlad.zahorodnii@kde.org>
     SPDX-FileCopyrightText: 2026 Cesar Guzman
 
-    SPDX-License-Identifier: CC0-1.0
+    SPDX-License-Identifier: GPL-3.0-or-later
 */
 .import "./helpers.js" as Helpers
 
@@ -10,9 +10,10 @@ const finiteOr = Helpers.finiteOr;
 const pick = Helpers.pick;
 const hexColorOr = Helpers.hexColorOr;
 
-// LowQuality ships ON: sprite fish and cheap geometry instead of the bundled
-// .glb models, which need assimp.
-const DEFAULT_LOW_QUALITY = true;
+// LowQuality ships OFF: the bundled .glb models paint. Without assimp (or
+// with an unreadable file) lowQualityEffective() flips the scene to its
+// sprite/simple variant at runtime, so the factory can stay high quality.
+const DEFAULT_LOW_QUALITY = false;
 
 // --- interior (file model, presets/image/positioning) ------
 // InteriorObject (main.xml order): the Shape source paints ONE built-in
@@ -293,6 +294,22 @@ function interiorAnchorYOffset(anchor, halfY, objHalfY) {
     return inset;
   }
   return 0;
+}
+
+// LowQuality switch: both booleans are real values (false is the factory
+// answer, not "unset"); anything else falls back to the schema default.
+function lowQuality(requested) {
+  if (requested === true || requested === false) {
+    return requested;
+  }
+  return DEFAULT_LOW_QUALITY;
+}
+
+// Effective variant: an explicit low quality request OR a model load that
+// failed (assimp missing, undecodable file). The caller keeps the failure
+// flag sticky, so the .glb is attempted once per activation, never in a loop.
+function lowQualityEffective(requested, modelFailed) {
+  return lowQuality(requested) || modelFailed === true;
 }
 
 // Depth of the interior node along the front axis. Flat sheet: the node

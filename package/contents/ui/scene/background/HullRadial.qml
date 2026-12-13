@@ -1,6 +1,8 @@
 /*
+    SPDX-FileCopyrightText: 2022 Vlad Zahorodnii <vlad.zahorodnii@kde.org>
     SPDX-FileCopyrightText: 2026 Cesar Guzman
-    SPDX-License-Identifier: CC0-1.0
+
+    SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 // Radial hull gradient: one ShapePath filled with a RadialGradient. The ONLY

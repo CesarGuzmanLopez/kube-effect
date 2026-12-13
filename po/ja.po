@@ -4,7 +4,6 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  kube-effect\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 01:45-0600\n"
 "PO-Revision-Date: 2026-12-01 00:00+0000\n"
 "Last-Translator: kube-effect\n"
 "Language-Team: Japanese\n"
@@ -20,18 +19,17 @@ msgid "General"
 msgstr "一般"
 
 #: package/contents/ui/config.ui
-msgid "Preset (overrides the groups below)"
-msgstr "プリセット(下のグループを上書き)"
+msgid "Preset"
+msgstr "プリセット"
 
 #: package/contents/ui/config.ui
 msgid ""
-"While a factory preset is selected it REPLACES these keys: shape, face "
-"displacement, camera distance, both caps, background mode, interior source "
-"and floor. Your manual values stay stored and come back with None or Custom."
+"Replaces these keys: shape, face displacement, camera distance, both caps, "
+"background, interior source and floor. Manual values stay stored and return "
+"with None or Custom."
 msgstr ""
-"ファクトリー設定を選んでいる間は、形状、面の間隔、カメラ距離、上下のキャッ"
-"プ、背景モード、内部ソース、床を上書きします。手動値は保存されたままで、「な"
-"し」か「カスタム」で戻ります。"
+"次のキーを置き換えます: 形状、面の間隔、カメラ距離、両方のキャップ、背景、内"
+"部ソース、床。手動の値は保存されたままで、なしまたはカスタムで戻ります。"
 
 #: package/contents/ui/config.ui
 msgid "None (use my settings)"
@@ -62,33 +60,26 @@ msgid "Custom (use my settings)"
 msgstr "カスタム(自分の設定を使う)"
 
 #: package/contents/ui/config.ui
-msgid "Everything else in this dialog keeps applying."
-msgstr "このダイアログの他の設定はそのまま適用されます。"
-
-#: package/contents/ui/config.ui
 msgid ""
 "Name of a user preset JSON file in ${XDG_DATA_HOME:-~/.local/share}/kwin/"
-"effects/kube-effect/presets/ (usually ~/.local/share/kwin/effects/kube-"
-"effect/presets/). The file must contain the eight overlay keys with numeric "
-"or boolean values: Shape, CubeFaceDisplacement, DistanceFactor, CapTop, "
-"CapBottom, Background, InteriorSource and Floor. While it loads it overrides "
-"the factory preset; a missing or broken file falls back to it and logs one "
-"warning. Reading the file needs QML_XHR_ALLOW_FILE_READ=1 in the session "
-"environment (the same requirement as user .glb models); scripts/kube-"
-"preset.sh saves, loads and deletes these files."
+"effects/kube-effect/presets/, with exactly the eight overlay keys Shape, "
+"CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, Background, "
+"InteriorSource and Floor. It wins over the factory preset; a missing or "
+"broken file falls back to it and logs one warning. Reading it needs "
+"QML_XHR_ALLOW_FILE_READ=1 in the session environment, the same as user .glb "
+"models. scripts/kube-preset.sh lists, saves, loads and deletes these files."
 msgstr ""
-"${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/ "
-"にあるユーザープリセット JSON ファイルの名前です（通常は "
-"~/.local/share/kwin/effects/kube-effect/presets/）。ファイルには 8 "
-"つのオーバーレイキーを数値または真偽値で指定する必要があります: "
-"Shape、CubeFaceDisplacement、DistanceFactor、CapTop、CapBottom、Background、InteriorSource、Floor。読み込み中は出荷時プリセットを上書きし、ファイルがないか壊れている場合は出荷時プリセットを使用して警告を "
-"1 回記録します。読み込みにはセッション環境で QML_XHR_ALLOW_FILE_READ=1 が必要です（ユーザーの .glb "
-"モデルと同じ要件）。scripts/kube-preset.sh でこれらのファイルを保存・読み込み・削除できます。"
+"${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/ にあるユー"
+"ザープリセット JSON の名前。8 つのオーバーレイキー Shape、"
+"CubeFaceDisplacement、DistanceFactor、CapTop、CapBottom、Background、"
+"InteriorSource、Floor を正確に含みます。工場プリセットより優先され、ファイル"
+"が無いか壊れている場合は工場プリセットに戻り、警告を 1 回記録します。読み込み"
+"にはセッション環境の QML_XHR_ALLOW_FILE_READ=1 が必要です (ユーザーの .glb モ"
+"デルと同じ)。scripts/kube-preset.sh で一覧・保存・読み込み・削除ができます。"
 
 #: package/contents/ui/config.ui
 msgid "User preset file name (empty = none)"
-msgstr ""
-"ユーザープリセットのファイル名（空 = なし）"
+msgstr "ユーザープリセットのファイル名（空 = なし）"
 
 #: package/contents/ui/config.ui
 msgid "Shape:"
@@ -98,20 +89,19 @@ msgstr "形状:"
 msgid ""
 "Polygon: N flat faces on an N-gon. Cylinder: the same faces bent on "
 "isometric arcs. Globe: one latitude band per desktop, closed by polar caps "
-"that take the cap share below of the sphere's area; the desktop is stretched "
-"vertically on purpose. Star: 3 or 4 desktops and every odd count fold each "
-"face into an inverted V on the ring; an even count of 6 or more folds each "
-"desktop over one point of a 2N outline. No layout lets a desktop cross "
-"another. With 1-2 desktops Polygon uses the flat sheet and Cylinder a 3-"
-"position drum."
+"sized by the globe cap share; the desktop is stretched vertically on "
+"purpose. Star: 3-4 desktops and every odd count fold each face into an "
+"inverted V on the ring; an even count of 6 or more folds each desktop over "
+"one point of a 2N outline. No layout lets a desktop cross another. With 1-2 "
+"desktops Polygon uses the flat sheet and Cylinder a 3-position drum."
 msgstr ""
-"ポリゴン:N-gon 上の N 枚の平面。シリンダー:同じ面を等尺アーク上で湾曲。球体:"
-"デスクトップごとの緯度帯を極キャップで閉じ、キャップが合わせて下のキャップ取"
-"り分の球体表面積を占めます。デスクトップは意図的に縦に伸びます。星形:3〜4 枚"
-"および任意の奇数枚では各面がリング上で逆 V 字に折れ、6 枚以上の偶数枚では各デ"
-"スクトップが 2N 点の輪郭の 1 つの先端に折り重なります。どのレイアウトでもデス"
-"クトップ同士が交差することはありません。1〜2 枚ではポリゴンは平らなシート、シ"
-"リンダーは 3 位置ドラムを使います。"
+"ポリゴン: N 角形の N 枚の平面。シリンダー: 同じ面を等角弧に曲げたもの。球体: "
+"デスクトップごとに 1 本の緯度帯を置き、キャップ割合で大きさを決めた極キャップ"
+"で閉じます。デスクトップは意図的に縦方向に伸びます。スター: 3-4 デスクトップ"
+"とすべての奇数は各面をリング上の逆 V に折り、6 以上の偶数は各デスクトップを "
+"2N 輪郭の 1 つの先端に折ります。どの配置でもデスクトップ同士は交差しません。"
+"1-2 デスクトップではポリゴンは平らなシート、シリンダーは 3 位置のドラムになり"
+"ます。"
 
 #: package/contents/ui/config.ui
 msgid "Polygon"
@@ -130,22 +120,30 @@ msgid "Star"
 msgstr "星形"
 
 #: package/contents/ui/config.ui
-msgid "Globe cap share (% of sphere area):"
-msgstr "球体の極キャップの取り分 (球体表面積の %):"
+msgid "Globe cap share (%):"
+msgstr "球体の極キャップの取り分 (%):"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Percentage of the sphere's area the two caps take together: 35 % = 49.5 deg "
-"per cap, 50 % = 60 deg, 90 % = 84.3 deg. 0 % closes the band at the poles. "
-"With both caps off the polar area stays a hole."
+"Percentage of the sphere's area the two caps take together: 35 % = 49.5° per "
+"cap, 50 % = 60°, 90 % = 84.3°. 0 % closes the band at the poles. With both "
+"caps off the polar area stays a hole."
 msgstr ""
-"2 つのキャップが合わせて球体表面積のこの割合を占めます:35 % = キャップあたり "
-"49.5°、50 % = 60°、90 % = 84.3°。0 % で帯が極で閉じます。両方のキャップを切る"
-"と極域は穴のまま残ります。"
+"2 つのキャップが合わせて占める球面の割合: 35 % = キャップあたり 49.5°、50 % "
+"= 60°、90 % = 84.3°。0 % では帯が極で閉じます。両方のキャップを切ると極域は穴"
+"のまま残ります。"
 
 #: package/contents/ui/config.ui
-msgid "Only used by the Globe shape."
-msgstr "球体の形状でのみ使用します。"
+msgid "Star point depth (%):"
+msgstr "星形の先端の深さ (%):"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Only the Star shape with an even desktop count of 6 or more; lower values "
+"sharpen the points and fold the desktops harder."
+msgstr ""
+"偶数で 6 以上のデスクトップを持つスター形状のみ。値を下げると先端が鋭くなり、"
+"デスクトップの折れが深くなります。"
 
 #: package/contents/ui/config.ui
 msgid "Geometry"
@@ -157,16 +155,14 @@ msgstr "面間の変位 (px):"
 
 #: package/contents/ui/config.ui
 msgid ""
-"In Polygon (3+): separates the faces (negative = they overlap); with 1-2 it "
-"is the sheet and does not apply. In Cylinder it is the gap between arcs "
-"measured along the surface, ALWAYS (drum and 1-2 drum with 3 positions; "
-"negative = 0). In Globe it is the gap between the desktop bands, measured "
-"along the surface (negative = 0)."
+"Polygon (3+): separates the faces; negative overlaps them, and with 1-2 "
+"desktops it does not apply. Cylinder: gap between arcs along the surface, in "
+"the drum and the 3-position 1-2 drum; negative = 0. Globe: gap between the "
+"desktop bands along the surface; negative = 0."
 msgstr ""
-"ポリゴン (3+): 面を離します(負 = 重なる)。1-2 個ではシートなので適用されませ"
-"ん。シリンダーでは弧の間隔を表面に沿って測ったもの、常に(ドラムと 3 ポジショ"
-"ンの 1-2 ドラム;負 = 0)。球体ではデスクトップ帯の間隔を表面に沿って測ったもの"
-"(負 = 0)。"
+"ポリゴン (3+): 面を離します。負の値は重なり、1-2 デスクトップでは適用されませ"
+"ん。シリンダー: 表面に沿った弧の間隔 (ドラムと 3 位置の 1-2 ドラム)、負 = 0。"
+"球体: 表面に沿ったデスクトップ帯の間隔、負 = 0。"
 
 #: package/contents/ui/config.ui
 msgid "Camera distance:"
@@ -181,14 +177,6 @@ msgid "Only on the screen with the pointer"
 msgstr "ポインターのある画面のみ"
 
 #: package/contents/ui/config.ui
-msgid ""
-"On: the cube opens only where the pointer is. Off: it draws on every output "
-"at once."
-msgstr ""
-"オン:ポインターのある場所にのみキューブを開きます。オフ:すべての出力に同時に"
-"描画します。"
-
-#: package/contents/ui/config.ui
 msgid "Motion"
 msgstr "モーション"
 
@@ -198,11 +186,10 @@ msgstr "アイドル時にゆっくり周回"
 
 #: package/contents/ui/config.ui
 msgid ""
-"After the delay without drag, wheel or arrow input, the camera orbits slowly "
-"until the next input."
+"After the delay without drag, wheel or arrow input; the next input stops it."
 msgstr ""
-"ドラッグ、ホイール、矢印キーの入力がないまま待機時間が過ぎると、次の入力まで"
-"カメラがゆっくり周回します。"
+"ドラッグ、ホイール、矢印キーの入力がないまま遅延が過ぎると開始し、次の入力で"
+"止まります。"
 
 #: package/contents/ui/config.ui
 msgid "Idle delay (s):"
@@ -217,18 +204,19 @@ msgid "Quality"
 msgstr "品質"
 
 #: package/contents/ui/config.ui
-msgid "Low quality: simple shapes, nothing to install"
-msgstr "低品質: 単純な形のみ、追加インストール不要"
+msgid "Low quality (sprite fish)"
+msgstr "低品質 (スプライトの魚)"
 
 #: package/contents/ui/config.ui
 msgid ""
-"On, the aquarium and the snow globe use simple shapes with nothing to "
-"install. Off, they load the bundled .glb models and need assimp (optional "
-"for qt6-quick3d)."
+"Off (factory): the aquarium and the snow globe load the bundled .glb models, "
+"which need assimp (optional for qt6-quick3d). If a model cannot be read, the "
+"effect falls back to the sprites and simple props on its own. The flora "
+"loads .glb either way."
 msgstr ""
-"オンの場合、水槽とスノードームはインストール不要の単純な形状で描画します。オ"
-"フの場合、同梱の .glb モデルを読み込み、assimp（qt6-quick3d のオプション）が"
-"必要です。"
+"オフ (工場出荷): 水槽とスノードームは同梱の .glb モデルを読み込み、assimp が"
+"必要です (qt6-quick3d では任意)。モデルを読み込めない場合は、スプライトと単純"
+"なプロップに自動で切り替わります。植物はどちらでも .glb を読み込みます。"
 
 #: package/contents/ui/config.ui
 msgid "Activation"
@@ -291,19 +279,57 @@ msgid "Background color:"
 msgstr "背景色:"
 
 #: package/contents/ui/config.ui
-msgid "Color mode: the background color above is painted."
-msgstr "色モード: 上の背景色が塗られます。"
-
-#: package/contents/ui/config.ui
-msgid "Background image (2:1 = 360 panorama; normal photo = Flat):"
-msgstr "背景画像 (2:1 = 360 パノラマ; 通常の写真 = フラット):"
+msgid "Background image (2:1 = 360 panorama, other ratios = Flat):"
+msgstr "背景画像 (2:1 = 360 パノラマ、その他の比率 = 平面):"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Equirect wraps the scene; Flat uses the fit below. Rotation needs Equirect."
+"Equirect wraps the scene; Flat uses the fit of Image/video display. Rotation "
+"needs Equirect."
 msgstr ""
-"Equirect はシーンを包み、フラットは下のフィットを使います。回転には Equirect "
-"が必要です。"
+"Equirect はシーンを包み、平面は画像/動画表示のフィットを使います。回転には "
+"Equirect が必要です。"
+
+#: package/contents/ui/config.ui
+msgid "Image/video display"
+msgstr "画像/動画の表示"
+
+#: package/contents/ui/config.ui
+msgid "Mapping (image or video):"
+msgstr "マッピング (画像または動画):"
+
+#: package/contents/ui/config.ui
+msgid "Equirect (360)"
+msgstr "Equirect (360)"
+
+#: package/contents/ui/config.ui
+msgid "Flat"
+msgstr "フラット"
+
+#: package/contents/ui/config.ui
+msgid "Rotate with the center (Equirect only)"
+msgstr "中心と一緒に回転 (Equirect のみ)"
+
+#: package/contents/ui/config.ui
+msgid "Flat image fit:"
+msgstr "平面画像のフィット:"
+
+#: package/contents/ui/config.ui
+msgid "Cover"
+msgstr "カバー"
+
+#: package/contents/ui/config.ui
+msgid "Contain"
+msgstr "コンテイン"
+
+#: package/contents/ui/config.ui
+msgid "Stretch"
+msgstr "ストレッチ"
+
+#: package/contents/ui/config.ui
+msgid "Only with Image or Video. Fit applies to Flat and rotation to Equirect."
+msgstr ""
+"画像または動画のときのみ。フィットは平面、回転は Equirect に適用されます。"
 
 #: package/contents/ui/config.ui
 msgid "Gradient type:"
@@ -350,72 +376,20 @@ msgid "Follow cube (inverse)"
 msgstr "キューブに追従・反転"
 
 #: package/contents/ui/config.ui
-msgid ""
-"Linear or radial gradient. Background orientation is Fixed, Follow cube or "
-"Follow cube (inverse)."
-msgstr ""
-"線形または放射状のグラデーション。背景の向きは固定、キューブに追従、キューブ"
-"に追従・反転です。"
-
-#: package/contents/ui/config.ui
 msgid "Background video:"
 msgstr "背景動画:"
 
 #: package/contents/ui/config.ui
-msgid ""
-"MP4/WebM; 2:1 = 360 panorama. Uses the mapping, fit and rotation of the "
-"“Image/video display” group."
-msgstr ""
-"MP4/WebM;2:1 = 360 パノラマ。「画像/動画の表示」グループのマッピング・フィッ"
-"ト・回転を使います。"
-
-#: package/contents/ui/config.ui
-msgid "Image/video display"
-msgstr "画像/動画の表示"
-
-#: package/contents/ui/config.ui
-msgid "Mapping (image or video):"
-msgstr "マッピング (画像または動画):"
-
-#: package/contents/ui/config.ui
-msgid "Equirect (360)"
-msgstr "Equirect (360)"
-
-#: package/contents/ui/config.ui
-msgid "Flat"
-msgstr "フラット"
-
-#: package/contents/ui/config.ui
-msgid "Equirect mapping: the panorama wraps the scene."
-msgstr "正距円筒マッピング:パノラマがシーンを包みます。"
-
-#: package/contents/ui/config.ui
-msgid "Rotate with the center (360 only)"
-msgstr "中心に合わせて回転 (360 のみ)"
-
-#: package/contents/ui/config.ui
-msgid "Flat mapping: fit of the picture."
-msgstr "フラットマッピング:画像のフィット。"
-
-#: package/contents/ui/config.ui
-msgid "Cover"
-msgstr "カバー"
-
-#: package/contents/ui/config.ui
-msgid "Contain"
-msgstr "コンテイン"
-
-#: package/contents/ui/config.ui
-msgid "Stretch"
-msgstr "ストレッチ"
+msgid "MP4/WebM; 2:1 = 360 panorama."
+msgstr "MP4/WebM、2:1 = 360 パノラマ。"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Mapping, fit and rotation apply only when the background mode is Image or "
-"Video: fit only with Flat, rotation only with Equirect."
+"Video reuses the mapping, fit and rotation of Image/video display. Switch "
+"Background mode to Image to change them."
 msgstr ""
-"マッピング・フィット・回転は、背景モードが画像または動画のときだけ適用されま"
-"す。フィットはフラットのみ、回転は正距円筒のみです。"
+"動画は画像/動画表示のマッピング、フィット、回転を使います。変更するには背景"
+"モードを画像に切り替えてください。"
 
 #: package/contents/ui/config.ui
 msgid "Appearance"
@@ -438,8 +412,9 @@ msgid "Fade (ms):"
 msgstr "フェード (ms):"
 
 #: package/contents/ui/config.ui
-msgid "Fade while rotating; the background dimming is separate (Advanced)."
-msgstr "回転中にフェードします。背景の暗転は別設定です（詳細）。"
+msgid ""
+"Fade time of the opacity change; background dimming is separate (Advanced)."
+msgstr "不透明度の変化にかけるフェード時間。背景の暗転は別設定 (詳細) です。"
 
 #: package/contents/ui/config.ui
 msgid "Caps"
@@ -455,16 +430,15 @@ msgstr "下キャップ"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Caps close the solid at the top and bottom. Each side draws only while its "
-"own switch is on, using its own content, colour, gradient, image, fit and "
-"opacity, deformed onto the cap surface: planar on the flat lids, "
-"equirectangular on the globe. With 1-2 desktops the solid is a flat sheet "
-"and both switches do nothing."
+"Each side paints only while its own switch is on, with its own content, "
+"colours, gradient, image, fit and opacity, deformed onto the cap surface "
+"(planar on the flat lids, equirectangular on the globe). With 1-2 desktops "
+"the solid is a flat sheet and both switches do nothing."
 msgstr ""
-"キャップは立体の上下を閉じます。各側は自身のスイッチが入っている間だけ、その"
-"側の内容・色・グラデーション・画像・合わせ方・不透明度でキャップ面に変形して"
-"描画します:平面の蓋は平面、球体は正距円筒。デスクトップが 1–2 個のとき、立体"
-"は平面シートで両方のスイッチは何もしません。"
+"各面は自分のスイッチがオンのときだけ、自分の内容・色・グラデーション・画像・"
+"フィット・不透明度でキャップ面に変形して描かれます (平面の蓋では平面、球体で"
+"は正距円筒)。1-2 デスクトップではソリッドは平らなシートで、どちらのスイッチも"
+"何もしません。"
 
 #: package/contents/ui/config.ui
 msgid "Top cap content:"
@@ -472,29 +446,19 @@ msgstr "上キャップの内容:"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Color paints this side's own colour; Gradient its own colour pair and type; "
-"Image its own image, falling back to that colour when the file is missing; "
-"Background the hull background."
+"Color: this side's colour. Gradient: its colour pair and type. Image: its "
+"image, falling back to that colour. Background: the hull background."
 msgstr ""
-"色はこの側自身の色を描画。グラデーションはこの側自身の色の組と種類。画像はこ"
-"の側自身の画像を描画し、ファイルがない場合はその色で表示。背景はハル背景を描"
-"画。"
+"色: この面の色。グラデーション: この面の色の組と種類。画像: この面の画像で、"
+"無い場合は色に戻ります。背景: 外殻の背景。"
 
 #: package/contents/ui/config.ui
 msgid "Top cap color:"
 msgstr "上キャップの色:"
 
 #: package/contents/ui/config.ui
-msgid "Flat color of the top cap."
-msgstr "上キャップの単色。"
-
-#: package/contents/ui/config.ui
 msgid "Stop position:"
 msgstr "ストップ位置:"
-
-#: package/contents/ui/config.ui
-msgid "Linear or radial gradient between the two top cap colors."
-msgstr "上キャップの2色の間のリニアまたはラジアルグラデーション。"
 
 #: package/contents/ui/config.ui
 msgid "Top cap image:"
@@ -506,26 +470,22 @@ msgstr "画像のフィット:"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Local image for this cap only. On the globe it is read as an equirect "
-"panorama and its polar band wraps the spherical cap (the fit is ignored); "
-"the flat lids scale the whole picture onto the cap. A missing or broken file "
-"falls back to this cap's colour."
+"Local image for this side. On the globe it is read as an equirect panorama "
+"and its polar band wraps the cap (fit ignored); flat lids scale the whole "
+"picture. A missing or broken file falls back to the cap colour."
 msgstr ""
-"このキャップだけのローカル画像。球体では正距円筒パノラマとして読まれ、その極"
-"帯が球面キャップを包みます(フィットは無視)。平面の蓋では画像全体をキャップに"
-"合わせて拡大縮小します。ファイルがない、または壊れている場合はこのキャップの"
-"色で表示します。"
+"この面専用のローカル画像。球体では正距円筒パノラマとして読まれ、極帯がキャッ"
+"プを包みます (フィットは無視)。平面の蓋では画像全体を拡大します。ファイルが無"
+"いか壊れている場合はキャップの色に戻ります。"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Optional continuity: this cap paints the hull background from the Background "
-"tab. An equirect Image wraps the same panorama over the polar band; Color "
-"and Gradient reuse the background colours; Video paints the background "
-"colour."
+"Paints the hull background of the Background tab. Equirect Image wraps the "
+"same panorama over the polar band; Color and Gradient reuse the background "
+"colours; Video paints the background colour."
 msgstr ""
-"任意の連続性:このキャップは背景タブのハル背景を描画します。正距円筒の画像は同"
-"じパノラマを極帯に巻き、色とグラデーションは背景色を再利用し、動画は背景色で"
-"描画します。"
+"背景タブの外殻背景を描きます。Equirect 画像は同じパノラマを極帯に包み、色とグ"
+"ラデーションは背景色を再利用し、動画は背景色を描きます。"
 
 #: package/contents/ui/config.ui
 msgid "Cap opacity (%):"
@@ -538,14 +498,6 @@ msgstr "下キャップの内容:"
 #: package/contents/ui/config.ui
 msgid "Bottom cap color:"
 msgstr "下キャップの色:"
-
-#: package/contents/ui/config.ui
-msgid "Flat color of the bottom cap."
-msgstr "下キャップの単色。"
-
-#: package/contents/ui/config.ui
-msgid "Linear or radial gradient between the two bottom cap colors."
-msgstr "下キャップの2色の間のリニアまたはラジアルグラデーション。"
 
 #: package/contents/ui/config.ui
 msgid "Bottom cap image:"
@@ -561,11 +513,8 @@ msgstr "反射付きのキューブ下の床"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Fixed semi-transparent mat under the solid, plus a mirror copy that reuses "
-"the face captures. Off: no mat and no mirror nodes."
-msgstr ""
-"ソリッド下の半透明固定マットと、面のキャプチャを再利用するミラーコピー。オフ:"
-"マットもミラーノードもなし。"
+"A fixed mat under the solid plus a mirror copy that reuses the face captures."
+msgstr "ソリッドの下の固定マットと、面のキャプチャを再利用するミラーコピー。"
 
 #: package/contents/ui/config.ui
 msgid "Distance to the floor:"
@@ -603,12 +552,10 @@ msgid "Reflect the layered windows"
 msgstr "レイヤーウィンドウを反射"
 
 #: package/contents/ui/config.ui
-msgid ""
-"Also reflects the window layers. Cost: zero extra captures (they share the "
-"already captured textures); only extra mirror nodes while the floor is on."
+msgid "Reuses the captured window textures, so no extra captures."
 msgstr ""
-"ウィンドウレイヤーも反射します。コスト: 追加キャプチャゼロ (キャプチャ済みテ"
-"クスチャを共有)。床がオンの間だけ追加のミラーノード。"
+"既にキャプチャしたウィンドウテクスチャを再利用するため、追加のキャプチャはあ"
+"りません。"
 
 #: package/contents/ui/config.ui
 msgid "Reflect the interior object"
@@ -616,22 +563,20 @@ msgstr "内部オブジェクトを反射"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Also reflects the interior object. The 3D model is loaded a second time "
-"while the floor is visible (the image and the shapes do not duplicate "
-"captures)."
+"A 3D model is loaded a second time while the floor is visible; the image and "
+"the shapes do not duplicate captures."
 msgstr ""
-"内部オブジェクトも反射します。床が見えている間、3D モデルは 2 回読み込まれま"
-"す (画像と形状はキャプチャを複製しません)。"
+"床が見えている間は 3D モデルが 2 回読み込まれます。画像と形状はキャプチャを複"
+"製しません。"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Reflecting the layered windows needs window layers on. Reflecting the "
-"interior does nothing while the interior source is Off. Camera below the "
-"plane: the floor and the mirror hide themselves."
+"Window reflection needs window layers on; interior reflection needs the "
+"interior source on. With the camera below the plane the floor and the mirror "
+"hide."
 msgstr ""
-"レイヤー化したウィンドウを映すにはウィンドウレイヤーをオンにする必要がありま"
-"す。内部を映しても、内部ソースがオフの間は何も起きません。カメラが面より下に"
-"あると、床とミラーは非表示になります。"
+"ウィンドウの反射にはウィンドウレイヤー、内部の反射には内部ソースが必要です。"
+"カメラが平面より下にあると、床とミラーは隠れます。"
 
 #: package/contents/ui/config.ui
 msgid "Windows"
@@ -646,12 +591,8 @@ msgid "Give each window its own 3D layer"
 msgstr "各ウィンドウに専用の 3D レイヤーを与える"
 
 #: package/contents/ui/config.ui
-msgid ""
-"Each window floats in front of its face by its stacking order and leaves a "
-"hole in the grab. Off: the plain cube."
-msgstr ""
-"各ウィンドウはスタック順に応じて自分の面の前に浮かび、グラブに穴を残します。"
-"オフ:素のキューブ。"
+msgid "Each window floats in front of its face by stacking order."
+msgstr "各ウィンドウはスタック順に従って自分の面の前に浮きます。"
 
 #: package/contents/ui/config.ui
 msgid "Layer step (outward):"
@@ -659,12 +600,12 @@ msgstr "レイヤー間隔 (外側へ):"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Depth separation between consecutive layers, outward from the face (px). If "
-"the whole stack does not fit under the 150 px cap the step is shared out; 0 "
-"= all layers on the face."
+"Depth step between consecutive layers, outward from the face. If the stack "
+"does not fit under the 150 px cap the step shrinks; 0 = all layers on the "
+"face."
 msgstr ""
-"連続するレイヤー間の奥行き方向の間隔(面から外側へ、px)。スタック全体が 150 "
-"px の上限に収まらない場合、間隔は分配されます。0 = 全レイヤーが面上。"
+"連続するレイヤー間の奥行き (面から外側へ)。スタックが 150 px の上限に収まらな"
+"い場合、間隔は縮みます。0 = すべてのレイヤーを面に置きます。"
 
 #: package/contents/ui/config.ui
 msgid "Layer opacity while rotating:"
@@ -672,13 +613,12 @@ msgstr "回転中のレイヤー不透明度:"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Opacity of the window layers while the cube turns; at rest they are solid. "
-"0.3 matches the faces, 1 keeps them solid and depth-ordered, and anything "
-"below 0.1 is raised to 0.1. Inert while layers are off."
+"While the cube turns; at rest they are solid. 0.3 matches the faces, 1 keeps "
+"them solid and ordered, below 0.1 is raised to 0.1. Inert while layers are "
+"off."
 msgstr ""
-"立方体回転中のウィンドウレイヤーの不透明度。静止時は不透明です。0.3 は面と同"
-"じ、1 は不透明のまま深度順を保ち、0.1 未満は 0.1 に引き上げられます。レイヤー"
-"が無効なら効果なし。"
+"キューブの回転中。静止時は不透明です。0.3 で面と一致、1 で不透明かつ順序を保"
+"ち、0.1 未満は 0.1 に引き上げられます。レイヤーがオフのときは無効です。"
 
 #: package/contents/ui/config.ui
 msgid "Layers: appearance"
@@ -697,12 +637,12 @@ msgstr ""
 "面だけが描画します。"
 
 #: package/contents/ui/config.ui
-msgid "Follow the face surface:"
-msgstr "面の表面に沿わせる:"
+msgid "Deformation:"
+msgstr "変形:"
 
 #: package/contents/ui/config.ui
-msgid "Deform"
-msgstr "変形"
+msgid "Follow the face surface"
+msgstr "面の表面に沿わせる"
 
 #: package/contents/ui/config.ui
 msgid ""
@@ -717,11 +657,10 @@ msgid "Cost (LOD)"
 msgstr "コスト (LOD)"
 
 #: package/contents/ui/config.ui
-msgid ""
-"Each layer pays one capture per frame; this only limits how many faces pay."
+msgid "Each layer pays one capture per frame; this limits how many faces pay."
 msgstr ""
-"各レイヤーはフレームごとに 1 回のキャプチャを支払います。これは支払う面の数を"
-"制限するだけです。"
+"各レイヤーはフレームごとに 1 回のキャプチャを要します。これは何面が負担するか"
+"を制限します。"
 
 #: package/contents/ui/config.ui
 msgid "Faces with layers (0 = all):"
@@ -729,11 +668,11 @@ msgstr "レイヤーを持つ面 (0 = すべて):"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Layers are instantiated only on the faces within N ring steps of the current "
-"one (0 = every face). It changes the cost, not the look."
+"Only faces within N ring steps of the current one get layers; 0 = every "
+"face. Cost only, not the look."
 msgstr ""
-"レイヤーは現在の面から N リング以内の面にのみ生成されます(0 = すべて)。変わる"
-"のはコストで、見た目ではありません。"
+"現在の面から N リングステップ以内の面にのみレイヤーを作ります。0 = すべての"
+"面。コストだけが変わり、見た目は変わりません。"
 
 #: package/contents/ui/config.ui
 msgid "Interior"
@@ -748,12 +687,8 @@ msgid "Source:"
 msgstr "ソース:"
 
 #: package/contents/ui/config.ui
-msgid ""
-"A single object inside the solid. The other sources keep their value but are "
-"not painted."
-msgstr ""
-"ソリッド内のオブジェクトは 1 つだけ。他のソースは値を保持しますが描画されませ"
-"ん。"
+msgid "Only one object is painted; the other sources keep their values."
+msgstr "描かれるオブジェクトは 1 つだけです。他のソースは値を保持します。"
 
 #: package/contents/ui/config.ui
 msgid "Off"
@@ -792,20 +727,12 @@ msgid "Self rotation (12 s/turn)"
 msgstr "自転 (12 秒/周)"
 
 #: package/contents/ui/config.ui
-msgid "Rotates the active object: model, image or shape."
-msgstr "アクティブなオブジェクトを回転: モデル・画像・形状。"
-
-#: package/contents/ui/config.ui
 msgid ""
 "Multiplier of the auto-fit (60 % of the interior height); the aquarium and "
 "the snow globe ignore it."
 msgstr ""
 "自動フィット (内部高さの 60 %) の倍率。アクアリウムとスノーグローブは無視しま"
 "す。"
-
-#: package/contents/ui/config.ui
-msgid "Off: no object inside the solid."
-msgstr "オフ: ソリッド内にオブジェクトなし。"
 
 #: package/contents/ui/config.ui
 msgid "Model source:"
@@ -828,6 +755,10 @@ msgid "Fox (.glb, animated)"
 msgstr "キツネ (.glb、アニメーション付き)"
 
 #: package/contents/ui/config.ui
+msgid "Custom file (None)"
+msgstr "カスタムファイル (None)"
+
+#: package/contents/ui/config.ui
 msgid "3D model (file://):"
 msgstr "3D モデル (file://):"
 
@@ -840,24 +771,20 @@ msgid "All files (*)"
 msgstr "すべてのファイル (*)"
 
 #: package/contents/ui/config.ui
-msgid ""
-"Custom file (None) formats: .glb (textures inside), .gltf or .obj. No Draco/"
-"meshopt."
-msgstr ""
-"カスタムファイル (None) の形式: .glb (テクスチャ内蔵)、.gltf または .obj。"
-"Draco/meshopt なし。"
+msgid "Formats: .glb (textures inside), .gltf or .obj. No Draco/meshopt."
+msgstr "形式: .glb (テクスチャ同梱)、.gltf、.obj。Draco/meshopt 非対応。"
 
 #: package/contents/ui/config.ui
-msgid "Built-in example: Melatonin (.glb)."
-msgstr "組み込みサンプル: メラトニン (.glb)。"
+msgid "Melatonin is static: no animation clips."
+msgstr "Melatonin は静的で、アニメーションクリップはありません。"
 
 #: package/contents/ui/config.ui
-msgid "Built-in example: Clownfish (.glb), animated with 2 clips."
-msgstr "組み込みサンプル: クマノミ (.glb)、2 クリップのアニメーション付き。"
+msgid "Clownfish has 2 animation clips."
+msgstr "Clownfish にはアニメーションクリップが 2 つあります。"
 
 #: package/contents/ui/config.ui
-msgid "Built-in example: Fox (.glb), animated with 3 clips."
-msgstr "組み込みサンプル: キツネ (.glb)、3 クリップのアニメーション付き。"
+msgid "Fox has 3 animation clips."
+msgstr "Fox にはアニメーションクリップが 3 つあります。"
 
 #: package/contents/ui/config.ui
 msgid "Animation clip:"
@@ -865,17 +792,13 @@ msgstr "アニメーションクリップ:"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Only .glb animates. An index past the last clip keeps the static pose; "
-"reading the file needs QML_XHR_ALLOW_FILE_READ=1 in the session environment "
-"(see Advanced)."
+"Only .glb animates; 0 = first clip. An index past the last clip keeps the "
+"static pose. A user file needs QML_XHR_ALLOW_FILE_READ=1 in the session "
+"environment (Advanced)."
 msgstr ""
-".glb だけがアニメーションします。最後のクリップを超える番号では静止ポーズのま"
-"まです。ファイルの読み取りにはセッション環境の QML_XHR_ALLOW_FILE_READ=1 が必"
-"要です(詳細を参照)。"
-
-#: package/contents/ui/config.ui
-msgid "Only .glb animates; 0 = first clip."
-msgstr ".glb だけがアニメーションします。0 = 先頭のクリップ。"
+".glb のみアニメーションします。0 = 最初のクリップ。最後のクリップを超える番号"
+"は静止ポーズを保ちます。ユーザーファイルにはセッション環境の "
+"QML_XHR_ALLOW_FILE_READ=1 が必要です (詳細)。"
 
 #: package/contents/ui/config.ui
 msgid "2D image (file://):"
@@ -895,8 +818,8 @@ msgid "Built-in shape:"
 msgstr "組み込み形状:"
 
 #: package/contents/ui/config.ui
-msgid "The torus is built by the effect at runtime: no files or licenses."
-msgstr "トーラスは実行時にエフェクトが生成：ファイルやライセンス不要。"
+msgid "Built by the effect at runtime; no files."
+msgstr "実行時にエフェクトが生成します。ファイルは不要です。"
 
 #: package/contents/ui/config.ui
 msgid "Disabled (Off)"
@@ -911,16 +834,16 @@ msgid "Shape color:"
 msgstr "形状の色:"
 
 #: package/contents/ui/config.ui
-msgid "Disabled is equivalent to Interior source Off."
-msgstr "オフは内部ソースのオフと同じです。"
+msgid "Equivalent to Source = Off."
+msgstr "ソース = オフと同じです。"
 
 #: package/contents/ui/config.ui
 msgid "Atlantis aquarium: fish school, water, seabed and bubbles."
 msgstr "Atlantis 水槽：魚群、水、海底、泡。"
 
 #: package/contents/ui/config.ui
-msgid "Needs 3+ desktops; with 1–2 it stays hidden."
-msgstr "3 つ以上のデスクトップが必要です。1–2 では表示されません。"
+msgid "Needs 3+ desktops; with 1-2 it stays hidden."
+msgstr "3 つ以上のデスクトップが必要です。1-2 では表示されません。"
 
 #: package/contents/ui/config.ui
 msgid "Fish (school)"
@@ -980,11 +903,11 @@ msgstr "波の高さ（%）："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Swell height as % of the water column (mapped to 12 % of this value), hard-"
-"capped at 1 % of the water column so crests never clash with the surface."
+"Swell height as % of the water column: the value is scaled to 12 % and "
+"capped at 1 % of the column, so crests never clash with the surface."
 msgstr ""
-"うねりの高さ（水柱に対する %、この値の 12% にマップ）、水柱の 1% を上限とし、"
-"波頭が水面に触れないようにします。"
+"水面の柱に対する波の高さ (%)。値は 12 % に拡大され、柱の 1 % で上限されるた"
+"め、波頭が水面に触れることはありません。"
 
 #: package/contents/ui/config.ui
 msgid "Wave speed:"
@@ -1133,10 +1056,6 @@ msgid "Offset X:"
 msgstr "オフセット X:"
 
 #: package/contents/ui/config.ui
-msgid "Unit of Offset X."
-msgstr "オフセット X の単位。"
-
-#: package/contents/ui/config.ui
 msgid "Percent"
 msgstr "パーセント"
 
@@ -1147,10 +1066,6 @@ msgstr "ピクセル"
 #: package/contents/ui/config.ui
 msgid "Offset Y:"
 msgstr "オフセット Y:"
-
-#: package/contents/ui/config.ui
-msgid "Unit of Offset Y."
-msgstr "オフセット Y の単位。"
 
 #: package/contents/ui/config.ui
 msgid "Object side:"
@@ -1183,12 +1098,11 @@ msgstr "リジッド (固定平面)"
 #: package/contents/ui/config.ui
 msgid ""
 "Anchors, offsets, frame and side move the model, the image, the built-in "
-"shape and the snow globe; the aquarium always fills the volume and ignores "
-"them. Anchors: caps and interior wall. Offset in % (wall) or px."
+"shape and the snow globe; the aquarium ignores them. Offsets are % of the "
+"wall or px."
 msgstr ""
-"アンカー、オフセット、フレーム、側面は、モデル、画像、組み込み形状、スノー"
-"ドームを動かします。水槽は常に体積を満たし、これらを無視します。アンカー:"
-"キャップと内壁。オフセットは %(壁)または px。"
+"アンカー、オフセット、フレーム、面はモデル、画像、組み込み形状、スノードーム"
+"を動かします。水槽は無視します。オフセットは壁の % または px です。"
 
 #: package/contents/ui/config.ui
 msgid "Interior light"
@@ -1207,45 +1121,24 @@ msgid "Elevation:"
 msgstr "仰角:"
 
 #: package/contents/ui/config.ui
-msgid ""
-"Light direction. The light only affects the built-in shape and the 3D model."
-msgstr "光の方向。光は組み込み形状と 3D モデルにのみ影響します。"
+msgid "Only the built-in shape and the 3D model are lit."
+msgstr "光が当たるのは組み込み形状と 3D モデルだけです。"
 
 #: package/contents/ui/config.ui
 msgid "Advanced"
 msgstr "詳細"
 
 #: package/contents/ui/config.ui
+msgid "Background dimming"
+msgstr "背景を暗くする"
+
+#: package/contents/ui/config.ui
 msgid "Dim while rotating"
 msgstr "回転中に暗転"
 
 #: package/contents/ui/config.ui
-msgid "Dim the background while rotating"
-msgstr "回転中に背景を暗転"
-
-#: package/contents/ui/config.ui
-msgid "Darkens the background while you rotate."
-msgstr "回転中に背景を暗くします。"
-
-#: package/contents/ui/config.ui
 msgid "Dimming intensity:"
 msgstr "暗転の強さ:"
-
-#: package/contents/ui/config.ui
-msgid "Star shape"
-msgstr "星形の形状"
-
-#: package/contents/ui/config.ui
-msgid "Star point depth (%):"
-msgstr "星形の先端の深さ (%):"
-
-#: package/contents/ui/config.ui
-msgid ""
-"Only the Star shape with an even desktop count of 6 or more reads this; "
-"lower values sharpen the points and fold the desktops harder."
-msgstr ""
-"偶数で 6 枚以上のデスクトップを持つ星形だけがこれを読みます。小さい値ほど先端"
-"が鋭くなり、デスクトップの折りが強くなります。"
 
 #: package/contents/ui/config.ui
 msgid "Diagnostics"
@@ -1288,10 +1181,10 @@ msgid "Animated models"
 msgstr "アニメーションモデル"
 
 #: package/contents/ui/config.ui
-msgid "Only a model you pick needs this once, then log out and back in:"
+msgid "Only a 3D file you pick needs this once; log out and back in after."
 msgstr ""
-"自分のモデルを使う場合のみ一度だけ必要です。その後ログアウトして再ログインし"
-"ます："
+"自分の 3D ファイルを使う場合のみ一度だけ必要です。その後ログアウトして再ログ"
+"インします。"
 
 #: package/contents/ui/config.ui
 msgid "Select the command and press Ctrl+C."
@@ -1302,22 +1195,20 @@ msgid "About Kube Effect"
 msgstr "Kube Effect について"
 
 #: package/contents/ui/config.ui
-msgid ""
-"By Cesar Gerardo Guzman Lopez. If it is useful to you, please star the "
-"repository:"
-msgstr ""
-"作者: Cesar Gerardo Guzman Lopez。役に立ったらリポジトリにスターをどうぞ:"
+msgid "By Cesar Gerardo Guzman Lopez."
+msgstr "Cesar Gerardo Guzman Lopez 作。"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Licence: CC0-1.0 (public domain). Bundled assets keep their own licence."
+"Licence: GPL-3.0-or-later. Bundled third-party assets keep their own licence."
 msgstr ""
-"ライセンス: CC0-1.0（パブリックドメイン）。同梱アセットは各自のライセンスを保"
-"ちます。"
+"ライセンス: GPL-3.0-or-later。同梱の第三者アセットはそれぞれのライセンスを保"
+"持します。"
 
 #: package/contents/ui/config.ui
-msgid "Bundled assets: CC0-1.0 or CC BY 4.0; see docs/ATTRIBUTIONS.md."
-msgstr "同梱アセット：CC0-1.0 または CC BY 4.0。docs/ATTRIBUTIONS.md を参照。"
+msgid "Third-party assets: CC0-1.0 or CC BY 4.0; see docs/ATTRIBUTIONS.md."
+msgstr ""
+"第三者アセット：CC0-1.0 または CC BY 4.0。docs/ATTRIBUTIONS.md を参照。"
 
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"

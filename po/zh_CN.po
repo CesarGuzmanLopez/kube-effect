@@ -4,7 +4,6 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  kube-effect\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 01:45-0600\n"
 "PO-Revision-Date: 2026-12-01 00:00+0000\n"
 "Last-Translator: kube-effect\n"
 "Language-Team: Chinese (China)\n"
@@ -20,17 +19,17 @@ msgid "General"
 msgstr "常规"
 
 #: package/contents/ui/config.ui
-msgid "Preset (overrides the groups below)"
-msgstr "预设（覆盖下方分组）"
+msgid "Preset"
+msgstr "预设"
 
 #: package/contents/ui/config.ui
 msgid ""
-"While a factory preset is selected it REPLACES these keys: shape, face "
-"displacement, camera distance, both caps, background mode, interior source "
-"and floor. Your manual values stay stored and come back with None or Custom."
+"Replaces these keys: shape, face displacement, camera distance, both caps, "
+"background, interior source and floor. Manual values stay stored and return "
+"with None or Custom."
 msgstr ""
-"选中出厂预设时，它<替换>以下键：形状、面间距、相机距离、两个顶盖、背景模式、"
-"内部来源和地面。你的手动值仍会保留，选择“无”或“自定义”即可恢复。"
+"替换这些键：形状、面间距、相机距离、两个顶盖、背景、内部来源和地板。手动值仍"
+"会保存，选择“无”或“自定义”时恢复。"
 
 #: package/contents/ui/config.ui
 msgid "None (use my settings)"
@@ -61,32 +60,25 @@ msgid "Custom (use my settings)"
 msgstr "自定义（使用我的设置）"
 
 #: package/contents/ui/config.ui
-msgid "Everything else in this dialog keeps applying."
-msgstr "此对话框中的其他设置照常生效。"
-
-#: package/contents/ui/config.ui
 msgid ""
 "Name of a user preset JSON file in ${XDG_DATA_HOME:-~/.local/share}/kwin/"
-"effects/kube-effect/presets/ (usually ~/.local/share/kwin/effects/kube-"
-"effect/presets/). The file must contain the eight overlay keys with numeric "
-"or boolean values: Shape, CubeFaceDisplacement, DistanceFactor, CapTop, "
-"CapBottom, Background, InteriorSource and Floor. While it loads it overrides "
-"the factory preset; a missing or broken file falls back to it and logs one "
-"warning. Reading the file needs QML_XHR_ALLOW_FILE_READ=1 in the session "
-"environment (the same requirement as user .glb models); scripts/kube-"
-"preset.sh saves, loads and deletes these files."
+"effects/kube-effect/presets/, with exactly the eight overlay keys Shape, "
+"CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, Background, "
+"InteriorSource and Floor. It wins over the factory preset; a missing or "
+"broken file falls back to it and logs one warning. Reading it needs "
+"QML_XHR_ALLOW_FILE_READ=1 in the session environment, the same as user .glb "
+"models. scripts/kube-preset.sh lists, saves, loads and deletes these files."
 msgstr ""
-"用户预设 JSON 文件的名称，位于 "
-"${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/（通常为 "
-"~/.local/share/kwin/effects/kube-effect/presets/）。文件必须包含八个覆盖键，值为数字或布尔值：Shape、CubeFaceDisplacement、DistanceFactor、CapTop、CapBottom、Background、InteriorSource "
-"和 Floor。加载时它会覆盖出厂预设；文件缺失或损坏时将回退到出厂预设并记录一条警告。读取该文件需要会话环境中的 "
-"QML_XHR_ALLOW_FILE_READ=1（与用户 .glb 模型的要求相同）；scripts/kube-preset.sh "
-"可保存、加载和删除这些文件。"
+"${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/ 中用户预"
+"设 JSON 的名称，需恰好包含八个叠加键 Shape、CubeFaceDisplacement、"
+"DistanceFactor、CapTop、CapBottom、Background、InteriorSource 和 Floor。它优"
+"先于出厂预设；文件缺失或损坏时回退到出厂预设并记录一次警告。读取它需要会话环"
+"境中的 QML_XHR_ALLOW_FILE_READ=1，与用户的 .glb 模型相同。scripts/kube-"
+"preset.sh 可列出、保存、加载和删除这些文件。"
 
 #: package/contents/ui/config.ui
 msgid "User preset file name (empty = none)"
-msgstr ""
-"用户预设文件名（空 = 无）"
+msgstr "用户预设文件名（空 = 无）"
 
 #: package/contents/ui/config.ui
 msgid "Shape:"
@@ -96,18 +88,17 @@ msgstr "形状："
 msgid ""
 "Polygon: N flat faces on an N-gon. Cylinder: the same faces bent on "
 "isometric arcs. Globe: one latitude band per desktop, closed by polar caps "
-"that take the cap share below of the sphere's area; the desktop is stretched "
-"vertically on purpose. Star: 3 or 4 desktops and every odd count fold each "
-"face into an inverted V on the ring; an even count of 6 or more folds each "
-"desktop over one point of a 2N outline. No layout lets a desktop cross "
-"another. With 1-2 desktops Polygon uses the flat sheet and Cylinder a 3-"
-"position drum."
+"sized by the globe cap share; the desktop is stretched vertically on "
+"purpose. Star: 3-4 desktops and every odd count fold each face into an "
+"inverted V on the ring; an even count of 6 or more folds each desktop over "
+"one point of a 2N outline. No layout lets a desktop cross another. With 1-2 "
+"desktops Polygon uses the flat sheet and Cylinder a 3-position drum."
 msgstr ""
-"多边形：N-gon 上的 N 个平面。圆柱：相同的面沿等距弧弯曲。球体：每个桌面一条纬"
-"度带，由极冠闭合，极冠合计占下方所示的球体表面积占比；桌面因此被刻意纵向拉"
-"伸。星形：3 或 4 个桌面以及任意奇数个桌面时，每个面在环上折成倒 V 形；6 个或"
-"更多偶数个桌面时，每个桌面折叠在 2N 轮廓的一个星尖上。任何布局都不让桌面互相"
-"交叉。1-2 个桌面时多边形使用平面，圆柱使用 3 工位转鼓。"
+"多边形：N 边形上的 N 个平面。圆柱：同样的面沿等距圆弧弯曲。球体：每个桌面一条"
+"纬度带，由按顶盖占比确定大小的极顶盖封闭；桌面按设计纵向拉伸。星形：3-4 个桌"
+"面及所有奇数会将每个面折成环上的倒 V；6 及以上的偶数会将每个桌面折到 2N 轮廓"
+"的一个尖端上。任何布局都不会让桌面互相交叉。1-2 个桌面时，多边形为平面薄片，"
+"圆柱为 3 位圆筒。"
 
 #: package/contents/ui/config.ui
 msgid "Polygon"
@@ -126,21 +117,27 @@ msgid "Star"
 msgstr "星形"
 
 #: package/contents/ui/config.ui
-msgid "Globe cap share (% of sphere area):"
-msgstr "球体极冠占比（球体表面积的 %）："
+msgid "Globe cap share (%):"
+msgstr "球体顶盖占比 (%)："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Percentage of the sphere's area the two caps take together: 35 % = 49.5 deg "
-"per cap, 50 % = 60 deg, 90 % = 84.3 deg. 0 % closes the band at the poles. "
-"With both caps off the polar area stays a hole."
+"Percentage of the sphere's area the two caps take together: 35 % = 49.5° per "
+"cap, 50 % = 60°, 90 % = 84.3°. 0 % closes the band at the poles. With both "
+"caps off the polar area stays a hole."
 msgstr ""
-"两个极冠合计占球体表面积的百分比：35 % = 每个极冠 49.5°，50 % = 60°，90 % = "
-"84.3°。0 % 使带在极点闭合。两个极冠都关闭时，极区保持为空洞。"
+"两个顶盖合计占球面面积的百分比：35 % = 每个顶盖 49.5°，50 % = 60°，90 % = "
+"84.3°。0 % 时带在极点闭合。两个顶盖都关闭时，极区保持为空洞。"
 
 #: package/contents/ui/config.ui
-msgid "Only used by the Globe shape."
-msgstr "仅由球体形状使用。"
+msgid "Star point depth (%):"
+msgstr "星形尖角深度（%）："
+
+#: package/contents/ui/config.ui
+msgid ""
+"Only the Star shape with an even desktop count of 6 or more; lower values "
+"sharpen the points and fold the desktops harder."
+msgstr "仅偶数且不少于 6 个桌面的星形使用；值越低尖端越尖，桌面折叠越深。"
 
 #: package/contents/ui/config.ui
 msgid "Geometry"
@@ -152,15 +149,14 @@ msgstr "面间位移 (px)："
 
 #: package/contents/ui/config.ui
 msgid ""
-"In Polygon (3+): separates the faces (negative = they overlap); with 1-2 it "
-"is the sheet and does not apply. In Cylinder it is the gap between arcs "
-"measured along the surface, ALWAYS (drum and 1-2 drum with 3 positions; "
-"negative = 0). In Globe it is the gap between the desktop bands, measured "
-"along the surface (negative = 0)."
+"Polygon (3+): separates the faces; negative overlaps them, and with 1-2 "
+"desktops it does not apply. Cylinder: gap between arcs along the surface, in "
+"the drum and the 3-position 1-2 drum; negative = 0. Globe: gap between the "
+"desktop bands along the surface; negative = 0."
 msgstr ""
-"多边形 (3+)：分开各面（负值 = 重叠）；1-2 个时是薄板，不适用。圆柱中它是沿表"
-"面测量的弧间间隙，始终如此（鼓轮和 3 位的 1-2 鼓轮；负值 = 0）。球体中它是桌"
-"面带之间的间隙，沿表面测量（负值 = 0）。"
+"多边形 (3+)：分开各面；负值使其重叠，1-2 个桌面时不适用。圆柱：沿表面的弧间"
+"距，圆筒与 3 位 1-2 圆筒均适用；负值 = 0。球体：沿表面的桌面带间距；负值 = "
+"0。"
 
 #: package/contents/ui/config.ui
 msgid "Camera distance:"
@@ -175,12 +171,6 @@ msgid "Only on the screen with the pointer"
 msgstr "仅在指针所在的屏幕上"
 
 #: package/contents/ui/config.ui
-msgid ""
-"On: the cube opens only where the pointer is. Off: it draws on every output "
-"at once."
-msgstr "开：在指针所在位置打开立方体。关：同时在所有输出上绘制。"
-
-#: package/contents/ui/config.ui
 msgid "Motion"
 msgstr "动态"
 
@@ -190,10 +180,8 @@ msgstr "空闲时缓慢环绕"
 
 #: package/contents/ui/config.ui
 msgid ""
-"After the delay without drag, wheel or arrow input, the camera orbits slowly "
-"until the next input."
-msgstr ""
-"在无拖动、滚轮或方向键输入的等待时间过后，相机缓慢环绕，直到下一次输入。"
+"After the delay without drag, wheel or arrow input; the next input stops it."
+msgstr "在无拖动、滚轮或方向键输入达到延迟后开始；下一次输入即停止。"
 
 #: package/contents/ui/config.ui
 msgid "Idle delay (s):"
@@ -208,17 +196,19 @@ msgid "Quality"
 msgstr "画质"
 
 #: package/contents/ui/config.ui
-msgid "Low quality: simple shapes, nothing to install"
-msgstr "低画质：简单形状，无需安装"
+msgid "Low quality (sprite fish)"
+msgstr "低画质 (精灵鱼)"
 
 #: package/contents/ui/config.ui
 msgid ""
-"On, the aquarium and the snow globe use simple shapes with nothing to "
-"install. Off, they load the bundled .glb models and need assimp (optional "
-"for qt6-quick3d)."
+"Off (factory): the aquarium and the snow globe load the bundled .glb models, "
+"which need assimp (optional for qt6-quick3d). If a model cannot be read, the "
+"effect falls back to the sprites and simple props on its own. The flora "
+"loads .glb either way."
 msgstr ""
-"开启时，水族箱和雪花球使用无需安装任何内容的简单形状。关闭时，加载内置 .glb "
-"模型，需要 assimp（qt6-quick3d 的可选依赖）。"
+"关闭（出厂）：水族箱和雪花球加载随附的 .glb 模型，需要 assimp（qt6-quick3d 的"
+"可选项）。如果模型无法读取，效果会自动改用精灵和简单道具。无论开关如何，"
+"植物都会加载 .glb。"
 
 #: package/contents/ui/config.ui
 msgid "Activation"
@@ -278,17 +268,54 @@ msgid "Background color:"
 msgstr "背景颜色："
 
 #: package/contents/ui/config.ui
-msgid "Color mode: the background color above is painted."
-msgstr "颜色模式：绘制上面的背景颜色。"
-
-#: package/contents/ui/config.ui
-msgid "Background image (2:1 = 360 panorama; normal photo = Flat):"
-msgstr "背景图像 (2:1 = 360 全景；普通照片 = 平面)："
+msgid "Background image (2:1 = 360 panorama, other ratios = Flat):"
+msgstr "背景图像（2:1 = 360 全景，其他比例 = 平面）："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Equirect wraps the scene; Flat uses the fit below. Rotation needs Equirect."
-msgstr "Equirect 包裹场景；平面使用下方的适应方式。旋转需要 Equirect。"
+"Equirect wraps the scene; Flat uses the fit of Image/video display. Rotation "
+"needs Equirect."
+msgstr "Equirect 包裹场景；平面使用“图像/视频显示”的适配。旋转需要 Equirect。"
+
+#: package/contents/ui/config.ui
+msgid "Image/video display"
+msgstr "图像/视频显示"
+
+#: package/contents/ui/config.ui
+msgid "Mapping (image or video):"
+msgstr "映射 (图像或视频)："
+
+#: package/contents/ui/config.ui
+msgid "Equirect (360)"
+msgstr "Equirect (360)"
+
+#: package/contents/ui/config.ui
+msgid "Flat"
+msgstr "平面 (Flat)"
+
+#: package/contents/ui/config.ui
+msgid "Rotate with the center (Equirect only)"
+msgstr "随中心旋转 (仅 Equirect)"
+
+#: package/contents/ui/config.ui
+msgid "Flat image fit:"
+msgstr "平面图像适配："
+
+#: package/contents/ui/config.ui
+msgid "Cover"
+msgstr "覆盖"
+
+#: package/contents/ui/config.ui
+msgid "Contain"
+msgstr "包含"
+
+#: package/contents/ui/config.ui
+msgid "Stretch"
+msgstr "拉伸"
+
+#: package/contents/ui/config.ui
+msgid "Only with Image or Video. Fit applies to Flat and rotation to Equirect."
+msgstr "仅在图像或视频时。适配用于平面，旋转用于 Equirect。"
 
 #: package/contents/ui/config.ui
 msgid "Gradient type:"
@@ -335,68 +362,19 @@ msgid "Follow cube (inverse)"
 msgstr "跟随立方体，反向"
 
 #: package/contents/ui/config.ui
-msgid ""
-"Linear or radial gradient. Background orientation is Fixed, Follow cube or "
-"Follow cube (inverse)."
-msgstr "线性或径向渐变。背景方向为固定、跟随立方体或跟随立方体（反向）。"
-
-#: package/contents/ui/config.ui
 msgid "Background video:"
 msgstr "背景视频："
 
 #: package/contents/ui/config.ui
-msgid ""
-"MP4/WebM; 2:1 = 360 panorama. Uses the mapping, fit and rotation of the "
-"“Image/video display” group."
-msgstr "MP4/WebM；2:1 = 360 全景。使用“图像/视频显示”分组的映射、适配和旋转。"
-
-#: package/contents/ui/config.ui
-msgid "Image/video display"
-msgstr "图像/视频显示"
-
-#: package/contents/ui/config.ui
-msgid "Mapping (image or video):"
-msgstr "映射 (图像或视频)："
-
-#: package/contents/ui/config.ui
-msgid "Equirect (360)"
-msgstr "Equirect (360)"
-
-#: package/contents/ui/config.ui
-msgid "Flat"
-msgstr "平面 (Flat)"
-
-#: package/contents/ui/config.ui
-msgid "Equirect mapping: the panorama wraps the scene."
-msgstr "等距柱状映射：全景包裹场景。"
-
-#: package/contents/ui/config.ui
-msgid "Rotate with the center (360 only)"
-msgstr "随中心旋转 (仅 360)"
-
-#: package/contents/ui/config.ui
-msgid "Flat mapping: fit of the picture."
-msgstr "平面映射：图片适配。"
-
-#: package/contents/ui/config.ui
-msgid "Cover"
-msgstr "覆盖"
-
-#: package/contents/ui/config.ui
-msgid "Contain"
-msgstr "包含"
-
-#: package/contents/ui/config.ui
-msgid "Stretch"
-msgstr "拉伸"
+msgid "MP4/WebM; 2:1 = 360 panorama."
+msgstr "MP4/WebM；2:1 = 360 全景。"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Mapping, fit and rotation apply only when the background mode is Image or "
-"Video: fit only with Flat, rotation only with Equirect."
+"Video reuses the mapping, fit and rotation of Image/video display. Switch "
+"Background mode to Image to change them."
 msgstr ""
-"映射、适配和旋转仅在背景模式为图像或视频时生效：适配只用于平面，旋转只用于等"
-"距柱状。"
+"视频沿用“图像/视频显示”的映射、适配和旋转。将背景模式切换为“图像”即可更改。"
 
 #: package/contents/ui/config.ui
 msgid "Appearance"
@@ -419,8 +397,9 @@ msgid "Fade (ms):"
 msgstr "淡入淡出 (ms)："
 
 #: package/contents/ui/config.ui
-msgid "Fade while rotating; the background dimming is separate (Advanced)."
-msgstr "旋转时淡出；背景变暗是单独设置（高级）。"
+msgid ""
+"Fade time of the opacity change; background dimming is separate (Advanced)."
+msgstr "不透明度变化的淡入时间；背景变暗是单独设置（高级）。"
 
 #: package/contents/ui/config.ui
 msgid "Caps"
@@ -436,15 +415,14 @@ msgstr "下顶盖"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Caps close the solid at the top and bottom. Each side draws only while its "
-"own switch is on, using its own content, colour, gradient, image, fit and "
-"opacity, deformed onto the cap surface: planar on the flat lids, "
-"equirectangular on the globe. With 1-2 desktops the solid is a flat sheet "
-"and both switches do nothing."
+"Each side paints only while its own switch is on, with its own content, "
+"colours, gradient, image, fit and opacity, deformed onto the cap surface "
+"(planar on the flat lids, equirectangular on the globe). With 1-2 desktops "
+"the solid is a flat sheet and both switches do nothing."
 msgstr ""
-"端盖在顶部和底部封闭立体。每一侧只有本侧开关打开时才绘制，使用本侧自己的内"
-"容、颜色、渐变、图片、缩放方式和不透明度，变形到端盖表面：平盖上为平面，球体"
-"上为等距柱状。桌面为 1-2 个时，立体是平面薄片，两个开关都不起作用。"
+"每一侧只有在其开关打开时才绘制，使用自己的内容、颜色、渐变、图像、适配和不透"
+"明度，变形到顶盖表面（平顶盖为平面，球体为正距圆柱）。1-2 个桌面时实体是平面"
+"薄片，两个开关都不起作用。"
 
 #: package/contents/ui/config.ui
 msgid "Top cap content:"
@@ -452,28 +430,19 @@ msgstr "上顶盖内容："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Color paints this side's own colour; Gradient its own colour pair and type; "
-"Image its own image, falling back to that colour when the file is missing; "
-"Background the hull background."
+"Color: this side's colour. Gradient: its colour pair and type. Image: its "
+"image, falling back to that colour. Background: the hull background."
 msgstr ""
-"颜色绘制本侧自己的颜色；渐变使用本侧自己的颜色对和类型；图像绘制本侧自己的图"
-"片，文件缺失时回退到该颜色；背景绘制外壳背景。"
+"颜色：这一侧的颜色。渐变：这一侧的配色和类型。图像：这一侧的图像，缺失时回退"
+"到该颜色。背景：外壳背景。"
 
 #: package/contents/ui/config.ui
 msgid "Top cap color:"
 msgstr "上顶盖颜色："
 
 #: package/contents/ui/config.ui
-msgid "Flat color of the top cap."
-msgstr "上顶盖的纯色。"
-
-#: package/contents/ui/config.ui
 msgid "Stop position:"
 msgstr "渐变截止位置："
-
-#: package/contents/ui/config.ui
-msgid "Linear or radial gradient between the two top cap colors."
-msgstr "上顶盖两种颜色之间的线性或径向渐变。"
 
 #: package/contents/ui/config.ui
 msgid "Top cap image:"
@@ -485,23 +454,21 @@ msgstr "图像适配："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Local image for this cap only. On the globe it is read as an equirect "
-"panorama and its polar band wraps the spherical cap (the fit is ignored); "
-"the flat lids scale the whole picture onto the cap. A missing or broken file "
-"falls back to this cap's colour."
+"Local image for this side. On the globe it is read as an equirect panorama "
+"and its polar band wraps the cap (fit ignored); flat lids scale the whole "
+"picture. A missing or broken file falls back to the cap colour."
 msgstr ""
-"仅此端盖的本地图片。球体上按等距柱状全景读取，其极带包裹球冠（忽略适配）；平"
-"盖把整张图片缩放到端盖上。文件缺失或损坏时回退到本端盖的颜色。"
+"仅用于这一侧的本地图像。在球体上按正距圆柱全景读取，其极带包裹顶盖（忽略适"
+"配）；平顶盖缩放整幅图像。文件缺失或损坏时回退到顶盖颜色。"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Optional continuity: this cap paints the hull background from the Background "
-"tab. An equirect Image wraps the same panorama over the polar band; Color "
-"and Gradient reuse the background colours; Video paints the background "
-"colour."
+"Paints the hull background of the Background tab. Equirect Image wraps the "
+"same panorama over the polar band; Color and Gradient reuse the background "
+"colours; Video paints the background colour."
 msgstr ""
-"可选的连续性：此端盖从背景标签绘制外壳背景。等距柱状图像把同一全景包到极带"
-"上；颜色和渐变复用背景颜色；视频绘制背景颜色。"
+"绘制“背景”标签页的外壳背景。Equirect 图像将同一全景包裹到极带；颜色和渐变复用"
+"背景色；视频绘制背景色。"
 
 #: package/contents/ui/config.ui
 msgid "Cap opacity (%):"
@@ -514,14 +481,6 @@ msgstr "下顶盖内容："
 #: package/contents/ui/config.ui
 msgid "Bottom cap color:"
 msgstr "下顶盖颜色："
-
-#: package/contents/ui/config.ui
-msgid "Flat color of the bottom cap."
-msgstr "下顶盖的纯色。"
-
-#: package/contents/ui/config.ui
-msgid "Linear or radial gradient between the two bottom cap colors."
-msgstr "下顶盖两种颜色之间的线性或径向渐变。"
 
 #: package/contents/ui/config.ui
 msgid "Bottom cap image:"
@@ -537,10 +496,8 @@ msgstr "立方体下方带反射的地板"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Fixed semi-transparent mat under the solid, plus a mirror copy that reuses "
-"the face captures. Off: no mat and no mirror nodes."
-msgstr ""
-"实体下方的半透明固定垫，外加复用面捕获的镜像副本。关闭：无垫、无镜像节点。"
+"A fixed mat under the solid plus a mirror copy that reuses the face captures."
+msgstr "实体下方的固定垫面，加上复用面捕获的镜像副本。"
 
 #: package/contents/ui/config.ui
 msgid "Distance to the floor:"
@@ -577,12 +534,8 @@ msgid "Reflect the layered windows"
 msgstr "反射带图层的窗口"
 
 #: package/contents/ui/config.ui
-msgid ""
-"Also reflects the window layers. Cost: zero extra captures (they share the "
-"already captured textures); only extra mirror nodes while the floor is on."
-msgstr ""
-"也反射窗口图层。开销：零额外捕获 (共享已捕获的纹理)；地板开启时只有额外的镜像"
-"节点。"
+msgid "Reuses the captured window textures, so no extra captures."
+msgstr "复用已捕获的窗口纹理，因此不增加捕获。"
 
 #: package/contents/ui/config.ui
 msgid "Reflect the interior object"
@@ -590,20 +543,18 @@ msgstr "反射内部对象"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Also reflects the interior object. The 3D model is loaded a second time "
-"while the floor is visible (the image and the shapes do not duplicate "
-"captures)."
-msgstr ""
-"也反射内部对象。地板可见时 3D 模型会第二次加载 (图像和形状不重复捕获)。"
+"A 3D model is loaded a second time while the floor is visible; the image and "
+"the shapes do not duplicate captures."
+msgstr "地板可见时 3D 模型会再次加载；图像和形状不会重复捕获。"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Reflecting the layered windows needs window layers on. Reflecting the "
-"interior does nothing while the interior source is Off. Camera below the "
-"plane: the floor and the mirror hide themselves."
+"Window reflection needs window layers on; interior reflection needs the "
+"interior source on. With the camera below the plane the floor and the mirror "
+"hide."
 msgstr ""
-"镜像分层窗口需要开启窗口图层。内部来源关闭时，镜像内部不起作用。相机位于平面"
-"下方时，地面和镜像会隐藏。"
+"窗口反射需要开启窗口图层；内部反射需要开启内部来源。相机位于平面下方时，地板"
+"和镜像会隐藏。"
 
 #: package/contents/ui/config.ui
 msgid "Windows"
@@ -618,11 +569,8 @@ msgid "Give each window its own 3D layer"
 msgstr "给每个窗口自己的 3D 图层"
 
 #: package/contents/ui/config.ui
-msgid ""
-"Each window floats in front of its face by its stacking order and leaves a "
-"hole in the grab. Off: the plain cube."
-msgstr ""
-"每个窗口按堆叠顺序浮在自己的面前，并在抓取中留下一个洞。关闭：素立方体。"
+msgid "Each window floats in front of its face by stacking order."
+msgstr "每个窗口按堆叠顺序浮在其表面前方。"
 
 #: package/contents/ui/config.ui
 msgid "Layer step (outward):"
@@ -630,12 +578,12 @@ msgstr "图层间距 (向外)："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Depth separation between consecutive layers, outward from the face (px). If "
-"the whole stack does not fit under the 150 px cap the step is shared out; 0 "
-"= all layers on the face."
+"Depth step between consecutive layers, outward from the face. If the stack "
+"does not fit under the 150 px cap the step shrinks; 0 = all layers on the "
+"face."
 msgstr ""
-"相邻图层之间的深度间距，从面向外（px）。如果整个堆叠放不进 150 px 的上限，间"
-"距会被分摊；0 = 所有图层都在面上。"
+"相邻图层之间的深度步长，沿表面法线向外。若堆叠超出 150 px 上限，步长会缩小；"
+"0 = 所有图层贴在面上。"
 
 #: package/contents/ui/config.ui
 msgid "Layer opacity while rotating:"
@@ -643,12 +591,12 @@ msgstr "旋转时图层不透明度："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Opacity of the window layers while the cube turns; at rest they are solid. "
-"0.3 matches the faces, 1 keeps them solid and depth-ordered, and anything "
-"below 0.1 is raised to 0.1. Inert while layers are off."
+"While the cube turns; at rest they are solid. 0.3 matches the faces, 1 keeps "
+"them solid and ordered, below 0.1 is raised to 0.1. Inert while layers are "
+"off."
 msgstr ""
-"立方体旋转时窗口层的不透明度；静止时不透明。0.3 与面一致，1 保持不透明并保留"
-"深度顺序，低于 0.1 的值会提升到 0.1。关闭图层时无效。"
+"立方体旋转期间；静止时不透明。0.3 与面一致，1 保持不透明且有序，低于 0.1 会提"
+"升到 0.1。图层关闭时无效。"
 
 #: package/contents/ui/config.ui
 msgid "Layers: appearance"
@@ -666,12 +614,12 @@ msgstr ""
 "紧贴面平面后方 (z = -2) 的遮罩，用来遮住窗口的洞。出厂 0；只有平面会绘制它。"
 
 #: package/contents/ui/config.ui
-msgid "Follow the face surface:"
-msgstr "贴合面的表面："
+msgid "Deformation:"
+msgstr "变形："
 
 #: package/contents/ui/config.ui
-msgid "Deform"
-msgstr "变形"
+msgid "Follow the face surface"
+msgstr "贴合面的表面"
 
 #: package/contents/ui/config.ui
 msgid ""
@@ -686,9 +634,8 @@ msgid "Cost (LOD)"
 msgstr "开销 (LOD)"
 
 #: package/contents/ui/config.ui
-msgid ""
-"Each layer pays one capture per frame; this only limits how many faces pay."
-msgstr "每个图层每帧支付一次捕获；这只限制有多少面需要支付。"
+msgid "Each layer pays one capture per frame; this limits how many faces pay."
+msgstr "每个图层每帧需要一次捕获；此项限制有多少面承担。"
 
 #: package/contents/ui/config.ui
 msgid "Faces with layers (0 = all):"
@@ -696,11 +643,10 @@ msgstr "带图层的面 (0 = 全部)："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Layers are instantiated only on the faces within N ring steps of the current "
-"one (0 = every face). It changes the cost, not the look."
+"Only faces within N ring steps of the current one get layers; 0 = every "
+"face. Cost only, not the look."
 msgstr ""
-"图层仅在距离当前面 N 个环绕步之内的面上创建（0 = 全部）。它改变开销，不改变外"
-"观。"
+"只有距当前面 N 个环步以内的面才创建图层；0 = 所有面。只改变开销，不改变外观。"
 
 #: package/contents/ui/config.ui
 msgid "Interior"
@@ -715,10 +661,8 @@ msgid "Source:"
 msgstr "来源："
 
 #: package/contents/ui/config.ui
-msgid ""
-"A single object inside the solid. The other sources keep their value but are "
-"not painted."
-msgstr "实体内只有一个对象。其他来源保留其值但不绘制。"
+msgid "Only one object is painted; the other sources keep their values."
+msgstr "只绘制一个对象；其他来源保留其值。"
 
 #: package/contents/ui/config.ui
 msgid "Off"
@@ -757,18 +701,10 @@ msgid "Self rotation (12 s/turn)"
 msgstr "自转 (12 秒/圈)"
 
 #: package/contents/ui/config.ui
-msgid "Rotates the active object: model, image or shape."
-msgstr "旋转活动对象：模型、图像或形状。"
-
-#: package/contents/ui/config.ui
 msgid ""
 "Multiplier of the auto-fit (60 % of the interior height); the aquarium and "
 "the snow globe ignore it."
 msgstr "自动适配 (内部高度的 60 %) 的倍率；水族箱和雪花球忽略它。"
-
-#: package/contents/ui/config.ui
-msgid "Off: no object inside the solid."
-msgstr "关闭：实体内没有对象。"
 
 #: package/contents/ui/config.ui
 msgid "Model source:"
@@ -791,6 +727,10 @@ msgid "Fox (.glb, animated)"
 msgstr "狐狸 (.glb，含动画)"
 
 #: package/contents/ui/config.ui
+msgid "Custom file (None)"
+msgstr "自定义文件 (None)"
+
+#: package/contents/ui/config.ui
 msgid "3D model (file://):"
 msgstr "3D 模型 (file://)："
 
@@ -803,24 +743,20 @@ msgid "All files (*)"
 msgstr "所有文件 (*)"
 
 #: package/contents/ui/config.ui
-msgid ""
-"Custom file (None) formats: .glb (textures inside), .gltf or .obj. No Draco/"
-"meshopt."
-msgstr ""
-"自定义文件 (None) 格式：.glb (纹理内置)、.gltf 或 .obj。不支持 Draco/"
-"meshopt。"
+msgid "Formats: .glb (textures inside), .gltf or .obj. No Draco/meshopt."
+msgstr "格式：.glb（内嵌纹理）、.gltf 或 .obj。不支持 Draco/meshopt。"
 
 #: package/contents/ui/config.ui
-msgid "Built-in example: Melatonin (.glb)."
-msgstr "内置示例：褪黑素 (.glb)。"
+msgid "Melatonin is static: no animation clips."
+msgstr "Melatonin 为静态模型：没有动画剪辑。"
 
 #: package/contents/ui/config.ui
-msgid "Built-in example: Clownfish (.glb), animated with 2 clips."
-msgstr "内置示例：小丑鱼 (.glb)，带 2 个片段的动画。"
+msgid "Clownfish has 2 animation clips."
+msgstr "Clownfish 有 2 个动画剪辑。"
 
 #: package/contents/ui/config.ui
-msgid "Built-in example: Fox (.glb), animated with 3 clips."
-msgstr "内置示例：狐狸 (.glb)，带 3 个片段的动画。"
+msgid "Fox has 3 animation clips."
+msgstr "Fox 有 3 个动画剪辑。"
 
 #: package/contents/ui/config.ui
 msgid "Animation clip:"
@@ -828,16 +764,12 @@ msgstr "动画片段："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Only .glb animates. An index past the last clip keeps the static pose; "
-"reading the file needs QML_XHR_ALLOW_FILE_READ=1 in the session environment "
-"(see Advanced)."
+"Only .glb animates; 0 = first clip. An index past the last clip keeps the "
+"static pose. A user file needs QML_XHR_ALLOW_FILE_READ=1 in the session "
+"environment (Advanced)."
 msgstr ""
-"只有 .glb 会有动画。超出最后一个片段的索引会保持静止姿态；读取文件需要会话环"
-"境中的 QML_XHR_ALLOW_FILE_READ=1（见高级）。"
-
-#: package/contents/ui/config.ui
-msgid "Only .glb animates; 0 = first clip."
-msgstr "只有 .glb 会有动画；0 = 第一个片段。"
+"仅 .glb 有动画；0 = 第一个剪辑。超出最后一个剪辑的索引保持静态姿势。用户文件"
+"需要会话环境中的 QML_XHR_ALLOW_FILE_READ=1（高级）。"
 
 #: package/contents/ui/config.ui
 msgid "2D image (file://):"
@@ -857,8 +789,8 @@ msgid "Built-in shape:"
 msgstr "内置形状："
 
 #: package/contents/ui/config.ui
-msgid "The torus is built by the effect at runtime: no files or licenses."
-msgstr "圆环由特效在运行时构建：无需文件或许可证。"
+msgid "Built by the effect at runtime; no files."
+msgstr "由效果在运行时生成；无需文件。"
 
 #: package/contents/ui/config.ui
 msgid "Disabled (Off)"
@@ -873,16 +805,16 @@ msgid "Shape color:"
 msgstr "形状颜色："
 
 #: package/contents/ui/config.ui
-msgid "Disabled is equivalent to Interior source Off."
-msgstr "关闭等同于内部来源关闭。"
+msgid "Equivalent to Source = Off."
+msgstr "等同于来源 = 关闭。"
 
 #: package/contents/ui/config.ui
 msgid "Atlantis aquarium: fish school, water, seabed and bubbles."
 msgstr "Atlantis 水族箱：鱼群、水、海底和气泡。"
 
 #: package/contents/ui/config.ui
-msgid "Needs 3+ desktops; with 1–2 it stays hidden."
-msgstr "需要 3 个或更多桌面；只有 1–2 个时保持隐藏。"
+msgid "Needs 3+ desktops; with 1-2 it stays hidden."
+msgstr "需要 3 个或更多桌面；只有 1-2 个时保持隐藏。"
 
 #: package/contents/ui/config.ui
 msgid "Fish (school)"
@@ -942,11 +874,11 @@ msgstr "波浪高度（%）："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Swell height as % of the water column (mapped to 12 % of this value), hard-"
-"capped at 1 % of the water column so crests never clash with the surface."
+"Swell height as % of the water column: the value is scaled to 12 % and "
+"capped at 1 % of the column, so crests never clash with the surface."
 msgstr ""
-"涌浪高度占水柱的百分比（映射为该值的 12%），硬性上限为水柱的 1%，使波峰永远不"
-"会触及水面。"
+"波高占水柱的百分比：数值按 12 % 缩放，并封顶为水柱的 1 %，因此波峰不会碰到水"
+"面。"
 
 #: package/contents/ui/config.ui
 msgid "Wave speed:"
@@ -1093,10 +1025,6 @@ msgid "Offset X:"
 msgstr "X 偏移："
 
 #: package/contents/ui/config.ui
-msgid "Unit of Offset X."
-msgstr "X 偏移的单位。"
-
-#: package/contents/ui/config.ui
 msgid "Percent"
 msgstr "百分比"
 
@@ -1107,10 +1035,6 @@ msgstr "像素"
 #: package/contents/ui/config.ui
 msgid "Offset Y:"
 msgstr "Y 偏移："
-
-#: package/contents/ui/config.ui
-msgid "Unit of Offset Y."
-msgstr "Y 偏移的单位。"
 
 #: package/contents/ui/config.ui
 msgid "Object side:"
@@ -1143,11 +1067,11 @@ msgstr "刚性 (固定平面)"
 #: package/contents/ui/config.ui
 msgid ""
 "Anchors, offsets, frame and side move the model, the image, the built-in "
-"shape and the snow globe; the aquarium always fills the volume and ignores "
-"them. Anchors: caps and interior wall. Offset in % (wall) or px."
+"shape and the snow globe; the aquarium ignores them. Offsets are % of the "
+"wall or px."
 msgstr ""
-"锚点、偏移、边框和侧面会移动模型、图像、内置形状和雪花球；水族箱始终填满体积"
-"并忽略它们。锚点：端盖和内壁。偏移单位为 %（壁）或 px。"
+"锚点、偏移、坐标系和面会移动模型、图像、内置形状和雪花球；水族箱忽略它们。偏"
+"移以墙的 % 或 px 计。"
 
 #: package/contents/ui/config.ui
 msgid "Interior light"
@@ -1166,45 +1090,24 @@ msgid "Elevation:"
 msgstr "仰角："
 
 #: package/contents/ui/config.ui
-msgid ""
-"Light direction. The light only affects the built-in shape and the 3D model."
-msgstr "光照方向。光照只影响内置形状和 3D 模型。"
+msgid "Only the built-in shape and the 3D model are lit."
+msgstr "只有内置形状和 3D 模型受光照。"
 
 #: package/contents/ui/config.ui
 msgid "Advanced"
 msgstr "高级"
 
 #: package/contents/ui/config.ui
+msgid "Background dimming"
+msgstr "背景变暗"
+
+#: package/contents/ui/config.ui
 msgid "Dim while rotating"
 msgstr "旋转时变暗"
 
 #: package/contents/ui/config.ui
-msgid "Dim the background while rotating"
-msgstr "旋转时让背景变暗"
-
-#: package/contents/ui/config.ui
-msgid "Darkens the background while you rotate."
-msgstr "旋转时压暗背景。"
-
-#: package/contents/ui/config.ui
 msgid "Dimming intensity:"
 msgstr "变暗强度："
-
-#: package/contents/ui/config.ui
-msgid "Star shape"
-msgstr "星形样式"
-
-#: package/contents/ui/config.ui
-msgid "Star point depth (%):"
-msgstr "星形尖角深度（%）："
-
-#: package/contents/ui/config.ui
-msgid ""
-"Only the Star shape with an even desktop count of 6 or more reads this; "
-"lower values sharpen the points and fold the desktops harder."
-msgstr ""
-"只有桌面数为 6 或以上的偶数时，星形形状才会读取此项；数值越小，尖角越尖，桌面"
-"折得越狠。"
 
 #: package/contents/ui/config.ui
 msgid "Diagnostics"
@@ -1245,8 +1148,8 @@ msgid "Animated models"
 msgstr "动画模型"
 
 #: package/contents/ui/config.ui
-msgid "Only a model you pick needs this once, then log out and back in:"
-msgstr "只有自选模型需要设置一次，然后注销并重新登录："
+msgid "Only a 3D file you pick needs this once; log out and back in after."
+msgstr "只有自选的 3D 文件需要设置一次，然后注销并重新登录。"
 
 #: package/contents/ui/config.ui
 msgid "Select the command and press Ctrl+C."
@@ -1257,19 +1160,17 @@ msgid "About Kube Effect"
 msgstr "关于 Kube Effect"
 
 #: package/contents/ui/config.ui
-msgid ""
-"By Cesar Gerardo Guzman Lopez. If it is useful to you, please star the "
-"repository:"
-msgstr "作者：Cesar Gerardo Guzman Lopez。如果它有用，请给仓库点颗星："
+msgid "By Cesar Gerardo Guzman Lopez."
+msgstr "作者：Cesar Gerardo Guzman Lopez。"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Licence: CC0-1.0 (public domain). Bundled assets keep their own licence."
-msgstr "许可证：CC0-1.0（公有领域）。内置资源保留各自的许可证。"
+"Licence: GPL-3.0-or-later. Bundled third-party assets keep their own licence."
+msgstr "许可证：GPL-3.0-or-later。内置的第三方资源保留各自的许可证。"
 
 #: package/contents/ui/config.ui
-msgid "Bundled assets: CC0-1.0 or CC BY 4.0; see docs/ATTRIBUTIONS.md."
-msgstr "内置资源：CC0-1.0 或 CC BY 4.0；见 docs/ATTRIBUTIONS.md。"
+msgid "Third-party assets: CC0-1.0 or CC BY 4.0; see docs/ATTRIBUTIONS.md."
+msgstr "第三方资源：CC0-1.0 或 CC BY 4.0；见 docs/ATTRIBUTIONS.md。"
 
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"

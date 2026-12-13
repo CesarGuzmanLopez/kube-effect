@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Cesar Guzman
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
 import QtTest 1.0
 import "../package/contents/ui/modelBytes.js" as ModelBytes

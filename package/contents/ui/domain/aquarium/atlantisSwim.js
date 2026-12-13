@@ -1,6 +1,6 @@
 /*
     SPDX-FileCopyrightText: 2026 Cesar Guzman
-    SPDX-License-Identifier: CC0-1.0
+    SPDX-License-Identifier: GPL-3.0-or-later
 */
 // Atlantis Boids model: neighbours | behaviours | steering | step | overlap.
 // State (Fish/RNG) lives in atlantisSwimState.js, rest in atlantisSwimRest.js,

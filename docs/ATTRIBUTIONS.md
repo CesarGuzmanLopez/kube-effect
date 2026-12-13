@@ -1,8 +1,9 @@
 # Asset attributions
 
 The Kube Effect code, configuration, documentation, screenshots and the
-procedural textures below are released under **CC0-1.0** (public-domain
-dedication) by Cesar Gerardo Guzman Lopez. Third-party assets keep their own
+procedural textures below are released under **GPL-3.0-or-later** by Cesar
+Gerardo Guzman Lopez: free software, so anyone may use, study, share and
+modify them and derivative works stay free. Third-party assets keep their own
 licence and are credited here; every one of them allows redistribution inside
 this package.
 
@@ -47,17 +48,18 @@ The corals ship untextured and are tinted per species in `atlantisFlora.js`.
 | `default-360.jpg` | same HDRI, tone-mapped by the project owner | CC0 1.0 | https://polyhaven.com/a/photo_studio_loft_hall |
 | `snow-01.jpg` | Poly Haven — "Snow 01" | CC0 1.0 | https://polyhaven.com/a/snow_01 |
 | `sand-composite.jpg` | Poly Haven, recombined by the project owner | CC0 1.0 | https://polyhaven.com |
-| `snow-flake.png` | Cesar Gerardo Guzman Lopez (original) | CC0 1.0 | — |
-| `water-surface.png` | Cesar Gerardo Guzman Lopez (procedural caustics) | CC0 1.0 | — |
-| `water-sparkle.png` | Cesar Gerardo Guzman Lopez (procedural caustics) | CC0 1.0 | — |
-| `bubble-1.png` | Cesar Gerardo Guzman Lopez (original) | CC0 1.0 | — |
+| `fish-1.png`, `fish-2.png`, `fish-3.png` | Cesar Gerardo Guzman Lopez (sprite fallback for the low-quality fish) | GPL-3.0-or-later | — |
+| `snow-flake.png` | Cesar Gerardo Guzman Lopez (original) | GPL-3.0-or-later | — |
+| `water-surface.png` | Cesar Gerardo Guzman Lopez (procedural caustics) | GPL-3.0-or-later | — |
+| `water-sparkle.png` | Cesar Gerardo Guzman Lopez (procedural caustics) | GPL-3.0-or-later | — |
+| `bubble-1.png` | Cesar Gerardo Guzman Lopez (original) | GPL-3.0-or-later | — |
 
 ## Bundled models
 
 | File | Author | Licence | Source |
 |---|---|---|---|
 | `fox.glb` | Khronos Group (PixelMannen, tomkranis, AsoboStudio/scurest) | CC BY 4.0 | https://github.com/KhronosGroup/glTF-Sample-Models |
-| `melatonin.glb` | Cesar Gerardo Guzman Lopez, from PubChem CID 896 | CC0 1.0 | https://pubchem.ncbi.nlm.nih.gov/compound/896 |
+| `melatonin.glb` | Cesar Gerardo Guzman Lopez, from PubChem CID 896 (public-domain structure data) | GPL-3.0-or-later | https://pubchem.ncbi.nlm.nih.gov/compound/896 |
 
 ## Christmas snow globe (`examples/xmas/`)
 
@@ -85,6 +87,11 @@ Draco/meshopt/KTX2), so the plain `RuntimeLoader` reads them.
 
 Eight files (`main.qml`, `ScreenView.qml`, `DesktopView.qml`, `Cube.qml`,
 `CubeFace.qml`, `CubeCameraController.qml`, `HullBackground.qml`,
-`domain/common/constants/core.js`) start from the KWin QML effect example by Vlad Zahorodnii,
-published under CC0-1.0 (2023-02) and later MIT. The CC0 grant is
-irrevocable, so those files stay CC0-1.0 with his copyright line preserved.
+`domain/common/constants/core.js`) start from the KWin QML effect example by
+Vlad Zahorodnii, published under CC0-1.0 (2023-02) and later MIT. Twelve more
+files split out of them keep his copyright line too: `ScreenCube.qml`, the hull
+layers `HullGradient.qml`, `HullRadial.qml` and `HullVideo.qml`, and the
+constants modules `helpers.js`, `background.js`, `camera.js`,
+`cylinder.js`, `caps.js`, `interior.js`, `floor.js` and `sources.js`.
+The CC0 grant is irrevocable and allows relicensing, so all twenty ship
+under GPL-3.0-or-later with both copyright lines preserved.

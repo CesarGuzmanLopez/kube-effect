@@ -35,14 +35,42 @@ wallpaper `fondo-1.jpg`.
 
 From the KDE Store: [https://store.kde.org/p/2383743/](https://store.kde.org/p/2383743/)
 
-Or manually:
+### One command
+
+The installer works on Arch/Manjaro, Debian/Ubuntu, Fedora and openSUSE: it
+picks the package manager, stops below **Plasma/KWin 6.5** or **Qt 6.9**,
+installs the dependencies, adds the effect with `kpackagetool6` and writes
+`LowQuality=false` plus `kube-effectEnabled=true` in `kwinrc` (no other key
+is touched).
+
+```sh
+# per-user install (the same line on all four distros)
+curl -fsSL https://raw.githubusercontent.com/CesarGuzmanLopez/kube-effect/main/scripts/install.sh | bash
+
+# system-wide, no prompts
+curl -fsSL https://raw.githubusercontent.com/CesarGuzmanLopez/kube-effect/main/scripts/install.sh | bash -s -- --system --yes
+
+# from a checkout: print every command first
+scripts/install.sh --dry-run
+```
+
+Flags: `--yes`, `--dry-run`, `--system`, `--no-deps`, `--ref <tag|branch>`.
+It follows the repository's default branch: re-run the same command to update
+an installed effect, and `--ref` pins a tag or branch. Piping a script into a
+shell is a trust decision: read [scripts/install.sh](scripts/install.sh)
+before running it.
+
+Then open *System Settings → Desktop Effects*, enable **Kube Effect**, disable
+the built-in **Cube**, and press **Meta+C**. The built-in Cube also registers
+Meta+C; if both are on, KWin gives the key to one of them.
+
+### Manually
 
 1. Download `kube-effect-<version>.tar.gz` from the latest release.
 2. Install it from *System Settings → Desktop Effects → Install from file*, or
    run `kpackagetool6 --type KWin/Effect --install kube-effect-<version>.tar.gz`.
-3. Enable **Kube Effect**, disable the built-in **Cube**, then press
-   **Meta+C**. The built-in Cube also registers Meta+C; if both are on, KWin
-   gives the key to one of them.
+3. Enable **Kube Effect** and disable the built-in **Cube**, then press
+   **Meta+C**.
 
 Rebind the shortcut under *System Settings → Keyboard Shortcuts → KWin →
 Toggle Kube Effect*.
@@ -62,7 +90,7 @@ languages.
 | Advanced | Dim, screen, diagnostics, dependencies, animated-models env command |
 
 Factory: polygon shape, the included studio HDRI on the hull, the Atlantis
-aquarium with LowQuality on (nothing extra to install), mirror floor, caps on,
+aquarium with the bundled .glb models, mirror floor, caps on,
 3D window layers off, faces opaque at rest and at 0.3 while turning.
 
 ## Features
@@ -70,7 +98,7 @@ aquarium with LowQuality on (nothing extra to install), mirror floor, caps on,
 - **Aquarium (Atlantis)**: *Interior → Source → Atlantis*. Boids school of 1-40
   animated .glb fish (9 species), water surface, seabed, bubbles, wander,
   panic jumps under fast spin. Needs 3+ desktops; LowQuality swaps models for
-  sprites.
+  sprites, and a .glb that cannot be read falls back to them on its own.
 - **Snow globe (Christmas)**: seeded trees, gifts, snowman, Santa, chase
   lights, falling snow. Needs 3+ desktops.
 - **Your own model**: *Interior → Source → Model*, a .glb/.gltf/.obj file.
@@ -100,9 +128,10 @@ aquarium with LowQuality on (nothing extra to install), mirror floor, caps on,
 
 KWin / Plasma 6.5+ on Wayland (Qt 6.9; 6.7+ recommended for the per-screen
 APIs), the QtQuick3D module of Qt 6 and **assimp**. `qt6-quick3d` lists
-assimp as optional; without it Qt rejects
-every .glb and the interior stays empty. The default 360 background is an EXR
-and needs Qt's EXR image plugin.
+assimp as optional: without it Qt rejects every .glb, and the effect switches
+the aquarium and the snow globe to their sprites and simple props by itself
+(one `kube-effect:` journal line names assimp). The default 360 background is
+an EXR and needs Qt's EXR image plugin.
 
 | Distro | Required | Optional | EXR plugin |
 |---|---|---|---|
@@ -110,7 +139,7 @@ and needs Qt's EXR image plugin.
 | Fedora 41+ | `qt6-qtquick3d`, `assimp` | `qt6-qtmultimedia` | `qt6-qtimageformats` |
 | Debian 13+ / Ubuntu 24.04+ | `qml6-module-qtquick3d`, `qml6-module-qtquick3d-helpers`, `qml6-module-qtquick3d-assetutils`, `qml6-module-qtquick-shapes`, `libassimp5` | `qml6-module-qtmultimedia` | `qt6-image-formats-plugins` |
 | KDE Neon | `qml6-module-qtquick3d` (`qml6-module-qtquick`), `libassimp5` | `qml6-module-qtmultimedia` | `qt6-image-formats-plugins` |
-| openSUSE | `qt6-quick3d`, `libassimp5` | `qt6-multimedia-imports` | `qt6-imageformats` |
+| openSUSE | `qt6-quick3d`, `qt6-quick3d-imports`, `libassimp6` | `qt6-multimedia-imports` | `qt6-imageformats` |
 
 ```sh
 sudo pacman -S qt6-quick3d qt6-declarative assimp qt6-imageformats qt6-multimedia   # Arch
@@ -118,7 +147,8 @@ sudo dnf install qt6-qtquick3d assimp qt6-qtimageformats qt6-qtmultimedia       
 sudo apt install qml6-module-qtquick3d qml6-module-qtquick3d-helpers \
      qml6-module-qtquick3d-assetutils qml6-module-qtquick-shapes \
      libassimp5 qt6-image-formats-plugins qml6-module-qtmultimedia   # Neon / Debian / Ubuntu
-sudo zypper install qt6-quick3d libassimp5 qt6-imageformats qt6-multimedia-imports  # openSUSE
+sudo zypper install qt6-quick3d qt6-quick3d-imports libassimp6 qt6-imageformats \
+     qt6-multimedia-imports   # openSUSE
 ```
 
 A missing module costs one feature: no multimedia means no 360° video, no
@@ -127,7 +157,9 @@ no shapes falls back to a linear gradient. The cube itself always works.
 
 ## Troubleshooting
 
-- **Interior stays empty**: install assimp.
+- **Sprites instead of models**: Qt could not read the .glb, usually because
+  assimp is missing. The journal line starts with `kube-effect:`; install
+  assimp and log back in.
 - **Hull shows a colour instead of the HDRI**: install the EXR image plugin.
 - **Meta+C opens nothing**: disable the built-in Cube, or rebind the shortcut.
 - **A QML change does not appear**: KWin caches effect QML per compositor
@@ -137,10 +169,14 @@ no shapes falls back to a linear gradient. The cube itself always works.
 
 ## Credits and licence
 
-The code is CC0-1.0 (Cesar Gerardo Guzman Lopez). Eight QML files start from
-KDE's QML effect example and keep Vlad Zahorodnii's copyright under the same
-grant. Bundled assets keep their own licences (CC0-1.0 or CC BY 4.0) and
-appear in [docs/ATTRIBUTIONS.md](docs/ATTRIBUTIONS.md).
+The code, configuration, documentation, screenshots and the procedural
+textures are GPL-3.0-or-later (Cesar Gerardo Guzman Lopez): you may use,
+study, share and modify them, and derivative works stay free software. The
+QML files that start from KDE's QML effect example keep Vlad Zahorodnii's
+copyright and ship under the same licence, since their original CC0 grant
+allowed relicensing. Bundled third-party assets keep their own licences
+(CC0-1.0 or CC BY 4.0) and appear in
+[docs/ATTRIBUTIONS.md](docs/ATTRIBUTIONS.md).
 
 ---
 

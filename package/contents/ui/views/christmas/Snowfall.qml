@@ -1,6 +1,6 @@
 /*
     SPDX-FileCopyrightText: 2026 Cesar Guzman
-    SPDX-License-Identifier: CC0-1.0
+    SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 // Falling snow: a fixed pool of billboarded sprite quads (up to 120 at density

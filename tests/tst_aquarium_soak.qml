@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
 import QtTest 1.0
 import "../package/contents/ui/domain/aquarium/atlantisSwim.js" as Swim

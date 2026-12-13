@@ -1,6 +1,6 @@
 /*
     SPDX-FileCopyrightText: 2026 Cesar Guzman
-    SPDX-License-Identifier: CC0-1.0
+    SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 // Offline viewer of the shipped solid geometry (no compositor): renders one

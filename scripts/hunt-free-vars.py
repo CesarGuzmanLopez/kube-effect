@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Cesar Guzman
-# SPDX-License-Identifier: CC0-1.0
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Hunt the QML/JS runtime errors qmllint cannot see.
 
 The effect is pure QML + JS, so a function body that names a variable it never

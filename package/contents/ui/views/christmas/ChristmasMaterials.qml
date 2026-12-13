@@ -1,7 +1,7 @@
 /*
     SPDX-FileCopyrightText: 2026 Cesar Guzman
 
-    SPDX-License-Identifier: CC0-1.0
+    SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 // Low-quality palette for the mesh tree, gifts, snowman and Santa: one fade

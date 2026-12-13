@@ -2,7 +2,7 @@
     SPDX-FileCopyrightText: 2023 Vlad Zahorodnii <vlad.zahorodnii@kde.org>
     SPDX-FileCopyrightText: 2026 Cesar Guzman
 
-    SPDX-License-Identifier: CC0-1.0
+    SPDX-License-Identifier: GPL-3.0-or-later
 */
 .import "./helpers.js" as Helpers
 // The cap image reuses the sphere's own equirect band (one slice rule for the

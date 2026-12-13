@@ -35,15 +35,44 @@ escritorios usan el fondo de KDE `fondo-1.jpg`.
 
 Desde la KDE Store: [https://store.kde.org/p/2383743/](https://store.kde.org/p/2383743/)
 
-O a mano:
+### Un comando
+
+El instalador funciona en Arch/Manjaro, Debian/Ubuntu, Fedora y openSUSE:
+elige el gestor de paquetes, se detiene por debajo de **Plasma/KWin 6.5** o
+**Qt 6.9**, instala las dependencias, añade el efecto con `kpackagetool6` y
+escribe `LowQuality=false` y `kube-effectEnabled=true` en `kwinrc` (ninguna
+otra clave se toca).
+
+```sh
+# instalación por usuario (misma línea en las cuatro distros)
+curl -fsSL https://raw.githubusercontent.com/CesarGuzmanLopez/kube-effect/main/scripts/install.sh | bash
+
+# para todo el sistema, sin preguntas
+curl -fsSL https://raw.githubusercontent.com/CesarGuzmanLopez/kube-effect/main/scripts/install.sh | bash -s -- --system --yes
+
+# desde el checkout: imprime cada comando primero
+scripts/install.sh --dry-run
+```
+
+Opciones: `--yes`, `--dry-run`, `--system`, `--no-deps`, `--ref <tag|rama>`.
+Sigue la rama por defecto del repositorio: vuelve a ejecutar el mismo comando
+para actualizar un efecto ya instalado, y `--ref` fija un tag o una rama.
+Pasar un script por una tubería es una decisión de confianza: lee
+[scripts/install.sh](scripts/install.sh) antes de ejecutarlo.
+
+Luego abre *Preferencias del sistema → Efectos del escritorio*, activa **Kube
+Effect**, desactiva el **Cubo** integrado y pulsa **Meta+C**. El Cubo
+integrado también registra Meta+C; con ambos activos, KWin le da la tecla a
+uno de los dos.
+
+### A mano
 
 1. Descarga `kube-effect-<versión>.tar.gz` del último lanzamiento.
 2. Instálalo desde *Preferencias del sistema → Efectos del escritorio →
    Instalar desde archivo*, o ejecuta
    `kpackagetool6 --type KWin/Effect --install kube-effect-<versión>.tar.gz`.
-3. Activa **Kube Effect**, desactiva el **Cubo** integrado y pulsa **Meta+C**.
-   El Cubo integrado también registra Meta+C; con ambos activos, KWin le da la
-   tecla a uno de los dos.
+3. Activa **Kube Effect** y desactiva el **Cubo** integrado, luego pulsa
+   **Meta+C**.
 
 Reasigna el atajo en *Preferencias del sistema → Atajos de teclado → KWin →
 Activar Kube Effect*.
@@ -63,7 +92,7 @@ Activar Kube Effect*.
 | Avanzado | Oscurecido, pantalla, diagnóstico, dependencias, comando de entorno para modelos animados |
 
 De fábrica: polígono, el HDRI de estudio incluido en el casco, el acuario
-Atlantis con LowQuality activado (no necesita nada extra instalado), suelo
+Atlantis con los modelos .glb incluidos, suelo
 espejo, tapas activas, capas de ventana apagadas, caras opacas en reposo y a
 0.3 mientras gira.
 
@@ -72,7 +101,8 @@ espejo, tapas activas, capas de ventana apagadas, caras opacas en reposo y a
 - **Acuario (Atlantis)**: *Interior → Fuente → Atlantis*. Cardumen Boids de
   1-40 peces .glb animados (9 especies), superficie de agua, fondo marino,
   burbujas, deambulación y saltos de pánico con giro rápido. Necesita 3+
-  escritorios; LowQuality cambia los modelos por sprites.
+  escritorios; LowQuality cambia los modelos por sprites, y un .glb que no se
+  puede leer cae a ellos solo.
 - **Bola de nieve (Navidad)**: árboles, regalos, muñeco de nieve, Papá Noel,
   luces y nieve sembrados. Necesita 3+ escritorios.
 - **Modelo propio**: *Interior → Fuente → Modelo*, un archivo
@@ -106,9 +136,10 @@ espejo, tapas activas, capas de ventana apagadas, caras opacas en reposo y a
 
 KWin / Plasma 6.5+ en Wayland (Qt 6.9; 6.7+ recomendado por las APIs por
 pantalla), el módulo QtQuick3D de Qt 6 y **assimp**. `qt6-quick3d` declara
-assimp como opcional; sin él Qt rechaza todos los .glb y el interior queda
-vacío. El fondo 360° de fábrica es EXR y necesita el plugin de imagen EXR de
-Qt.
+assimp como opcional: sin él Qt rechaza todos los .glb y el efecto pasa solo
+el acuario y la bola de nieve a sus sprites y props simples (una línea del
+journal que empieza por `kube-effect:` nombra assimp). El fondo 360° de
+fábrica es EXR y necesita el plugin de imagen EXR de Qt.
 
 | Distro | Necesario | Opcional | Plugin EXR |
 |---|---|---|---|
@@ -116,7 +147,7 @@ Qt.
 | Fedora 41+ | `qt6-qtquick3d`, `assimp` | `qt6-qtmultimedia` | `qt6-qtimageformats` |
 | Debian 13+ / Ubuntu 24.04+ | `qml6-module-qtquick3d`, `qml6-module-qtquick3d-helpers`, `qml6-module-qtquick3d-assetutils`, `qml6-module-qtquick-shapes`, `libassimp5` | `qml6-module-qtmultimedia` | `qt6-image-formats-plugins` |
 | KDE Neon | `qml6-module-qtquick3d` (`qml6-module-qtquick`), `libassimp5` | `qml6-module-qtmultimedia` | `qt6-image-formats-plugins` |
-| openSUSE | `qt6-quick3d`, `libassimp5` | `qt6-multimedia-imports` | `qt6-imageformats` |
+| openSUSE | `qt6-quick3d`, `qt6-quick3d-imports`, `libassimp6` | `qt6-multimedia-imports` | `qt6-imageformats` |
 
 ```sh
 sudo pacman -S qt6-quick3d qt6-declarative assimp qt6-imageformats qt6-multimedia   # Arch
@@ -124,7 +155,8 @@ sudo dnf install qt6-qtquick3d assimp qt6-qtimageformats qt6-qtmultimedia       
 sudo apt install qml6-module-qtquick3d qml6-module-qtquick3d-helpers \
      qml6-module-qtquick3d-assetutils qml6-module-qtquick-shapes \
      libassimp5 qt6-image-formats-plugins qml6-module-qtmultimedia   # Neon / Debian / Ubuntu
-sudo zypper install qt6-quick3d libassimp5 qt6-imageformats qt6-multimedia-imports  # openSUSE
+sudo zypper install qt6-quick3d qt6-quick3d-imports libassimp6 qt6-imageformats \
+     qt6-multimedia-imports   # openSUSE
 ```
 
 Un módulo que falta cuesta una función: sin multimedia no hay vídeo 360°, sin
@@ -133,7 +165,9 @@ shapes el degradado radial cae a lineal. El cubo siempre funciona.
 
 ## Diagnóstico
 
-- **El interior queda vacío**: instala assimp.
+- **Sprites en vez de modelos**: Qt no pudo leer el .glb, normalmente porque
+  falta assimp. La línea del journal empieza por `kube-effect:`; instálalo y
+  vuelve a iniciar sesión.
 - **El casco muestra un color en vez del HDRI**: instala el plugin EXR.
 - **Meta+C no abre nada**: desactiva el Cubo integrado o reasigna el atajo.
 - **Un cambio de QML no aparece**: KWin cachea el QML del efecto por proceso
@@ -144,10 +178,14 @@ shapes el degradado radial cae a lineal. El cubo siempre funciona.
 
 ## Créditos y licencia
 
-El código es CC0-1.0 (Cesar Gerardo Guzman Lopez). Ocho archivos QML parten
-del ejemplo QML de KDE y conservan el copyright de Vlad Zahorodnii bajo la
-misma dedicación. Los assets incluidos mantienen su licencia (CC0-1.0 o
-CC BY 4.0) y están listados en [docs/ATTRIBUTIONS.md](docs/ATTRIBUTIONS.md).
+El código, la configuración, la documentación, las capturas y las texturas
+procedurales son GPL-3.0-or-later (Cesar Gerardo Guzman Lopez): puedes usarlos,
+estudiarlos, compartirlos y modificarlos, y las obras derivadas siguen siendo
+software libre. Los archivos QML que parten del ejemplo QML de KDE conservan
+el copyright de Vlad Zahorodnii y se distribuyen con la misma licencia, porque
+su dedicación CC0 original permitía relicenciar. Los assets de terceros
+incluidos mantienen su licencia (CC0-1.0 o CC BY 4.0) y están listados en
+[docs/ATTRIBUTIONS.md](docs/ATTRIBUTIONS.md).
 
 ---
 

@@ -1,6 +1,6 @@
 /*
     SPDX-FileCopyrightText: 2026 Cesar Guzman
-    SPDX-License-Identifier: CC0-1.0
+    SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 // Interior decorative object: exactly one source paints (InteriorSource) and
@@ -214,7 +214,9 @@ Node {
   readonly property int christmasSeed: Christmas.christmasSeed(christmasSeedRaw)
   readonly property int christmasLightMode: Christmas.christmasLightMode(christmasLightModeRaw)
   // --- Resolved: Atlantis tank (pure helpers; garbage -> schema default) ---
-  readonly property bool lowQuality: interior.lowQualityRaw !== false
+  // LowQuality: an explicit request OR a failed .glb load makes the scene
+  // paint its sprite/simple variant (Aquarium/Christmas own the failure flag).
+  readonly property bool lowQuality: Constants.lowQuality(interior.lowQualityRaw)
   readonly property bool atlantisFishOn: Atlantis.atlantisFishOn(atlantisFishOnRaw)
   readonly property int atlantisFishCount: Atlantis.atlantisFishCount(atlantisFishCountRaw)
   readonly property int atlantisFishSize: Atlantis.atlantisFishSize(atlantisFishSizeRaw)

@@ -2,7 +2,7 @@
     SPDX-FileCopyrightText: 2023 Vlad Zahorodnii <vlad.zahorodnii@kde.org>
     SPDX-FileCopyrightText: 2026 Cesar Guzman
 
-    SPDX-License-Identifier: CC0-1.0
+    SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 .import "./helpers.js" as Helpers
@@ -167,6 +167,8 @@ function interiorOffsetUnits(value) { return InteriorMod.interiorOffsetUnits(val
 function interiorImageFacing(value) { return InteriorMod.interiorImageFacing(value); }
 function interiorSide(value) { return InteriorMod.interiorSide(value); }
 function interiorColor(rawColor) { return InteriorMod.interiorColor(rawColor); }
+function lowQuality(requested) { return InteriorMod.lowQuality(requested); }
+function lowQualityEffective(requested, modelFailed) { return InteriorMod.lowQualityEffective(requested, modelFailed); }
 function modelScale(raw) { return InteriorMod.modelScale(raw); }
 function modelClip(raw) { return InteriorMod.modelClip(raw); }
 function interiorLightAngle(raw, fallback, min, max) { return InteriorMod.interiorLightAngle(raw, fallback, min, max); }

@@ -1,6 +1,6 @@
 /*
     SPDX-FileCopyrightText: 2026 Cesar Guzman
-    SPDX-License-Identifier: CC0-1.0
+    SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 // Christmas snow globe: tree, star, pines, gifts, optional snowman and Santa,
@@ -40,25 +40,43 @@ Node {
   property int lightMode: Christmas.DEFAULT_CHRISTMAS_LIGHT_MODE
   // LowQuality swaps the .glb props for Qt's own meshes.
   property bool lowQuality: false
-  // One journal message per failure kind, not per prop.
+  // Journal gate: one message per failure kind, not per prop.
   property bool modelWarned: false
+  // One-way failure gate (sticky per activation): a .glb that cannot load
+  // paints the simple meshes. noteModelFailure sets it one turn later, since
+  // it runs inside the holder's own handler; a Loader that never produced an
+  // item flips it at once.
+  property bool modelFailed: false
   property bool groundWarned: false
   // Mirror copy: the reflection is a faded copy; the leader stays opaque.
   property bool mirrorCopy: false
   property real mirrorStrength: 1
   readonly property real fade: scene.mirrorCopy ? Constants.clamp01(scene.mirrorStrength) : 1
+  // Prop variant: the requested LowQuality (no .glb attempt) OR a failed load
+  // (assimp missing, undecodable file) paints the simple meshes.
+  readonly property bool lowQualityEffective: Constants.lowQualityEffective(scene.lowQuality, scene.modelFailed)
   // Holder failure sink: one journal message per activation.
   function noteModelFailure(reason) {
     if (scene.modelWarned) {
       return;
     }
     scene.modelWarned = true;
+    failureGate.restart();
     const text = String(reason);
     if (text.indexOf("Unsupported") >= 0) {
-      console.warn("kube-effect: no .glb can be read: install assimp (optional dependency of qt6-quick3d); the snow-globe props stay hidden");
+      console.warn("kube-effect: no .glb can be read (assimp missing?): the snow globe switches to simple prop meshes. Install assimp (optional dependency of qt6-quick3d), then log in again");
     } else {
-      console.warn("kube-effect: interior model failed (" + text + "); the snow-globe props stay hidden");
+      console.warn("kube-effect: interior model failed (" + text + "); the snow globe switches to simple prop meshes");
     }
+  }
+  // Applies the failure gate on the next event-loop turn: noteModelFailure
+  // arrives from a prop's own handler, and switching the quality there would
+  // delete that prop mid-call. The Timer dies with the scene.
+  Timer {
+    id: failureGate
+    interval: 0
+    repeat: false
+    onTriggered: scene.modelFailed = true
   }
   function snowTick(dt) {
     snowFall.tick(dt);
@@ -137,7 +155,7 @@ Node {
   // The decorated tree and its star.
   Node {
     id: centralNode
-    visible: scene.active && scene.plan !== null && !scene.lowQuality
+    visible: scene.active && scene.plan !== null && !scene.lowQualityEffective
     // BASE anchor like the props, so a capped fit still stands on the floor.
     position: Qt.vector3d(scene.plan !== null ? scene.plan.central.x : 0, scene.plan !== null ? scene.plan.central.y - scene.plan.central.height / 2 : 0, scene.plan !== null ? scene.plan.central.z : 0)
     eulerRotation: Qt.vector3d(0, scene.plan !== null ? scene.plan.central.az : 0, 0)
@@ -146,12 +164,14 @@ Node {
       position: Qt.vector3d(0, centralModelLoader.item !== null && centralModelLoader.item.yExtent > 0 ? centralModelLoader.item.yExtent / 2 : (scene.plan !== null ? scene.plan.central.height / 2 : 0), 0)
       Loader {
         id: centralModelLoader
-        active: scene.active && scene.plan !== null && !scene.lowQuality
+        active: scene.active && scene.plan !== null && !scene.lowQualityEffective
         source: "../../scene/model/InteriorModel.qml"
         onStatusChanged: {
           if (status === Loader.Error && !scene.modelWarned) {
             scene.modelWarned = true;
-            console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils missing?); the snow-globe props stay hidden");
+            // No item exists: flipping the quality here deletes nothing alive.
+            scene.modelFailed = true;
+            console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils missing?); the snow globe switches to simple prop meshes");
           }
         }
         onLoaded: {
@@ -170,25 +190,25 @@ Node {
     }
   }
   Repeater3D {
-    model: scene.active && scene.plan !== null && !scene.lowQuality ? scene.plan.pines : []
+    model: scene.active && scene.plan !== null && !scene.lowQualityEffective ? scene.plan.pines : []
     delegate: ChristmasProp {
       globe: scene
     }
   }
   Repeater3D {
-    model: scene.active && scene.plan !== null && !scene.lowQuality ? scene.plan.gifts : []
+    model: scene.active && scene.plan !== null && !scene.lowQualityEffective ? scene.plan.gifts : []
     delegate: ChristmasProp {
       globe: scene
     }
   }
   Repeater3D {
-    model: scene.active && scene.plan !== null && !scene.lowQuality && scene.plan.snowman !== null ? [scene.plan.snowman] : []
+    model: scene.active && scene.plan !== null && !scene.lowQualityEffective && scene.plan.snowman !== null ? [scene.plan.snowman] : []
     delegate: ChristmasProp {
       globe: scene
     }
   }
   Repeater3D {
-    model: scene.active && scene.plan !== null && !scene.lowQuality && scene.plan.santa !== null ? [scene.plan.santa] : []
+    model: scene.active && scene.plan !== null && !scene.lowQualityEffective && scene.plan.santa !== null ? [scene.plan.santa] : []
     delegate: ChristmasProp {
       globe: scene
     }
@@ -196,7 +216,7 @@ Node {
 
   // Low quality: the same plan positions filled with Qt's own meshes.
   Node {
-    visible: scene.active && scene.lowQuality && scene.plan !== null
+    visible: scene.active && scene.lowQualityEffective && scene.plan !== null
 
     Node {
       position: Qt.vector3d(scene.plan !== null ? scene.plan.central.x : 0, 0, scene.plan !== null ? scene.plan.central.z : 0)

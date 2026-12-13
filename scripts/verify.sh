@@ -98,6 +98,7 @@ python3 scripts/hunt-free-vars.py || bad "hunt-free-vars"
 # 6. el arnés debe seguir siendo bash válido
 bash -n scripts/kwin-nested-test.sh && note "kwin-nested-test.sh: sintaxis OK" || bad "kwin-nested-test.sh"
 bash -n scripts/kube-preset.sh && note "kube-preset.sh: sintaxis OK" || bad "kube-preset.sh"
+bash -n scripts/install.sh && note "install.sh: sintaxis OK" || bad "install.sh"
 
 # 7. el paquete no contiene nada que no sea QML/JS/config/metadata, salvo los
 # catálogos compilados del KCM en contents/locale/<lang>/LC_MESSAGES/*.mo, los

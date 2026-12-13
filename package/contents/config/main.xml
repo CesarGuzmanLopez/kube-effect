@@ -119,7 +119,7 @@
       <min>0</min>
       <max>1000</max>
     </entry>
-    <!-- Advanced tab only.-->
+    <!-- Background dimming while the cube rotates; amount 0-100.-->
     <entry name="DimWhileRotating" type="Bool">
       <default>false</default>
     </entry>
@@ -498,12 +498,10 @@
       <min>0</min>
       <max>100</max>
     </entry>
-    <!-- InteriorSource: the one active source. The KCM combo drives a
-         QStackedWidget showing only that source's controls; the runtime
-         paints exactly that source. Atlantis (default) needs 3+ desktops:
-         the flat sheet paints nothing inside. Model paints ModelExample
-         (Fox) or the manual file; Off leaves the interior empty.
-         Append-last.-->
+    <!-- InteriorSource: the one active source; the runtime paints only it.
+         Atlantis (default) needs 3+ desktops: the flat sheet paints nothing
+         inside. Model paints ModelExample (Fox) or the manual file; Off
+         leaves the interior empty. Append-last.-->
     <entry name="InteriorSource" type="Enum">
       <default>Atlantis</default>
       <choices>
@@ -662,15 +660,16 @@
         <choice name="Twinkle"/>
       </choices>
     </entry>
-    <!-- Simple shapes instead of the bundled .glb meshes, so no assimp is
-         needed.-->
+    <!-- Sprite fish and simple snow-globe props instead of the bundled
+         .glb meshes. The flora reads .glb either way. Factory OFF: a failed
+         .glb load falls back to the same variant at runtime.-->
     <entry name="LowQuality" type="Bool">
-      <default>true</default>
+      <default>false</default>
     </entry>
     <!-- One-click factory setups. While set, the runtime overlays the solid
-         keys (shape, gap, zoom, caps, background, interior, floor); the KCM
-         values underneath stay untouched. None/Custom = the manual values.
-         Append-last.-->
+         keys (shape, gap, zoom, caps, background, interior, floor); the
+         manual values underneath stay untouched. None/Custom = the manual
+         values. Append-last.-->
     <entry name="Preset" type="Enum">
       <default>None</default>
       <choices>

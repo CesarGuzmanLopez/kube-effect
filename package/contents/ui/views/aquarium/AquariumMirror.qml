@@ -1,7 +1,7 @@
 /*
     SPDX-FileCopyrightText: 2026 Cesar Guzman
 
-    SPDX-License-Identifier: CC0-1.0
+    SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 // Aquarium mirror: bindings only, the reflected school copies the leader
@@ -45,10 +45,12 @@ Node {
       Loader {
         id: mirrorModelLoader
         source: "../../scene/model/InteriorModel.qml"
-        active: !mirror.school.lowQuality && !mirrorRoot.fallback && mirrorRoot.leaderModelNow !== null
+        active: !mirror.school.lowQualityEffective && !mirrorRoot.fallback && mirrorRoot.leaderModelNow !== null
         onLoaded: {
           item.sceneParent = Qt.binding(() => mirrorRoot);
-          item.warningSink = Qt.binding(() => mirror.school);
+          // One journal line per activation: the reflection reports through
+          // the leader's gate, never a second time for the same library.
+          item.warningSink = Qt.binding(() => mirror.leader !== null && mirror.leader !== undefined ? mirror.leader : mirror.school);
           item.modelFile = Qt.binding(() => mirrorRoot.leaderModel !== null && mirrorRoot.leaderModel !== undefined ? mirrorRoot.leaderModel.modelFile : "");
           item.playback = Qt.binding(() => false);
           item.mirrorCopy = Qt.binding(() => true);

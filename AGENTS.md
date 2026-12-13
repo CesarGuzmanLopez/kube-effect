@@ -331,7 +331,10 @@ resuelven desde la carpeta del QML que las declara.
   el interior; se sube a mano si molesta),
   `CapTopOpacity`/`CapBottomOpacity=60`, `STAR_TENT_DEG=20`,
   `StarPointDepth=70`,
-  `InteriorSpin=false`, `LowQuality=true` (peces sprite; la flora sigue leyendo .glb y necesita assimp),
+  `InteriorSpin=false`, `LowQuality=false` (modelos .glb incluidos; un fallo de
+  carga —sin assimp o archivo ilegible— cambia la escena a su variante
+  sprite/simple sola, con UN aviso que nombra assimp, y no reintenta; la flora
+  sigue leyendo .glb y necesita assimp),
   `InteriorSource=Atlantis`, `ModelExample=Fox`, `ModelScale=0.8`,
   `AtlantisFishCount=7`, `AtlantisFishSize=9`, `AtlantisFishSpeed=1.0`,
   `attack: ""` en todas las especies (evento de proximidad apagado).
@@ -357,7 +360,8 @@ resuelven desde la carpeta del QML que las declara.
    5b. `hunt-free-vars.py` — variables libres y TDZ en cuerpos JS de QML
    (qmllint no modela el ámbito local; una ReferenceError congela la escena
    en silencio);
-   6. `bash -n` de `kwin-nested-test.sh` y `kube-preset.sh`;
+   6. `bash -n` de `kwin-nested-test.sh`, `kube-preset.sh` e
+   `install.sh`;
    7. store-only: `package/` solo QML/JS/XML/UI/JSON + `.mo` + assets
    binarios declarados; 7b/7c exigen el panorama y cada ruta de
    `EXAMPLE_PATHS`/`FISH_POOL`/`GRASS_PATHS`/`ROCK_PATHS`/`CORAL_PATHS`/
@@ -446,13 +450,38 @@ token.
 `verify.sh`; `release.yml` (push a main) verify → build → release con el
 tarball.
 
+## Instalación
+
+`scripts/install.sh` (bash, `set -u`, sin preguntas con `--yes`): detecta
+distro y gestor (`pacman`/`apt`/`dnf`/`zypper`; otra = lista exacta de
+paquetes y exit 2), exige KWin 6.5+ y Qt 6.9+ (`kwin_wayland --version`,
+`qtpaths6 --qt-version`/`qmake6 -query QT_VERSION`), instala las
+dependencias, añade el efecto con `kpackagetool6` (`--install`/`--upgrade`;
+`--system` = `--global` + `/etc/xdg/kwinrc`) y fija `LowQuality=false` y
+`kube-effectEnabled=true` con `kwriteconfig6`. Un nombre de paquete que no
+resuelva avisa y sigue, no tumba la transacción.
+
+Corre desde el checkout o pipeado (`curl … | bash`). Con el script en un
+archivo y `../package/metadata.json` al lado instala ese árbol; si no (pipe,
+o `package/` ausente) trae el fuente a un `mktemp -d` con trap —nunca al
+directorio actual—: `git clone --depth 1` de la rama POR DEFECTO (sin
+`--branch`; re-ejecutar actualiza porque el efecto ya instalado va con
+`--upgrade`), y el tarball de GitHub (`/archive/<rama>.tar.gz`, la rama de
+`git ls-remote --symref … HEAD`, o `main` si no hay git) con `curl`+`tar`
+si falta git. `KUBE_REF`/`--ref` son opcionales y fijan un tag o una rama;
+`KUBE_SRC` fuerza un árbol local (tests/dry-run) y `KUBE_REPO` cambia el
+repo. `--dry-run` imprime cada comando sin tocar nada y no clona.
+stdin nunca se lee: los prompts y sudo usan `/dev/tty` (sin tty = `--yes`),
+y los comandos de red corren con `</dev/null`.
+
 ## Licencia
 
-Código, docs, capturas y texturas procedurales: CC0-1.0 (Cesar Guzman).
-Los archivos derivados del ejemplo QML de KDE conservan el copyright de
-Vlad Zahorodnii bajo CC0-1.0. Assets externos: CC0-1.0 o CC BY 4.0, con
-atribución en `REUSE.toml`, `docs/ATTRIBUTIONS.md` y los README;
-`metadata.json` declara `CC0-1.0 AND CC-BY-4.0`.
+Código, configuración, docs, capturas y texturas procedurales propias:
+GPL-3.0-or-later (Cesar Guzman). Los archivos derivados del ejemplo QML de
+KDE conservan el copyright de Vlad Zahorodnii y van con la misma licencia
+(la CC0 original permitía relicenciar). Assets externos: CC0-1.0 o CC BY 4.0,
+con atribución en `REUSE.toml`, `docs/ATTRIBUTIONS.md` y los README;
+`metadata.json` declara `GPL-3.0-or-later AND CC0-1.0 AND CC-BY-4.0`.
 
 ## Pitfalls
 
@@ -465,7 +494,9 @@ atribución en `REUSE.toml`, `docs/ATTRIBUTIONS.md` y los README;
   `isEffectLoaded`.
 - **assimp es opcional en qt6-quick3d y sin él Qt rechaza todo .glb**:
   `pacman -S assimp` / `dnf install assimp` / `apt install libassimp5` /
-  `zypper install libassimp5`. `InteriorModel` nombra la causa en journal.
+  `zypper install libassimp6` (Tumbleweed trae assimp 6). `InteriorModel`
+  nombra la causa en journal y el acuario/la bola de nieve pasan solos a su
+  variante sprite/simple (`lowQualityEffective`), una vez por activación.
 - **Degradación**: ProceduralMesh exige Qt 6.6+; preset Torus Qt 6.9+ con
   fallback #Cube; APIs per-screen de KWin 6.7+ (fallback en 6.5-6.6).
 - **XHR file://**: los modelos del usuario necesitan

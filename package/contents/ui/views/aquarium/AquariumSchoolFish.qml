@@ -1,7 +1,7 @@
 /*
     SPDX-FileCopyrightText: 2026 Cesar Guzman
 
-    SPDX-License-Identifier: CC0-1.0
+    SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 // Aquarium school fish: one simulated fish (mesh holder or sprite fallback).
@@ -49,12 +49,14 @@ Node {
   Loader {
     id: fishModelLoader
     source: "../../scene/model/InteriorModel.qml"
-    // Low quality never loads the mesh at all.
-    active: !fishRoot.school.lowQuality
+    // Low quality (requested or failed) never loads the mesh at all.
+    active: !fishRoot.school.lowQualityEffective
     onStatusChanged: {
       if (status === Loader.Error && !fishRoot.school.modelWarned) {
         fishRoot.school.modelWarned = true;
-        console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils missing?); the school paints the sprite fish");
+        // No item exists: flipping the quality here deletes nothing alive.
+        fishRoot.school.modelFailed = true;
+        console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils or assimp missing?); the school switches to sprite fish");
       }
     }
     onLoaded: {
@@ -79,7 +81,7 @@ Node {
   // Zero-dependency fallback: camera-facing sprite quad; the inverse scale
   // cancels the variant scale, so numbers are plain pixels. A holder failing
   // inside asks for it through its own modelFailed flag.
-  readonly property bool fallback: fishRoot.school.lowQuality || fishModelLoader.status === Loader.Error || (fishModelLoader.item !== null && fishModelLoader.item.modelFailed === true)
+  readonly property bool fallback: fishRoot.school.lowQualityEffective || fishModelLoader.status === Loader.Error || (fishModelLoader.item !== null && fishModelLoader.item.modelFailed === true)
   readonly property real fbLength: fishRoot.school.budget() * Atlantis.FISH_BODY_ASPECT * fishRoot.variant.height
   Node {
     id: fallbackFish

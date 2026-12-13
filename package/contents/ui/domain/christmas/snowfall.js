@@ -1,6 +1,6 @@
 /*
     SPDX-FileCopyrightText: 2026 Cesar Guzman
-    SPDX-License-Identifier: CC0-1.0
+    SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 // Falling snow of the Christmas globe (pure JS, testable without a scene).
@@ -16,7 +16,7 @@ const MAX_FLAKES = 120;
 const DEFAULT_DENSITY = 60;
 // Above this disturbance the pile is thrown back into the air.
 const SHAKE_THRESHOLD = 0.4;
-// Six-arm crystal sprite (CC0), path relative to contents/.
+// Six-arm crystal sprite, path relative to contents/.
 const SPRITE = "backgrounds/snow-flake.png";
 
 const finiteOr = Scalars.finiteOrDef;

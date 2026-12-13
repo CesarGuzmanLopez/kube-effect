@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Cesar Guzman
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 import QtTest 1.3
 import "../package/contents/ui/domain/interior/arcGeometry.js" as Arc
 import "../package/contents/ui/domain/interior/globeGeometry.js" as Globe

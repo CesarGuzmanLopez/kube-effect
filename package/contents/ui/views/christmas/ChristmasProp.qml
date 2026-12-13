@@ -1,7 +1,7 @@
 /*
     SPDX-FileCopyrightText: 2026 Cesar Guzman
 
-    SPDX-License-Identifier: CC0-1.0
+    SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 // Christmas prop delegate: one planned piece plus its static model holder.
@@ -47,11 +47,16 @@ Node {
       onStatusChanged: {
         if (status === Loader.Error && !prop.globe.modelWarned) {
           prop.globe.modelWarned = true;
+          // No item exists: flipping the quality here deletes nothing alive.
+          prop.globe.modelFailed = true;
           console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils missing?); the snow-globe props stay hidden");
         }
       }
       onLoaded: {
         item.sceneParent = Qt.binding(() => propPivot);
+        // A failed load (assimp missing, undecodable file) reaches the globe:
+        // it flips to the simple meshes instead of an empty snow globe.
+        item.warningSink = Qt.binding(() => prop.globe);
         item.modelFile = Qt.binding(() => prop.shown && prop.piece !== null ? Qt.resolvedUrl("../../../" + prop.piece.path) : "");
         item.playback = Qt.binding(() => false);
         item.spinActive = Qt.binding(() => false);
