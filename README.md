@@ -31,111 +31,14 @@ wallpaper `fondo-1.jpg`.
 
 [![Kube effect walkthrough](https://img.youtube.com/vi/q2pRkBp-pHw/maxresdefault.jpg)](https://www.youtube.com/watch?v=q2pRkBp-pHw)
 
-## Install
-
-From the KDE Store: [https://store.kde.org/p/2383743/](https://store.kde.org/p/2383743/)
-
-### One command
-
-The installer works on Arch/Manjaro, Debian/Ubuntu, Fedora and openSUSE: it
-picks the package manager, stops below **Plasma/KWin 6.5** or **Qt 6.9**,
-installs the dependencies, adds the effect with `kpackagetool6` and writes
-`LowQuality=false` plus `kube-effectEnabled=true` in `kwinrc` (no other key
-is touched).
-
-```sh
-# per-user install (the same line on all four distros)
-curl -fsSL https://raw.githubusercontent.com/CesarGuzmanLopez/kube-effect/main/scripts/install.sh | bash
-
-# system-wide, no prompts
-curl -fsSL https://raw.githubusercontent.com/CesarGuzmanLopez/kube-effect/main/scripts/install.sh | bash -s -- --system --yes
-
-# from a checkout: print every command first
-scripts/install.sh --dry-run
-```
-
-Flags: `--yes`, `--dry-run`, `--system`, `--no-deps`, `--ref <tag|branch>`.
-It follows the repository's default branch: re-run the same command to update
-an installed effect, and `--ref` pins a tag or branch. Piping a script into a
-shell is a trust decision: read [scripts/install.sh](scripts/install.sh)
-before running it.
-
-Then open *System Settings → Desktop Effects*, enable **Kube Effect**, disable
-the built-in **Cube**, and press **Meta+C**. The built-in Cube also registers
-Meta+C; if both are on, KWin gives the key to one of them.
-
-### Manually
-
-1. Download `kube-effect-<version>.tar.gz` from the latest release.
-2. Install it from *System Settings → Desktop Effects → Install from file*, or
-   run `kpackagetool6 --type KWin/Effect --install kube-effect-<version>.tar.gz`.
-3. Enable **Kube Effect** and disable the built-in **Cube**, then press
-   **Meta+C**.
-
-Rebind the shortcut under *System Settings → Keyboard Shortcuts → KWin →
-Toggle Kube Effect*.
-
-## Options
-
-*System Settings → Desktop Effects → Kube Effect*: 6 tabs, 107 settings, 6
-languages.
-
-| Tab | What you set |
-|---|---|
-| General | Shape, geometry, screen, quality, mouse inversion, shortcut |
-| Background | Colour, gradient, image or 360° video; mapping, fit, rotation |
-| Appearance | Face opacity, caps, floor and reflection |
-| Windows | 3D window layers (surface-following or flat) |
-| Interior | Source (aquarium, snow globe, model, image, torus), placement |
-| Advanced | Dim, diagnostics, dependencies, animated-models env command |
-
-Factory: polygon shape, the included studio HDRI on the hull, the Atlantis
-aquarium with the bundled .glb models, mirror floor, caps on,
-3D window layers off, faces opaque at rest and at 0.3 while turning.
-
-## Features
-
-- **Aquarium (Atlantis)**: *Interior → Source → Atlantis*. Boids school of 1-40
-  animated .glb fish (9 species), water surface, seabed, bubbles, wander,
-  panic jumps under fast spin. Needs 3+ desktops; LowQuality swaps models for
-  sprites, and a .glb that cannot be read falls back to them on its own.
-- **Snow globe (Christmas)**: seeded trees, gifts, snowman, Santa, chase
-  lights, falling snow. Needs 3+ desktops.
-- **Your own model**: *Interior → Source → Model*, a .glb/.gltf/.obj file.
-  Only .glb animates (pick a clip index). User files need
-  `QML_XHR_ALLOW_FILE_READ=1`; the KCM shows the command under *Advanced*.
-- **Your own presets**: a JSON file with the eight overlay keys (shape, gap,
-  zoom, both caps, background, interior, floor) in
-  `~/.local/share/kwin/effects/kube-effect/presets/`. Name it in *General →
-  Preset*: it wins over the factory presets and your manual values, and a
-  missing or broken file logs one warning and falls back. Reading it needs
-  `QML_XHR_ALLOW_FILE_READ=1` (as user models do); `scripts/kube-preset.sh`
-  saves, loads and deletes these files.
-- **2D image interior**: Billboard faces the camera; Rigid stays in the frame.
-- **Caps**: each side has its own background (colour, gradient or its own
-  image), fit and opacity under *Appearance*. The *Background* choice is
-  optional continuity with the hull, never the default.
-- **Floor mirror**: opacity 0 is a pure mirror, 100 a solid mat; IOR sets
-  reflection strength; pick which parts reflect.
-- **Window layers** (*Windows* tab): each window floats in front of its face
-  and bends with it by default (a curved patch on the sphere, the cylinder
-  arc, or two halves over the star fold); it stays flat on the tangent plane
-  with the deform switch off. Gap, opacity, plate and LOD are tunable.
-- **Activation**: Meta+C (rebindable); the cube shows only on the screen where
-  you activated it, a click elsewhere closes it.
-- **Keyboard**: `h`/`l` nudge the view left/right and `j`/`k` down/up by 5
-  degrees, with the turn stopping at the edges of a limited shape; Left/Right
-  step to the previous/next desktop, Up/Down zoom in/out, Enter/Space switch
-  to the centred desktop, Esc closes.
-
 ## Requirements
 
 KWin / Plasma 6.5+ on Wayland (Qt 6.9; 6.7+ recommended for the per-screen
 APIs), the QtQuick3D module of Qt 6 and **assimp**. `qt6-quick3d` lists
 assimp as optional: without it Qt rejects every .glb, and the effect switches
 the aquarium and the snow globe to their sprites and simple props by itself
-(each affected subsystem logs one `kube-effect:` line naming assimp). The default 360 background is
-an EXR and needs Qt's EXR image plugin.
+(each affected subsystem logs one `kube-effect:` line naming assimp). The
+default 360 background is an EXR and needs Qt's EXR image plugin.
 
 | Distro | Required | Optional | EXR plugin |
 |---|---|---|---|
@@ -159,11 +62,130 @@ A missing module costs one feature: no multimedia means no 360° video, no
 helpers means no caps or torus preset, no assetutils means no bundled models,
 no shapes falls back to a linear gradient. The cube itself always works.
 
+## Install
+
+From the KDE Store: [https://store.kde.org/p/2383743/](https://store.kde.org/p/2383743/)
+
+### One command
+
+The installer works on Arch/Manjaro, Debian/Ubuntu, Fedora and openSUSE: it
+picks the package manager, stops below **Plasma/KWin 6.5** or **Qt 6.9**,
+installs the dependencies, adds the effect with `kpackagetool6` and writes
+`LowQuality=false` plus `kube-effectEnabled=true` in `kwinrc` (no other
+key is touched).
+
+```sh
+# per-user install (the same line on all four distros)
+curl -fsSL https://raw.githubusercontent.com/CesarGuzmanLopez/kube-effect/main/scripts/install.sh | bash
+
+# system-wide, no prompts
+curl -fsSL https://raw.githubusercontent.com/CesarGuzmanLopez/kube-effect/main/scripts/install.sh | bash -s -- --system --yes
+
+# from a checkout: print every command first
+scripts/install.sh --dry-run
+```
+
+Flags: `--yes`, `--dry-run`, `--system`, `--no-deps`, `--ref <tag|branch>`.
+It follows the repository's default branch: re-run the same command to update
+an installed effect, and `--ref` pins a tag or branch. Piping a script into a
+shell is a trust decision: read [scripts/install.sh](scripts/install.sh)
+before running it.
+
+### Manually
+
+1. Download `kube-effect-<version>.tar.gz` from the latest release.
+2. Install it from *System Settings → Desktop Effects → Install from file*, or
+   run `kpackagetool6 --type KWin/Effect --install kube-effect-<version>.tar.gz`.
+3. Enable **Kube Effect** and disable the built-in **Cube**, then press
+   **Meta+C**.
+
+## Activate
+
+Open *System Settings → Desktop Effects*, enable **Kube Effect**, disable the
+built-in **Cube**, and press **Meta+C**. The built-in Cube also registers
+Meta+C; if both are on, KWin gives the key to one of them.
+
+Rebind the shortcut under *System Settings → Keyboard Shortcuts → KWin →
+Toggle Kube Effect*.
+
+## Keys
+
+| Key | Action |
+|---|---|
+| Meta+C | open / close (rebindable) |
+| h / l | turn left / right |
+| j / k | tilt down / up |
+| Left / Right | previous / next desktop |
+| Up / Down | zoom in / out |
+| Enter / Space | switch to the centred desktop |
+| Esc | close |
+
+A tap turns one 5° step. Keep a key held and it keeps moving at 8 steps per
+second (40°/s) after that first step. The keys combine: turn, tilt and zoom at
+once; opposite keys cancel. Left/Right stop at the edges of a limited shape
+instead of wrapping to the next face. The cube opens only on the screen where
+you activated it, and a click elsewhere closes it.
+
+## Options
+
+*System Settings → Desktop Effects → Kube Effect*: 6 tabs, 107 settings, 6
+languages.
+
+| Tab | What you set |
+|---|---|
+| General | Shape, geometry, screen, quality, mouse inversion, shortcut |
+| Background | Colour, gradient, image or 360° video; mapping, fit, rotation |
+| Appearance | Face opacity, caps, floor and reflection |
+| Windows | 3D window layers (surface-following or flat) |
+| Interior | Source (aquarium, snow globe, model, image, torus), placement |
+| Advanced | Dim, diagnostics, dependencies, animated-models env command |
+
+Factory: polygon shape, the included studio HDRI on the hull, the Atlantis
+aquarium with the bundled .glb models, mirror floor, caps on,
+3D window layers off, faces opaque at rest and at 0.3 while turning.
+
+## Features
+
+- **Aquarium (Atlantis)**: *Interior → Source → Atlantis*. Boids school of 1-40
+  animated .glb fish (9 species), water surface, seabed, bubbles, wander,
+  panic jumps under fast spin. Needs 3+ desktops.
+- **Snow globe (Christmas)**: seeded trees, gifts, snowman, Santa, chase
+  lights, falling snow. Needs 3+ desktops.
+- **Your own model**: *Interior → Source → Model*, a .glb/.gltf/.obj file.
+  Only .glb animates (pick a clip index). User files need
+  `QML_XHR_ALLOW_FILE_READ=1`; the KCM shows the command under *Advanced*.
+- **Your own presets**: a JSON file with the eight overlay keys (shape, gap,
+  zoom, both caps, background, interior, floor) in
+  `~/.local/share/kwin/effects/kube-effect/presets/`. Name it in *General →
+  Preset*: it wins over the factory presets and your manual values, and a
+  missing or broken file logs one warning and falls back. Reading it needs
+  `QML_XHR_ALLOW_FILE_READ=1` (as user models do); `scripts/kube-preset.sh`
+  saves, loads and deletes these files.
+- **2D image interior**: Billboard faces the camera; Rigid stays in the frame.
+- **Caps**: each side has its own background (colour, gradient or its own
+  image), fit and opacity under *Appearance*. The globe paints those caps as
+  they are. The *Background* choice is optional continuity with the hull,
+  never the default.
+- **Floor mirror**: opacity 0 is a pure mirror, 100 a solid mat; IOR sets
+  reflection strength; pick which parts reflect.
+- **Window layers** (*Windows* tab): each window floats in front of its face
+  and bends with it by default (a curved patch on the sphere, the cylinder
+  arc, or two halves over the star fold); it stays flat on the tangent plane
+  with the deform switch off. Gap, opacity, plate and LOD are tunable.
+
+## Quality
+
+The bundled .glb models ship with the effect and load without an extra file.
+`LowQuality` (in *General*) is off by default and swaps them for sprite fish
+and simple snow-globe props when you turn it on. If Qt cannot read a .glb,
+usually because assimp is missing, the effect falls back to that sprite or
+simple variant by itself for the affected scenes; the journal line starts with
+`kube-effect:` and names assimp.
+
 ## Troubleshooting
 
 - **Sprites instead of models**: Qt could not read the .glb, usually because
-  assimp is missing. The journal line starts with `kube-effect:`; install
-  assimp and log back in.
+  assimp is missing. Install assimp and log back in.
 - **Hull shows a colour instead of the HDRI**: install the EXR image plugin.
 - **Meta+C opens nothing**: disable the built-in Cube, or rebind the shortcut.
 - **A QML change does not appear**: KWin caches effect QML per compositor

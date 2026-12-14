@@ -31,121 +31,15 @@ escritorios usan el fondo de KDE `fondo-1.jpg`.
 
 [![Recorrido de Kube effect](https://img.youtube.com/vi/q2pRkBp-pHw/maxresdefault.jpg)](https://www.youtube.com/watch?v=q2pRkBp-pHw)
 
-## Instalación
-
-Desde la KDE Store: [https://store.kde.org/p/2383743/](https://store.kde.org/p/2383743/)
-
-### Un comando
-
-El instalador funciona en Arch/Manjaro, Debian/Ubuntu, Fedora y openSUSE:
-elige el gestor de paquetes, se detiene por debajo de **Plasma/KWin 6.5** o
-**Qt 6.9**, instala las dependencias, añade el efecto con `kpackagetool6` y
-escribe `LowQuality=false` y `kube-effectEnabled=true` en `kwinrc` (ninguna
-otra clave se toca).
-
-```sh
-# instalación por usuario (misma línea en las cuatro distros)
-curl -fsSL https://raw.githubusercontent.com/CesarGuzmanLopez/kube-effect/main/scripts/install.sh | bash
-
-# para todo el sistema, sin preguntas
-curl -fsSL https://raw.githubusercontent.com/CesarGuzmanLopez/kube-effect/main/scripts/install.sh | bash -s -- --system --yes
-
-# desde el checkout: imprime cada comando primero
-scripts/install.sh --dry-run
-```
-
-Opciones: `--yes`, `--dry-run`, `--system`, `--no-deps`, `--ref <tag|rama>`.
-Sigue la rama por defecto del repositorio: vuelve a ejecutar el mismo comando
-para actualizar un efecto ya instalado, y `--ref` fija un tag o una rama.
-Pasar un script por una tubería es una decisión de confianza: lee
-[scripts/install.sh](scripts/install.sh) antes de ejecutarlo.
-
-Luego abre *Preferencias del sistema → Efectos del escritorio*, activa **Kube
-Effect**, desactiva el **Cubo** integrado y pulsa **Meta+C**. El Cubo
-integrado también registra Meta+C; con ambos activos, KWin le da la tecla a
-uno de los dos.
-
-### A mano
-
-1. Descarga `kube-effect-<versión>.tar.gz` del último lanzamiento.
-2. Instálalo desde *Preferencias del sistema → Efectos del escritorio →
-   Instalar desde archivo*, o ejecuta
-   `kpackagetool6 --type KWin/Effect --install kube-effect-<versión>.tar.gz`.
-3. Activa **Kube Effect** y desactiva el **Cubo** integrado, luego pulsa
-   **Meta+C**.
-
-Reasigna el atajo en *Preferencias del sistema → Atajos de teclado → KWin →
-Activar Kube Effect*.
-
-## Ajustes
-
-*Preferencias del sistema → Efectos del escritorio → Kube Effect*: 6 pestañas,
-107 ajustes, 6 idiomas.
-
-| Pestaña | Qué ajustas |
-|---|---|
-| General | Forma, geometría, pantalla, calidad, inversión del ratón, atajo |
-| Fondo | Color, degradado, imagen o vídeo 360°; mapeo, ajuste, rotación |
-| Apariencia | Opacidad de caras, tapas, suelo y reflejo |
-| Ventanas | Capas 3D por ventana (siguen la superficie o planas) |
-| Interior | Fuente (acuario, bola de nieve, modelo, imagen, toro), colocación |
-| Avanzado | Oscurecido, diagnóstico, dependencias, comando de entorno para modelos animados |
-
-De fábrica: polígono, el HDRI de estudio incluido en el casco, el acuario
-Atlantis con los modelos .glb incluidos, suelo
-espejo, tapas activas, capas de ventana apagadas, caras opacas en reposo y a
-0.3 mientras gira.
-
-## Funciones
-
-- **Acuario (Atlantis)**: *Interior → Fuente → Atlantis*. Cardumen Boids de
-  1-40 peces .glb animados (9 especies), superficie de agua, fondo marino,
-  burbujas, deambulación y saltos de pánico con giro rápido. Necesita 3+
-  escritorios; LowQuality cambia los modelos por sprites, y un .glb que no se
-  puede leer cae a ellos solo.
-- **Bola de nieve (Navidad)**: árboles, regalos, muñeco de nieve, Papá Noel,
-  luces y nieve sembrados. Necesita 3+ escritorios.
-- **Modelo propio**: *Interior → Fuente → Modelo*, un archivo
-  .glb/.gltf/.obj. Solo .glb anima (elige el índice del clip). Los archivos
-  del usuario necesitan `QML_XHR_ALLOW_FILE_READ=1`; el KCM muestra el
-  comando en *Avanzado*.
-- **Tus presets**: un archivo JSON con las ocho claves de overlay (forma, gap,
-  zoom, tapas, fondo, interior, suelo) en
-  `~/.local/share/kwin/effects/kube-effect/presets/`. Pon su nombre en
-  *General → Preset*: gana sobre los presets de fábrica y tus valores
-  manuales, y si falta o está roto registra un aviso y usa el de fábrica.
-  Para leerlo hace falta `QML_XHR_ALLOW_FILE_READ=1` (igual que los modelos
-  propios); `scripts/kube-preset.sh` guarda, carga y borra estos archivos.
-- **Imagen 2D en el interior**: Billboard mira a la cámara; Rigid queda fija
-  en el marco.
-- **Tapas**: cada lado tiene su propio fondo (color, degradado o su propia
-  imagen), ajuste y opacidad en *Apariencia*; el globo pinta esas tapas tal
-  cual. La opción *Background* es continuidad opcional con el casco, nunca
-  de fábrica.
-- **Espejo de suelo**: opacidad 0 es espejo puro, 100 un tapete sólido; el
-  IOR fija la fuerza del reflejo; eliges qué partes se reflejan.
-- **Capas de ventana** (pestaña *Ventanas*): cada ventana flota delante de su
-  cara y se dobla con ella de fábrica (parche curvo en la esfera y el arco del
-  cilindro, dos mitades sobre el pliegue de la estrella); queda plana sobre el
-  plano tangente con el interruptor de deformación apagado. Separación,
-  opacidad, placa y LOD ajustables.
-- **Activación**: Meta+C (reasignable); el cubo sale solo en la pantalla donde
-  lo activaste, y un clic en otra lo cierra.
-- **Teclado**: `h`/`l` desplazan la vista a izquierda/derecha y `j`/`k`
-  abajo/arriba 5 grados, y el giro se detiene en los bordes de una forma
-  limitada; Izquierda/Derecha pasan al escritorio anterior/siguiente,
-  Arriba/Abajo acercan/alejan el zoom, Intro/Espacio cambian al escritorio
-  centrado y Esc cierra.
-
 ## Requisitos
 
 KWin / Plasma 6.5+ en Wayland (Qt 6.9; 6.7+ recomendado por las APIs por
 pantalla), el módulo QtQuick3D de Qt 6 y **assimp**. `qt6-quick3d` declara
 assimp como opcional: sin él Qt rechaza todos los .glb y el efecto pasa solo
 el acuario y la bola de nieve a sus sprites y props simples (cada subsistema
-afectado escribe una línea del journal que empieza por `kube-effect:` y nombra
-assimp). El fondo 360° de
-fábrica es EXR y necesita el plugin de imagen EXR de Qt.
+afectado escribe una línea del journal que empieza por `kube-effect:` y
+nombra assimp). El fondo 360° de fábrica es EXR y necesita el plugin de imagen
+EXR de Qt.
 
 | Distro | Necesario | Opcional | Plugin EXR |
 |---|---|---|---|
@@ -167,13 +61,139 @@ sudo zypper install qt6-quick3d qt6-quick3d-imports libassimp6 qt6-imageformats 
 
 Un módulo que falta cuesta una función: sin multimedia no hay vídeo 360°, sin
 helpers no hay tapas ni toro, sin assetutils no hay modelos incluidos, sin
-shapes el degradado radial cae a lineal. El cubo siempre funciona.
+shapes el degradado cae a lineal. El cubo siempre funciona.
+
+## Instalación
+
+Desde la KDE Store: [https://store.kde.org/p/2383743/](https://store.kde.org/p/2383743/)
+
+### Un comando
+
+El instalador funciona en Arch/Manjaro, Debian/Ubuntu, Fedora y openSUSE:
+elige el gestor de paquetes, se detiene por debajo de **Plasma/KWin 6.5** o
+**Qt 6.9**, instala las dependencias, añade el efecto con `kpackagetool6` y
+escribe `LowQuality=false` y `kube-effectEnabled=true` en `kwinrc`
+(ninguna otra clave se toca).
+
+```sh
+# instalación por usuario (misma línea en las cuatro distros)
+curl -fsSL https://raw.githubusercontent.com/CesarGuzmanLopez/kube-effect/main/scripts/install.sh | bash
+
+# para todo el sistema, sin preguntas
+curl -fsSL https://raw.githubusercontent.com/CesarGuzmanLopez/kube-effect/main/scripts/install.sh | bash -s -- --system --yes
+
+# desde el checkout: imprime cada comando primero
+scripts/install.sh --dry-run
+```
+
+Opciones: `--yes`, `--dry-run`, `--system`, `--no-deps`, `--ref <tag|rama>`.
+Sigue la rama por defecto del repositorio: vuelve a ejecutar el mismo comando
+para actualizar un efecto ya instalado, y `--ref` fija un tag o una rama.
+Pasar un script por una tubería es una decisión de confianza: lee
+[scripts/install.sh](scripts/install.sh) antes de ejecutarlo.
+
+### A mano
+
+1. Descarga `kube-effect-<versión>.tar.gz` del último lanzamiento.
+2. Instálalo desde *Preferencias del sistema → Efectos del escritorio →
+   Instalar desde archivo*, o ejecuta
+   `kpackagetool6 --type KWin/Effect --install kube-effect-<versión>.tar.gz`.
+3. Activa **Kube Effect** y desactiva el **Cubo** integrado, luego pulsa
+   **Meta+C**.
+
+## Activar
+
+Abre *Preferencias del sistema → Efectos del escritorio*, activa **Kube
+Effect**, desactiva el **Cubo** integrado y pulsa **Meta+C**. El Cubo
+integrado también registra Meta+C; con ambos activos, KWin le da la tecla a
+uno de los dos.
+
+Reasigna el atajo en *Preferencias del sistema → Atajos de teclado → KWin →
+Activar Kube Effect*.
+
+## Teclas
+
+| Tecla | Efecto |
+|---|---|
+| Meta+C | abrir / cerrar (reasignable) |
+| h / l | girar a izquierda / derecha |
+| j / k | inclinar abajo / arriba |
+| Izquierda / Derecha | escritorio anterior / siguiente |
+| Arriba / Abajo | acercar / alejar el zoom |
+| Intro / Espacio | cambiar al escritorio centrado |
+| Esc | cerrar |
+
+Una pulsación corta gira un paso de 5°. Mantén la tecla y sigue avanzando a 8
+pasos por segundo (40°/s) tras ese primer paso. Las teclas se combinan: giro,
+inclinación y zoom a la vez, y las opuestas se anulan. Izquierda/Derecha se
+detienen en los bordes de una forma limitada sin saltar a la cara siguiente.
+El cubo sale solo en la pantalla donde lo activaste, y un clic en otra lo
+cierra.
+
+## Ajustes
+
+*Preferencias del sistema → Efectos del escritorio → Kube Effect*: 6 pestañas,
+107 ajustes, 6 idiomas.
+
+| Pestaña | Qué ajustas |
+|---|---|
+| General | Forma, geometría, pantalla, calidad, inversión del ratón, atajo |
+| Fondo | Color, degradado, imagen o vídeo 360°; mapeo, ajuste, rotación |
+| Apariencia | Opacidad de caras, tapas, suelo y reflejo |
+| Ventanas | Capas 3D por ventana (siguen la superficie o planas) |
+| Interior | Fuente (acuario, bola de nieve, modelo, imagen, toro), colocación |
+| Avanzado | Oscurecido, diagnóstico, dependencias, comando de entorno para modelos animados |
+
+De fábrica: polígono, el HDRI de estudio incluido en el casco, el acuario
+Atlantis con los modelos .glb incluidos, suelo espejo, tapas activas, capas de
+ventana apagadas, caras opacas en reposo y a 0.3 mientras gira.
+
+## Funciones
+
+- **Acuario (Atlantis)**: *Interior → Fuente → Atlantis*. Cardumen Boids de
+  1-40 peces .glb animados (9 especies), superficie de agua, fondo marino,
+  burbujas, deambulación y saltos de pánico con giro rápido. Necesita 3+
+  escritorios.
+- **Bola de nieve (Navidad)**: árboles, regalos, muñeco de nieve, Papá Noel,
+  luces y nieve sembrados. Necesita 3+ escritorios.
+- **Modelo propio**: *Interior → Fuente → Modelo*, un archivo
+  .glb/.gltf/.obj. Solo .glb anima (elige el índice del clip). Los archivos
+  del usuario necesitan `QML_XHR_ALLOW_FILE_READ=1`; el KCM muestra el
+  comando en *Avanzado*.
+- **Tus presets**: un archivo JSON con las ocho claves de overlay (forma, gap,
+  zoom, tapas, fondo, interior, suelo) en
+  `~/.local/share/kwin/effects/kube-effect/presets/`. Pon su nombre en
+  *General → Preset*: gana sobre los presets de fábrica y tus valores
+  manuales, y si falta o está roto registra un aviso y usa el de fábrica.
+  Para leerlo hace falta `QML_XHR_ALLOW_FILE_READ=1` (igual que los modelos
+  propios); `scripts/kube-preset.sh` guarda, carga y borra estos archivos.
+- **Imagen 2D en el interior**: Billboard mira a la cámara; Rigid queda fija
+  en el marco.
+- **Tapas**: cada lado tiene su propio fondo (color, degradado o su propia
+  imagen), ajuste y opacidad en *Apariencia*; el globo pinta esas tapas tal
+  cual. La opción *Background* es continuidad opcional con el casco, nunca de
+  fábrica.
+- **Espejo de suelo**: opacidad 0 es espejo puro, 100 un tapete sólido; el IOR
+  fija la fuerza del reflejo; eliges qué partes se reflejan.
+- **Capas de ventana** (pestaña *Ventanas*): cada ventana flota delante de su
+  cara y se dobla con ella de fábrica (parche curvo en la esfera y el arco del
+  cilindro, dos mitades sobre el pliegue de la estrella); queda plana sobre el
+  plano tangente con el interruptor de deformación apagado. Separación,
+  opacidad, placa y LOD ajustables.
+
+## Calidad
+
+Los modelos .glb incluidos viajan con el efecto y cargan sin un archivo extra.
+`LowQuality` (en *General*) viene apagado de fábrica y, al activarlo, cambia
+los modelos por peces sprite y atrezo simple de la bola. Si Qt no puede leer
+un .glb, normalmente porque falta assimp, el efecto pasa solo a esa variante
+sprite o simple para las escenas afectadas; la línea del journal empieza por
+`kube-effect:` y nombra assimp.
 
 ## Diagnóstico
 
 - **Sprites en vez de modelos**: Qt no pudo leer el .glb, normalmente porque
-  falta assimp. La línea del journal empieza por `kube-effect:`; instálalo y
-  vuelve a iniciar sesión.
+  falta assimp. Instálalo y vuelve a iniciar sesión.
 - **El casco muestra un color en vez del HDRI**: instala el plugin EXR.
 - **Meta+C no abre nada**: desactiva el Cubo integrado o reasigna el atajo.
 - **Un cambio de QML no aparece**: KWin cachea el QML del efecto por proceso
