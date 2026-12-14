@@ -57,9 +57,10 @@ TestCase {
 
   function test_drum_lid_rim_lands_on_the_wall_columns() {
     // The drum lid is the wall's closing surface, not an independent polygon:
-    // every arc bottom vertex has a rim vertex at the same azimuth and radius,
-    // so the two meshes share their bottom edge (no sub-pixel crack at the
-    // face edges) and the silhouette follows the wall tessellation.
+    // the REAL arc mesh's bottom row is placed exactly like Cube places a face
+    // (rotate k*slot about +Y around the drum axis, then push it out to R) and
+    // must land on a rim vertex, so the two meshes share their bottom edge (no
+    // sub-pixel crack at the face edges) and the silhouette follows the wall.
     const width = 1600;
     const height = 900;
     const columns = Constants.CYLINDER_SEGMENTS;
@@ -73,15 +74,27 @@ TestCase {
         const span = width / radius;
         // Glued faces share their boundary column; a gap adds one per join.
         compare(rim, gap > 0 ? n * (columns + 1) : n * columns, "rim N=" + n + " g=" + gap);
-        // Every wall column exists on the rim (the wall's own bottom row).
+        // Wall seam: the arc mesh's bottom row under the Cube placement.
+        const arc = Arc.cylinderArcGeometry(width, height, radius, columns);
         for (let k = 0; k < n; ++k) {
+          const angle = k * slot;
+          const sine = Math.sin(angle);
+          const cosine = Math.cos(angle);
           for (let i = 0; i <= columns; ++i) {
-            const alpha = k * slot + (i / columns - 0.5) * span;
+            const p = arc.positions[2 * i]; // bottom vertex of column i
+            // Node offset (0, 0, R) then the face's yaw about +Y. The cap mesh
+            // is local to its node (capPlan.y = +-H/2), so the seam is compared
+            // in the cap plane: same x/z, y = 0.
+            const x = p.x;
+            const z = p.z + radius;
+            const wall = Qt.vector3d(x * cosine + z * sine, 0, -x * sine + z * cosine);
             let best = 1e9;
             for (let v = 1; v <= rim; ++v) {
-              best = Math.min(best, ringDistance(azimuth(cap.positions[v]), alpha));
+              const q = cap.positions[v];
+              best = Math.min(best, Math.hypot(q.x - wall.x, q.y - wall.y, q.z - wall.z));
             }
-            verify(best < 1e-4, "column N=" + n + " g=" + gap + " k=" + k + " i=" + i + " off=" + best);
+            // Both arrays are float32 (Qt.vector3d): the seam is shared to ~1e-3 px.
+            verify(best < 0.01, "seam N=" + n + " g=" + gap + " k=" + k + " i=" + i + " d=" + best);
           }
         }
         // Rim on the drum circle: same radius the wall measures, flat cap.
@@ -112,14 +125,22 @@ TestCase {
   }
 
   function test_drum_lid_winding_and_degenerate_input() {
-    const cap = Cap.capDrumGeometry(100, 160, 3, 8, 50);
-    const a = cap.positions[cap.indexes[0]];
-    const b = cap.positions[cap.indexes[1]];
-    const c = cap.positions[cap.indexes[2]];
-    const ab = Qt.vector3d(b.x - a.x, b.y - a.y, b.z - a.z);
-    const ac = Qt.vector3d(c.x - a.x, c.y - a.y, c.z - a.z);
-    const cross = Qt.vector3d(ab.y * ac.z - ab.z * ac.y, ab.z * ac.x - ab.x * ac.z, ab.x * ac.y - ab.y * ac.x);
-    verify(cross.y > 0);
+    // Every triangle of a gapped and a glued ring faces +Y (CCW from above):
+    // the winding must hold across the slit chords too, not just on the first
+    // fan slice.
+    for (const gap of [0, 80]) {
+      const radius = Constants.cylinderRadius(3, 1600, gap);
+      const cap = Cap.capDrumGeometry(radius, 1600, 3, 8, 50);
+      for (let t = 0; t < cap.indexes.length; t += 3) {
+        const a = cap.positions[cap.indexes[t]];
+        const b = cap.positions[cap.indexes[t + 1]];
+        const c = cap.positions[cap.indexes[t + 2]];
+        const ab = Qt.vector3d(b.x - a.x, b.y - a.y, b.z - a.z);
+        const ac = Qt.vector3d(c.x - a.x, c.y - a.y, c.z - a.z);
+        const cross = Qt.vector3d(ab.y * ac.z - ab.z * ac.y, ab.z * ac.x - ab.x * ac.z, ab.x * ac.y - ab.y * ac.x);
+        verify(cross.y > 0, "winding g=" + gap + " t=" + t);
+      }
+    }
     // Degenerate input answers EMPTY arrays (an empty ProceduralMesh paints
     // nothing): the holder's other values are still unset mid-sync.
     compare(Cap.capDrumGeometry(0, 160, 3, 8, 50).positions.length, 0);
@@ -130,6 +151,29 @@ TestCase {
     compare(Cap.capRingAlphas(3, 0, 100, 8).length, 0);
     compare(Cap.capRingAlphas(3, 160, 100, 0).length, 0);
     compare(Cap.capRingAlphas(3, 160, 100, NaN).length, 0);
+    // A span wider than its own slot cannot come from cylinderRadius (the
+    // faces would overlap): the ring refuses it instead of folding over.
+    compare(Cap.capRingAlphas(3, 5000, 100, 8).length, 0);
+  }
+
+  function test_drum_lid_ring_edges() {
+    // One desktop on a slot: the ring closes over the whole turn with a single
+    // chord between the last and first column.
+    const lone = Cap.capRingAlphas(1, 628.3185307179587, 100, 8);
+    compare(lone.length, 8);
+    // A gap as wide as the face (span = half its slot) keeps the arc columns
+    // and adds one per join: no degenerate zero-length segment shows up.
+    const wide = Cap.capRingAlphas(3, 1600, Constants.cylinderRadius(3, 1600, 1600), 8);
+    compare(wide.length, 3 * 9);
+    const glued = Cap.capRingAlphas(3, 1600, 3 * 1600 / (2 * Math.PI), 8);
+    compare(glued.length, 3 * 8);
+    // W/R within RING_GLUE_TOL of the slot counts as glued (the shared
+    // boundary column is emitted once); a span PAST its slot is no wall this
+    // generator can cap (the faces would overlap) and answers an empty ring,
+    // which is also how float noise exactly at the slot is absorbed.
+    const slotRadius = 3 * 1600 / (2 * Math.PI);
+    compare(Cap.capRingAlphas(3, 1600, slotRadius * (1 + 1e-12), 8).length, 3 * 8);
+    compare(Cap.capRingAlphas(3, 1600, slotRadius * (1 - 1e-6), 8).length, 0);
   }
 
   function test_closing_disc_density_covers_the_turn() {
@@ -144,7 +188,7 @@ TestCase {
     // The drum lid does not use this disc: it reuses the arc column count, so
     // it is N times finer per turn at the same perimeter (glued factory ring).
     const drum = Constants.cylinderRadius(3, 1600, 0);
-    compare(Cap.capDrumGeometry(drum, 1600, 3, 64, 10).positions.length, 3 * 64 + 1);
+    const columns = Constants.CYLINDER_SEGMENTS;
+    compare(Cap.capDrumGeometry(drum, 1600, 3, columns, 10).positions.length, 3 * columns + 1);
   }
-
 }

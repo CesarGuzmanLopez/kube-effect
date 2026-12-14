@@ -15,9 +15,9 @@ const finiteOr = Helpers.finiteOr;
 const CYLINDER_SEGMENTS = 64;
 
 // Globe default column count (a holder default until Cube.qml shares it out
-// over the lunes): segmentsU = clamp(2*floor(96 / N), 8, 64), so N lunes cover
-// the turn at the drum's own density (64 columns per face on a 3-slot ring)
-// and a single lune never asks for more than 64.
+// over the lunes): segmentsU = clamp(2*floor(96 / N), 8, 64), so the N lunes
+// cover the turn with ~192 columns: the 3-slot drum's own silhouette density
+// (64 columns per face x 3). A single lune never asks for more than 64.
 const GLOBE_SEGMENTS_U = 64;
 
 // Angular step of one polar cap's rings (degrees). The cap IS the ball's
@@ -27,11 +27,15 @@ const GLOBE_SEGMENTS_U = 64;
 // left 1.1 px).
 const GLOBE_CAP_ROW_DEG = 3.1;
 
-// Closing DISC (drum lid without a wall to match, floor plate): segments of
-// ONE full turn. The drum wall spends CYLINDER_SEGMENTS per face, so a
-// regular polygon at the same count would be N times coarser per turn (a
-// 3-slot drum: 5.6 deg per chord, 0.92 px of sagitta at 764 px radius). 192
-// keeps the sagitta under 0.7 px even on a 600 % floor plate (~4600 px).
+// Closing DISC (a lid with no wall to follow: the floor plate): segments of
+// ONE full turn. The drum lid does NOT use it (it rides the wall columns).
+// The drum wall spends CYLINDER_SEGMENTS per face, so a regular polygon at the
+// same count would be N times coarser per turn (a 3-slot drum: 5.6 deg per
+// chord, 0.92 px of sagitta at 764 px radius). 192 keeps the sagitta at
+// 0.10 px on a 764 px drum and 0.61 px on a 4600 px plate (FloorSize 600 % at
+// the 3-slot drum); the largest schema footprint (600 % of a 10 desktop
+// polygon plate, ~15500 px) reads ~2 px, since FloorSize has no upper scale
+// hook here.
 const CAP_DISC_SEGMENTS = 192;
 
 // GlobeCapShare: percentage of the SPHERE'S AREA the two polar caps take

@@ -142,7 +142,7 @@ Node {
       item.halfHeight = Qt.binding(() => pair.plan.halfHeight);
       item.useDisc = Qt.binding(() => pair.plan.useDisc);
       // Drum lid: rim on the wall's arc columns (watertight face/cap seam).
-      item.drumRing = Qt.binding(() => pair.plan.useDisc);
+      item.discFollowsWall = Qt.binding(() => pair.plan.useDisc);
     }
   }
   // Loader.Ready can still hand a transient null item (guard).

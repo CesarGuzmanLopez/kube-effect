@@ -37,7 +37,8 @@ Item {
   property int count: 1
   property int columns: Constants.GLOBE_SEGMENTS_U
   // Rows from the band edge to the pole: CapsPair binds them from the cap plan
-  // (the facet must stay sub-pixel whatever GlobeCapShare is).
+  // (the facet must stay sub-pixel whatever GlobeCapShare is). 16 is only the
+  // placeholder for the unbound holder; production never draws this value.
   property int segmentsV: 16
   // Either side on draws the ring; both off answers empty arrays and each
   // reserved polar area stays a hole.

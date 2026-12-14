@@ -38,6 +38,12 @@ Item {
   // GlobeCapShare (% of the sphere area both caps take together).
   property int sharePercent: Constants.DEFAULT_GLOBE_CAP_SHARE
   property int segmentsU: Constants.GLOBE_SEGMENTS_U
+  // Latitude rows of the band, fixed: the band's rows are interior strips, not
+  // a silhouette edge (its rim is shared with a cap ring, whose columns it
+  // matches), so a constant 5 deg step is invisible at the factory share. Only
+  // a GlobeCapShare of 0 (no polar area, the band reaches the poles) turns
+  // them into the polar outline; that costs ~3.7 px of facet at a 3 desktop
+  // radius and is accepted rather than paying 27 rows on every sphere.
   property int segmentsV: 16
 
   readonly property var globeGeometry: GlobeGeo.globeLuneGeometry(faceWidth, radius, segmentsU, segmentsV, sharePercent)

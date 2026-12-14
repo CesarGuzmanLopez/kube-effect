@@ -184,8 +184,10 @@ function capStarGeometry(outerRadius, innerRadius, points, halfHeight) {
 // seam is watertight instead of leaving a sub-pixel crack at every face edge,
 // while the ring still closes the whole turn over the desktop slits. Glued
 // faces (gap 0) share their boundary column, emitted once. Values are radians
-// in slot order and may start below 0 (sin/cos wrap). Degenerate input
-// answers an empty list.
+// in slot order and may start below 0 (sin/cos wrap).
+// Input the caller cannot have measured (a span wider than its slot: faces
+// would overlap) and degenerate numbers answer an EMPTY list, so a wrong
+// radius can never fold the ring over itself.
 function capRingAlphas(faces, faceWidth, radius, columns) {
   const count = Math.floor(Number(faces));
   const width = Number(faceWidth);
@@ -196,6 +198,9 @@ function capRingAlphas(faces, faceWidth, radius, columns) {
   }
   const slot = (2 * Math.PI) / count;
   const span = width / r;
+  if (span > slot + RING_GLUE_TOL) {
+    return [];
+  }
   const glued = slot - span <= RING_GLUE_TOL;
   const alphas = [];
   for (let k = 0; k < count; ++k) {

@@ -57,7 +57,7 @@ TestCase {
         kind: "disc",
         y: halfHeight,
         footprint: { wallRadius: drum, faceWidth: faceWidth, cylinderActive: true },
-        mesh: plan => Cap.capDiscGeometry(plan.radius, 48, plan.halfHeight)
+        mesh: plan => Cap.capDrumGeometry(plan.radius, plan.faceWidth, plan.sides, Constants.CYLINDER_SEGMENTS, plan.halfHeight)
       },
       {
         name: "globe",
@@ -118,9 +118,9 @@ TestCase {
   function test_cap_rows_follow_the_cap_curvature() {
     // The polar cap is the ball's silhouette over the poles, so its row count
     // comes from the cap angle (capPlan.js), not from a fixed number: the
-    // facet must stay sub-pixel whatever GlobeCapShare the user picks, at
-    // every desktop count.
-    const shares = [0, 17.5, Constants.DEFAULT_GLOBE_CAP_SHARE, 50, 70, Constants.GLOBE_CAP_SHARE_MAX];
+    // facet stays sub-pixel for every GlobeCapShare at a 1600 px face up to 10
+    // desktops (the step is angular, so a wider R asks for more rows).
+    const shares = [17.5, Constants.DEFAULT_GLOBE_CAP_SHARE, 50, 70, Constants.GLOBE_CAP_SHARE_MAX];
     for (const share of shares) {
       const halfSpan = Globe.globeLuneHalfSpan(share);
       const plan = CapPlan.capPlan({
@@ -132,14 +132,27 @@ TestCase {
       });
       compare(plan.rows > 0, true, "rows share=" + share);
       const capHalf = Globe.globeCapHalfAngle(share);
-      for (const n of [3, 10]) {
+      for (const n of [3, 6, 10]) {
         const radius = Constants.globeRadius(n, faceWidth, 0);
         const facet = radius * (1 - Math.cos(capHalf / plan.rows / 2));
         verify(facet < 1, "cap facet share=" + share + " N=" + n + " rows=" + plan.rows + " facet=" + facet);
       }
     }
+    // No polar area (share 0): the band reaches the poles and the ring only
+    // keeps its floor of rows (globeCapGeometry rejects the edge outright, so
+    // these rows are never drawn).
+    const noCap = CapPlan.capPlan({
+      globeActive: true,
+      faceWidth: faceWidth,
+      globeRadius: ball,
+      globeHalfSpan: Globe.globeLuneHalfSpan(0),
+      halfHeight: ball
+    });
+    compare(noCap.rows, 2);
     // The factory share keeps the measured 16 rows; the schema maximum asks
-    // for more (the ring is coarser per degree there, not per pixel).
+    // for more (the ring is coarser per degree there, not per pixel). These
+    // two pins document the current tuning of GLOBE_CAP_ROW_DEG: retune them
+    // together with it (the facet bounds above are the real gate).
     const factory = CapPlan.capPlan({
       globeActive: true,
       faceWidth: faceWidth,

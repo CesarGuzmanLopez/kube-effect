@@ -67,13 +67,13 @@ TestCase {
       cap: null,
       star: null
     });
-    // Drum: disc on the arc radius.
+    // Drum: its lid, rim on the wall columns, on the arc radius.
     out.push({
       name: "cylinder",
       footprint: { wallRadius: drum, faceWidth: faceWidth, cylinderActive: true, globeActive: false, starFolded: false, sheet: false },
       expected: drum,
       wallHalfHeight: halfHeight,
-      cap: Cap.capDiscGeometry(drum, 48, halfHeight),
+      cap: Cap.capDrumGeometry(drum, faceWidth, 3, Constants.CYLINDER_SEGMENTS, halfHeight),
       star: null
     });
     // Globe: disc on the ball, whose equator is the cap ring radius; the real

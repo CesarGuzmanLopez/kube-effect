@@ -45,8 +45,8 @@ Item {
   property bool useDisc: false
   // Drum lid only (CapsPair sets it with useDisc): the rim columns follow the
   // wall arcs so the two meshes share their bottom edge. The floor plate
-  // leaves it off and gets a plain disc.
-  property bool drumRing: false
+  // leaves it off and gets a plain disc with no wall to follow.
+  property bool discFollowsWall: false
   // Folded star (3-4 desktops and odd counts): the lid walks the folded wall
   // (crease gearInner, panel corner gearCorner at gearCornerAngle) and closes
   // the gap up to the ring vertex (gearOuter).
@@ -66,7 +66,7 @@ Item {
 
   // One object with the four arrays; the mesh reads them without re-running
   // the trigonometry.
-  readonly property var capGeometry: useDisc ? (drumRing ? CapGeometry.capDrumGeometry(radius, faceWidth, sides, segments, halfHeight) : CapGeometry.capDiscGeometry(radius, Constants.CAP_DISC_SEGMENTS, halfHeight)) : useGear ? CapGeometry.capGearGeometry(gearInner, gearOuter, gearCorner, gearCornerAngle, sides, halfHeight) : useStar ? CapGeometry.capStarGeometry(starOuter, starInner, starPoints, halfHeight) : CapGeometry.capPolygonGeometry(apothem, faceWidth, sides, halfHeight)
+  readonly property var capGeometry: useDisc ? (discFollowsWall ? CapGeometry.capDrumGeometry(radius, faceWidth, sides, segments, halfHeight) : CapGeometry.capDiscGeometry(radius, Constants.CAP_DISC_SEGMENTS, halfHeight)) : useGear ? CapGeometry.capGearGeometry(gearInner, gearOuter, gearCorner, gearCornerAngle, sides, halfHeight) : useStar ? CapGeometry.capStarGeometry(starOuter, starInner, starPoints, halfHeight) : CapGeometry.capPolygonGeometry(apothem, faceWidth, sides, halfHeight)
 
   property ProceduralMesh mesh: ProceduralMesh {
     primitiveMode: ProceduralMesh.Triangles
