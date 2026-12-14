@@ -292,8 +292,13 @@ Item {
   // a stalled frame cannot jump. The zoom shares that count as a fractional
   // exponent (0.85^0.128), which is what lets both axes run at once.
   function keyTick() {
-    // A drag owns the pose: keys resume when it ends.
-    if (!keyState.any || root.busy) {
+    // A drag owns the pose: keys resume when it ends, from a fresh clock so a
+    // long drag never lands as one big step.
+    if (root.busy) {
+      root.lastKeyMs = Date.now();
+      return;
+    }
+    if (!keyState.any) {
       return;
     }
     // Wall clock, not the frame time: the first tick covers only the time since
@@ -301,7 +306,9 @@ Item {
     const now = Date.now();
     const dt = root.lastKeyMs > 0 ? (now - root.lastKeyMs) / 1000 : 0;
     root.lastKeyMs = now;
-    // Opposite keys cancel: keep the clock fresh but write nothing this frame.
+    // Held keys keep the idle orbit armed even when opposite axes cancel.
+    root.touchIdle();
+    // Opposite keys cancel: write nothing this frame.
     if (keyState.left === keyState.right && keyState.up === keyState.down && keyState.zoomIn === keyState.zoomOut) {
       return;
     }
@@ -313,7 +320,6 @@ Item {
     }
     // Before the write: the Behaviors must not ease it.
     root.keyDriving = true;
-    root.touchIdle();
     root.keyApply(Constants.CAMERA_KEY_STEP_DEG * steps, Math.pow(Constants.CAMERA_ZOOM_STEP, steps));
   }
 
