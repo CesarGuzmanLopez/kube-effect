@@ -113,6 +113,9 @@ Item {
   property bool keyDriving: false
   property double lastInteractMs: 0
   property double lastIdleMs: 0
+  // Hold clock: a press stamps it, so the first tick integrates only the time
+  // since the press and not the down-edge step as well.
+  property double lastKeyMs: 0
   // Distant-state multiplier of safeViewRadius, already resolved (the
   // controller reads no config).
   property real distanceFactor: Constants.DISTANCE_FACTOR_DEFAULT
@@ -264,6 +267,7 @@ Item {
     keyState.zoomIn = false;
     keyState.zoomOut = false;
     root.keyDriving = false;
+    root.lastKeyMs = 0;
   }
 
   // One write for every axis. A tap passes the 5 deg step and the zoom factor;
@@ -277,15 +281,28 @@ Item {
     const azimuth = Constants.nudgeAzimuth(euler.y, horizontal, stepDeg, root.azimuthMin, root.azimuthMax);
     const elevation = Constants.stepElevation(euler.x, vertical, status.minElevation, status.maxElevation, stepDeg);
     root.rotation = Quaternion.fromEulerAngles(elevation, azimuth, 0);
-    root.radius = Constants.stepZoom(root.radius, zoom, root.minRadius, root.maxRadius, zoomFactor);
+    // A rotation key leaves the radius alone: stepZoom with direction 0 would
+    // re-clamp it to minRadius and snap a small distanceFactor in.
+    if (zoom !== 0) {
+      root.radius = Constants.stepZoom(root.radius, zoom, root.minRadius, root.maxRadius, zoomFactor);
+    }
   }
 
   // Per frame: CAMERA_KEY_HOLD_HZ steps per second, dt clamped by holdSteps so
   // a stalled frame cannot jump. The zoom shares that count as a fractional
   // exponent (0.85^0.128), which is what lets both axes run at once.
-  function keyTick(dt) {
+  function keyTick() {
     // A drag owns the pose: keys resume when it ends.
     if (!keyState.any || root.busy) {
+      return;
+    }
+    // Wall clock, not the frame time: the first tick covers only the time since
+    // the press, so the down-edge step is not integrated a second time.
+    const now = Date.now();
+    const dt = root.lastKeyMs > 0 ? (now - root.lastKeyMs) / 1000 : 0;
+    root.lastKeyMs = now;
+    // Opposite keys cancel: keep the clock fresh but write nothing this frame.
+    if (keyState.left === keyState.right && keyState.up === keyState.down && keyState.zoomIn === keyState.zoomOut) {
       return;
     }
     const steps = Constants.holdSteps(dt, Constants.CAMERA_KEY_HOLD_HZ);
@@ -300,8 +317,8 @@ Item {
     root.keyApply(Constants.CAMERA_KEY_STEP_DEG * steps, Math.pow(Constants.CAMERA_ZOOM_STEP, steps));
   }
 
-  // Down edge with nothing else held: ONE step (5 deg / one zoom step), so a
-  // tap reads exactly like the old discrete press; the tick takes over.
+  // Down edge with nothing else held: one immediate step (5 deg / one zoom
+  // step) and no animation; holding then continues at CAMERA_KEY_HOLD_HZ.
   function setKeyHeld(keyCode, down) {
     const held = down === true;
     const wasAny = keyState.any;
@@ -332,7 +349,13 @@ Item {
       root.keyDriving = false;
       return;
     }
-    if (held && !wasAny) {
+    if (!held) {
+      return;
+    }
+    // Each press restarts the hold clock for the next tick.
+    root.lastKeyMs = Date.now();
+    // A drag owns the pose: the step waits for the next activation.
+    if (!wasAny && !root.busy) {
       root.keyDriving = true;
       root.keyApply(Constants.CAMERA_KEY_STEP_DEG, Constants.CAMERA_ZOOM_STEP);
     }
@@ -426,7 +449,7 @@ Item {
   // tick, not the key repeat rate, decides both speed and smoothness.
   FrameAnimation {
     running: keyState.any && effect.activated
-    onTriggered: root.keyTick(frameTime)
+    onTriggered: root.keyTick()
   }
 
   QtObject {

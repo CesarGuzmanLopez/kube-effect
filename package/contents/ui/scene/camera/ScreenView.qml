@@ -425,8 +425,27 @@ Item {
   }
 
   // A lost key must not leave the view turning: focus loss clears every axis.
-  onActiveFocusChanged: if (!activeFocus)
-    cameraController.releaseKeys()
+  // Item.activeFocus is not enough: a child taking focus (the drag handler
+  // calls forceActiveFocus) clears it and it never comes back, so the guard
+  // reads the window's focus item and counts anything inside the view.
+  function viewHasFocus() {
+    let item = root.Window.window !== null && root.Window.window !== undefined ? root.Window.window.activeFocusItem : null;
+    while (item !== null && item !== undefined) {
+      if (item === root) {
+        return true;
+      }
+      item = item.parent;
+    }
+    return false;
+  }
+  Connections {
+    target: root.Window.window
+    function onActiveFocusItemChanged() {
+      if (!root.viewHasFocus()) {
+        cameraController.releaseKeys();
+      }
+    }
+  }
 
   Keys.onEscapePressed: effect.deactivate()
   Keys.onLeftPressed: cameraController.rotateToLeft()

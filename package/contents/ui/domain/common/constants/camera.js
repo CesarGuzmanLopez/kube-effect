@@ -236,9 +236,9 @@ const CAMERA_KEY_STEP_DEG = 5;
 const CAMERA_ZOOM_STEP = 0.85;
 
 // A held key does not wait for the compositor's key rate: the controller ticks
-// it CAMERA_KEY_HOLD_HZ times per second (8 * 5 deg = 40 deg/s). The one
-// immediate step on the down edge stays CAMERA_KEY_STEP_DEG, so a tap reads
-// exactly like a single press.
+// it CAMERA_KEY_HOLD_HZ times per second (8 * 5 deg = 40 deg/s). The down edge
+// applies one immediate CAMERA_KEY_STEP_DEG step first, then the tick continues
+// from the press clock, so only the time after the press is integrated.
 const CAMERA_KEY_HOLD_HZ = 8;
 // Longest frame the hold tick integrates: a stalled frame cannot jump.
 const CAMERA_KEY_HOLD_DT_MAX = 0.1;

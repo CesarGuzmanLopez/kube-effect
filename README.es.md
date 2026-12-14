@@ -123,12 +123,12 @@ Activar Kube Effect*.
 | Intro / Espacio | cambiar al escritorio centrado |
 | Esc | cerrar |
 
-Una pulsación corta gira un paso de 5°. Mantén la tecla y sigue avanzando a 8
-pasos por segundo (40°/s) tras ese primer paso. Las teclas se combinan: giro,
-inclinación y zoom a la vez, y las opuestas se anulan. Izquierda/Derecha se
-detienen en los bordes de una forma limitada sin saltar a la cara siguiente.
-El cubo sale solo en la pantalla donde lo activaste, y un clic en otra lo
-cierra.
+Una pulsación corta aplica un paso inmediato: 5° con h/l/j/k y un paso de zoom
+con Arriba/Abajo, sin animación. Mantén la tecla y sigue a 8 pasos por segundo
+(40°/s). Las teclas se combinan: giro, inclinación y zoom a la vez, y las
+opuestas se anulan. Izquierda/Derecha se detienen en los bordes de una forma
+limitada sin saltar a la cara siguiente. El cubo sale solo en la pantalla donde
+lo activaste, y un clic en otra lo cierra.
 
 ## Ajustes
 
