@@ -408,8 +408,12 @@ nombres/orden/índices y un solo juego de resolvers alimenta ambos lados.
   delegate), una vez por activación por subsistema, con línea `kube-effect:`.
 - **Teclas de cámara**: mantener = `CAMERA_KEY_HOLD_HZ` (8) pasos/s (40°/s)
   desde la pulsación; combinan (h+k diagonal, h+l se anula, h+Arriba gira y
-  hace zoom); pulsación corta = un paso inmediato, sin animación, de
-  `CAMERA_KEY_STEP_DEG` (5°) o `CAMERA_ZOOM_STEP` (0.85^pasos en el zoom).
+  hace zoom); `w`/`s` son el zoom mantenido de Arriba/Abajo y `a`/`d` el paso
+  discreto de escritorio de Izquierda/Derecha; pulsación corta = un paso
+  inmediato, sin animación, de `CAMERA_KEY_STEP_DEG` (5°) o
+  `CAMERA_ZOOM_STEP` (0.85^pasos en el zoom). Mantener las teclas cuenta como
+  giro (`turning` incluye `keyDriving`): caras y capas se atenúan y el fondo
+  se oscurece como con el arrastre, y vuelven a opacas al soltar o cancelar.
 
 Defaults de fábrica relevantes (fuente única: `main.xml`): forma Polygon;
 `Background=Image` con `SkyBox` vacío → HDRI incluido;
@@ -436,8 +440,8 @@ no pintan nada).
 | Meta+C | abrir/cerrar (reasignable; Meta+Shift+C en el anidado) |
 | h / l | girar a izquierda / derecha |
 | j / k | inclinar abajo / arriba |
-| Izquierda / Derecha | escritorio anterior / siguiente (cicla caras reales; para en los bordes de una forma limitada) |
-| Arriba / Abajo | zoom acercar / alejar (dentro de minRadius/maxRadius) |
+| Izquierda / Derecha o a / d | escritorio anterior / siguiente (cicla caras reales; para en los bordes de una forma limitada) |
+| Arriba / Abajo o w / s | zoom acercar / alejar (dentro de minRadius/maxRadius; w/s son el zoom mantenido de Arriba/Abajo) |
 | Intro / Espacio | centrar en el escritorio seleccionado |
 | Esc | cerrar |
 

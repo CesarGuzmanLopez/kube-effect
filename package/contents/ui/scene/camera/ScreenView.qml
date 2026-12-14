@@ -469,17 +469,34 @@ Item {
   // Ctrl/Alt/Meta combos stay untouched. `Keys` has no per-letter signals, so
   // the letters go through the generic handler and event.key.
   Keys.onPressed: event => {
-    if (event.isAutoRepeat || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+    if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) {
       return;
     }
-    switch (event.key) {
+    // a/d are the desktop step, exactly like Left/Right (they repeat with the
+    // key like the arrow handlers do).
+    if (event.key === Qt.Key_A) {
+      cameraController.rotateToLeft();
+      event.accepted = true;
+      return;
+    }
+    if (event.key === Qt.Key_D) {
+      cameraController.rotateToRight();
+      event.accepted = true;
+      return;
+    }
+    if (event.isAutoRepeat) {
+      return;
+    }
+    // w/s are the Up/Down held zoom.
+    const heldKey = event.key === Qt.Key_W ? Qt.Key_Up : event.key === Qt.Key_S ? Qt.Key_Down : event.key;
+    switch (heldKey) {
     case Qt.Key_H:
     case Qt.Key_L:
     case Qt.Key_K:
     case Qt.Key_J:
     case Qt.Key_Up:
     case Qt.Key_Down:
-      cameraController.setKeyHeld(event.key, true);
+      cameraController.setKeyHeld(heldKey, true);
       event.accepted = true;
       break;
     default:
@@ -491,14 +508,15 @@ Item {
     if (event.isAutoRepeat) {
       return;
     }
-    switch (event.key) {
+    const heldKey = event.key === Qt.Key_W ? Qt.Key_Up : event.key === Qt.Key_S ? Qt.Key_Down : event.key;
+    switch (heldKey) {
     case Qt.Key_H:
     case Qt.Key_L:
     case Qt.Key_K:
     case Qt.Key_J:
     case Qt.Key_Up:
     case Qt.Key_Down:
-      cameraController.setKeyHeld(event.key, false);
+      cameraController.setKeyHeld(heldKey, false);
       event.accepted = true;
       break;
     default:

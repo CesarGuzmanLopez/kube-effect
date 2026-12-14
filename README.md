@@ -115,13 +115,13 @@ Toggle Kube Effect*.
 | Meta+C | open / close (rebindable) |
 | h / l | turn left / right |
 | j / k | tilt down / up |
-| Left / Right | previous / next desktop |
-| Up / Down | zoom in / out |
+| Left / Right or a / d | previous / next desktop |
+| Up / Down or w / s | zoom in / out (held) |
 | Enter / Space | switch to the centred desktop |
 | Esc | close |
 
 A tap applies one immediate step: 5° for h/l/j/k and one zoom step for
-Up/Down, with no animation. Keep the key held and it continues at 8 steps per
+Up/Down (or w/s), with no animation. Keep the key held and it continues at 8 steps per
 second (40°/s). The keys combine: turn, tilt and zoom at once; opposite keys
 cancel. Left/Right stop at the edges of a limited shape instead of wrapping to
 the next face. The cube opens only on the screen where you activated it, and a

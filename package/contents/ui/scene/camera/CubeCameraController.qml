@@ -82,9 +82,10 @@ Item {
     root.idleDriving = true;
     root.rotation = Quaternion.fromEulerAngles(euler.x, next, euler.z);
   }
-  // keyDriving: a held key drives the pose frame by frame (see keyTick), so
-  // its writes must not pulse the faces either.
-  readonly property bool turning: root.busy || (rotationAnimation.running && !root.transitionInhibit && !root.idleDriving && !root.keyDriving)
+  // keyDriving: a held key drives the pose frame by frame (see keyTick). It
+  // counts as turning (faces fade and the background dims like a drag) and
+  // keeps the Behavior from easing its writes.
+  readonly property bool turning: root.busy || root.keyDriving || (rotationAnimation.running && !root.transitionInhibit && !root.idleDriving && !root.keyDriving)
 
   required property Camera viewCamera
   // The solid every formula measures.
@@ -308,14 +309,17 @@ Item {
     root.lastKeyMs = now;
     // Held keys keep the idle orbit armed even when opposite axes cancel.
     root.touchIdle();
-    // Opposite keys cancel: write nothing this frame.
+    // Opposite keys cancel: write nothing this frame and stop counting as
+    // turning, so the faces return opaque.
     if (keyState.left === keyState.right && keyState.up === keyState.down && keyState.zoomIn === keyState.zoomOut) {
+      root.keyDriving = false;
       return;
     }
     const steps = Constants.holdSteps(dt, Constants.CAMERA_KEY_HOLD_HZ);
     // A zero/garbage frame is a no-op: the step helpers fall back to the tap
     // step, which would jump instead of doing nothing.
     if (steps <= 0) {
+      root.keyDriving = false;
       return;
     }
     // Before the write: the Behaviors must not ease it.

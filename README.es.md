@@ -118,13 +118,13 @@ Activar Kube Effect*.
 | Meta+C | abrir / cerrar (reasignable) |
 | h / l | girar a izquierda / derecha |
 | j / k | inclinar abajo / arriba |
-| Izquierda / Derecha | escritorio anterior / siguiente |
-| Arriba / Abajo | acercar / alejar el zoom |
+| Izquierda / Derecha o a / d | escritorio anterior / siguiente |
+| Arriba / Abajo o w / s | acercar / alejar el zoom (mantenido) |
 | Intro / Espacio | cambiar al escritorio centrado |
 | Esc | cerrar |
 
 Una pulsación corta aplica un paso inmediato: 5° con h/l/j/k y un paso de zoom
-con Arriba/Abajo, sin animación. Mantén la tecla y sigue a 8 pasos por segundo
+con Arriba/Abajo (o w/s), sin animación. Mantén la tecla y sigue a 8 pasos por segundo
 (40°/s). Las teclas se combinan: giro, inclinación y zoom a la vez, y las
 opuestas se anulan. Izquierda/Derecha se detienen en los bordes de una forma
 limitada sin saltar a la cara siguiente. El cubo sale solo en la pantalla donde
