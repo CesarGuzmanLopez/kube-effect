@@ -105,6 +105,19 @@ TestCase {
     compare(Globe.globeSegU(0), Globe.globeSegU(1));
   }
 
+  function test_silhouette_density_matches_the_drum() {
+    // The ball's outline is its column count: a lune spends the same columns
+    // as a drum face, so N lunes cover the turn at the drum's density and the
+    // sphere never facets more than the drum wall it sits next to.
+    for (const n of [1, 2, 3, 4, 5, 6, 8, 10, 12]) {
+      const columns = n * Globe.globeSegU(n);
+      const radius = Constants.globeRadius(n, 1600, 0);
+      verify(columns >= 64, "columns N=" + n);
+      // Sagitta of one chord on the silhouette, in px: sub-pixel everywhere.
+      verify(radius * (1 - Math.cos(Math.PI / columns)) < 1, "sagitta N=" + n + " columns=" + columns);
+    }
+  }
+
   function test_band_half_height_is_the_lune_rim() {
     // The interior height of the sphere is the band, not the ball radius:
     // R*sin(pi/2 - capHalf) = R*(1 - GlobeCapShare/100). The cap switches are

@@ -11,8 +11,17 @@
 // wrong mapping cannot hide in the QML layer.
 
 .import "../scalars.js" as Scalars
+.import "../constants/cylinder.js" as CylinderConstants
 
 const num = Scalars.num;
+
+// Ring step of a polar cap, in radians (cylinder.js owns the degrees): the row
+// count follows the cap's own curvature, so the silhouette facet never grows
+// with GlobeCapShare.
+const CAP_ROW_STEP = CylinderConstants.GLOBE_CAP_ROW_DEG * Math.PI / 180;
+// Enough rows to stay sub-pixel, never a degenerate or runaway ring.
+const CAP_ROWS_MIN = 2;
+const CAP_ROWS_MAX = 40;
 
 const KIND = {
   Polygon: "polygon",
@@ -41,9 +50,19 @@ function plan(kind, values) {
     starOuter: Math.max(0, num(values.starOuter, 0)),
     starInner: Math.max(0, num(values.starInner, 0)),
     halfSpan: num(values.halfSpan, 0),
+    // Polar cap rows band edge -> pole (globe only; 0 elsewhere).
+    rows: Math.floor(num(values.rows, 0)),
     halfHeight: Math.max(0, num(values.halfHeight, 0)),
     y: num(values.y, 0)
   };
+}
+
+// Rows from the band edge to the pole: the cap half angle from the lune half
+// span (they add up to the quarter turn) over a constant angular step.
+function capRows(halfSpan) {
+  const edge = Math.min(Math.PI / 2, Math.max(0, num(halfSpan, 0)));
+  const cap = Math.PI / 2 - edge;
+  return Math.max(CAP_ROWS_MIN, Math.min(CAP_ROWS_MAX, Math.ceil(cap / CAP_ROW_STEP)));
 }
 
 // Cap plan for one solid. The sphere wins: its polar ring closes the reserved
@@ -57,6 +76,7 @@ function capPlan(inputs) {
     return plan(KIND.Globe, {
       radius: source.globeRadius,
       halfSpan: source.globeHalfSpan,
+      rows: capRows(source.globeHalfSpan),
       faceWidth: source.faceWidth,
       halfHeight: halfHeight,
       y: 0

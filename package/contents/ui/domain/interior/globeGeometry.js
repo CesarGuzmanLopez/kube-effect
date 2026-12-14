@@ -27,11 +27,13 @@ function globeFaces(count) {
   return Math.max(1, Math.floor(isFiniteNumber(Number(count)) ? Number(count) : 1));
 }
 
-// Columns of one lune: ~2 deg at the equator split over the N lunes, kept
-// even so the cap ring lands on the lune vertices (watertight seam). At
-// ~4 us per vertex this budget keeps a rebuild within a frame.
+// Columns of one lune: the drum's own silhouette density (CYLINDER_SEGMENTS
+// per face, i.e. ~1.9 deg of turn per column) split over the N lunes, kept
+// even so the cap ring lands on the lune vertices (watertight seam). The
+// 64-per-lune ceiling bounds the rebuild at ~3.3 k vertices for the common
+// 3-4 desktop counts; the 8 column floor keeps the 32+ desktop grid sane.
 function globeSegU(count) {
-  return Math.min(64, Math.max(8, 2 * Math.floor(32 / globeFaces(count))));
+  return Math.min(64, Math.max(8, 2 * Math.floor(96 / globeFaces(count))));
 }
 
 // Equatorial band floor: half a radius below the equator, where the sphere

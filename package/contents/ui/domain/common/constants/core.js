@@ -98,6 +98,8 @@ function holdSteps(dtSeconds, hz) { return CameraMod.holdSteps(dtSeconds, hz); }
 // --- cylinder ---
 const CYLINDER_SEGMENTS = CylinderMod.CYLINDER_SEGMENTS;
 const GLOBE_SEGMENTS_U = CylinderMod.GLOBE_SEGMENTS_U;
+const CAP_DISC_SEGMENTS = CylinderMod.CAP_DISC_SEGMENTS;
+const GLOBE_CAP_ROW_DEG = CylinderMod.GLOBE_CAP_ROW_DEG;
 const DEFAULT_GLOBE_CAP_SHARE = CylinderMod.DEFAULT_GLOBE_CAP_SHARE;
 const GLOBE_CAP_SHARE_MIN = CylinderMod.GLOBE_CAP_SHARE_MIN;
 const GLOBE_CAP_SHARE_MAX = CylinderMod.GLOBE_CAP_SHARE_MAX;

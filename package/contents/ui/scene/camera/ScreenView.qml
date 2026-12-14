@@ -301,10 +301,15 @@ Item {
     // The panorama re-decodes per activation (KWin destroys the SceneView).
     environment: SceneEnvironment {
       backgroundMode: hull.skyBoxImageReady ? SceneEnvironment.SkyBox : SceneEnvironment.Transparent
-      // MSAA at High smooths edges in motion; ProgressiveAA degrades while
-      // turning and ExtendedSceneEnvironment adds a module and a pass.
+      // MSAA at VeryHigh (8 samples, Qt docs) smooths the polygon silhouettes
+      // in motion; ProgressiveAA degrades while turning and
+      // ExtendedSceneEnvironment adds a module and a pass. Measured on a
+      // 1600x900 nested compositor, 3 faces and the cube open: High 4x =
+      // 0.58 ms renderTime / 16.6 ms frameTime, VeryHigh 8x = 0.70 ms /
+      // 16.9 ms (NoAA bracket 0.66 ms), so 8x costs ~0.1 ms of renderTime and
+      // holds 60 fps.
       antialiasingMode: SceneEnvironment.MSAA
-      antialiasingQuality: SceneEnvironment.High
+      antialiasingQuality: SceneEnvironment.VeryHigh
       lightProbe: Texture {
         source: hull.skyBoxImageReady && root.drawOnThisScreen ? root.backgroundImageSource : ""
         minFilter: Texture.Linear

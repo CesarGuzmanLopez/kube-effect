@@ -7,11 +7,12 @@
 .import "../common/geometry/layerGeometry.js" as LayerGeometry
 
 // Pure cap mesh generators behind CapMesh.qml: inscribed N-gon, corner chord
-// ring, drum disc, folded-star gear and point-star lid. Contract: flat XZ
-// mesh at y = 0 centred on the node origin, normals (0, 1, 0), CCW fan from
-// +Y, planar UVs 0.5 + x/(2*uvRadius) and 0.5 + z/(2*uvRadius). halfHeight
-// only guards validity; the node offsets each cap. Degenerate input answers
-// EMPTY arrays.
+// ring, drum lid (a plain disc on the plate, or the wall's own columns on the
+// drum), folded-star gear and point-star lid. Contract: flat XZ mesh at
+// y = 0 centred on the node origin, normals (0, 1, 0), CCW fan from +Y,
+// planar UVs 0.5 + x/(2*uvRadius) and 0.5 + z/(2*uvRadius). halfHeight only
+// guards validity; the node offsets each cap. Degenerate input answers EMPTY
+// arrays.
 
 // Finite guard for raw kwinrc entries, which can arrive as strings.
 const isFiniteNumber = LayerGeometry.isFiniteNumber;
@@ -19,6 +20,10 @@ const isFiniteNumber = LayerGeometry.isFiniteNumber;
 // betaFace an ulp below halfStep would emit a sliver triangle; this snaps it
 // onto the inscribed N-gon.
 const CAP_BETA_TOL = 1e-9;
+
+// A ring span within this of its slot is glued: the faces share their
+// boundary column and it is emitted once (no zero-length segment).
+const RING_GLUE_TOL = 1e-9;
 
 // Triangle fan shared by every generator: centre vertex 0 plus m ring
 // vertices at azimuths `alphas` on radii `radii` (one number or one per
@@ -173,9 +178,57 @@ function capStarGeometry(outerRadius, innerRadius, points, halfHeight) {
   return capFanGeometry(radii, alphas, outer);
 }
 
+// Azimuths of a closing ring built from the WALL it caps, in wall order:
+// every face contributes the same columns as its arc mesh (span = W/R around
+// its own slot), so the ring vertices land on the wall's bottom row and the
+// seam is watertight instead of leaving a sub-pixel crack at every face edge,
+// while the ring still closes the whole turn over the desktop slits. Glued
+// faces (gap 0) share their boundary column, emitted once. Values are radians
+// in slot order and may start below 0 (sin/cos wrap). Degenerate input
+// answers an empty list.
+function capRingAlphas(faces, faceWidth, radius, columns) {
+  const count = Math.floor(Number(faces));
+  const width = Number(faceWidth);
+  const r = Number(radius);
+  const segs = Math.floor(Number(columns));
+  if (!isFiniteNumber(count) || count < 1 || !isFiniteNumber(width) || width <= 0 || !isFiniteNumber(r) || r <= 0 || !isFiniteNumber(segs) || segs < 1) {
+    return [];
+  }
+  const slot = (2 * Math.PI) / count;
+  const span = width / r;
+  const glued = slot - span <= RING_GLUE_TOL;
+  const alphas = [];
+  for (let k = 0; k < count; ++k) {
+    const last = glued ? segs - 1 : segs;
+    for (let i = 0; i <= last; ++i) {
+      alphas.push(k * slot + (i / segs - 0.5) * span);
+    }
+  }
+  return alphas;
+}
+
+// Drum lid: the disc that closes the drum, with its rim on the wall's own arc
+// columns (capRingAlphas) so the wall and the cap share their bottom edge and
+// the silhouette follows the wall tessellation. Same fan/UV contract as
+// capDiscGeometry; the radius is the drum radius, unchanged.
+function capDrumGeometry(radius, faceWidth, faces, columns, halfHeight) {
+  const r = Number(radius);
+  const h = Number(halfHeight);
+  const alphas = capRingAlphas(faces, faceWidth, r, columns);
+  if (alphas.length < 3 || !isFiniteNumber(r) || r <= 0 || !isFiniteNumber(h) || h <= 0) {
+    return {
+      positions: [],
+      normals: [],
+      uvs: [],
+      indexes: []
+    };
+  }
+  return capFanGeometry(r, alphas, r);
+}
+
 // Disc in the XZ plane, fan-triangulated from the centre (closes the empty
-// wedges of a polygon cap too). `segments` follows the arc mesh, no
-// half-step offset.
+// wedges of a polygon cap too). `segments` is one full turn: no half-step
+// offset, and no wall to follow here (the floor plate, a bare lid).
 function capDiscGeometry(radius, segments, halfHeight) {
   const r = Number(radius);
   const rawSegments = Number(segments);

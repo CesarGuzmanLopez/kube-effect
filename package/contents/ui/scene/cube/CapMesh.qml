@@ -9,7 +9,8 @@
 
 // capGeometry.js contract: y = 0 vertices, +Y normals, CCW seen from +Y,
 // planar UVs, no vertex past the face planes or corners. The silhouette is
-// the disc (CYLINDER_SEGMENTS like the arc), the folded-star gear (ring
+// the drum lid (rim on the wall's own arc columns, watertight seam), the
+// plain disc (CAP_DISC_SEGMENTS, the floor plate), the folded-star gear (ring
 // corners + crease), the point-star outline (outer points + notches) or the
 // N-gon with gap chords.
 
@@ -38,9 +39,14 @@ Item {
   property real faceWidth: 0
   property real radius: 0
   property real halfHeight: 0
+  // Columns per face of the drum lid, same count as the arc mesh.
   property int segments: Constants.CYLINDER_SEGMENTS
   // Follows cube.cylinderActive: disc over the drum, N-gon over the polygon.
   property bool useDisc: false
+  // Drum lid only (CapsPair sets it with useDisc): the rim columns follow the
+  // wall arcs so the two meshes share their bottom edge. The floor plate
+  // leaves it off and gets a plain disc.
+  property bool drumRing: false
   // Folded star (3-4 desktops and odd counts): the lid walks the folded wall
   // (crease gearInner, panel corner gearCorner at gearCornerAngle) and closes
   // the gap up to the ring vertex (gearOuter).
@@ -60,7 +66,7 @@ Item {
 
   // One object with the four arrays; the mesh reads them without re-running
   // the trigonometry.
-  readonly property var capGeometry: useDisc ? CapGeometry.capDiscGeometry(radius, segments, halfHeight) : useGear ? CapGeometry.capGearGeometry(gearInner, gearOuter, gearCorner, gearCornerAngle, sides, halfHeight) : useStar ? CapGeometry.capStarGeometry(starOuter, starInner, starPoints, halfHeight) : CapGeometry.capPolygonGeometry(apothem, faceWidth, sides, halfHeight)
+  readonly property var capGeometry: useDisc ? (drumRing ? CapGeometry.capDrumGeometry(radius, faceWidth, sides, segments, halfHeight) : CapGeometry.capDiscGeometry(radius, Constants.CAP_DISC_SEGMENTS, halfHeight)) : useGear ? CapGeometry.capGearGeometry(gearInner, gearOuter, gearCorner, gearCornerAngle, sides, halfHeight) : useStar ? CapGeometry.capStarGeometry(starOuter, starInner, starPoints, halfHeight) : CapGeometry.capPolygonGeometry(apothem, faceWidth, sides, halfHeight)
 
   property ProceduralMesh mesh: ProceduralMesh {
     primitiveMode: ProceduralMesh.Triangles

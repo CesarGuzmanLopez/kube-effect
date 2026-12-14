@@ -24,6 +24,7 @@
 
 import QtQuick
 import "../package/contents/ui/domain/common/constants/core.js" as Constants
+import "../package/contents/ui/domain/common/geometry/capPlan.js" as CapPlan
 import "../package/contents/ui/domain/common/geometry/floorGeometry.js" as FloorGeo
 import "../package/contents/ui/domain/common/geometry/wallGeometry.js" as Wall
 import "../package/contents/ui/domain/interior/arcGeometry.js" as Arc
@@ -145,7 +146,17 @@ Window {
 
     const capsOn = !sheet && !(isStar && count < 3);
     if (isGlobe) {
-      const cap = Globe.globeCapGeometry(ball, Globe.globeLuneHalfSpan(Constants.DEFAULT_GLOBE_CAP_SHARE), faceW, faces, Globe.globeSegU(faces), 8);
+      const halfSpan = Globe.globeLuneHalfSpan(Constants.DEFAULT_GLOBE_CAP_SHARE);
+      // Row count from the cap plan (the same number CapsPair binds), not a
+      // fixed 8: the dump shows the real ring density.
+      const capRows = CapPlan.capPlan({
+        globeActive: true,
+        globeRadius: ball,
+        globeHalfSpan: halfSpan,
+        faceWidth: faceW,
+        halfHeight: ball
+      }).rows;
+      const cap = Globe.globeCapGeometry(ball, halfSpan, faceW, faces, Globe.globeSegU(faces), capRows);
       for (let t = 0; t < cap.indexes.length; t += 3) {
         const tri = [cap.indexes[t], cap.indexes[t + 1], cap.indexes[t + 2]].map(k => cap.positions[k]);
         tris.push({ p: tri, c: capTint });
@@ -156,7 +167,11 @@ Window {
       // ring vertex). Point star: the 2N
       // outline itself. Every other shape: the flat lid (disc or the face
       // N-gon).
-      const lid = starFolded ? Cap.capGearGeometry(foldInner, foldOuter, foldCorner, foldCornerAngle, slots, half) : starPoint ? Cap.capStarGeometry(pointOuter, pointInner, slots, half) : isCyl ? Cap.capDiscGeometry(drum, 48, half) : Cap.capPolygonGeometry(apothem, faceW, slots, half);
+      // The drum lid is the same generator Cube draws: its rim rides the wall
+      // arcs (32 columns here, like the arcs above), so a seam gap or a cap
+      // overhang shows up in the dump instead of hiding behind a coarser
+      // polygon.
+      const lid = starFolded ? Cap.capGearGeometry(foldInner, foldOuter, foldCorner, foldCornerAngle, slots, half) : starPoint ? Cap.capStarGeometry(pointOuter, pointInner, slots, half) : isCyl ? Cap.capDrumGeometry(drum, faceW, slots, 32, half) : Cap.capPolygonGeometry(apothem, faceW, slots, half);
       for (let t = 0; t < lid.indexes.length; t += 3) {
         const tri = [lid.indexes[t], lid.indexes[t + 1], lid.indexes[t + 2]].map(k => lid.positions[k]);
         tris.push({ p: tri.map(p => ({ x: p.x, y: half, z: p.z })), c: capTint });

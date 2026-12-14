@@ -115,6 +115,55 @@ TestCase {
     }
   }
 
+  function test_cap_rows_follow_the_cap_curvature() {
+    // The polar cap is the ball's silhouette over the poles, so its row count
+    // comes from the cap angle (capPlan.js), not from a fixed number: the
+    // facet must stay sub-pixel whatever GlobeCapShare the user picks, at
+    // every desktop count.
+    const shares = [0, 17.5, Constants.DEFAULT_GLOBE_CAP_SHARE, 50, 70, Constants.GLOBE_CAP_SHARE_MAX];
+    for (const share of shares) {
+      const halfSpan = Globe.globeLuneHalfSpan(share);
+      const plan = CapPlan.capPlan({
+        globeActive: true,
+        faceWidth: faceWidth,
+        globeRadius: ball,
+        globeHalfSpan: halfSpan,
+        halfHeight: ball
+      });
+      compare(plan.rows > 0, true, "rows share=" + share);
+      const capHalf = Globe.globeCapHalfAngle(share);
+      for (const n of [3, 10]) {
+        const radius = Constants.globeRadius(n, faceWidth, 0);
+        const facet = radius * (1 - Math.cos(capHalf / plan.rows / 2));
+        verify(facet < 1, "cap facet share=" + share + " N=" + n + " rows=" + plan.rows + " facet=" + facet);
+      }
+    }
+    // The factory share keeps the measured 16 rows; the schema maximum asks
+    // for more (the ring is coarser per degree there, not per pixel).
+    const factory = CapPlan.capPlan({
+      globeActive: true,
+      faceWidth: faceWidth,
+      globeRadius: ball,
+      globeHalfSpan: globeHalfSpan,
+      halfHeight: ball
+    });
+    compare(factory.rows, 16);
+    const widest = CapPlan.capPlan({
+      globeActive: true,
+      faceWidth: faceWidth,
+      globeRadius: ball,
+      globeHalfSpan: Globe.globeLuneHalfSpan(Constants.GLOBE_CAP_SHARE_MAX),
+      halfHeight: ball
+    });
+    compare(widest.rows, 28);
+    // Only the sphere has a cap ring: every flat lid answers 0.
+    for (const item of cases()) {
+      if (item.kind !== "globe") {
+        compare(CapPlan.capPlan(item.plan).rows, 0, item.name);
+      }
+    }
+  }
+
   function test_globe_without_its_mesh_keeps_the_flat_lid() {
     // Shape intent is Globe but the lune mesh failed: wall and cap plan both
     // fall back to the flat polygon solid (apothem, H/2, N-gon lid).

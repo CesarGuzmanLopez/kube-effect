@@ -14,9 +14,25 @@ const finiteOr = Helpers.finiteOr;
 // Fixed segment count per arc (64; the mesh rebuilds only on (W, H, R)).
 const CYLINDER_SEGMENTS = 64;
 
-// Globe default column count; Cube.qml shares it out over the lunes
-// (segmentsU = clamp(2*floor(GLOBE_SEGMENTS_U / 2 / N), 8, 64)).
+// Globe default column count (a holder default until Cube.qml shares it out
+// over the lunes): segmentsU = clamp(2*floor(96 / N), 8, 64), so N lunes cover
+// the turn at the drum's own density (64 columns per face on a 3-slot ring)
+// and a single lune never asks for more than 64.
 const GLOBE_SEGMENTS_U = 64;
+
+// Angular step of one polar cap's rings (degrees). The cap IS the ball's
+// silhouette over the poles, so the rows follow the curvature instead of a
+// fixed count: the facet stays ~R*(1-cos(step/2)) whatever the share, and the
+// factory 35 % share lands on 16 rows (0.28 px at a 3 desktop radius; 8 rows
+// left 1.1 px).
+const GLOBE_CAP_ROW_DEG = 3.1;
+
+// Closing DISC (drum lid without a wall to match, floor plate): segments of
+// ONE full turn. The drum wall spends CYLINDER_SEGMENTS per face, so a
+// regular polygon at the same count would be N times coarser per turn (a
+// 3-slot drum: 5.6 deg per chord, 0.92 px of sagitta at 764 px radius). 192
+// keeps the sagitta under 0.7 px even on a 600 % floor plate (~4600 px).
+const CAP_DISC_SEGMENTS = 192;
 
 // GlobeCapShare: percentage of the SPHERE'S AREA the two polar caps take
 // together; the cap half-angle is acos(1 - share/100), so 0 closes the band at

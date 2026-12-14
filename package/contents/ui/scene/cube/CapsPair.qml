@@ -141,6 +141,8 @@ Node {
       item.segments = Qt.binding(() => Constants.CYLINDER_SEGMENTS);
       item.halfHeight = Qt.binding(() => pair.plan.halfHeight);
       item.useDisc = Qt.binding(() => pair.plan.useDisc);
+      // Drum lid: rim on the wall's arc columns (watertight face/cap seam).
+      item.drumRing = Qt.binding(() => pair.plan.useDisc);
     }
   }
   // Loader.Ready can still hand a transient null item (guard).
@@ -163,6 +165,8 @@ Node {
       item.faceWidth = Qt.binding(() => pair.plan.faceWidth);
       item.count = Qt.binding(() => pair.solid.globeCount);
       item.columns = Qt.binding(() => pair.solid.globeSegU);
+      // Ring rows follow the cap's curvature (capPlan.js), never a fixed count.
+      item.segmentsV = Qt.binding(() => pair.plan.rows);
       item.capsOn = Qt.binding(() => pair.solid.globeCapsOn);
     }
   }
