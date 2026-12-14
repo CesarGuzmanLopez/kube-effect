@@ -4,9 +4,10 @@
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 
-// Atlantis water model (pure JS): CPU swell of 3 long directional sines (no
-// Gerstner, amplitude <= 1 % of the column, wall-attenuated), containment
-// helpers, and the subdivided sheet grid with its LOD. The sheet stays level.
+// Atlantis water model (pure JS): GPU swell uniforms (two long directional
+// sines plus one short detail sine, no Gerstner, amplitude <= 1 % of the
+// column, wall-attenuated), containment helpers, and the subdivided sheet
+// grid with its LOD. The sheet stays level.
 
 .import "../common/geometry/layerGeometry.js" as LayerGeometry
 .import "../common/geometry/wallGeometry.js" as WallGeo
@@ -14,10 +15,11 @@
 
 const finiteOr = LayerGeometry.finiteOr;
 
-// Wavelengths relative to the x footprint diameter (short waves alias on
-// the coarse grid); the sine shares sum 0.9.
-const WAVE_L = [0.40, 0.30, 0.45];
-const WAVE_SHARE = [0.4, 0.3, 0.2];
+// Wavelengths relative to the x footprint diameter: two long directional
+// sines (big swell) and one short detail sine. The shares sum 0.9, the same
+// ceiling as waveAmplitudeBound().
+const WAVE_L = [0.40, 0.30, 0.14];
+const WAVE_SHARE = [0.45, 0.30, 0.15];
 const WAVE_DIR = [0, 50, 115];
 const WAVE_PHASE = [0.0, 1.7, 3.9];
 const WAVE_SPEED = 60;
@@ -27,42 +29,6 @@ const clamp = Scalars.clamp;
 function smoothstep(edge0, edge1, x) {
   const t = clamp((x - edge0) / (edge1 - edge0 || 1), 0, 1);
   return t * t * (3 - 2 * t);
-}
-
-function waveComponents(diameter, ampTotal, speed) {
-  const d = finiteOr(diameter);
-  const a = finiteOr(ampTotal);
-  const s = finiteOr(speed);
-  const dia = d === null || d <= 0 ? 100 : d;
-  const amp = a === null || a < 0 ? 0 : a;
-  const spd = s === null ? 0.5 : clamp(s, 0, 2);
-  const out = [];
-  for (let i = 0; i < 3; i++) {
-    const L = WAVE_L[i] * dia;
-    const k = 2 * Math.PI / L;
-    const rad = WAVE_DIR[i] * Math.PI / 180;
-    out.push({
-      k: k,
-      A: amp * WAVE_SHARE[i],
-      dx: Math.cos(rad),
-      dz: Math.sin(rad),
-      omega: k * WAVE_SPEED * spd,
-      phi: WAVE_PHASE[i]
-    });
-  }
-  return out;
-}
-
-// Vertical swell offset at precomputed D_i.p dot products.
-function waveHeight(dots, t, comp) {
-  const pt = finiteOr(t);
-  const tt = pt === null ? 0 : pt;
-  let h = 0;
-  for (let i = 0; i < comp.length; i++) {
-    const c = comp[i];
-    h += c.A * Math.sin(c.k * dots[i] - c.omega * tt + c.phi);
-  }
-  return h;
 }
 
 // Amplitude budget: knob % mapped x0.12, hard-capped at 1 % of the column.
@@ -77,6 +43,44 @@ function waveAmplitudeTotal(usableHeight, ampPct) {
 function waveAmplitudeBound(ampTotal) {
   const a = finiteOr(ampTotal);
   return (a === null || a < 0 ? 0 : a) * 0.9;
+}
+
+// Uniform payload for the vertex shader swell: wave numbers, amplitudes,
+// direction components, angular speeds, phases and the hard displacement
+// bound (0.9 * amp). diameter uses the same scale as waterGridGeometry.
+function waveUniforms(diameter, ampTotal, speed) {
+  const d = finiteOr(diameter);
+  const a = finiteOr(ampTotal);
+  const s = finiteOr(speed);
+  const dia = d === null || d <= 0 ? 100 : d;
+  const amp = a === null || a < 0 ? 0 : a;
+  const spd = s === null ? 0.5 : clamp(s, 0, 2);
+  const k = [];
+  const A = [];
+  const dx = [];
+  const dz = [];
+  const omega = [];
+  const phase = [];
+  for (let i = 0; i < 3; i++) {
+    const L = WAVE_L[i] * dia;
+    const ki = 2 * Math.PI / L;
+    const rad = WAVE_DIR[i] * Math.PI / 180;
+    k.push(ki);
+    A.push(amp * WAVE_SHARE[i]);
+    dx.push(Math.cos(rad));
+    dz.push(Math.sin(rad));
+    omega.push(ki * WAVE_SPEED * spd);
+    phase.push(WAVE_PHASE[i]);
+  }
+  return {
+    k: Qt.vector3d(k[0], k[1], k[2]),
+    a: Qt.vector3d(A[0], A[1], A[2]),
+    dirX: Qt.vector3d(dx[0], dx[1], dx[2]),
+    dirZ: Qt.vector3d(dz[0], dz[1], dz[2]),
+    omega: Qt.vector3d(omega[0], omega[1], omega[2]),
+    phase: Qt.vector3d(phase[0], phase[1], phase[2]),
+    bound: waveAmplitudeBound(amp)
+  };
 }
 
 // Fast-spin shake add-on in four buckets (0 / 25 / 50 / 100 % of 1 % of the
@@ -95,17 +99,6 @@ function swellShake(usableHeight, disturbance) {
 function swellAmp(base, usableHeight, disturbance) {
   const b = finiteOr(base);
   return (b === null || b < 0 ? 0 : b) + swellShake(usableHeight, disturbance);
-}
-
-function clampWaveY(y, bottomY, surfaceY, marginY) {
-  const m = finiteOr(marginY) === null ? 0 : marginY;
-  const lo = (finiteOr(bottomY) === null ? 0 : bottomY) + m;
-  const hi = (finiteOr(surfaceY) === null ? 0 : surfaceY) - m;
-  const yy = finiteOr(y) === null ? 0 : y;
-  if (hi <= lo) {
-    return (lo + hi) / 2;
-  }
-  return clamp(yy, lo, hi);
 }
 
 // Distance to the nearest wall (face half-planes, drum radius or apothem).

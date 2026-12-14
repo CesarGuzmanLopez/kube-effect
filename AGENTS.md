@@ -75,7 +75,8 @@ Dos trampas que cuestan una hora:
    del script. Un fichero nuevo que lea kcfg crudo falla.
 6. `bash -n` de `kwin-nested-test.sh`, `kube-preset.sh` e `install.sh`.
 7. store-only: `package/` solo QML/JS/XML/UI/JSON + `.mo` + assets
-   binarios declarados.
+   binarios declarados + shaders `.vert`/`.frag` solo bajo
+   `package/contents/ui/views/aquarium/shaders/`.
 7b/7c. los assets viajan: el panorama por defecto y cada ruta de
    `EXAMPLE_PATHS`/`FISH_POOL`/`GRASS_PATHS`/`ROCK_PATHS`/
    `CORAL_PATHS`/`CHRISTMAS_PROPS` + agua/suelo.
@@ -244,6 +245,7 @@ token.
 | `package/contents/config/main.xml` | esquema KConfigXT (entries, ranges, enums, defaults) |
 | `package/contents/ui/config.ui` | KCM genérico: 6 pestañas, un widget `kcfg_*` por entry, stacks por choice, sin lógica propia |
 | `package/contents/ui/` | escena: `main.qml` (único entry point de KWin) + `modelBytes.js` (generado) + `domain/` (JS puro), `scene/` (nodos QML), `views/` (composición por feature) |
+| `package/contents/ui/views/aquarium/shaders/` | shaders GLSL del agua Atlantis (`water.vert`, `water.frag`) del `CustomMaterial`; únicos `.vert`/`.frag` que admite el gate store-only |
 | `package/contents/backgrounds/` | HDRI `default-360.exr` (fondo de fábrica, Poly Haven CC0; `.jpg` es preview), texturas y sprites |
 | `package/contents/examples/` | `.glb` de ejemplo, pool Atlantis (`FISH_POOL`), flora y props `xmas/`; `scripts/gen-model-bytes.py` vuelca clips a `modelBytes.js` |
 | `package/contents/locale/<lang>/LC_MESSAGES/*.mo` | catálogos generados, 6 idiomas |
@@ -378,6 +380,13 @@ nombres/orden/índices y un solo juego de resolvers alimenta ambos lados.
 - **`Cube.wallRadius`/`wallHalfHeight`** (`wallGeometry.js`) son la única
   fuente de tamaño del interior; agua, lecho, flora, burbujas, peces, nieve y
   luces solo leen esos dos (más la banda del globo).
+- **Agua Atlantis**: la ondulación corre en el vertex shader del
+  `CustomMaterial` (`waveTime`, dos escalas de ola y tope de amplitud de
+  `atlantisWater.js`); la atenuación de pared va en `UV1.x` y `tickWater`
+  solo avanza el tiempo y los dos `Texture.positionU/V`, sin reconstruir
+  vértices ni normales. Los ficheros `.vert`/`.frag` viven solo en
+  `package/contents/ui/views/aquarium/shaders/` (gate store-only); no se
+  depende de `QtQuick3D.Helpers` para el material.
 - **Interior sin `Cube`**: `scene/cube/VolumePort.qml` es el puerto del
   sólido que consume `Interior.qml` (Cube lo alimenta y las ramas del
   interior lo reciben como `volume`); `domain/interior/fit.js` (`fitInto`)

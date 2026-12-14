@@ -5,8 +5,11 @@
 */
 
 // Atlantis water: flat translucent sheet with two tiles scrolling through
-// Texture.positionU/V plus a CPU swell (wall-attenuated, <= 1 % of the
-// column). No shaders; Helpers isolated in AtlantisWaterMesh.qml.
+// Texture.positionU/V plus a GPU swell in the vertex shader (wall-attenuated,
+// <= 1 % of the column). Helpers isolated in AtlantisWaterMesh.qml.
+// CustomMaterial is stock QtQuick3D (Qt 6.9+), no Helpers dependency: if a
+// build lacked it the QML type would fail to load and the sheet stays hidden
+// (the GPU swell has no CPU fallback by design).
 
 import QtQuick
 import QtQuick3D
@@ -37,22 +40,24 @@ Node {
   property real sparkleOpacity: 0.12
   property real waveSpeed: 0.5
   property int waterQuality: 1
+  // Vertex shader clock: the tick advances only this and the two tile offsets.
+  property real waveTime: 0
 
   property bool meshWarned: false
 
   // Fast-spin swell add-on, quantised to four buckets (0 / 25 / 50 / 100 %
-  // of 1 % of the water column): the mesh retunes only when the bucket
-  // changes; bucket 0 returns to the knob.
+  // of 1 % of the water column): the shader uniforms retune only when the
+  // bucket changes; bucket 0 returns to the knob.
   property real disturbance: 0
-  // Amplitude actually fed to the mesh: assigned, not bound, so only the two
-  // handlers below recompute it (an unchanged value emits no signal) and a
-  // disturbance tick never rebuilds the buffers on its own.
+  // Amplitude actually fed to the shader: assigned, not bound, so only the
+  // two handlers below recompute it (an unchanged value emits no signal) and
+  // a disturbance tick never touches the mesh.
   property real swellAmp: ampTotal
   onAmpTotalChanged: atlantisWater.rebuildMesh()
   onDisturbanceChanged: atlantisWater.rebuildMesh()
   // The shake adds up to 1 % of the column on the knob (WaterDynamics.
   // swellAmp owns the bucket table); the mesh keeps its buffers and only
-  // retunes the component table.
+  // the wave uniforms are recomputed.
   function rebuildMesh() {
     atlantisWater.swellAmp = WaterDynamics.swellAmp(atlantisWater.ampTotal, atlantisWater.usableHeight, atlantisWater.disturbance);
   }
@@ -74,6 +79,10 @@ Node {
   // its 2N outline is concave.
   readonly property var walls: WaterDynamics.sheetWalls(volume, sphereRadiusAtSheet)
   readonly property bool discWalls: walls.cylinder === true
+  // Footprint diameter used by the wave frequencies (same formula as the
+  // sheet grid: drum/globe radius or polygon circumdiameter).
+  readonly property real waveDiameter: walls.cylinder === true ? walls.radius * 2 : (walls.sides >= 3 ? walls.apothem / Math.cos(Math.PI / walls.sides) * 2 : 0)
+  readonly property var waveShader: WaterDynamics.waveUniforms(atlantisWater.waveDiameter, atlantisWater.swellAmp, atlantisWater.waveSpeed)
 
   property int lod: 1
   property real lodProxy: volume.faceSize.width
@@ -91,14 +100,12 @@ Node {
   Component.onCompleted: atlantisWater.updateLod()
   readonly property var lodMesh: WaterDynamics.lodMesh(lod)
 
-  // Driven by the aquarium's single clock (30 Hz phase): minimal swell and
-  // two scrolling tile layers with real dt; the sheet stays level (no slosh).
+  // Driven by the aquarium's single clock (30 Hz phase): advances the vertex
+  // shader clock and the two scrolling tile layers only; vertices and normals
+  // are never rebuilt per tick. The sheet stays level (no slosh).
   function tickWater(dt) {
     const h = Math.min(0.10, Math.max(0.001, dt));
-    if (meshLoader.item !== null) {
-      meshLoader.item.waveTime += h;
-      meshLoader.item.updateWaves();
-    }
+    atlantisWater.waveTime += h;
     waterTexture.positionU = (waterTexture.positionU + h * 0.010) % 1;
     waterTexture.positionV = (waterTexture.positionV + h * 0.006) % 1;
     sparkleTexture.positionU = (sparkleTexture.positionU - h * 0.017) % 1;
@@ -120,13 +127,8 @@ Node {
       item.radius = Qt.binding(() => atlantisWater.inradius);
       item.rings = Qt.binding(() => atlantisWater.lodMesh.rings);
       item.segments = Qt.binding(() => atlantisWater.lodMesh.segments);
-      item.waveAmp = Qt.binding(() => atlantisWater.swellAmp);
-      item.waveSpeed = Qt.binding(() => atlantisWater.waveSpeed);
       item.marginWall = Qt.binding(() => atlantisWater.inradius * 0.08);
       item.walls = Qt.binding(() => atlantisWater.walls);
-      item.bottomLocal = Qt.binding(() => -atlantisWater.usableHeight);
-      item.surfaceLocal = 0;
-      item.marginY = Qt.binding(() => atlantisWater.usableHeight * 0.07);
     }
     onStatusChanged: {
       if (status === Loader.Error && !atlantisWater.meshWarned) {
@@ -143,22 +145,32 @@ Node {
     geometry: atlantisWater.mesh
     position: Qt.vector3d(0, atlantisWater.sheetY, 0)
     pickable: false
-    materials: PrincipledMaterial {
-      baseColor: "#2a7fa8"
-      baseColorMap: Texture {
-        id: waterTexture
-        source: atlantisWater.waterOn ? Qt.resolvedUrl("../../../backgrounds/water-surface.png") : ""
-        scaleU: 1.0
-        scaleV: 1.0
-        minFilter: Texture.Linear
-        magFilter: Texture.Linear
-        mipFilter: Texture.Linear
-        generateMipmaps: true
+    materials: AtlantisWaterMaterial {
+      colorMap: TextureInput {
+        texture: Texture {
+          id: waterTexture
+          source: atlantisWater.waterOn ? Qt.resolvedUrl("../../../backgrounds/water-surface.png") : ""
+          scaleU: 1.0
+          scaleV: 1.0
+          minFilter: Texture.Linear
+          magFilter: Texture.Linear
+          mipFilter: Texture.Linear
+          generateMipmaps: true
+        }
       }
-      lighting: PrincipledMaterial.NoLighting
-      alphaMode: PrincipledMaterial.Blend
-      opacity: atlantisWater.waterOpacity / 100 * atlantisWater.mirrorStrength
-      cullMode: Material.NoCulling
+      baseTint: "#2a7fa8"
+      surfaceOpacity: atlantisWater.waterOpacity / 100 * atlantisWater.mirrorStrength
+      textureOffset: Qt.vector2d(waterTexture.positionU, waterTexture.positionV)
+      textureScale: Qt.vector2d(waterTexture.scaleU, waterTexture.scaleV)
+      fresnelStrength: 0.06
+      waveTime: atlantisWater.waveTime
+      waveK: atlantisWater.waveShader.k
+      waveA: atlantisWater.waveShader.a
+      waveDirX: atlantisWater.waveShader.dirX
+      waveDirZ: atlantisWater.waveShader.dirZ
+      waveOmega: atlantisWater.waveShader.omega
+      wavePhase: atlantisWater.waveShader.phase
+      waveBound: atlantisWater.waveShader.bound
     }
   }
 
@@ -169,22 +181,32 @@ Node {
     geometry: atlantisWater.mesh
     position: Qt.vector3d(0, atlantisWater.sheetY + 0.6, 0)
     pickable: false
-    materials: PrincipledMaterial {
-      baseColor: "#cfe8f2"
-      baseColorMap: Texture {
-        id: sparkleTexture
-        source: Qt.resolvedUrl("../../../backgrounds/water-sparkle.png")
-        scaleU: 2.3
-        scaleV: 2.3
-        minFilter: Texture.Linear
-        magFilter: Texture.Linear
-        mipFilter: Texture.Linear
-        generateMipmaps: true
+    materials: AtlantisWaterMaterial {
+      colorMap: TextureInput {
+        texture: Texture {
+          id: sparkleTexture
+          source: Qt.resolvedUrl("../../../backgrounds/water-sparkle.png")
+          scaleU: 2.3
+          scaleV: 2.3
+          minFilter: Texture.Linear
+          magFilter: Texture.Linear
+          mipFilter: Texture.Linear
+          generateMipmaps: true
+        }
       }
-      lighting: PrincipledMaterial.NoLighting
-      alphaMode: PrincipledMaterial.Blend
-      opacity: atlantisWater.sparkleOpacity * atlantisWater.mirrorStrength
-      cullMode: Material.NoCulling
+      baseTint: "#cfe8f2"
+      surfaceOpacity: atlantisWater.sparkleOpacity * atlantisWater.mirrorStrength
+      textureOffset: Qt.vector2d(sparkleTexture.positionU, sparkleTexture.positionV)
+      textureScale: Qt.vector2d(sparkleTexture.scaleU, sparkleTexture.scaleV)
+      fresnelStrength: 0
+      waveTime: atlantisWater.waveTime
+      waveK: atlantisWater.waveShader.k
+      waveA: atlantisWater.waveShader.a
+      waveDirX: atlantisWater.waveShader.dirX
+      waveDirZ: atlantisWater.waveShader.dirZ
+      waveOmega: atlantisWater.waveShader.omega
+      wavePhase: atlantisWater.waveShader.phase
+      waveBound: atlantisWater.waveShader.bound
     }
   }
 }

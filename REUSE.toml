@@ -17,6 +17,8 @@ path = [
   "package/metadata.json",
   "package/contents/config/main.xml",
   "package/contents/ui/config.ui",
+  "package/contents/ui/views/aquarium/shaders/*.vert",
+  "package/contents/ui/views/aquarium/shaders/*.frag",
   "tests/*.qml",
   "scripts/*.sh",
   "scripts/*.py",
