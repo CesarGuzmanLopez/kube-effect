@@ -39,10 +39,9 @@ Item {
     interval: effect.animationDuration + 50
     onTriggered: root.transitionInhibit = false
   }
-  Timer {
-    id: idleTimer
-    interval: 200
-    repeat: true
+  // Frame-paced idle orbit: a 200 ms timer stepped the rotation at 5 Hz and
+  // the drift looked stuck. One write per rendered frame keeps it smooth.
+  FrameAnimation {
     running: effect.activated
     onTriggered: root.idleTick()
   }
@@ -74,8 +73,11 @@ Item {
       root.idleDriving = false;
       return;
     }
-    const dt = root.lastIdleMs > 0 ? Math.min(0.5, Math.max(0.05, (now - root.lastIdleMs) / 1000)) : 0.2;
+    const dt = root.lastIdleMs > 0 ? Math.min(0.1, Math.max(0, (now - root.lastIdleMs) / 1000)) : 0;
     root.lastIdleMs = now;
+    if (dt <= 0) {
+      return;
+    }
     const euler = root.rotation.toEulerAngles();
     // deg/s = turns per 10 s * 36.
     const next = Constants.clampAzimuthRange(euler.y + root.autoRotateSpeed * 36 * dt, root.azimuthMin, root.azimuthMax);
