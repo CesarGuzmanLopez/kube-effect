@@ -355,8 +355,11 @@ Node {
     screenVisible: mirror.interiorOn && mirror.facesSource.drawOnThisScreen   // qmllint disable missing-property
     // Own bubbles/water clock (the leader's gate would freeze it), stopped in
     // far states; one LOD step coarser than the leader because the mat fades it.
+    // Gate on the LEADER's level: detailLevel above includes lodBias, so
+    // testing interiorMirror.detailLevel < 2 would stop the copy at the
+    // leader's medium state (the default distant view) and kill the mirror.
     lodBias: 1
-    sceneActive: mirror.interiorOn && mirror.interiorSource.sceneActive && interiorMirror.detailLevel < 2
+    sceneActive: mirror.interiorOn && mirror.interiorSource.sceneActive && mirror.interiorSource.detailLevel < 2
     openSettled: mirror.interiorSource.openSettled
     viewRatio: mirror.interiorSource.viewRatio
     // Mirrors the leader's shake value.
