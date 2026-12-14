@@ -90,41 +90,117 @@ Dos trampas que cuestan una hora:
 `qmllint`/`qmltestrunner`) y `QML_IMPORT` (imports QML; default el de la
 instalación de Qt); defínelas si Qt vive en otro lado.
 
-**Alcance de la suite**: `tests/tst_*.qml` solo ejercita lógica pura (Boids,
-contención, soak 60 s, arcos/tapas, glTF, fit, defaults y resolvers); no
-ejecuta componentes QML ni el API de KWin. El verde de la suite no sustituye
-`hunt-free-vars.py` ni la prueba en el anidado; el journal del compositor es
-la fuente de verdad para ReferenceError/TypeError. Guardas que la suite no
-cubre: `QtObject` inline borra tipos para qmllint; `hunt-free-vars.py` no
-modela cuerpos de handlers QML (`onLoaded:`/`onStatusChanged:`); extraer un
-componente deja refs cruzadas (`item.*` contra props del destino).
+El paso 8 (la suite) solo ejercita lógica pura y no sustituye la prueba real
+del efecto; ver `## Pruebas`.
 
-**Visor de sólidos** `scripts/view-solid.qml`: renderiza una forma con los
-mismos generadores de `Cube.qml` y guarda un PNG. Exige sesión gráfica (GL),
-no corre bajo `qmltestrunner` (no viaja en `package/`):
+## Pruebas
 
-```sh
-qml scripts/view-solid.qml -- solid.png globe 8
-```
+### Quién prueba qué
 
-## Arnés anidado
+| Qué | Quién | Herramienta |
+|---|---|---|
+| Lógica pura (Boids, contención, soak 60 s, arcos/tapas, glTF, fit, defaults, resolvers) | agente | `verify.sh` paso 8 (`tests/tst_*.qml` con `qmltestrunner`) |
+| Geometría de sólidos (huella, tapas, gap, muro) | agente | `scripts/view-solid.qml` (PNG) |
+| Carga real del efecto en el compositor | agente | `scripts/kwin-nested-test.sh` + journal del anidado |
+| Aspecto y comportamiento en pantalla | usuario | arnés anidado, a mano, sin capturas |
 
-`scripts/kwin-nested-test.sh`: KWin anidado 1600x900 como instalación limpia
-(kwinrc de fábrica, apps por cara, plasmashell, D-Bus/XDG aislados bajo
-`$TMPDIR`). Meta+C no llega (el host lo retiene): usa **Meta+Shift+C**
-(`KUBE_NESTED_SHORTCUT`).
+### Prueba visual del usuario
+
+`scripts/kwin-nested-test.sh` monta un KWin anidado en una ventana 1600x900
+como instalación limpia de Plasma: kwinrc de fábrica, 3 escritorios virtuales,
+una app por cara, plasmashell opcional, D-Bus y XDG aislados bajo `$TMPDIR`, y
+el efecto instalado en una data temporal (no en `~/.local/share`). Todo el
+árbol vive en `$TMPDIR/kube-effect-nested-$(id -u)` y se reusa entre
+lanzamientos.
+
+Atajo: dentro del anidado Meta+C no llega (el host lo retiene como atajo
+global); el arnés registra **Meta+Shift+C** (`KUBE_NESTED_SHORTCUT`).
+
+El wallpaper de prueba direccional (`KUBE_NESTED_WALLPAPER=test`) dibuja
+cuadrícula cada 100 px, cuadrante magenta y marco en la esquina superior
+izquierda, y flecha ARRIBA. Valida el mapeo de cada cara: la cuadrícula y el
+cuadrante magenta deben quedar en la esquina superior izquierda de la cara; si
+salen espejados o girados, esa cara mapea la textura al revés. La app de cada
+escritorio solo debe verse en la cara de ese escritorio (Plasma no admite un
+wallpaper por escritorio, así que la cara se reconoce por su app).
 
 Flags: `--no-plasma`, `--no-apps`, `--all`, `--with-plasma`,
-`--no-test-wallpaper`, `--no-follow`, `--help`. No toma capturas.
+`--no-test-wallpaper`, `--no-follow`, `--help`.
 
-Variables: `KUBE_NESTED_DESKTOPS`, `KUBE_NESTED_CONFIG=clean|host`,
-`KUBE_NESTED_INHERIT_EFFECT_SECTION=1`, `KUBE_NESTED_WALLPAPER`,
-`KUBE_NESTED_APPS`, `KUBE_NESTED_LOG_RULES`, `KUBE_NESTED_WAYLAND_DEBUG=1`,
-`KUBE_NESTED_IMPORT_TRACE=1`, `KUBE_NESTED_KEEP_EFFECTS`,
-`KUBE_NESTED_OUTPUTS` (salidas extra, def. 1).
+Variables que importan:
 
-Journal: `journalctl --user
-_PID=$(cat "$TMPDIR"/kube-effect-nested-$(id -u)/nested.pid)`.
+| Variable | Efecto |
+|---|---|
+| `KUBE_NESTED_DESKTOPS` | escritorios/caras (def. 3) |
+| `KUBE_NESTED_CONFIG=clean\|host` | config de fábrica (def.) o copia del kwinrc del host |
+| `KUBE_NESTED_INHERIT_EFFECT_SECTION=1` | hereda `[Effect-kube-effect]` del host |
+| `KUBE_NESTED_WALLPAPER=test\|system\|ruta` | wallpaper de prueba, del sistema o imagen concreta |
+| `KUBE_NESTED_APPS` | apps repartidas entre caras (def. `konsole dolphin kate`) |
+| `KUBE_NESTED_SHORTCUT` | atajo del cubo (def. `Meta+Shift+C`) |
+| `KUBE_NESTED_LOG_RULES` | `QT_LOGGING_RULES` del anidado |
+| `KUBE_NESTED_WAYLAND_DEBUG=1` | vuelca el protocolo Wayland (solo para cazar deadlocks) |
+| `KUBE_NESTED_IMPORT_TRACE=1` | deja `QML_IMPORT_TRACE=1` (depurar imports) |
+| `KUBE_NESTED_KEEP_EFFECTS` | en modo host, efectos que se conservan (def. ninguno) |
+| `KUBE_NESTED_OUTPUTS` | salidas del anidado (def. 1; cada salida es otra ventana) |
+
+Parar: `kill <pid>` (el pid que imprime el resumen) o Ctrl+C. Logs, bus, pid y
+addr quedan en `$TMPDIR/kube-effect-nested-$(id -u)`: `nested.log`,
+`plasma.log`, `nested.pid` y `nested.addr` (dirección del bus D-Bus).
+
+Comprobar la carga desde el host sin adivinar:
+
+```sh
+busctl --address="$(cat "$TMPDIR"/kube-effect-nested-$(id -u)/nested.addr)" \
+  call org.kde.KWin /Effects org.kde.kwin.Effects isEffectLoaded s kube-effect
+```
+
+El journal del compositor:
+`journalctl --user _PID=$(cat
+"$TMPDIR"/kube-effect-nested-$(id -u)/nested.pid)`.
+
+El script **no** saca capturas: las pruebas las hace el usuario directamente en
+la ventana anidada.
+
+### Prueba de geometría del agente
+
+`scripts/view-solid.qml` renderiza una forma con los mismos generadores que
+`Cube.qml` y guarda un PNG:
+
+```sh
+qml scripts/view-solid.qml -- solid.png <shape> <desktops> [layers 0|1] [StarPointDepth]
+```
+
+`shape`: `polygon` | `cylinder` | `star` | `globe`. `layers=1` superpone los
+quads del window-layer de tres caras (se ignora en globo, estrella y hoja
+plana). El 5º
+argumento es `StarPointDepth` (40..95, default del esquema):
+
+```sh
+qml scripts/view-solid.qml -- star.png star 8 0 40
+```
+
+Exige sesión gráfica con GL y no corre bajo `qmltestrunner`; no viaja en
+`package/`. En el PNG se mira la huella del suelo, las tapas, el gap y el muro,
+y que ningún triángulo quede fuera del contorno de la forma.
+
+### Orden de pruebas antes de un commit
+
+1. `verify.sh` verde (ver `## Verificar`).
+2. Arnés anidado que imprima `efecto kube-effect CARGADO`.
+3. `isEffectLoaded` por `busctl` devolviendo `b true`.
+4. `grep` del journal del anidado por
+   `Cannot assign|ReferenceError|TypeError|is not defined|Unable to assign|kube-effect:`
+   sin coincidencias.
+5. Visor si cambió la geometría.
+6. Prueba visual del usuario cuando cambie el render.
+
+No cuenta como prueba: la suite verde sola, qmllint o Sonar aprobando (no
+modelan la instanciación de QML), ni "compila". Por eso la fuente de verdad es
+el journal del anidado: qmllint no modela el ámbito local (`QtObject` inline
+borra tipos), `hunt-free-vars.py` no entra en cuerpos de handlers QML
+(`onLoaded:`/`onStatusChanged:`) y extraer un componente deja refs cruzadas
+(`item.*` contra props del destino). El agente no toma capturas ni afirma
+haber visto la escena.
 
 ## i18n
 
@@ -231,6 +307,52 @@ nombres/orden/índices y un solo juego de resolvers alimenta ambos lados.
 - **Gap = separación real en toda forma**: `CubeFaceDisplacement` >0 separa,
   0 pega. Los negativos valen 0 salvo en el polígono (que solapa); cilindro,
   globo y estrella recortan negativos a 0 porque su ranura mide W + g.
+- **Losa de ventana** (`WindowLayerThickness`, Int 0..120, fábrica 24;
+  0 = ventanas planas): cada capa de ventana en cualquier forma, con gate =
+  `WindowLayering` genera quads (la losa vive dentro de LayerQuad; sin capas
+  3D no hay losa y el escritorio queda plano en z=0). La trasera del quad
+  vive en la profundidad por rank (`slabDepthOut`: `layerDepthOut` + una t
+  por rank); la frontal crece +t sobre ella (misma captura y material, sin
+  tinte). El paso entre traseras es `fittedGap`+t, con la separación
+  frontal→trasera vecina = `fittedGap`. `fittedGap` limita SOLO la escalera
+  de traseras: la trasera más externa queda en `LAYER_DEPTH_CAP`+epsilon y
+  la frontal suma t encima, así que el punto más avanzado es
+  `(maxRank+1)*(fittedGap+t)+t` y puede superar el tope (414 px con t=24 y
+  10 ventanas; 2670 px con t=120 y 20). En un quad plano la frontal es el
+  `#Rectangle` en (0,0,t) y las 4 paredes comparten la MISMA `Texture` de la
+  frontal (una sola captura por capa) con UVs propias por arista calculadas
+  por `slabWallGeometry`, así el recorte calibrado (`bboxToUv`) se compone
+  igual que en las caras; la franja de t px junto al borde va doblada 1:1 y
+  sombreada en gris 0.55 (`#8c8c8c`; espejo 0.55), con normales y winding
+  hacia fuera. En un quad `bent` (esfera/cilindro/estrella) la frontal es el
+  patch desplazado por sus normales (`patchOffset`) y las paredes el rim
+  extrudo de su contorno (`edgeRimPatch`), ambos con la misma captura; el
+  rim bent NO es una franja plegada: copia el UV de cada extremo y repite una
+  línea de 1 px de la captura a lo largo de t. En el pliegue de la estrella
+  el borde x=0 compartido por las dos mitades se omite (no dos paredes
+  coincidentes con normales opuestas). Color fijo opcional:
+  `WindowLayerEdgeColorOn` (Bool, fábrica off) + `WindowLayerEdgeColor`
+  (Color, fábrica `#8c8c8c`) pintan las paredes/rim con un color plano sin
+  muestrear la captura (alfa del espejo preservado). El canto (paredes y rim)
+  es SIEMPRE `alphaMode: Blend`, nunca Mask ni cutoff: hereda la opacidad de
+  la ventana (`layerOpacity`, 1 en reposo) y se atenúa al girar igual que
+  ella, sin recortar agujeros en la franja plegada; la frontal y la trasera
+  conservan su Mask/Blend y su `alphaCutoff`. Escritura de profundidad
+  (`WindowLayerEdgeSolid`, Bool, fábrica true): cada pared/rim escribe
+  profundidad (`Material.AlwaysDepthDraw`) para tapar el fondo y el lado
+  opuesto de la capa y leerse como bloque sólido; off SOLO deja de escribir
+  profundidad: el canto sigue mezclando sobre lo de atrás y no es
+  "íntegramente translúcido". Con la escritura activa un fragmento alfa 0
+  también escribe profundidad y puede ocultar lo de atrás durante el giro.
+  La frontal y la trasera NO escriben profundidad al mezclar, así la
+  transparencia real de la ventana sigue visible. Escribir profundidad en
+  superficies mezcladas puede reordenar quads apilados muy juntos y tapar
+  contenido del espejo del suelo: por eso es un interruptor. El espejo de
+  quad copia la losa completa (frontal, trasera, paredes y rim), rim y
+  paredes con el mismo interruptor y compartiendo la misma captura; el rim
+  bent del espejo no lleva tinte (la pared plana sí conserva el 0.55). No
+  entra en presets ni en el JSON de usuario; el escritorio (CubeFace) no
+  lleva losa.
 - **Globo**: radio R = N(W+g)/2π (con 1 escritorio el gap se ignora, R =
   W/2π); una banda por escritorio; el anillo polar es continuo y cierra sobre
   las rendijas; la ALTURA del interior es la de la banda
@@ -267,13 +389,16 @@ nombres/orden/índices y un solo juego de resolvers alimenta ambos lados.
   sprite/simple un turno de bucle después (un Loader no borra su propio
   delegate), una vez por activación por subsistema, con línea `kube-effect:`.
 - **Teclas de cámara**: mantener = `CAMERA_KEY_HOLD_HZ` (8) pasos/s (40°/s)
-  tras el primer paso; combinan (h+k diagonal, h+l se anula, h+Arriba gira y
-  hace zoom); pulsación corta = un paso de `CAMERA_KEY_STEP_DEG` (5°) o
-  `CAMERA_ZOOM_STEP` (0.85^pasos en el zoom).
+  desde la pulsación; combinan (h+k diagonal, h+l se anula, h+Arriba gira y
+  hace zoom); pulsación corta = un paso inmediato, sin animación, de
+  `CAMERA_KEY_STEP_DEG` (5°) o `CAMERA_ZOOM_STEP` (0.85^pasos en el zoom).
 
 Defaults de fábrica relevantes (fuente única: `main.xml`): forma Polygon;
 `Background=Image` con `SkyBox` vacío → HDRI incluido;
-`CubeFaceDisplacement=0`; `Floor=true` con `FloorOpacity=0` (espejo
+`CubeFaceDisplacement=0`; `WindowLayerThickness=24` (0 = ventanas planas),
+`WindowLayerEdgeColorOn=false`, `WindowLayerEdgeColor=#8c8c8c`,
+`WindowLayerEdgeSolid=true`;
+`Floor=true` con `FloorOpacity=0` (espejo
 puro); `WindowLayering=false`, `WindowLayerDeform=true`,
 `WindowLayerPlateOpacity=0`; `FaceOpacity=1`,
 `FaceRotationOpacity`/`WindowLayerRotationOpacity=0.3`;
@@ -300,10 +425,15 @@ no pintan nada).
 
 h/l/j/k y Arriba/Abajo son estado mantenido, no pulsaciones:
 `Keys.onPressed/onReleased` marcan el eje en `setKeyHeld` (ignorando
-`isAutoRepeat`); un `FrameAnimation` llama a `keyTick(dt)` mientras haya
-eje pulsado y `effect.activated`. Izquierda/Derecha son pasos discretos
-(`Keys.onLeftPressed`/`onRightPressed`). El estado se limpia al cerrar y al
-destruir el controlador.
+`isAutoRepeat`); un `FrameAnimation` llama a `keyTick()` mientras haya
+eje pulsado y `effect.activated`. Una pulsación corta aplica **un paso
+inmediato** (5° en giro/inclinación, un paso de zoom en Arriba/Abajo), sin
+animación; mantener la tecla sigue a `CAMERA_KEY_HOLD_HZ` pasos por segundo
+(8, 40°/s) desde ese mismo instante, con `dt` leído del reloj
+(`lastKeyMs`) y acotado por `CAMERA_KEY_HOLD_DT_MAX`. Izquierda/Derecha son
+pasos discretos (`Keys.onLeftPressed`/`onRightPressed`). El estado se limpia
+al soltar, al cerrar el efecto, al perder el foco y al destruir el
+controlador.
 
 ## Pitfalls
 
