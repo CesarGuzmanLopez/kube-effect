@@ -17,6 +17,14 @@ function pick(value, known, fallback) {
   return known.includes(value) ? value : fallback;
 }
 
+// Boolean kcfg entry, one convention for every key: a real boolean answers
+// itself (true only for true, false only for false), anything else (unset, a
+// hand-edited kwinrc, a stray 0/1/"true") answers the schema default. Callers
+// pass the fallback main.xml declares, so the site reads as one line.
+function flag(raw, fallback) {
+  return typeof raw === "boolean" ? raw : fallback;
+}
+
 function clamp01(value) {
   return Math.min(1, Math.max(0, value));
 }

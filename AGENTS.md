@@ -70,6 +70,9 @@ Dos trampas que cuestan una hora:
    modela el ámbito local; una ReferenceError congela la escena en silencio).
 5c. `check-qml-keys.py`: `Keys.on<Nombre>Pressed/Released` solo con teclas
    documentadas (no hay señal por letra).
+5d. `check-config-owners.py`: `effect.configuration` solo se lee en
+   `ScreenCube.qml` y en las excepciones declaradas, clave a clave, dentro
+   del script. Un fichero nuevo que lea kcfg crudo falla.
 6. `bash -n` de `kwin-nested-test.sh`, `kube-preset.sh` e `install.sh`.
 7. store-only: `package/` solo QML/JS/XML/UI/JSON + `.mo` + assets
    binarios declarados.
@@ -198,6 +201,10 @@ que las declara.
   `DEFAULT_CONSTANT_ALIASES`). Sin constante, la entry no se valida: no
   borrar `DEFAULT_*` en uso.
 - `versionLabel` == `"kube-effect "` + `KPlugin.Version`.
+- `effect.configuration` se lee en `ScreenCube.qml` (dueño) y solo en las
+  excepciones documentadas de `check-config-owners.py`; el resto de la escena
+  consume propiedades, y todo Bool pasa por `Constants.flag(raw, default)`
+  (true solo para `true`, false solo para `false`).
 
 Enums (índices 0..n; append-last: KConfigXT guarda enteros y los valores
 existentes nunca se mueven):

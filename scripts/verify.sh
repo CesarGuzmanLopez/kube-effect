@@ -101,6 +101,12 @@ python3 scripts/hunt-free-vars.py || bad "hunt-free-vars"
 # letras van por Keys.onPressed y event.key.
 python3 scripts/check-qml-keys.py || bad "check-qml-keys"
 
+# 5d. dueño de effect.configuration: ScreenCube.qml resuelve las claves una vez
+# y la escena lee propiedades. Un fichero nuevo que lea kcfg crudo (o un
+# exceptuado que empiece a leer otra clave) falla aquí; la tabla de excepciones
+# vive en el script, así que ampliarla es una decisión explícita.
+python3 scripts/check-config-owners.py || bad "check-config-owners"
+
 # 6. el arnés debe seguir siendo bash válido
 bash -n scripts/kwin-nested-test.sh && note "kwin-nested-test.sh: sintaxis OK" || bad "kwin-nested-test.sh"
 bash -n scripts/kube-preset.sh && note "kube-preset.sh: sintaxis OK" || bad "kube-preset.sh"

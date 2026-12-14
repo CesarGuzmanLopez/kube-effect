@@ -66,8 +66,11 @@ Item {
   readonly property string backgroundVideoSource: Constants.videoSource(effect.configuration.BackgroundVideo)
   readonly property int backgroundMode: screenCube.backgroundMode
   readonly property bool equirectMapping: Constants.usesEquirectMapping(effect.configuration.BackgroundImageLayout)
+  // BackgroundImageRotate (Bool, factory on): resolved ONCE here; the hull
+  // takes it as a property instead of reading the key again.
+  readonly property bool backgroundImageRotate: Constants.flag(effect.configuration.BackgroundImageRotate, true)
   // Only 3D SkyBox case: Image + equirect + rotate (the key defaults to true).
-  readonly property bool skyBoxBackground: root.backgroundMode === Constants.Background.Image && root.equirectMapping && effect.configuration.BackgroundImageRotate !== false && root.backgroundImageSet
+  readonly property bool skyBoxBackground: root.backgroundMode === Constants.Background.Image && root.equirectMapping && root.backgroundImageRotate && root.backgroundImageSet
   readonly property bool showFlatImage: root.backgroundMode === Constants.Background.Image && !root.skyBoxBackground
 
   // --- per-screen gating ----------------------------------------
@@ -82,7 +85,7 @@ Item {
     const name = screen.name;
     return typeof name === "string" && name.length > 0 ? name : "";
   }
-  readonly property bool cursorScreenOnly: effect.configuration.CursorScreenOnly !== false
+  readonly property bool cursorScreenOnly: Constants.flag(effect.configuration.CursorScreenOnly, true)
   readonly property bool drawOnThisScreen: Constants.drawOnScreen(root.cursorScreenOnly, effect.cursorScreenName, root.sceneScreenName)
   // Every output keeps its SceneView alive: one paints the cube, the rest stay
   // transparent and close it on click (exit MouseArea).
@@ -212,7 +215,7 @@ Item {
   readonly property var azimuthRange: Constants.azimuthRangeFor(screenCube.shape, screenCube.faceCount, screenCube.cylinderMesh !== null || screenCube.globeMesh !== null)
   // Decomposed once per change, only with the overlay on and this screen
   // drawing; Cube reads .y, the HUD .x.
-  readonly property vector3d debugEuler: effect.configuration.DebugOverlay === true && root.drawOnThisScreen ? cameraController.rotation.toEulerAngles() : Qt.vector3d(0, 0, 0)
+  readonly property vector3d debugEuler: screenCube.debugOverlay && root.drawOnThisScreen ? cameraController.rotation.toEulerAngles() : Qt.vector3d(0, 0, 0)
 
   // --- animated opacities -----------------------------
   // Rest key, or rotation key while the cube moves (wheel zoom is not a turn).
@@ -236,7 +239,7 @@ Item {
   }
   // One dim amount for every path: hull veil, SkyBox probeExposure and the
   // video dome (1 - exposure), same 120 ms ramp.
-  property real skyBoxExposure: Constants.skyBoxExposure(effect.configuration.DimWhileRotating === true, root.cubeMoving, effect.configuration.DimWhileRotatingAmount)
+  property real skyBoxExposure: Constants.skyBoxExposure(Constants.flag(effect.configuration.DimWhileRotating, false), root.cubeMoving, effect.configuration.DimWhileRotatingAmount)
   Behavior on skyBoxExposure {
     NumberAnimation {
       duration: 120
@@ -256,6 +259,7 @@ Item {
     skyBoxBackground: root.skyBoxBackground
     showFlatImage: root.showFlatImage
     equirectMapping: root.equirectMapping
+    backgroundImageRotate: root.backgroundImageRotate
     cubeMoving: root.cubeMoving
     drawOnThisScreen: root.drawOnThisScreen
     gradientYaw: root.backgroundMode === Constants.Background.Gradient && root.drawOnThisScreen ? cameraController.rotation.toEulerAngles().y : 0
@@ -263,6 +267,7 @@ Item {
 
   DebugHud {
     solid: screenCube
+    debugOverlay: screenCube.debugOverlay
     cameraRadius: cameraController.radius
     debugEuler: root.debugEuler
     backgroundMode: root.backgroundMode
@@ -344,7 +349,7 @@ Item {
       // the stretched face texture, while picking, layers and caps keep
       // faceSize.
       grabScale: LayerGeometry.grabScale(cameraController.radius / screenCube.safeViewRadius, screenCube.faceSize.width, screenCube.faceSize.height)
-      interiorDebugDump: effect.configuration.DebugOverlay === true
+      interiorDebugDump: screenCube.debugOverlay
       mirrorYaw: screenCube.mirrorReflecting ? cameraController.rotation.toEulerAngles().y : 0
       faceSize: Qt.size(root.width, root.height)
       // Only the debug overlay reads it (debugEuler, gated on DebugOverlay).
@@ -364,8 +369,8 @@ Item {
       solid: screenCube
       // Distant-state zoom factor, resolved here (the controller reads no config).
       distanceFactor: Constants.distanceFactor(Constants.presetPick(effect.configuration.Preset, "DistanceFactor", effect.configuration.DistanceFactor))
-      xInvert: effect.configuration.MouseInvertedX
-      yInvert: effect.configuration.MouseInvertedY
+      xInvert: Constants.flag(effect.configuration.MouseInvertedX, true)
+      yInvert: Constants.flag(effect.configuration.MouseInvertedY, true)
       azimuthMin: root.azimuthRange[0]
       azimuthMax: root.azimuthRange[1]
       // Zoom limits from safeViewRadius, positive by construction (the
@@ -373,7 +378,7 @@ Item {
       minRadius: screenCube.safeViewRadius * 0.6
       maxRadius: screenCube.safeViewRadius * 8
       // Idle orbit: RAW keys, resolved delay in the controller.
-      autoRotate: effect.configuration.AutoRotate === true
+      autoRotate: Constants.flag(effect.configuration.AutoRotate, false)
       autoRotateDelay: Constants.autoRotateDelay(effect.configuration.AutoRotateDelay)
       autoRotateSpeed: Constants.autoRotateSpeed(effect.configuration.AutoRotateSpeed)
       animationArmed: root.openArmed
@@ -420,7 +425,8 @@ Item {
   }
 
   // A lost key must not leave the view turning: focus loss clears every axis.
-  onActiveFocusChanged: if (!activeFocus) cameraController.releaseKeys()
+  onActiveFocusChanged: if (!activeFocus)
+    cameraController.releaseKeys()
 
   Keys.onEscapePressed: effect.deactivate()
   Keys.onLeftPressed: cameraController.rotateToLeft()
@@ -526,5 +532,15 @@ Item {
         cameraController.resyncToState();
       }
     }
+  }
+
+  // Diagnostic: 2px red perimeter at the screen edge, no fill.
+  Rectangle {
+    border.width: 2
+    border.color: "red"
+    color: "transparent"
+    anchors.fill: parent
+    visible: screenCube.diagnosticFrame && root.drawOnThisScreen
+    z: 9999
   }
 }

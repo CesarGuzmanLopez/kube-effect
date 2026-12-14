@@ -17,8 +17,9 @@ import "../../domain/common/constants/core.js" as Constants
 // loader with its diagnosis timer, the dim veil, and the 64-px probe that
 // gates the 3D SkyBox. drawOnThisScreen keeps non-painting views from decoding.
 //
-// Static config (colours, gradient, fit, rotate, dim) is read from
-// effect.configuration directly; resolved/dynamic inputs arrive as properties.
+// Static config (colours, gradient, fit, dim) is read from
+// effect.configuration directly; every resolved/dynamic input (mode, sources,
+// rotate, screen gate) arrives as a property.
 Item {
   id: hull
 
@@ -33,6 +34,8 @@ Item {
   // Image mode that does not wrap the scene (flat full-screen layer).
   required property bool showFlatImage
   required property bool equirectMapping
+  // BackgroundImageRotate (Bool, factory on): resolved once in ScreenView.
+  required property bool backgroundImageRotate
   // Drag or rotation animation in progress.
   required property bool cubeMoving
   required property bool drawOnThisScreen
@@ -57,7 +60,7 @@ Item {
   readonly property bool backgroundVideo: hull.backgroundMode === Constants.Background.Video
   readonly property bool backgroundVideoSet: hull.backgroundVideoSource.length > 0
   // Equirect + rotate = 360: the clip reuses the image mapping keys.
-  readonly property bool videoSkyBox: hull.videoWanted && hull.equirectMapping && effect.configuration.BackgroundImageRotate !== false
+  readonly property bool videoSkyBox: hull.videoWanted && hull.equirectMapping && hull.backgroundImageRotate
   // Decoding starts on the first activation; the item stays loaded (paused)
   // once shown, so re-activating resumes the clip instead of rebuilding it.
   property bool videoEverShown: false
@@ -208,7 +211,7 @@ Item {
     anchors.fill: parent
     color: "black"
     visible: opacity > 0
-    opacity: hull.cubeMoving && !hull.skyBoxPainted ? Constants.dimOpacity(effect.configuration.DimWhileRotating === true, effect.configuration.DimWhileRotatingAmount) : 0
+    opacity: hull.cubeMoving && !hull.skyBoxPainted ? Constants.dimOpacity(Constants.flag(effect.configuration.DimWhileRotating, false), effect.configuration.DimWhileRotatingAmount) : 0
     Behavior on opacity {
       NumberAnimation {
         duration: 120

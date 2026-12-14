@@ -18,6 +18,11 @@ import "../../domain/common/constants/core.js" as Constants
 Cube {
   id: cube
 
+  // --- resolved booleans (ONE convention: Constants.flag) ---
+  // DebugOverlay (Bool, factory off): the whole scene reads THIS, never the
+  // key (scripts/check-config-owners.py keeps it that way).
+  readonly property bool debugOverlay: Constants.flag(effect.configuration.DebugOverlay, false)
+
   // --- solid (RAW kcfg; resolved in Cube.qml) ---
   // resolvePreset layers the user's JSON file over the factory Preset, then
   // the manual KCM value (None/Custom leave the factory layer empty).
@@ -73,7 +78,7 @@ Cube {
   capBottomColor2: effect.configuration.CapBottomColor2
 
   // --- window layers: RAW keys (resolved in WindowLayers) ---
-  windowLayering: effect.configuration.WindowLayering !== false
+  windowLayering: Constants.flag(effect.configuration.WindowLayering, false)
   windowLayerGap: effect.configuration.WindowLayerGap
   windowLayerLodFaces: effect.configuration.WindowLayerLodFaces
   windowLayerPlateOpacity: effect.configuration.WindowLayerPlateOpacity
@@ -96,7 +101,7 @@ Cube {
   interiorOffsetYUnits: effect.configuration.InteriorOffsetYUnits
   interiorImageFacing: effect.configuration.InteriorImageFacing
   interiorSide: effect.configuration.InteriorSide
-  interiorSpin: effect.configuration.InteriorSpin
+  interiorSpin: Constants.flag(effect.configuration.InteriorSpin, false)
   interiorColor: effect.configuration.InteriorColor
   interiorLightYaw: effect.configuration.InteriorLightYaw
   interiorLightPitch: effect.configuration.InteriorLightPitch

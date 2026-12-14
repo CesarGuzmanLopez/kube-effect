@@ -402,12 +402,37 @@ TestCase {
     compare(Constants.lowQuality("true"), false);
   }
 
+  function test_boolean_flag_answers_the_schema_default() {
+    // One convention for every Bool entry: a real boolean is the answer...
+    compare(Constants.flag(true, false), true);
+    compare(Constants.flag(false, true), false);
+    compare(Constants.flag(true, true), true);
+    compare(Constants.flag(false, false), false);
+    // ...anything that is not a real boolean answers the schema default, so a
+    // hand-edited kwinrc never flips a switch by accident.
+    compare(Constants.flag(undefined, true), true);
+    compare(Constants.flag(undefined, false), false);
+    compare(Constants.flag(null, true), true);
+    compare(Constants.flag(null, false), false);
+    compare(Constants.flag("false", true), true);
+    compare(Constants.flag("true", false), false);
+    compare(Constants.flag(0, true), true);
+    compare(Constants.flag(1, false), false);
+    compare(Constants.flag(NaN, true), true);
+    compare(Constants.flag([], false), false);
+    compare(Constants.flag({}, true), true);
+    // The fallbacks in use: CursorScreenOnly/BackgroundImageRotate/MouseInverted
+    // ship true, DimWhileRotating/DebugOverlay/WindowLayering/AutoRotate false.
+    compare(Constants.flag(undefined, Constants.DEFAULT_FLOOR), true);
+    compare(Constants.flag(undefined, Constants.DEFAULT_LOW_QUALITY), false);
+  }
+
   function test_facade_exports_all() {
     compare(Constants.pick(1, [0, 1], 0), 1);
     const values = ["isFiniteNumber", "finiteOr", "Background", "BackgroundImageLayout", "BackgroundImageFit", "DEFAULT_IMAGE_FIT", "DEFAULT_DIM_AMOUNT", "DEFAULT_GRADIENT_STOP", "BackgroundGradientType", "BackgroundGradientRotation", "DEFAULT_PANORAMA_PATH", "Shape", "DEFAULT_CUBE_FACE_DISPLACEMENT", "DEFAULT_FACE_OPACITY", "DEFAULT_FACE_ROTATION_OPACITY", "MIN_FACE_OPACITY", "DISTANCE_FACTOR_DEFAULT", "DISTANCE_FACTOR_MIN", "DISTANCE_FACTOR_MAX", "SHEET_AZIMUTH_LIMIT_DEG", "CYLINDER_SEGMENTS", "GLOBE_SEGMENTS_U", "STAR_TENT_DEG", "DEFAULT_STAR_POINT_DEPTH", "STAR_POINT_DEPTH_MIN", "STAR_POINT_DEPTH_MAX", "CAMERA_KEY_STEP_DEG", "CAMERA_ZOOM_STEP", "CAMERA_KEY_HOLD_HZ", "CapBackgroundPaint", "Preset", "DEFAULT_PRESET", "DEFAULT_PRESET_NAME", "USER_PRESET_KEYS", "DEFAULT_AUTO_ROTATE", "DEFAULT_AUTO_ROTATE_DELAY", "DEFAULT_AUTO_ROTATE_SPEED", "CapTopContent", "CapBottomContent", "CapTopGradientType", "CapBottomGradientType", "CapTopImageFit", "CapBottomImageFit", "DEFAULT_CAP_TOP_CONTENT", "DEFAULT_CAP_BOTTOM_CONTENT", "DEFAULT_CAP_TOP_GRADIENT_TYPE", "DEFAULT_CAP_TOP_IMAGE_FIT", "DEFAULT_CAP_OPACITY", "DEFAULT_LOW_QUALITY", "InteriorObject", "ChristmasLightMode", "InteriorSource", "InteriorFrame", "InteriorAnchorX", "InteriorAnchorY", "InteriorOffsetXUnits", "InteriorOffsetYUnits", "InteriorImageFacing", "InteriorSide", "ModelExample", "DEFAULT_INTERIOR_SOURCE", "DEFAULT_MODEL_EXAMPLE", "EXAMPLE_PATHS", "DEFAULT_INTERIOR_OBJECT", "DEFAULT_INTERIOR_FRAME", "DEFAULT_INTERIOR_ANCHOR_X", "DEFAULT_INTERIOR_ANCHOR_Y", "DEFAULT_INTERIOR_OFFSET_UNITS", "OFFSET_UNITS", "DEFAULT_INTERIOR_IMAGE_FACING", "DEFAULT_INTERIOR_SIDE", "INTERIOR_COLOR_DEFAULT", "INTERIOR_FIT", "INTERIOR_PERCENT_LIMIT", "INTERIOR_PIXEL_LIMIT", "MODEL_SCALE_DEFAULT", "MODEL_SCALE_MIN", "MODEL_SCALE_MAX", "DEFAULT_MODEL_CLIP", "MODEL_CLIP_MAX", "DEFAULT_FLOOR", "FLOOR_DISTANCE_DEFAULT", "FLOOR_SIZE_DEFAULT", "FLOOR_IOR_DEFAULT", "FLOOR_OPACITY_DEFAULT", "FLOOR_COLOR_DEFAULT"];
     for (let i = 0; i < values.length; i++)
       verify(Constants[values[i]] !== undefined, values[i]);
-    const fns = ["presetTable", "presetPick", "userPresetName", "parseUserPreset", "resolvePreset", "autoRotateDelay", "autoRotateSpeed", "globeRadius", "pick", "clamp01", "percent01", "hexColorOr", "localSource", "backgroundMode", "backgroundName", "usesEquirectMapping", "imageFit", "dimOpacity", "skyBoxExposure", "gradientStopPosition", "gradientRotationAngle", "gradientVisibleSpan", "gradientStopMargin", "gradientFollows", "capBackgroundPaint", "capBackgroundSource", "shape", "shapeName", "starPointDepth", "drawOnScreen", "faceOpacity", "faceFadeDuration", "distanceFactor", "sheetAzimuthLimit", "normalizeSheetAzimuth", "clampAzimuthRange", "sheetDesktopAt", "flatAzimuthRange", "azimuthRangeFor", "nudgeAzimuth", "stepElevation", "stepZoom", "holdSteps", "cylinderRadius", "finiteFaces", "standingFace", "nextFaceInDirection", "wrapFace", "bandedArrowAzimuth", "ringArrowAzimuth", "arrowAzimuth", "capOpacity", "capContent", "capGradientType", "capImageFit", "capImageSource", "capPaint", "capImageSlice", "capSideVisible", "interiorSource", "modelExample", "examplePath", "interiorObject", "interiorFrame", "interiorAnchorX", "interiorAnchorY", "interiorOffsetUnits", "interiorImageFacing", "interiorSide", "interiorColor", "lowQuality", "lowQualityEffective", "modelScale", "modelClip", "interiorLightAngle", "interiorOffsetPx", "interiorAnchorXOffset", "interiorAnchorYOffset", "interiorZ", "floorDistance", "floorSizePercent", "floorIor", "floorOpacity", "floorStrength", "floorColor", "floorEnabled", "floorReflectWindows", "floorReflectInterior", "backgroundImageSource", "videoSource", "modelSource", "interiorImageSource"];
+    const fns = ["flag", "presetTable", "presetPick", "userPresetName", "parseUserPreset", "resolvePreset", "autoRotateDelay", "autoRotateSpeed", "globeRadius", "pick", "clamp01", "percent01", "hexColorOr", "localSource", "backgroundMode", "backgroundName", "usesEquirectMapping", "imageFit", "dimOpacity", "skyBoxExposure", "gradientStopPosition", "gradientRotationAngle", "gradientVisibleSpan", "gradientStopMargin", "gradientFollows", "capBackgroundPaint", "capBackgroundSource", "shape", "shapeName", "starPointDepth", "drawOnScreen", "faceOpacity", "faceFadeDuration", "distanceFactor", "sheetAzimuthLimit", "normalizeSheetAzimuth", "clampAzimuthRange", "sheetDesktopAt", "flatAzimuthRange", "azimuthRangeFor", "nudgeAzimuth", "stepElevation", "stepZoom", "holdSteps", "cylinderRadius", "finiteFaces", "standingFace", "nextFaceInDirection", "wrapFace", "bandedArrowAzimuth", "ringArrowAzimuth", "arrowAzimuth", "capOpacity", "capContent", "capGradientType", "capImageFit", "capImageSource", "capPaint", "capImageSlice", "capSideVisible", "interiorSource", "modelExample", "examplePath", "interiorObject", "interiorFrame", "interiorAnchorX", "interiorAnchorY", "interiorOffsetUnits", "interiorImageFacing", "interiorSide", "interiorColor", "lowQuality", "lowQualityEffective", "modelScale", "modelClip", "interiorLightAngle", "interiorOffsetPx", "interiorAnchorXOffset", "interiorAnchorYOffset", "interiorZ", "floorDistance", "floorSizePercent", "floorIor", "floorOpacity", "floorStrength", "floorColor", "floorEnabled", "floorReflectWindows", "floorReflectInterior", "backgroundImageSource", "videoSource", "modelSource", "interiorImageSource"];
     for (let i = 0; i < fns.length; i++) {
       compare(typeof Constants[fns[i]], "function", fns[i]);
       let threw = false;

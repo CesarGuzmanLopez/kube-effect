@@ -27,6 +27,7 @@
 const isFiniteNumber = Helpers.isFiniteNumber;
 const finiteOr = Helpers.finiteOr;
 function pick(value, known, fallback) { return Helpers.pick(value, known, fallback); }
+function flag(raw, fallback) { return Helpers.flag(raw, fallback); }
 function clamp01(value) { return Helpers.clamp01(value); }
 function percent01(value, fallback) { return Helpers.percent01(value, fallback); }
 function hexColorOr(rawColor, fallback) { return Helpers.hexColorOr(rawColor, fallback); }

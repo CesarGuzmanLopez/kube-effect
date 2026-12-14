@@ -18,6 +18,8 @@ Text {
   id: hud
 
   required property Node solid
+  // Resolved once (ScreenCube.debugOverlay): the HUD never reads the key.
+  required property bool debugOverlay
   required property real cameraRadius
   // Once-per-change quaternion decomposition: .x pitch, .y yaw.
   required property vector3d debugEuler
@@ -39,7 +41,7 @@ Text {
   required property string aquariumText
   required property string modelText
 
-  visible: effect.configuration.DebugOverlay === true && hud.drawOnThisScreen
+  visible: hud.debugOverlay && hud.drawOnThisScreen
   anchors.top: parent.top
   anchors.left: parent.left
   anchors.margins: 6
@@ -53,10 +55,10 @@ Text {
   // Sampled at 10 Hz while the overlay is on: the string build never runs on
   // drag frames.
   property string hudText: ""
-  text: effect.configuration.DebugOverlay === true ? hud.hudText : ""
+  text: hud.debugOverlay ? hud.hudText : ""
 
   function compose() {
-    if (effect.configuration.DebugOverlay !== true) {
+    if (!hud.debugOverlay) {
       return "";
     }
     let line1 = "bg=" + Constants.backgroundName(hud.backgroundMode) + " eq=" + (hud.equirectMapping ? 1 : 0) + " sky=" + (hud.skyBoxImageReady ? 1 : 0) + " vid " + (hud.videoWanted ? 1 : 0) + "/" + (hud.videoReady ? 1 : 0) + "/" + (hud.videoPainted ? 1 : 0);
@@ -95,7 +97,7 @@ Text {
     id: sampler
     interval: 100
     repeat: true
-    running: effect.configuration.DebugOverlay === true && hud.drawOnThisScreen
+    running: hud.debugOverlay && hud.drawOnThisScreen
     triggeredOnStart: true
     onTriggered: hud.hudText = hud.compose()
   }
