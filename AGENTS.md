@@ -73,6 +73,9 @@ Dos trampas que cuestan una hora:
 5d. `check-config-owners.py`: `effect.configuration` solo se lee en
    `ScreenCube.qml` y en las excepciones declaradas, clave a clave, dentro
    del script. Un fichero nuevo que lea kcfg crudo falla.
+5e. `check-shaders.py`: cada `.vert` de `aquarium/shaders/` escribe
+   `POSITION` en `MAIN()` y cada `.frag` escribe `FRAGCOLOR` (un vertex
+   shader propio que no escribe `POSITION` no dibuja nada y Qt no avisa).
 6. `bash -n` de `kwin-nested-test.sh`, `kube-preset.sh` e `install.sh`.
 7. store-only: `package/` solo QML/JS/XML/UI/JSON + `.mo` + assets
    binarios declarados + shaders `.vert`/`.frag` solo bajo
@@ -382,7 +385,8 @@ nombres/orden/índices y un solo juego de resolvers alimenta ambos lados.
   luces solo leen esos dos (más la banda del globo).
 - **Agua Atlantis**: la ondulación corre en el vertex shader del
   `CustomMaterial` (`waveTime`, dos escalas de ola y tope de amplitud de
-  `atlantisWater.js`); la atenuación de pared va en `UV1.x` y `tickWater`
+  `atlantisWater.js`); el vertex escribe `POSITION` (sin ello la malla no
+  dibuja nada); la atenuación de pared va en `UV1.x` y `tickWater`
   solo avanza el tiempo y los dos `Texture.positionU/V`, sin reconstruir
   vértices ni normales. Los ficheros `.vert`/`.frag` viven solo en
   `package/contents/ui/views/aquarium/shaders/` (gate store-only); no se
@@ -456,6 +460,9 @@ controlador.
 - **`Keys.on<Letra>Pressed` no existe**: el adjunto `Keys` no tiene señal
   por letra; un `onJPressed` deja el efecto sin cargar. Gate
   `check-qml-keys.py`.
+- **Un vertex shader propio que no escribe `POSITION` no dibuja nada**:
+  Qt no avisa; un `CustomMaterial` sustituye el pipeline vertex por defecto.
+  Gate `check-shaders.py`.
 - **KWin cachea el QML por proceso compositor**: reiniciar KWin, no recargar.
 - **Reinstalar no carga el efecto**: `qdbus6 org.kde.KWin /Effects
   org.kde.kwin.Effects.loadEffect kube-effect` + `isEffectLoaded`.

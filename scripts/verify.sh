@@ -107,6 +107,12 @@ python3 scripts/check-qml-keys.py || bad "check-qml-keys"
 # vive en el script, así que ampliarla es una decisión explícita.
 python3 scripts/check-config-owners.py || bad "check-config-owners"
 
+# 5e. shaders GLSL del agua: un CustomMaterial sustituye el pipeline vertex
+# por defecto de Qt Quick 3D. Su vertex debe escribir POSITION (sin ello la
+# malla no dibuja nada, en silencio) y su fragment FRAGCOLOR. Comentarios //
+# o /* */ no cuentan como asignación.
+python3 scripts/check-shaders.py || bad "check-shaders"
+
 # 6. el arnés debe seguir siendo bash válido
 bash -n scripts/kwin-nested-test.sh && note "kwin-nested-test.sh: sintaxis OK" || bad "kwin-nested-test.sh"
 bash -n scripts/kube-preset.sh && note "kube-preset.sh: sintaxis OK" || bad "kube-preset.sh"

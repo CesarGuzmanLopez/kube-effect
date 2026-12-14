@@ -31,6 +31,9 @@ void MAIN()
     float atten = UV1.x;
     float y = clamp(height * atten, -waveBound, waveBound);
     VERTEX.y += y;
+    // A custom vertex shader must write POSITION: without it the sheet draws
+    // nothing (Qt Quick 3D does not run the default vertex pipeline here).
+    POSITION = MODELVIEWPROJECTION_MATRIX * vec4(VERTEX, 1.0);
 
     vUv = UV0 * textureScale + textureOffset;
 
