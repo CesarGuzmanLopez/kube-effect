@@ -8,7 +8,7 @@
 // middle where the tree stands). lights.js owns the pattern; the aquarium clock
 // ticks it. Two shared materials per colour (lit and dim) serve 64 bulbs.
 
-// qmllint: solid is Cube at runtime (declared Node).
+// qmllint: volume is the solid port.
 // qmllint disable missing-property
 
 pragma ComponentBehavior: Bound
@@ -17,13 +17,14 @@ import QtQuick
 import QtQuick3D
 
 import "../../domain/christmas/lights.js" as Lights
+import "../../scene/cube"
 import "../../domain/christmas/garlandPlan.js" as Garland
 import "../../domain/interior/globeGeometry.js" as GlobeGeo
 
 Node {
   id: garland
 
-  required property Node solid
+  required property VolumePort volume
   property bool active: false
   property int mode: Lights.MODE_DEFAULT
   // Mirror fade: the reflected string glows faintly.
@@ -36,14 +37,14 @@ Node {
   readonly property int bulbCount: garland.helixBulbs + garland.garlandBulbs
   // Globe: the string hangs in the equatorial band (globeGeometry.js owns its
   // floor and radius); every other shape uses the interior wall.
-  readonly property bool sphere: garland.solid.globeActive === true
+  readonly property bool sphere: garland.volume.globeActive === true
   // Interior half height: the band edge on the sphere (the tree budget must
   // stay under the glass), the cap plane everywhere else.
-  readonly property real halfY: garland.sphere ? GlobeGeo.globeBandHalfHeight(garland.solid.globeRadius, garland.solid.globeCapShareResolved) : garland.solid.wallHalfHeight
-  readonly property real floorY: garland.sphere ? GlobeGeo.globeBandY(garland.solid.globeRadius) : -garland.halfY
+  readonly property real halfY: garland.sphere ? GlobeGeo.globeBandHalfHeight(garland.volume.globeRadius, garland.volume.globeCapShare) : garland.volume.wallHalfHeight
+  readonly property real floorY: garland.sphere ? GlobeGeo.globeBandY(garland.volume.globeRadius) : -garland.halfY
   // Rim radius: the tank footprint (Cube.tankShape), the SAME inset disc the
   // snow ground draws, so the garland never crosses the band mesh.
-  readonly property real floorRadius: garland.sphere ? garland.solid.tankShape.radius : garland.solid.wallRadius
+  readonly property real floorRadius: garland.sphere ? garland.volume.tankShape.radius : garland.volume.wallRadius
   // Tree height budget: matches christmasPlan.js (68 % of the interior).
   readonly property real treeHeight: 2 * garland.halfY * 0.68
   readonly property real poleHeight: garland.halfY * 0.62
@@ -51,10 +52,10 @@ Node {
   // Rim corners: the tank footprint's 2N outline on both star layouts (the
   // SAME polygon the snow ground draws), a polygon's vertices, or a fine ring
   // on the drum and the ball (no corners, and a coarse chord crosses the tree).
-  readonly property var rimCorners: Garland.rimCorners(garland.solid.cylinderActive === true || garland.sphere, garland.floorRadius, garland.rimInset, garland.solid.geometryCount, garland.solid.wallRadius, garland.solid.faceAzimuth(0), garland.solid.tankShape.star)
+  readonly property var rimCorners: Garland.rimCorners(garland.volume.cylinderActive === true || garland.sphere, garland.floorRadius, garland.rimInset, garland.volume.geometryCount, garland.volume.wallRadius, garland.volume.faceAzimuth(0), garland.volume.tankShape.star)
   // Two garlands on a 3+ desktop polygon (opposite rims), one on a drum.
   readonly property int rowCount: garland.rimCorners.length >= 4 ? 2 : garland.rimCorners.length >= 2 ? 1 : 0
-  // Pulled in from the wall so the poles stand inside the solid.
+  // Pulled in from the wall so the poles stand inside the volume.
   readonly property real rimInset: 0.90
   readonly property int bulbsPerRow: Math.max(1, Math.round(garland.garlandBulbs / Math.max(1, garland.rowCount)))
   readonly property int cablesPerRow: Math.max(1, Math.round(garland.cableSegments / Math.max(1, garland.rowCount)))

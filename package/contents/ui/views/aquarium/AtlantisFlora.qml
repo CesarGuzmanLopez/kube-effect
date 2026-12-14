@@ -11,7 +11,7 @@
 // stable per (solid, seed); a per-delegate Timer spreads the .glb reads. The
 // mirror rebuilds the same plan, no follower.
 
-// qmllint: solid is Cube at runtime; the declared Node base hides its
+// qmllint: volume is the solid port; the declared base hides its
 // geometry members (the flora pattern).
 // qmllint disable missing-property
 
@@ -21,13 +21,14 @@ import QtQuick
 import QtQuick3D
 
 import "../../domain/aquarium/atlantisFlora.js" as Flora
+import "../../scene/cube"
 import "../../domain/interior/globeGeometry.js" as GlobeGeo
 
 Node {
   id: atlantisFlora
 
   // The solid this flora decorates.
-  required property Node solid
+  required property VolumePort volume
 
   // Decoration switch (AtlantisSeabedOn gates it: the flora dresses the sand).
   property bool floraOn: false
@@ -55,12 +56,12 @@ Node {
 
   // Globe: the flora stands on the equatorial band disc (globeGeometry.js
   // owns the height and radius); every other shape uses the interior wall.
-  readonly property bool sphere: solid.globeActive === true
-  readonly property real seabedY: sphere ? GlobeGeo.globeBandY(solid.globeRadius) : -solid.wallHalfHeight + 2
-  readonly property real inradius: sphere ? GlobeGeo.globeBandRadius(solid.globeRadius) * 0.92 : solid.wallRadius
+  readonly property bool sphere: volume.globeActive === true
+  readonly property real seabedY: sphere ? GlobeGeo.globeBandY(volume.globeRadius) : -volume.wallHalfHeight + 2
+  readonly property real inradius: sphere ? GlobeGeo.globeBandRadius(volume.globeRadius) * 0.92 : volume.wallRadius
   // Interior half height: the band edge on the sphere (the plants size from
   // it), the cap plane everywhere else.
-  readonly property real halfY: sphere ? GlobeGeo.globeBandHalfHeight(solid.globeRadius, solid.globeCapShareResolved) : solid.wallHalfHeight
+  readonly property real halfY: sphere ? GlobeGeo.globeBandHalfHeight(volume.globeRadius, volume.globeCapShare) : volume.wallHalfHeight
   // Empty CORAL_PATHS keeps the coral repeater at zero nodes.
   readonly property bool coralsOn: Flora.CORAL_PATHS.length > 0
 

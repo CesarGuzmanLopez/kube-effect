@@ -6,7 +6,7 @@
 // Atlantis usable volume (pure JS): face half-planes / drum radius plus the
 // water band, read from the solid's wall (wallRadius, wallHalfHeight,
 // cylinderActive, starPointPanels, geometryCount, faceAzimuth, globeRadius,
-// globeCapShareResolved). Polygon and the folded Star share the core walls,
+// globeCapShare). Polygon and the folded Star share the core walls,
 // the point star keeps its inscribed disc, and only the globe keeps the ball:
 // its column is the equatorial band height and its disc is clamped by the
 // sphere at the band ceiling.
@@ -24,7 +24,7 @@ function volumeWalls(solid, waterLevel, waveAmpBound) {
   // folded Star share the core half-planes.
   // Interior column: the equatorial band on the sphere (globeGeometry.js owns
   // its height), the cap planes everywhere else.
-  const halfY = sphere ? GlobeGeo.globeBandHalfHeight(s.globeRadius, s.globeCapShareResolved) : s.wallHalfHeight;
+  const halfY = sphere ? GlobeGeo.globeBandHalfHeight(s.globeRadius, s.globeCapShare) : s.wallHalfHeight;
   const surfaceY = -halfY + (waterLevel / 100) * 2 * halfY;
   // Band of the ball (globeGeometry.js owns the height): the school stays
   // between the band floor and the ceiling, where the sphere holds the disc.

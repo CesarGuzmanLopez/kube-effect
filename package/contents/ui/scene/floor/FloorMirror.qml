@@ -23,6 +23,8 @@ Node {
   // The real interior block: the copy reads its raw inputs and live spin angle,
   // so the reflection stays in phase (one clock).
   required property Interior interiorSource
+  // Solid geometry port shared with the leader Interior.
+  required property VolumePort volume
   // The real CapsPair: the copies share its mesh and resolved per-side values.
   required property CapsPair capsSource
 
@@ -324,7 +326,7 @@ Node {
   // Model default and load behind it.
   Interior {
     id: interiorMirror
-    solid: mirror.facesSource
+    volume: mirror.volume
     visible: mirror.interiorOn && interiorMirror.interiorActive
     sourceRaw: mirror.interiorOn ? mirror.interiorSource.sourceRaw : Constants.InteriorSource.Off
     modelFile: mirror.interiorOn ? mirror.interiorSource.modelFile : null

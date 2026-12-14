@@ -14,19 +14,20 @@ import QtQuick
 import QtQuick3D
 
 import "../../domain/aquarium/atlantisSwim.js" as Swim
+import "../../scene/cube"
 import "../../domain/common/constants/interior.js" as Quality
 import "../../domain/aquarium/atlantisBehavior.js" as Behavior
 import "../../domain/aquarium/atlantisConstants.js" as Atlantis
 import "../../domain/aquarium/atlantisVolume.js" as Volume
 import "../../domain/interior/globeGeometry.js" as GlobeGeo
 
-// qmllint: solid is Cube at runtime; holders/nodes are concrete types.
+// qmllint: volume is the solid port at runtime; holders/nodes are concrete types.
 // qmllint disable missing-property
 
 Node {
   id: aquarium
 
-  required property Node solid
+  required property VolumePort volume
 
   // ---------------------------------------------------------- properties ---
   property int fishCount: 10
@@ -167,13 +168,13 @@ Node {
   // Usable volume walls: face half-planes or drum radius, cut to the water
   // band.
   function volumeWalls() {
-    return Volume.volumeWalls(aquarium.solid, aquarium.waterLevel, aquarium.waveAmpBound);
+    return Volume.volumeWalls(aquarium.volume, aquarium.waterLevel, aquarium.waveAmpBound);
   }
 
   // Inradius of an already-built walls object (step builds the walls once
   // per tick).
   function inradiusFrom(walls) {
-    return Volume.inradiusFrom(walls, aquarium.solid.wallRadius);
+    return Volume.inradiusFrom(walls, aquarium.volume.wallRadius);
   }
 
   function inradius() {
@@ -198,8 +199,8 @@ Node {
 
   // Interior column: the band edge on the sphere (same height the volume and
   // the water sheet read), the cap plane everywhere else.
-  readonly property bool sphere: aquarium.solid.globeActive === true
-  readonly property real interiorHalfHeight: aquarium.sphere ? GlobeGeo.globeBandHalfHeight(aquarium.solid.globeRadius, aquarium.solid.globeCapShareResolved) : aquarium.solid.wallHalfHeight
+  readonly property bool sphere: aquarium.volume.globeActive === true
+  readonly property real interiorHalfHeight: aquarium.sphere ? GlobeGeo.globeBandHalfHeight(aquarium.volume.globeRadius, aquarium.volume.globeCapShare) : aquarium.volume.wallHalfHeight
 
   function budget() {
     return Volume.budget(aquarium.interiorHalfHeight * 2, aquarium.fishSize);
@@ -422,7 +423,7 @@ Node {
   // Fallback fish: a camera-facing quad with the sprite; three colour
   // variants share three materials (one set for both schools).
   readonly property var fishSpriteEuler: {
-    const n = aquarium.solid.interiorCameraRotation.times(Qt.vector3d(0, 0, 1));
+    const n = aquarium.volume.interiorCameraRotation.times(Qt.vector3d(0, 0, 1));
     const yaw = Math.atan2(n.x, n.z) * 180 / Math.PI;
     const pitch = -Math.asin(Math.max(-1, Math.min(1, n.y))) * 180 / Math.PI;
     return Qt.vector3d(pitch, yaw, 0);
@@ -431,7 +432,7 @@ Node {
   // quad normal is the parent flip times the local +Z, so the pitch becomes
   // asin(n.y) (the leader uses -asin(n.y)); yaw is unchanged.
   readonly property var mirrorSpriteEuler: {
-    const n = aquarium.solid.interiorCameraRotation.times(Qt.vector3d(0, 0, 1));
+    const n = aquarium.volume.interiorCameraRotation.times(Qt.vector3d(0, 0, 1));
     const yaw = Math.atan2(n.x, n.z) * 180 / Math.PI;
     const pitch = Math.asin(Math.max(-1, Math.min(1, n.y))) * 180 / Math.PI;
     return Qt.vector3d(pitch, yaw, 0);

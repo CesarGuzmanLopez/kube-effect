@@ -72,7 +72,7 @@ TestCase {
     closeTo(result.unitScale, expected.unit, tag + " unitScale");
   }
 
-  // Current Interior.qml + containFitScale + imageFitSize + objHalf path
+  // Pre-port Interior.qml path + containFitScale + imageFitSize
   // (phase 1 parity oracle). Camera rotation is identity (render transform).
   function legacy(bounds, volume, options) {
     const fit = Constants.INTERIOR_FIT * volume.halfY * 2 * Constants.modelScale(options.scaleMult);
@@ -84,8 +84,8 @@ TestCase {
     let halfZ = 0;
     if (mode === "preset") {
       scale = unitScale;
-      halfX = Placement.objHalf(true, fit, false, 0, 0);
-      halfY = Placement.objHalf(true, fit, false, 0, 0);
+      halfX = fit / 2;
+      halfY = fit / 2;
       halfZ = fit / 2;
     } else if (mode === "image") {
       const s = Placement.imageFitSize(fit, volume.halfX, bounds.width, bounds.height);
@@ -93,13 +93,13 @@ TestCase {
       const w = degenerate ? 1 : bounds.width;
       const h = degenerate ? 1 : bounds.height;
       scale = Geometry.containFitScale(w, h, 0, 2 * volume.halfX, fit, 0);
-      halfX = Placement.objHalf(false, fit, true, s.width, 0);
-      halfY = Placement.objHalf(false, fit, true, s.height, 0);
+      halfX = s.width / 2;
+      halfY = s.height / 2;
       halfZ = fit / 2;
     } else {
       scale = Geometry.containFitScale(bounds.width, bounds.height, bounds.depth, 2 * volume.halfX, fit, 2 * volume.halfX);
-      halfX = Placement.objHalf(false, fit, false, 0, scale * bounds.width);
-      halfY = Placement.objHalf(false, fit, false, 0, scale * bounds.height);
+      halfX = scale * bounds.width / 2;
+      halfY = scale * bounds.height / 2;
       halfZ = scale * bounds.depth / 2;
     }
     const unitsX = Constants.interiorOffsetUnits(options.offsetUnitsX);
@@ -166,6 +166,9 @@ TestCase {
     const globeBand = Globe.globeBandHalfHeight(globeRadius, 35);
     const globeFit = 0.6 * 2 * globeBand * 0.8;
     const globeScale = globeFit / 40;
+    const globeBand60 = Globe.globeBandHalfHeight(globeRadius, 60);
+    const globeFit60 = 0.6 * 2 * globeBand60 * 0.8;
+    const globeScale60 = globeFit60 / 40;
     const starPanel = Star.starPointOuterRadius(800, 6, 70, 0);
     const starWall = Star.starPointWallRadius(800, 6, 70, 0) - 2;
     const starFront = starPanel + 81 + 2;
@@ -264,6 +267,20 @@ TestCase {
         expect: { scale: 4, hx: 400, hy: 80, hz: 60, x: 0, y: 0, z: -4, ry: 0, fit: 216, unit: 2.16 }
       },
       {
+        tag: "sheet_side_front",
+        bounds: { width: 100, height: 100, depth: 100 },
+        volume: makeVolume("sheet", 400, 225, 400, 2, 2, true),
+        options: { mode: "preset", scaleMult: 0.8, side: 2 },
+        expect: { scale: 2.16, hx: 108, hy: 108, hz: 108, x: 0, y: 0, z: 4, ry: 0, fit: 216, unit: 2.16 }
+      },
+      {
+        tag: "sheet_side_behind",
+        bounds: { width: 100, height: 100, depth: 100 },
+        volume: makeVolume("sheet", 400, 225, 400, 2, 2, true),
+        options: { mode: "preset", scaleMult: 0.8, side: 1 },
+        expect: { scale: 2.16, hx: 108, hy: 108, hz: 108, x: 0, y: 0, z: -4, ry: 0, fit: 216, unit: 2.16 }
+      },
+      {
         tag: "drum_front",
         bounds: { width: 100, height: 40, depth: 30 },
         volume: makeVolume("cylinder", cylinderRadius, 225, cylinderRadius, cylinderRadius, 2, false),
@@ -276,6 +293,13 @@ TestCase {
         volume: makeVolume("globe", globeRadius, globeBand, globeRadius, globeRadius, 2, false),
         options: { scaleMult: 0.8 },
         expect: { scale: globeScale, hx: globeScale * 50, hy: globeScale * 20, hz: globeScale * 15, x: 0, y: 0, z: 0, ry: 0, fit: globeFit, unit: globeFit / 100 }
+      },
+      {
+        tag: "globe_band_share60",
+        bounds: { width: 100, height: 40, depth: 30 },
+        volume: makeVolume("globe", globeRadius, globeBand60, globeRadius, globeRadius, 2, false),
+        options: { scaleMult: 0.8 },
+        expect: { scale: globeScale60, hx: globeScale60 * 50, hy: globeScale60 * 20, hz: globeScale60 * 15, x: 0, y: 0, z: 0, ry: 0, fit: globeFit60, unit: globeFit60 / 100 }
       },
       {
         tag: "star_point_park0",
@@ -591,5 +615,73 @@ TestCase {
     closeTo(stringPark.rotationY, 45, "string park rotationY");
     const solidFallbackFrame = Fit.fitInto(bounds, volume, frontOptions(90, 99));
     closeTo(solidFallbackFrame.rotationY, 90, "bad frame falls back to solid");
+  }
+
+  function test_front_azimuth_and_owns_volume() {
+    const bounds = { width: 100, height: 100, depth: 100 };
+    const volume = solidVolume();
+    // -1 mid-sync answers 0: a Front object stays unturned on +Z.
+    const noFace = Fit.frontAzimuth({
+      currentFaceIndex: -1,
+      faceAzimuth: function (index) {
+        return index * 60;
+      }
+    });
+    closeTo(noFace, 0, "frontAzimuth -1");
+    const unparked = Fit.fitInto(bounds, volume, {
+      mode: "preset",
+      scaleMult: 0.8,
+      side: 2,
+      park: noFace
+    });
+    closeTo(unparked.rotationY, 0, "park -1 rotationY");
+    closeTo(unparked.position.x, 0, "park -1 x");
+    closeTo(unparked.position.z, 510, "park -1 z");
+    const parked = Fit.fitInto(bounds, volume, {
+      mode: "preset",
+      scaleMult: 0.8,
+      side: 2,
+      park: Fit.frontAzimuth({
+        currentFaceIndex: 2,
+        faceAzimuth: function (index) {
+          return index * 60;
+        }
+      })
+    });
+    closeTo(parked.rotationY, 120, "park face 2 rotationY");
+    closeTo(Fit.frontAzimuth(null), 0, "frontAzimuth null");
+    closeTo(Fit.frontAzimuth({ currentFaceIndex: 2 }), 0, "frontAzimuth missing delegate");
+    closeTo(Fit.frontAzimuth({
+      currentFaceIndex: 1.5,
+      faceAzimuth: function () {
+        return 30;
+      }
+    }), 0, "frontAzimuth non-integer index");
+    // Own-volume sources (Atlantis, Christmas) stay at the volume origin no
+    // matter what the fit answer computed.
+    const moved = Fit.fitInto(bounds, volume, {
+      mode: "preset",
+      scaleMult: 0.8,
+      anchorX: 1,
+      anchorY: 1,
+      offsetX: 50,
+      offsetY: 50,
+      offsetUnitsX: 0,
+      offsetUnitsY: 0,
+      side: 2
+    });
+    verify(Math.abs(moved.position.x) > 1e-9 || Math.abs(moved.position.y) > 1e-9 || Math.abs(moved.position.z) > 1e-9, "fit answer must move a source");
+    const anchored = Fit.positionFor(moved, true);
+    closeTo(anchored.x, 0, "ownsVolume x");
+    closeTo(anchored.y, 0, "ownsVolume y");
+    closeTo(anchored.z, 0, "ownsVolume z");
+    const plain = Fit.positionFor(moved, false);
+    closeTo(plain.x, moved.position.x, "normal x");
+    closeTo(plain.y, moved.position.y, "normal y");
+    closeTo(plain.z, moved.position.z, "normal z");
+    const fallback = Fit.positionFor(null, false);
+    closeTo(fallback.x, 0, "null result x");
+    closeTo(fallback.y, 0, "null result y");
+    closeTo(fallback.z, 0, "null result z");
   }
 }

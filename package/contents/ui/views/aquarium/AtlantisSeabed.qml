@@ -15,9 +15,10 @@ import QtQuick
 import QtQuick3D
 
 import "../../domain/common/constants/core.js" as Constants
+import "../../scene/cube"
 import "../../domain/interior/globeGeometry.js" as GlobeGeo
 
-// qmllint: solid is Cube at runtime but declared as Node; the Loader item is
+// qmllint: volume is the solid port; the Loader item is
 // a concrete mesh holder. Silence the per-site unknown-property warnings.
 // qmllint disable missing-property
 
@@ -25,7 +26,7 @@ Node {
   id: atlantisSeabed
 
   // The solid this seabed lines.
-  required property Node solid
+  required property VolumePort volume
 
   // Seabed switch (AtlantisSeabedOn). Off = no disc, no mesh, zero cost.
   property bool seabedOn: false
@@ -40,24 +41,24 @@ Node {
   // Globe: the floor is the equatorial band disc (globeGeometry.js owns the
   // height, tankShape the band radius); every other shape lines the interior
   // wall just above its bottom plane.
-  readonly property bool sphere: solid.globeActive === true
-  readonly property real planeY: sphere ? GlobeGeo.globeBandY(solid.globeRadius) : -solid.wallHalfHeight + 2
+  readonly property bool sphere: volume.globeActive === true
+  readonly property real planeY: sphere ? GlobeGeo.globeBandY(volume.globeRadius) : -volume.wallHalfHeight + 2
   // The one footprint source (Cube.tankShape): either star's 2N outline, a
   // disc on the drum/globe, the N-gon radius elsewhere.
-  readonly property var footprint: solid.tankShape
+  readonly property var footprint: volume.tankShape
   Loader {
     id: meshLoader
     active: atlantisSeabed.seabedOn
     source: "AtlantisWaterMesh.qml"
     onLoaded: {
-      item.bindSolid(atlantisSeabed.solid);
+      item.bindSolid(atlantisSeabed.volume);
       item.footprint = Qt.binding(() => atlantisSeabed.footprint);
       // Must stay bound: globeActive arrives AFTER this Loader loads (the lune
       // mesh is behind its own Loader), so the band disc would keep the N-gon.
-      item.useDisc = Qt.binding(() => atlantisSeabed.solid.globeActive === true || atlantisSeabed.solid.cylinderActive === true);
+      item.useDisc = Qt.binding(() => atlantisSeabed.volume.globeActive === true || atlantisSeabed.volume.cylinderActive === true);
       // Same reason: the relief height rides the band radius once the ball
       // exists, and wallHalfHeight is the drum/polygon/star fallback.
-      item.halfHeight = Qt.binding(() => atlantisSeabed.solid.globeActive === true ? GlobeGeo.globeBandRadius(atlantisSeabed.solid.globeRadius) : atlantisSeabed.solid.wallHalfHeight);
+      item.halfHeight = Qt.binding(() => atlantisSeabed.volume.globeActive === true ? GlobeGeo.globeBandRadius(atlantisSeabed.volume.globeRadius) : atlantisSeabed.volume.wallHalfHeight);
       item.relief = true;
       item.reliefSeed = Qt.binding(() => atlantisSeabed.reliefSeed);
       item.segments = Qt.binding(() => Constants.CYLINDER_SEGMENTS);

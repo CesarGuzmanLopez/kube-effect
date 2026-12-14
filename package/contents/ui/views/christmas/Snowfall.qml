@@ -8,7 +8,7 @@
 // positions. A fast spin speeds the flurry up; landed flakes build a settled
 // cap that melts back. No timer here: the aquarium clock ticks it.
 
-// qmllint: solid is Cube at runtime (declared Node).
+// qmllint: volume is the solid port.
 // qmllint disable missing-property
 
 pragma ComponentBehavior: Bound
@@ -17,12 +17,13 @@ import QtQuick
 import QtQuick3D
 
 import "../../domain/christmas/snowfall.js" as Snow
+import "../../scene/cube"
 import "../../domain/interior/globeGeometry.js" as GlobeGeo
 
 Node {
   id: snow
 
-  required property Node solid
+  required property VolumePort volume
   property bool active: false
   property int density: Snow.DEFAULT_DENSITY
   property real disturbance: 0
@@ -30,16 +31,16 @@ Node {
 
   // On the globe snow falls in the equatorial band (globeGeometry.js owns its
   // floor and radius); other shapes keep the whole interior column.
-  readonly property bool sphere: snow.solid.globeActive === true
+  readonly property bool sphere: snow.volume.globeActive === true
   // Interior half height: the band edge on the sphere. Only the flat shapes
   // read it (the sphere uses the band floor and its mirror for topY), but it
   // stays one notion of the interior column for every shape.
-  readonly property real halfY: snow.sphere ? GlobeGeo.globeBandHalfHeight(snow.solid.globeRadius, snow.solid.globeCapShareResolved) : snow.solid.wallHalfHeight
+  readonly property real halfY: snow.sphere ? GlobeGeo.globeBandHalfHeight(snow.volume.globeRadius, snow.volume.globeCapShare) : snow.volume.wallHalfHeight
   // Horizontal extent: the tank footprint (Cube.tankShape), so flakes spawn on
   // the same inset disc as the snow ground instead of on the band mesh.
-  readonly property real inradius: snow.sphere ? snow.solid.tankShape.radius : snow.solid.wallRadius
-  readonly property real floorY: snow.sphere ? GlobeGeo.globeBandY(snow.solid.globeRadius) + 6 : -snow.halfY + 6
-  readonly property real topY: snow.sphere ? -GlobeGeo.globeBandY(snow.solid.globeRadius) - 10 : snow.halfY - 10
+  readonly property real inradius: snow.sphere ? snow.volume.tankShape.radius : snow.volume.wallRadius
+  readonly property real floorY: snow.sphere ? GlobeGeo.globeBandY(snow.volume.globeRadius) + 6 : -snow.halfY + 6
+  readonly property real topY: snow.sphere ? -GlobeGeo.globeBandY(snow.volume.globeRadius) - 10 : snow.halfY - 10
   readonly property int flakeCount: Snow.flakeCount(snow.density)
 
   // Flake data (plain numbers) and the live nodes.
@@ -134,7 +135,7 @@ Node {
     if (!snow.active) {
       return Qt.vector3d(0, 0, 0);
     }
-    const n = snow.solid.interiorCameraRotation.times(Qt.vector3d(0, 0, 1)); // qmllint disable missing-property
+    const n = snow.volume.interiorCameraRotation.times(Qt.vector3d(0, 0, 1)); // qmllint disable missing-property
     const yaw = Math.atan2(n.x, n.z) * 180 / Math.PI;
     const pitch = -Math.asin(Math.max(-1, Math.min(1, n.y))) * 180 / Math.PI;
     return Qt.vector3d(pitch, yaw, 0);

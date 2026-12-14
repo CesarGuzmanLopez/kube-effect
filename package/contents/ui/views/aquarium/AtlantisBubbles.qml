@@ -13,7 +13,7 @@
 // time, so a geometry change re-emits the pool. Nodes hang off this block so
 // the floor mirror reflects them.
 
-// qmllint: solid is Cube at runtime but declared as Node; the pool delegates
+// qmllint: volume is the solid port; the pool delegates
 // are generic Nodes. Silence per-site unknowns.
 // qmllint disable missing-property
 
@@ -23,6 +23,7 @@ import QtQuick
 import QtQuick3D
 
 import "../../domain/common/geometry/hullGeometry.js" as Hull
+import "../../scene/cube"
 import "../../domain/aquarium/atlantisBubbles.js" as Bubbles
 import "../../domain/aquarium/atlantisSwimWorld.js" as SwimWorld
 import "../../domain/interior/globeGeometry.js" as GlobeGeo
@@ -31,7 +32,7 @@ Node {
   id: atlantisBubbles
 
   // The solid these bubbles rise in (read-only geometry source).
-  required property Node solid
+  required property VolumePort volume
 
   // Bubbles switch (AtlantisBubblesOn). Off = no nodes, zero cost.
   property bool bubblesOn: false
@@ -57,18 +58,18 @@ Node {
   // Live footprint identity: a count / shape / displacement change re-emits
   // the whole pool inside the new walls, never a stale mid-column rise.
   // Sphere-active only: a failed globe mesh keeps the flat solid sizing.
-  readonly property bool sphere: solid.globeActive === true   // qmllint disable missing-property
+  readonly property bool sphere: volume.globeActive === true   // qmllint disable missing-property
   // Interior half height: the band edge on the sphere (the column ends with
   // the glass), the cap plane everywhere else.
-  readonly property real halfY: atlantisBubbles.sphere ? GlobeGeo.globeBandHalfHeight(atlantisBubbles.solid.globeRadius, atlantisBubbles.solid.globeCapShareResolved) : atlantisBubbles.solid.wallHalfHeight   // qmllint disable missing-property
+  readonly property real halfY: atlantisBubbles.sphere ? GlobeGeo.globeBandHalfHeight(atlantisBubbles.volume.globeRadius, atlantisBubbles.volume.globeCapShare) : atlantisBubbles.volume.wallHalfHeight   // qmllint disable missing-property
   // Water surface of the column and the highest point a normal bubble
   // reaches: the globe footprint is clamped by the sphere at that ceiling, so
   // the top bubble stays inside the ball.
   readonly property real surfaceY: -atlantisBubbles.halfY + (atlantisBubbles.waterLevel / 100) * 2 * atlantisBubbles.halfY
   // Pool floor: the band floor on the globe (never -R, under the seabed).
-  readonly property real bubbleStartY: Bubbles.poolStartY(atlantisBubbles.halfY, atlantisBubbles.sphere, atlantisBubbles.solid.globeRadius)   // qmllint disable missing-property
+  readonly property real bubbleStartY: Bubbles.poolStartY(atlantisBubbles.halfY, atlantisBubbles.sphere, atlantisBubbles.volume.globeRadius)   // qmllint disable missing-property
   readonly property real bubbleTopY: Bubbles.poolTopY(atlantisBubbles.bubbleStartY, atlantisBubbles.surfaceY)
-  readonly property string footprintKey: solid.faceCount + "|" + (solid.cylinderActive === true) + "|" + (solid.starPointPanels === true) + "|" + sphere + "|" + solid.wallRadius.toFixed(1) + "|" + halfY.toFixed(1)   // qmllint disable missing-property
+  readonly property string footprintKey: volume.faceCount + "|" + (volume.cylinderActive === true) + "|" + (volume.starPointPanels === true) + "|" + sphere + "|" + volume.wallRadius.toFixed(1) + "|" + halfY.toFixed(1)   // qmllint disable missing-property
   onFootprintKeyChanged: {
     if (atlantisBubbles.bubblesOn) {
       for (const st of atlantisBubbles.bubbleState) {
@@ -160,7 +161,7 @@ Node {
     if (!atlantisBubbles.bubblesOn) {
       return Qt.vector3d(0, 0, 0);
     }
-    const n = atlantisBubbles.solid.interiorCameraRotation.times(Qt.vector3d(0, 0, 1));   // qmllint disable missing-property
+    const n = atlantisBubbles.volume.interiorCameraRotation.times(Qt.vector3d(0, 0, 1));   // qmllint disable missing-property
     const v = atlantisBubbles.mirrorCopy ? Qt.vector3d(n.x, -n.y, n.z) : n;
     const yaw = Math.atan2(v.x, v.z) * 180 / Math.PI;
     const pitch = -Math.asin(Math.max(-1, Math.min(1, v.y))) * 180 / Math.PI;
@@ -195,7 +196,7 @@ Node {
   // Fresh footprint walls (read-only): drum radius or N-gon half-planes,
   // narrowed to the ball at the water surface.
   function footprintWalls() {
-    return Bubbles.footprintWalls(atlantisBubbles.solid, atlantisBubbles.bubbleTopY);
+    return Bubbles.footprintWalls(atlantisBubbles.volume, atlantisBubbles.bubbleTopY);
   }
 
   // One emission point: a corner (inset off the wall) or a uniform interior

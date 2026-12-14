@@ -24,16 +24,3 @@ function imageFitSize(fit, halfX, imgW, imgH) {
   }
   return { width: fitW, height: fitH };
 }
-
-// Half-extent the anchor inset subtracts: the preset spans the fit, the
-// image its contain size and the file model its post-fit extent (0 while
-// no bounds exist keeps the anchor centered).
-function objHalf(presetActive, fit, imageActive, imageExtent, modelExtent) {
-  if (presetActive) {
-    return fit / 2;
-  }
-  if (imageActive) {
-    return imageExtent / 2;
-  }
-  return modelExtent / 2;
-}

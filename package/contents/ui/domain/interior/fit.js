@@ -134,3 +134,42 @@ function fitInto(bounds, volume, options) {
     unitScale: unitScale
   };
 }
+
+// Front-park azimuth of the current face: -1 mid-sync (or garbage/missing
+// data) answers 0, matching Interior.qml's pre-port binding.
+function frontAzimuth(volume) {
+  if (volume === null || volume === undefined) {
+    return 0;
+  }
+  if (!Number.isInteger(volume.currentFaceIndex) || volume.currentFaceIndex < 0) {
+    return 0;
+  }
+  if (typeof volume.faceAzimuth !== "function") {
+    return 0;
+  }
+  const az = LayerGeometry.finiteOr(volume.faceAzimuth(volume.currentFaceIndex));
+  return az === null ? 0 : az;
+}
+
+// Solid-frame position: own-volume sources (Atlantis and Christmas) anchor at
+// the volume origin and ignore the fit answer; every other source takes the
+// fit position. The view-frame camera quaternion stays a caller transform.
+function positionFor(result, ownsVolume) {
+  if (ownsVolume === true) {
+    return {
+      x: 0,
+      y: 0,
+      z: 0
+    };
+  }
+  const safe = value => {
+    const number = LayerGeometry.finiteOr(value);
+    return number === null ? 0 : number;
+  };
+  const p = result !== null && result !== undefined && result.position !== null && result.position !== undefined ? result.position : {};
+  return {
+    x: safe(p.x),
+    y: safe(p.y),
+    z: safe(p.z)
+  };
+}

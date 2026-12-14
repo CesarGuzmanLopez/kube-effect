@@ -7,7 +7,7 @@
 // lights and snow ground. Every prop is a static InteriorModel (playback off)
 // placed by the seeded christmasPlan.js.
 
-// qmllint: solid is Cube at runtime (declared Node) and the loader items are
+// qmllint: volume is the solid port and the loader items are
 // concrete holders, so these reads sit behind base types.
 // qmllint disable missing-property
 
@@ -17,6 +17,7 @@ import QtQuick
 import QtQuick3D
 
 import "../../domain/common/constants/core.js" as Constants
+import "../../scene/cube"
 import "../../domain/christmas/christmasConstants.js" as Christmas
 import "../../domain/christmas/christmasPlan.js" as Plan
 import "../../domain/interior/globeGeometry.js" as GlobeGeo
@@ -24,7 +25,7 @@ import "../../domain/interior/globeGeometry.js" as GlobeGeo
 Node {
   id: scene
 
-  required property Node solid
+  required property VolumePort volume
   property bool active: false
   property int seed: 0
   property int trees: Christmas.DEFAULT_CHRISTMAS_TREES
@@ -105,16 +106,16 @@ Node {
   // Interior wall of the solid, so every prop stays inside. On the globe the
   // props stand on the aquarium's equatorial band and only reach its height
   // (globeGeometry.js owns the floor, the radius and the band height).
-  readonly property bool sphere: scene.solid.globeActive === true
+  readonly property bool sphere: scene.volume.globeActive === true
   // Interior half height: the band edge on the sphere (never the ball radius,
   // or the tree leaves the glass), the cap plane everywhere else.
-  readonly property real halfY: scene.sphere ? GlobeGeo.globeBandHalfHeight(scene.solid.globeRadius, scene.solid.globeCapShareResolved) : scene.solid.wallHalfHeight
-  readonly property real floorY: scene.sphere ? GlobeGeo.globeBandY(scene.solid.globeRadius) : -scene.halfY
-  readonly property real inradius: scene.sphere ? GlobeGeo.globeBandRadius(scene.solid.globeRadius) : scene.solid.wallRadius
+  readonly property real halfY: scene.sphere ? GlobeGeo.globeBandHalfHeight(scene.volume.globeRadius, scene.volume.globeCapShare) : scene.volume.wallHalfHeight
+  readonly property real floorY: scene.sphere ? GlobeGeo.globeBandY(scene.volume.globeRadius) : -scene.halfY
+  readonly property real inradius: scene.sphere ? GlobeGeo.globeBandRadius(scene.volume.globeRadius) : scene.volume.wallRadius
   // Snow ground: just above the floor plane (never z-fighting a cap).
   readonly property real groundY: scene.floorY + 2
   // Snow ground footprint: the SAME tank floor the seabed uses (Cube.tankShape).
-  readonly property var groundShape: scene.solid.tankShape
+  readonly property var groundShape: scene.volume.tankShape
   // One seeded plan per (seed, knobs, geometry) change; delegates only read it.
   readonly property var plan: scene.active ? Plan.christmasPlan(scene.seed, scene.inradius, scene.floorY, scene.halfY * 2, scene.trees, scene.gifts, scene.snowmanOn, scene.santaOn) : null
 
@@ -130,14 +131,14 @@ Node {
       }
     }
     onLoaded: {
-      item.bindSolid(scene.solid);
+      item.bindSolid(scene.volume);
       item.footprint = Qt.binding(() => scene.groundShape);
       // Must stay bound: globeActive arrives AFTER this Loader loads, and a
       // one-shot check here leaves the snow ground clipped to the N-gon.
-      item.useDisc = Qt.binding(() => scene.solid.globeActive === true || scene.solid.cylinderActive === true);
+      item.useDisc = Qt.binding(() => scene.volume.globeActive === true || scene.volume.cylinderActive === true);
       // Same reason: the relief height rides the band radius on the ball and
       // wallHalfHeight everywhere else.
-      item.halfHeight = Qt.binding(() => scene.solid.globeActive === true ? GlobeGeo.globeBandRadius(scene.solid.globeRadius) : scene.solid.wallHalfHeight);
+      item.halfHeight = Qt.binding(() => scene.volume.globeActive === true ? GlobeGeo.globeBandRadius(scene.volume.globeRadius) : scene.volume.wallHalfHeight);
       item.relief = true;
       item.reliefSeed = Qt.binding(() => scene.seed);
       item.segments = Qt.binding(() => Constants.CYLINDER_SEGMENTS);
@@ -411,7 +412,7 @@ Node {
   // Falling snow: fixed pool, driven by the aquarium clock.
   Snowfall {
     id: snowFall
-    solid: scene.solid
+    volume: scene.volume
     active: scene.active
     density: scene.snowDensity
     disturbance: scene.disturbance
@@ -422,7 +423,7 @@ Node {
   // Tree string plus rim garland, blinking with the chosen pattern.
   ChristmasLights {
     id: lights
-    solid: scene.solid
+    volume: scene.volume
     active: scene.active && scene.lightsOn
     mode: scene.lightMode
     mirrorStrength: scene.fade

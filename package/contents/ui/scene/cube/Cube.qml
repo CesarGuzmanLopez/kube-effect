@@ -501,6 +501,33 @@ Node {
   property alias interiorChristmasGround: interiorBlock.christmasGroundRaw
   property alias interiorChristmasSeed: interiorBlock.christmasSeedRaw
   property alias interiorChristmasLightMode: interiorBlock.christmasLightModeRaw
+  // Solid geometry port the interior reads instead of knowing Cube.
+  VolumePort {
+    id: interiorVolume
+    halfX: cube.isSheet ? cube.faceSize.width / 2 : cube.wallRadius
+    halfY: cube.globeActive ? GlobeGeo.globeBandHalfHeight(cube.globeRadius, cube.globeCapShareResolved) : cube.wallHalfHeight
+    halfZ: cube.isSheet ? cube.faceSize.width / 2 : cube.wallRadius
+    isSheet: cube.isSheet
+    facePlaneDistance: cube.isStar ? cube.starPanelRadius : cube.wallRadius
+    sheetGap: cube.sheetGap
+    shape: cube.shape
+    globeActive: cube.globeActive
+    globeRadius: cube.globeRadius
+    globeCapShare: cube.globeCapShareResolved
+    starPanelRadius: cube.starPanelRadius
+    volumeClosed: cube.volumeClosed
+    faceCount: cube.faceCount
+    currentFaceIndex: cube.currentFaceIndex
+    faceSize: cube.faceSize
+    interiorCameraRotation: cube.interiorCameraRotation
+    wallRadius: cube.wallRadius
+    wallHalfHeight: cube.wallHalfHeight
+    cylinderActive: cube.cylinderActive
+    geometryCount: cube.geometryCount
+    starPointPanels: cube.starPointPanels
+    tankShape: cube.tankShape
+    faceAzimuthSource: index => cube.faceAzimuth(index)
+  }
   // Screen gate for the interior clocks (ScreenView.drawOnThisScreen).
   property bool drawOnThisScreen: true
   property alias interiorScreenVisible: interiorBlock.screenVisible
@@ -516,7 +543,7 @@ Node {
   readonly property string debugModelText: interiorBlock.modelLoaderItem !== null && interiorBlock.debugDump ? interiorBlock.modelLoaderItem.debugSummary : ""
   Interior {
     id: interiorBlock
-    solid: cube
+    volume: interiorVolume
   }
   // Floor: raw values via aliases; Floor.qml resolves them on first
   // contact and only reads faceSize. The reflection lives in FloorMirror.
@@ -543,6 +570,7 @@ Node {
     id: floorMirror
     facesSource: cube
     capsSource: capsPair
+    volume: interiorVolume
     interiorSource: interiorBlock
     mirrorOn: floorBlock.visible
     // Hidden outputs build no mirror subtree: no reflection cost on a

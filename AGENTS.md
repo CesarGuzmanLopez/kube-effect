@@ -378,6 +378,11 @@ nombres/orden/índices y un solo juego de resolvers alimenta ambos lados.
 - **`Cube.wallRadius`/`wallHalfHeight`** (`wallGeometry.js`) son la única
   fuente de tamaño del interior; agua, lecho, flora, burbujas, peces, nieve y
   luces solo leen esos dos (más la banda del globo).
+- **Interior sin `Cube`**: `scene/cube/VolumePort.qml` es el puerto del
+  sólido que consume `Interior.qml` (Cube lo alimenta y las ramas del
+  interior lo reciben como `volume`); `domain/interior/fit.js` (`fitInto`)
+  es el único acomodo de fuentes (fit, halfExtents, posición, rotationY y
+  imageFitSize).
 - **Presets**: precedencia clave a clave usuario → fábrica → manual.
   `PresetName` lee un JSON en
   `${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/<nombre>.json`

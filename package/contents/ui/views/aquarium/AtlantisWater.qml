@@ -12,16 +12,17 @@ import QtQuick
 import QtQuick3D
 
 import "../../domain/aquarium/atlantisWater.js" as WaterDynamics
+import "../../scene/cube"
 import "../../domain/interior/globeGeometry.js" as GlobeGeo
 
-// qmllint: solid is Cube at runtime but declared as Node; the Loader item is
+// qmllint: volume is the solid port; the Loader item is
 // a concrete mesh holder. Silence the per-site unknown-property warnings.
 // qmllint disable missing-property
 
 Node {
   id: atlantisWater
 
-  required property Node solid
+  required property VolumePort volume
 
   property bool waterOn: false
   property int waterLevel: 60
@@ -57,25 +58,25 @@ Node {
   }
 
   // Globe: the shaft is the ball, so the sheet rides the sphere radius.
-  readonly property bool sphere: solid.globeActive === true
+  readonly property bool sphere: volume.globeActive === true
   // Interior half height: the band edge on the sphere (the sheet must stay
   // inside the glass), the cap plane everywhere else.
-  readonly property real halfY: sphere ? GlobeGeo.globeBandHalfHeight(solid.globeRadius, solid.globeCapShareResolved) : solid.wallHalfHeight
+  readonly property real halfY: sphere ? GlobeGeo.globeBandHalfHeight(volume.globeRadius, volume.globeCapShare) : volume.wallHalfHeight
   readonly property real sheetY: -halfY + (waterLevel / 100) * 2 * halfY
   readonly property real usableHeight: Math.max(0, sheetY + halfY)
   // Water-level circle of the ball (the disc the sheet must not leave);
   // globeGeometry.js owns the math.
-  readonly property real sphereRadiusAtSheet: GlobeGeo.sphereRadiusAt(solid.globeRadius, sheetY)
+  readonly property real sphereRadiusAtSheet: GlobeGeo.sphereRadiusAt(volume.globeRadius, sheetY)
   readonly property real ampTotal: WaterDynamics.waveAmplitudeTotal(usableHeight, waveAmplitudePct)
-  readonly property real inradius: sphere ? sphereRadiusAtSheet : solid.wallRadius
+  readonly property real inradius: sphere ? sphereRadiusAtSheet : volume.wallRadius
   // Walls the sheet is clipped to (atlantisWater.js owns the shape choice):
   // drum, globe and point star bound a disc, inscribed for the star because
   // its 2N outline is concave.
-  readonly property var walls: WaterDynamics.sheetWalls(solid, sphereRadiusAtSheet)
+  readonly property var walls: WaterDynamics.sheetWalls(volume, sphereRadiusAtSheet)
   readonly property bool discWalls: walls.cylinder === true
 
   property int lod: 1
-  property real lodProxy: solid.faceSize.width
+  property real lodProxy: volume.faceSize.width
   onLodProxyChanged: atlantisWater.updateLod()
   function updateLod() {
     if (atlantisWater.waterQuality === 0) {
@@ -83,7 +84,7 @@ Node {
     } else if (atlantisWater.waterQuality === 2) {
       atlantisWater.lod = 2;
     } else {
-      atlantisWater.lod = WaterDynamics.lodLevel(atlantisWater.solid.faceSize.width, atlantisWater.lod);
+      atlantisWater.lod = WaterDynamics.lodLevel(atlantisWater.volume.faceSize.width, atlantisWater.lod);
     }
   }
   onWaterQualityChanged: atlantisWater.updateLod()
@@ -112,7 +113,7 @@ Node {
     active: atlantisWater.waterOn
     source: "AtlantisWaterMesh.qml"
     onLoaded: {
-      item.bindSolid(atlantisWater.solid);
+      item.bindSolid(atlantisWater.volume);
       // Bound, not set: a live shape change swaps the grid too (a stale N-gon
       // at the point star would leave the solid at the notches).
       item.useDisc = Qt.binding(() => atlantisWater.discWalls);
