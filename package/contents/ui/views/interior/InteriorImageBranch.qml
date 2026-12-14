@@ -82,5 +82,9 @@ Node {
   Texture {
     id: imageTexture
     source: imageBranch.imageActive && imageBranch.screenVisible ? imageBranch.imageSource : ""
+    minFilter: Texture.Linear
+    magFilter: Texture.Linear
+    mipFilter: Texture.Linear
+    generateMipmaps: true
   }
 }

@@ -199,7 +199,7 @@ Node {
   Timer {
     interval: 120
     repeat: false
-    running: interior.atlantisWarm && interior.openSettled
+    running: interior.atlantisWarm && interior.openSettled && interior.sceneActive
     onTriggered: interior.atlantisReady = true
   }
   readonly property bool interiorActive: modelActive || imageActive || presetActive || atlantisActive || christmasActive
@@ -400,7 +400,7 @@ Node {
     fitDepth: 2 * interior.halfX
     cameraRotation: interior.volume.interiorCameraRotation
     viewFrame: interior.viewFrame
-    spin: interior.spin
+    spin: interior.spin && interior.sceneActive && interior.screenVisible
     spinCopyAngle: interior.spinCopyAngle
     playback: interior.modelPlayback
     mirrorCopy: interior.isMirrorCopy
@@ -424,7 +424,7 @@ Node {
     fixedFrame: interior.fixedFrame
     facing: interior.facingResolved
     cameraRotation: interior.volume.interiorCameraRotation
-    spin: interior.spin
+    spin: interior.spin && interior.sceneActive && interior.screenVisible
     spinCopyAngle: interior.spinCopyAngle
     imageMaterial: interiorMaterials.image
   }
@@ -447,7 +447,7 @@ Node {
     fishSpeed: interior.atlantisFishSpeed
     seed: interior.atlantisSeed
     waterLevel: interior.atlantisWaterLevel
-    active: interior.atlantisWarm && interior.atlantisReady && interior.atlantisFishOn
+    active: interior.atlantisWarm && interior.atlantisReady && interior.atlantisFishOn && interior.sceneActive
     lowQuality: interior.lowQuality
     fishPool: interior.atlantisFishPool
     followAquarium: interior.atlantisSwimSource
@@ -487,7 +487,7 @@ Node {
   AtlantisFlora {
     id: atlantisFlora
     volume: interior.volume
-    floraOn: interior.atlantisWarm && interior.atlantisReady && interior.atlantisSeabedOn
+    floraOn: interior.atlantisWarm && interior.atlantisReady && interior.atlantisSeabedOn && interior.sceneActive
     seed: interior.atlantisSeed
     mirrorCopy: interior.isMirrorCopy
     mirrorStrength: interior.mirrorOpacity
@@ -539,7 +539,7 @@ Node {
   ChristmasScene {
     id: christmasScene
     volume: interior.volume
-    active: interior.christmasActive && interior.screenVisible
+    active: interior.christmasActive && interior.screenVisible && interior.sceneActive
     seed: interior.christmasSeed
     trees: interior.christmasTrees
     gifts: interior.christmasGifts
@@ -616,7 +616,7 @@ Node {
   Timer {
     interval: 5000
     repeat: true
-    running: interior.debugDump && interior.atlantisActive
+    running: interior.debugDump && interior.atlantisActive && interior.sceneActive && interior.screenVisible
     onTriggered: {
       const aq = interior.aquariumBlock;
       let sx = 0, sz = 0, parked = 0;

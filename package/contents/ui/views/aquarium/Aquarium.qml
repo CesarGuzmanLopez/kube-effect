@@ -447,14 +447,26 @@ Node {
   Texture {
     id: fishSpriteTex0
     source: Qt.resolvedUrl("../../../backgrounds/fish-1.png")
+    minFilter: Texture.Linear
+    magFilter: Texture.Linear
+    mipFilter: Texture.Linear
+    generateMipmaps: true
   }
   Texture {
     id: fishSpriteTex1
     source: Qt.resolvedUrl("../../../backgrounds/fish-2.png")
+    minFilter: Texture.Linear
+    magFilter: Texture.Linear
+    mipFilter: Texture.Linear
+    generateMipmaps: true
   }
   Texture {
     id: fishSpriteTex2
     source: Qt.resolvedUrl("../../../backgrounds/fish-3.png")
+    minFilter: Texture.Linear
+    magFilter: Texture.Linear
+    mipFilter: Texture.Linear
+    generateMipmaps: true
   }
   PrincipledMaterial {
     id: fishSpriteMat0

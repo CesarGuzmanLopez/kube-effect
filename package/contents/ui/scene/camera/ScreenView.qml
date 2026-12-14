@@ -102,7 +102,7 @@ Item {
   property bool openArmedByTimeout: false
   readonly property bool openArmed: (root.framesSeen >= 2 && root.skySettled) || root.openArmedByTimeout
   FrameAnimation {
-    running: effect.visible === true && !root.openArmed
+    running: effect.visible === true && effect.activated === true && root.drawOnThisScreen && !root.openArmed
     onTriggered: {
       if (root.framesSeen < 2) {
         root.framesSeen++;
@@ -116,7 +116,7 @@ Item {
   // still open: arm the move anyway after 800 ms.
   Timer {
     interval: 800
-    running: effect.visible === true && !root.openArmed
+    running: effect.visible === true && effect.activated === true && root.drawOnThisScreen && !root.openArmed
     onTriggered: {
       root.framesSeen = 2;
       root.openArmedByTimeout = true;
@@ -129,7 +129,7 @@ Item {
     interval: effect.animationDuration
     // `activated`, not `visible` (which lingers through the closing fade): a
     // cube closed mid-move never starts the tank.
-    running: effect.activated === true && root.openArmed
+    running: effect.activated === true && root.drawOnThisScreen && root.openArmed
     onTriggered: root.openSettled = true
   }
 
@@ -206,7 +206,7 @@ Item {
   Timer {
     interval: 16
     repeat: true
-    running: root.visible && effect.visible === true && root.drawOnThisScreen
+    running: root.visible && effect.visible === true && effect.activated === true && root.drawOnThisScreen
     onTriggered: root.sampleSpin()
   }
 
@@ -301,8 +301,16 @@ Item {
     // The panorama re-decodes per activation (KWin destroys the SceneView).
     environment: SceneEnvironment {
       backgroundMode: hull.skyBoxImageReady ? SceneEnvironment.SkyBox : SceneEnvironment.Transparent
+      // MSAA at High smooths edges in motion; ProgressiveAA degrades while
+      // turning and ExtendedSceneEnvironment adds a module and a pass.
+      antialiasingMode: SceneEnvironment.MSAA
+      antialiasingQuality: SceneEnvironment.High
       lightProbe: Texture {
         source: hull.skyBoxImageReady && root.drawOnThisScreen ? root.backgroundImageSource : ""
+        minFilter: Texture.Linear
+        magFilter: Texture.Linear
+        mipFilter: Texture.Linear
+        generateMipmaps: true
       }
       probeExposure: root.skyBoxExposure
       Behavior on probeExposure {

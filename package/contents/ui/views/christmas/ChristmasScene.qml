@@ -161,6 +161,10 @@ Node {
         source: scene.active && scene.groundOn && scene.groundMesh !== null ? Qt.resolvedUrl("../../../" + Christmas.CHRISTMAS_PROPS.groundTexture) : ""
         scaleU: 2.5
         scaleV: 2.5
+        minFilter: Texture.Linear
+        magFilter: Texture.Linear
+        mipFilter: Texture.Linear
+        generateMipmaps: true
       }
       roughness: 0.95
     }

@@ -89,6 +89,10 @@ Node {
   Texture {
     id: bubbleTexture
     source: atlantisBubbles.bubblesOn ? Qt.resolvedUrl("../../../examples/bubble-1.png") : ""
+    minFilter: Texture.Linear
+    magFilter: Texture.Linear
+    mipFilter: Texture.Linear
+    generateMipmaps: true
   }
 
   PrincipledMaterial {

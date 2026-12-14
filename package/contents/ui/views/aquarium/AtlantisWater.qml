@@ -150,6 +150,10 @@ Node {
         source: atlantisWater.waterOn ? Qt.resolvedUrl("../../../backgrounds/water-surface.png") : ""
         scaleU: 1.0
         scaleV: 1.0
+        minFilter: Texture.Linear
+        magFilter: Texture.Linear
+        mipFilter: Texture.Linear
+        generateMipmaps: true
       }
       lighting: PrincipledMaterial.NoLighting
       alphaMode: PrincipledMaterial.Blend
@@ -172,6 +176,10 @@ Node {
         source: Qt.resolvedUrl("../../../backgrounds/water-sparkle.png")
         scaleU: 2.3
         scaleV: 2.3
+        minFilter: Texture.Linear
+        magFilter: Texture.Linear
+        mipFilter: Texture.Linear
+        generateMipmaps: true
       }
       lighting: PrincipledMaterial.NoLighting
       alphaMode: PrincipledMaterial.Blend

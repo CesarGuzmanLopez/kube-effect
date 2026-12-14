@@ -148,6 +148,10 @@ Node {
     alphaMode: PrincipledMaterial.Blend
     baseColorMap: Texture {
       source: snow.active ? Qt.resolvedUrl("../../../" + Snow.SPRITE) : ""
+      minFilter: Texture.Linear
+      magFilter: Texture.Linear
+      mipFilter: Texture.Linear
+      generateMipmaps: true
     }
     opacity: 0.95 * snow.fade
   }

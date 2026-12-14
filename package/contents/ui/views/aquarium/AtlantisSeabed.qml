@@ -90,6 +90,10 @@ Node {
         source: atlantisSeabed.seabedOn ? Qt.resolvedUrl("../../../backgrounds/sand-composite.jpg") : ""
         scaleU: 2.5
         scaleV: 2.5
+        minFilter: Texture.Linear
+        magFilter: Texture.Linear
+        mipFilter: Texture.Linear
+        generateMipmaps: true
       }
       roughness: 0.9
       // Blend only while fading (the leader stays Opaque): the mirrored ground
