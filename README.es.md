@@ -151,9 +151,9 @@ ventana apagadas, caras opacas en reposo y a 0.3 mientras gira.
 ## Funciones
 
 - **Acuario (Atlantis)**: *Interior → Fuente → Atlantis*. Cardumen Boids de
-  1-40 peces .glb animados (9 especies), superficie de agua, fondo marino,
-  burbujas, deambulación y saltos de pánico con giro rápido. Necesita 3+
-  escritorios.
+  1-40 peces .glb animados (9 especies), superficie de agua con oleaje GPU
+  encendido por defecto, fondo marino, burbujas, deambulación y saltos de
+  pánico con giro rápido. Necesita 3+ escritorios.
 - **Bola de nieve (Navidad)**: árboles, regalos, muñeco de nieve, Papá Noel,
   luces y nieve sembrados. Necesita 3+ escritorios.
 - **Modelo propio**: *Interior → Fuente → Modelo*, un archivo

@@ -31,7 +31,8 @@ const WAVE_SHARE = [0.50, 0.30, 0.18];
 const WAVE_DIR = [0, 50, 115];
 const WAVE_PHASE = [0.0, 1.7, 3.9];
 // Phase speed in world units per second at the speed knob 1.0 (the resolver
-// clamps the knob 0..2); the periods at a 1800 px diameter are ~11/5/3 s.
+// clamps the knob 0..2). At an 1800 px diameter the three periods are
+// 7.2 / 3.6 / 1.8 s at speed 1.0 (about 11 / 5.5 / 2.8 s at the factory 0.65).
 const WAVE_SPEED = 60;
 // Amplitude budget constants (documented at the top of the module).
 const WAVE_GAIN = 0.30;
@@ -61,8 +62,10 @@ function waveAmplitudeTotal(usableHeight, ampPct, headroom) {
   return Math.min(raw, uh * WAVE_DEPTH_SHARE, head * WAVE_HEADROOM_SHARE);
 }
 
-// Hard vertical bound: the three shares sum below 1, so the sum of the
-// three sine amplitudes is <= ampTotal; clamp the budget itself by 1.0.
+// Hard vertical bound for the shader clamp: the three wave shares sum 0.98,
+// so the sum of the three sine amplitudes never exceeds 0.98 * ampTotal and
+// the budget itself is already a safe ceiling. Negative or non-finite input
+// answers 0 (never NaN).
 function waveAmplitudeBound(ampTotal) {
   const a = finiteOr(ampTotal);
   return a === null || a < 0 ? 0 : a;
@@ -120,21 +123,23 @@ function swellShake(usableHeight, disturbance) {
 }
 
 // Total swell amplitude fed to the mesh: the knob plus the shake add-on.
-// When headroom is supplied the total is clamped to the same column/headroom
-// budget as waveAmplitudeTotal, so the shake never pushes a crest through the
-// lid or a trough under the floor. Callers without a headroom keep the plain
-// knob + shake sum.
+// When a headroom argument is supplied the total is clamped to the same
+// column/headroom budget as waveAmplitudeTotal, so the shake never pushes a
+// crest through the lid or a trough under the floor. Omitting headroom
+// (undefined) keeps the plain knob + shake sum; any supplied but non-finite,
+// empty or <= 0 gap answers 0 (unknown gap = no crest room), matching
+// waveAmplitudeTotal.
 function swellAmp(base, usableHeight, disturbance, headroom) {
   const b = finiteOr(base);
   const shake = swellShake(usableHeight, disturbance);
   const u = finiteOr(usableHeight);
-  const h = finiteOr(headroom);
   const uh = u === null || u <= 0 ? 0 : u;
-  const head = h === null || h <= 0 ? 0 : h;
   const sum = (b === null || b < 0 ? 0 : b) + shake;
-  if (h === null) {
+  if (headroom === undefined) {
     return sum;
   }
+  const h = finiteOr(headroom);
+  const head = h === null || h <= 0 ? 0 : h;
   const limit = Math.min(uh * WAVE_DEPTH_SHARE, head * WAVE_HEADROOM_SHARE);
   return Math.min(sum, limit);
 }
@@ -219,15 +224,29 @@ function sheetWalls(solid, globeRadiusAtSheet) {
   };
 }
 
-// Subdivided water surface: rings x segments polar grid clipped to the
+// Angular samples around the rim. Disc: `segments` evenly spaced rays. N-gon
+// (Polygon and the folded star): an EVEN number of spans per side (m), so
+// every face midpoint (even j) and every wall corner (odd j) is an exact
+// sample; ns = sides * m >= max(2 * sides, segments) gives the N-gon the same
+// angular LOD as the disc to resolve the short detail wave, while the extra
+// rim vertices sit on the straight face planes and the outline does not move.
+function rimSegments(sides, useDisc, segments) {
+  const seg = Math.floor(finiteOr(segments) === null ? 0 : segments);
+  if (useDisc === true) {
+    return seg;
+  }
+  const n = Math.max(3, Math.floor(finiteOr(sides) === null ? 0 : sides));
+  const halfSpans = Math.max(1, Math.ceil(Math.max(0, seg) / (2 * n)));
+  return n * 2 * halfSpans;
+}
+
+// Subdivided water surface: rings x rim segments polar grid clipped to the
 // silhouette, so the swell displaces the whole sheet (a centre+rim fan stays
-// nearly flat). Same azimuth/UV convention as capGeometry.js.
+// nearly flat). Same azimuth/UV convention as capGeometry.js. Cost:
+// positions = 1 + rings * ns, triangles = ns + 2 * ns * (rings - 1).
 function waterGridGeometry(sides, apothem, radius, useDisc, rings, segments) {
   const nr = Math.floor(finiteOr(rings) === null ? 0 : rings);
-  // POLYGON: two samples per side, so a ring lands on corners and face
-  // midpoints (a regular angular grid misses the corners and its boundary
-  // chords cut the silhouette tips). `segments` governs the disc only.
-  const ns = useDisc === true ? Math.floor(finiteOr(segments) === null ? 0 : segments) : 2 * Math.max(3, Math.floor(finiteOr(sides) === null ? 0 : sides));
+  const ns = rimSegments(sides, useDisc, segments);
   const empty = {
     positions: [],
     normals: [],
@@ -284,7 +303,9 @@ function waterGridGeometry(sides, apothem, radius, useDisc, rings, segments) {
 // --- Mesh LOD (rings x segments) with ~15 % hysteresis, decided OUTSIDE
 // the animation tick; boundaries 250 / 700 px of face width. The fine grid
 // keeps enough samples around the rim and radially to show the short detail
-// wavelength (0.06 diameter) in the silhouette.
+// wavelength (0.06 diameter) in the silhouette. Both the disc and the N-gon
+// rims use these segment counts (the N-gon rounds up to an even span per
+// side, see rimSegments).
 const LOD_RINGS = [6, 12, 20];
 const LOD_SEGS = [16, 64, 128];
 const LOD_BOUNDS = [250, 700];

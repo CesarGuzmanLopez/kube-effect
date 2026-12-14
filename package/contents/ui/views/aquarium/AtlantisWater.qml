@@ -40,7 +40,7 @@ Node {
   property int waveAmplitudePct: 15
   // Fine specular layer strength (0 = single-layer variant).
   property real sparkleOpacity: 0.12
-  property real waveSpeed: 0.5
+  property real waveSpeed: 0.65
   property int waterQuality: 1
   // Vertex shader clock: the tick advances only this and the two tile offsets.
   property real waveTime: 0

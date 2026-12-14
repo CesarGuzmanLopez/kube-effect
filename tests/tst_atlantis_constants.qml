@@ -30,6 +30,19 @@ TestCase {
     compare(Atlantis.atlantisFishSize(-1), Atlantis.DEFAULT_ATLANTIS_FISH_SIZE);
   }
 
+  function test_wave_knob_defaults() {
+    // Factory defaults mirror main.xml (wave amplitude 15, wave speed 0.65).
+    compare(Atlantis.DEFAULT_ATLANTIS_WAVE_AMPLITUDE, 15);
+    compare(Atlantis.atlantisWaveAmplitude(undefined), 15);
+    compare(Atlantis.atlantisWaveAmplitude(null), 15);
+    compare(Atlantis.atlantisWaveAmplitude(NaN), 15);
+    compare(Atlantis.atlantisWaveAmplitude(0), 0);
+    compare(Atlantis.atlantisWaveAmplitude(30), 30);
+    compare(Atlantis.atlantisWaveAmplitude(31), 15);
+    fuzzyCompare(Atlantis.atlantisWaveSpeed(undefined), 0.65, 1e-9);
+    fuzzyCompare(Atlantis.atlantisWaveSpeed(NaN), 0.65, 1e-9);
+  }
+
   function test_pool_entries_are_runtime_models() {
     compare(Atlantis.FISH_POOL.length, 9);
     for (const fish of Atlantis.FISH_POOL) {

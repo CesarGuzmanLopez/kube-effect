@@ -52,7 +52,14 @@ TestCase {
     fuzzyCompare(tight, 2, 1e-9);
     fuzzyCompare(W.swellAmp(tight, 240, 1, 10), 2, 1e-9);
     compare(W.swellAmp(W.waveAmplitudeTotal(240, 30, 0), 240, 1, 0), 0);
-    // Without a headroom argument the knob + shake sum is preserved.
+    // Supplied but non-finite / garbage / empty / negative headroom is an
+    // unknown gap (not "no argument"): clamp to 0 like waveAmplitudeTotal.
+    compare(W.swellAmp(14.4, 240, 1, NaN), 0);
+    compare(W.swellAmp(14.4, 240, 1, "garbage"), 0);
+    compare(W.swellAmp(14.4, 240, 1, ""), 0);
+    compare(W.swellAmp(14.4, 240, 1, null), 0);
+    compare(W.swellAmp(14.4, 240, 1, -5), 0);
+    // Omitting the headroom argument keeps the knob + shake sum.
     fuzzyCompare(W.swellAmp(14.4, 240, 1), 16.8, 1e-9);
   }
 
@@ -147,6 +154,143 @@ TestCase {
     verify(Math.abs(W.wallAttenuation(0, 95, square, 10) - 0.5) < 1e-9);
     compare(W.wallAttenuation(0, 100, square, 10), 0);
     compare(W.wallAttenuation(0, 0, null, 10), 0);
+  }
+
+  // Boundary ring of a water grid: positions are centre + rings * ns.
+  function rimOf(mesh, rings) {
+    const ns = (mesh.positions.length - 1) / rings;
+    const start = 1 + (rings - 1) * ns;
+    const points = [];
+    for (let j = 0; j < ns; ++j) {
+      points.push(mesh.positions[start + j]);
+    }
+    return {
+      ns: ns,
+      points: points
+    };
+  }
+
+  function maxRimGap(points) {
+    let best = 0;
+    for (let j = 0; j < points.length; ++j) {
+      const a = points[j];
+      const b = points[(j + 1) % points.length];
+      const d = Math.hypot(a.x - b.x, a.z - b.z);
+      if (d > best) {
+        best = d;
+      }
+    }
+    return best;
+  }
+
+  function test_polygon_rim_resolves_short_wave() {
+    const apothem = 100;
+    // Polygon faces and the folded star's N-gon sides.
+    const sidesList = [3, 4, 5, 6, 7, 8, 10];
+    for (const level of [0, 1, 2]) {
+      const lod = W.lodMesh(level);
+      for (const sides of sidesList) {
+        const mesh = W.waterGridGeometry(sides, apothem, 0, false, lod.rings, lod.segments);
+        const rim = rimOf(mesh, lod.rings);
+        const tag = "LOD " + level + " sides " + sides;
+        // Angular samples: at least max(2*sides, segments), a multiple of
+        // sides with an even span count per side (corners + face midpoints).
+        const spans = rim.ns / sides;
+        compare(rim.ns % sides, 0, tag + " ns multiple of sides");
+        compare(spans % 2, 0, tag + " even spans per side");
+        verify(rim.ns >= Math.max(2 * sides, lod.segments), tag + " ns=" + rim.ns + " segments=" + lod.segments);
+        verify(spans >= Math.ceil(lod.segments / sides), tag + " spans per side=" + spans);
+        // Cost follows the documented formula (positions, triangles).
+        compare(mesh.positions.length, 1 + lod.rings * rim.ns, tag + " positions");
+        compare(mesh.indexes.length, 3 * (rim.ns + 2 * rim.ns * (lod.rings - 1)), tag + " indexes");
+        // Every wall corner stays an exact rim vertex at the circumradius.
+        const circum = apothem / Math.cos(Math.PI / sides);
+        for (let k = 0; k < sides; ++k) {
+          const theta = (2 * k + 1) * Math.PI / sides;
+          const cx = circum * Math.sin(theta);
+          const cz = circum * Math.cos(theta);
+          let best = Infinity;
+          for (const p of rim.points) {
+            const d = Math.hypot(p.x - cx, p.z - cz);
+            if (d < best) {
+              best = d;
+            }
+          }
+          verify(best < 0.01, tag + " corner " + k + " missing (d=" + best + ")");
+        }
+        // Every rim vertex lies on an N-gon face plane: the extra samples
+        // subdivide the sides and never cut a corner or bulge the outline.
+        for (const p of rim.points) {
+          let maxDot = -Infinity;
+          for (let k = 0; k < sides; ++k) {
+            const az = k * 2 * Math.PI / sides;
+            const dot = p.x * Math.sin(az) + p.z * Math.cos(az);
+            if (dot > maxDot) {
+              maxDot = dot;
+            }
+          }
+          fuzzyCompare(maxDot, apothem, 0.02, tag + " rim vertex off the wall plane");
+        }
+      }
+    }
+    // Fine LOD: consecutive rim vertices stay closer than the short detail
+    // wavelength (0.06 * footprint diameter), so the short wave is resolved
+    // on Polygon and the folded star, not only on the disc.
+    const fine = W.lodMesh(2);
+    for (const sides of sidesList) {
+      const mesh = W.waterGridGeometry(sides, apothem, 0, false, fine.rings, fine.segments);
+      const rim = rimOf(mesh, fine.rings);
+      const shortWave = 0.06 * (2 * apothem / Math.cos(Math.PI / sides));
+      const gap = maxRimGap(rim.points);
+      verify(gap <= shortWave, "sides " + sides + " rim gap " + gap + " > short wave " + shortWave);
+    }
+  }
+
+  function test_star_and_disc_rim_sampling() {
+    // Folded star: N-gon half-planes, same per-side rim subdivision.
+    for (const sides of [3, 4, 5, 7]) {
+      const folded = {
+        starFolded: true,
+        starPointPanels: false,
+        globeActive: false,
+        cylinderActive: false,
+        wallRadius: 100,
+        geometryCount: sides,
+        faceAzimuth: function () {
+          return 0;
+        }
+      };
+      const walls = W.sheetWalls(folded, 0);
+      verify(walls.cylinder !== true, "folded star uses the N-gon walls");
+      compare(walls.sides, sides);
+      const lod = W.lodMesh(2);
+      const mesh = W.waterGridGeometry(walls.sides, walls.apothem, 0, false, lod.rings, lod.segments);
+      const rim = rimOf(mesh, lod.rings);
+      compare(rim.ns % sides, 0);
+      verify(rim.ns >= Math.max(2 * sides, lod.segments));
+    }
+    // Point star: the inscribed disc keeps exactly `segments` rim samples.
+    const point = {
+      starPointPanels: true,
+      starFolded: false,
+      globeActive: false,
+      cylinderActive: false,
+      wallRadius: 100,
+      geometryCount: 8,
+      faceAzimuth: function () {
+        return 0;
+      }
+    };
+    const pw = W.sheetWalls(point, 0);
+    compare(pw.cylinder, true);
+    for (const level of [0, 1, 2]) {
+      const lod = W.lodMesh(level);
+      const mesh = W.waterGridGeometry(pw.sides, 0, pw.radius, true, lod.rings, lod.segments);
+      const rim = rimOf(mesh, lod.rings);
+      compare(rim.ns, lod.segments);
+      compare(mesh.positions.length, 1 + lod.rings * lod.segments);
+      compare(mesh.indexes.length, 3 * (lod.segments + 2 * lod.segments * (lod.rings - 1)));
+    }
   }
 
   function test_substrate_geometry() {

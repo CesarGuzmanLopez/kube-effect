@@ -391,7 +391,11 @@ nombres/orden/índices y un solo juego de resolvers alimenta ambos lados.
   ello la malla no dibuja nada); la atenuación de pared va en `UV1.x`; el
   fragment modula el brillo por la pendiente y conserva el Fresnel; y
   `tickWater` solo avanza el tiempo y los dos `Texture.positionU/V`, sin
-  reconstruir vértices ni normales. Los ficheros `.vert`/`.frag` viven solo en
+  reconstruir vértices ni normales. El borde N-gono (polígono y estrella
+  plegada) subdivide cada lado en un número PAR de tramos,
+  `ns = sides*m >= max(2*sides, segments)` (`rimSegments`), para resolver
+  la ola corta sin mover esquinas ni contorno; el disco usa `segments`.
+  Los ficheros `.vert`/`.frag` viven solo en
   `package/contents/ui/views/aquarium/shaders/` (gate store-only); no se
   depende de `QtQuick3D.Helpers` para el material.
 - **Interior sin `Cube`**: `scene/cube/VolumePort.qml` es el puerto del
