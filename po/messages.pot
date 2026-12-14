@@ -331,6 +331,10 @@ msgid "Faces (transparency)"
 msgstr ""
 
 #: package/contents/ui/config.ui
+msgid "Semi-transparent while rotating"
+msgstr ""
+
+#: package/contents/ui/config.ui
 msgid "Opacity at rest:"
 msgstr ""
 
@@ -344,7 +348,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Fade time of the opacity change; background dimming is separate (Advanced)."
+"Fade time of the opacity change. Off keeps the rest opacity while the cube turns; background dimming is separate (Advanced)."
 msgstr ""
 
 #: package/contents/ui/config.ui

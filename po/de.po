@@ -410,6 +410,10 @@ msgid "Faces (transparency)"
 msgstr "Flächen (Transparenz)"
 
 #: package/contents/ui/config.ui
+msgid "Semi-transparent while rotating"
+msgstr "Beim Drehen halbtransparent"
+
+#: package/contents/ui/config.ui
 msgid "Opacity at rest:"
 msgstr "Deckkraft in Ruhe:"
 
@@ -423,10 +427,9 @@ msgstr "Überblendung (ms):"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Fade time of the opacity change; background dimming is separate (Advanced)."
-msgstr ""
-"Überblendzeit der Deckkraftänderung; das Abdunkeln des Hintergrunds ist "
-"getrennt (Erweitert)."
+"Fade time of the opacity change. Off keeps the rest opacity while the cube "
+"turns; background dimming is separate (Advanced)."
+msgstr "Überblendungsdauer der Deckkraftänderung. Aus behält die Deckkraft in Ruhe, während der Würfel dreht; die Hintergrundabdunkelung ist separat (Erweitert)."
 
 #: package/contents/ui/config.ui
 msgid "Caps"
@@ -1282,17 +1285,3 @@ msgstr "Fremd-Assets: CC0-1.0 oder CC BY 4.0; siehe docs/ATTRIBUTIONS.md."
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"
 msgstr "Kube-Effekt umschalten"
-
-#~ msgid "Face thickness (px):"
-#~ msgstr "Flächendicke (px):"
-
-#~ msgid ""
-#~ "Slab thickness of flat Polygon faces (3+ desktops; also the 1-2 desktop "
-#~ "sheet): the front face moves this far outward while the back face stays "
-#~ "at the displacement. 0 = pure flat face, no slab. Cylinder, Globe and "
-#~ "Star have no slab."
-#~ msgstr ""
-#~ "Dicke der Platte flacher Polygon-Flächen (3+ Desktops; auch das Blatt mit "
-#~ "1-2 Desktops): Die Vorderfläche bewegt sich um diesen Abstand nach außen, "
-#~ "während die Rückfläche an der Verschiebung bleibt. 0 = reine flache "
-#~ "Fläche, keine Platte. Zylinder, Kugel und Stern haben keine Platte."

@@ -57,6 +57,7 @@ EXCEPTIONS = {
             "MouseInvertedX",
             "MouseInvertedY",
             "Preset",
+            "RotationTransparency",
             "WindowLayerRotationOpacity",
         }
     ),

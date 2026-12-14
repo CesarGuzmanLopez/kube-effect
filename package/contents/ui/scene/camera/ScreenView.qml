@@ -218,10 +218,15 @@ Item {
   readonly property vector3d debugEuler: screenCube.debugOverlay && root.drawOnThisScreen ? cameraController.rotation.toEulerAngles() : Qt.vector3d(0, 0, 0)
 
   // --- animated opacities -----------------------------
+  // RotationTransparency (Bool, factory on): resolved once here; off keeps the
+  // rest opacity during the turn (faces: FaceOpacity, layers: 1).
+  readonly property bool rotationTransparency: Constants.flag(effect.configuration.RotationTransparency, true)
   // Rest key, or rotation key while the cube moves (wheel zoom is not a turn).
   // Star panels overlap only in projection, but a transparent fade would still
-  // make QtQuick3D sort per object and pop while turning: the star feeds 100.
-  property real faceOpacity: Constants.faceOpacity(effect.configuration.FaceOpacity, screenCube.shape === Constants.Shape.Star ? 100 : effect.configuration.FaceRotationOpacity, root.cubeMoving)
+  // make QtQuick3D sort per object and pop while turning: the star feeds 100
+  // regardless of RotationTransparency.
+  readonly property real faceRotationOpacity: screenCube.shape === Constants.Shape.Star ? 100 : root.rotationTransparency ? effect.configuration.FaceRotationOpacity : effect.configuration.FaceOpacity
+  property real faceOpacity: Constants.faceOpacity(effect.configuration.FaceOpacity, root.faceRotationOpacity, root.cubeMoving)
   Behavior on faceOpacity {
     NumberAnimation {
       duration: Constants.faceFadeDuration(effect.configuration.FaceFadeMs)
@@ -229,8 +234,9 @@ Item {
     }
   }
   // Own key (WindowLayerRotationOpacity); rest is 1, and the Mask threshold in
-  // WindowLayers reads this value.
-  property real layerOpacity: Constants.faceOpacity(1, LayerGeometry.rotationOpacity(effect.configuration.WindowLayerRotationOpacity), root.cubeMoving)
+  // WindowLayers reads this value. RotationTransparency off keeps layers at 1.
+  readonly property real layerRotationOpacity: root.rotationTransparency ? LayerGeometry.rotationOpacity(effect.configuration.WindowLayerRotationOpacity) : 1
+  property real layerOpacity: Constants.faceOpacity(1, root.layerRotationOpacity, root.cubeMoving)
   Behavior on layerOpacity {
     NumberAnimation {
       duration: Constants.faceFadeDuration(effect.configuration.FaceFadeMs)

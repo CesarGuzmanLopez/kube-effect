@@ -143,6 +143,12 @@
       <min>0.1</min>
       <max>1</max>
     </entry>
+    <!-- Semi-transparent faces and window layers while the cube rotates; off
+         keeps the rest opacity (FaceOpacity for faces, 1 for layers) during
+         the turn. Background dimming (DimWhileRotating) is separate.-->
+    <entry name="RotationTransparency" type="Bool">
+      <default>true</default>
+    </entry>
     <entry name="FaceFadeMs" type="Int">
       <default>120</default>
       <min>0</min>

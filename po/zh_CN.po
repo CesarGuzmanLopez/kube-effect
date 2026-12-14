@@ -386,6 +386,10 @@ msgid "Faces (transparency)"
 msgstr "面 (透明度)"
 
 #: package/contents/ui/config.ui
+msgid "Semi-transparent while rotating"
+msgstr "旋转时半透明"
+
+#: package/contents/ui/config.ui
 msgid "Opacity at rest:"
 msgstr "静止时不透明度："
 
@@ -399,8 +403,9 @@ msgstr "淡入淡出 (ms)："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Fade time of the opacity change; background dimming is separate (Advanced)."
-msgstr "不透明度变化的淡入时间；背景变暗是单独设置（高级）。"
+"Fade time of the opacity change. Off keeps the rest opacity while the cube "
+"turns; background dimming is separate (Advanced)."
+msgstr "不透明度变化的淡入淡出时间。关闭时旋转中保持静止时不透明度；背景变暗是单独设置（高级）。"
 
 #: package/contents/ui/config.ui
 msgid "Caps"
@@ -1212,15 +1217,3 @@ msgstr "第三方资源：CC0-1.0 或 CC BY 4.0；见 docs/ATTRIBUTIONS.md。"
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"
 msgstr "切换 Kube 效果"
-
-#~ msgid "Face thickness (px):"
-#~ msgstr "面厚度（px）："
-
-#~ msgid ""
-#~ "Slab thickness of flat Polygon faces (3+ desktops; also the 1-2 desktop "
-#~ "sheet): the front face moves this far outward while the back face stays "
-#~ "at the displacement. 0 = pure flat face, no slab. Cylinder, Globe and "
-#~ "Star have no slab."
-#~ msgstr ""
-#~ "平面 Polygon 面的板厚（3+ 桌面；也包括 1-2 桌面的平面）：正面外移此距离，"
-#~ "背面保持在位移处。0 = 纯平面，无板。圆柱、球体和星形没有板。"

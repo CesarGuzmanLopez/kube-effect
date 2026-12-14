@@ -408,6 +408,10 @@ msgid "Faces (transparency)"
 msgstr "Caras (transparencia)"
 
 #: package/contents/ui/config.ui
+msgid "Semi-transparent while rotating"
+msgstr "Semitransparente al girar"
+
+#: package/contents/ui/config.ui
 msgid "Opacity at rest:"
 msgstr "Opacidad en reposo:"
 
@@ -421,10 +425,9 @@ msgstr "Fundido (ms):"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Fade time of the opacity change; background dimming is separate (Advanced)."
-msgstr ""
-"Tiempo de fundido del cambio de opacidad; el oscurecido del fondo es aparte "
-"(Avanzado)."
+"Fade time of the opacity change. Off keeps the rest opacity while the cube "
+"turns; background dimming is separate (Advanced)."
+msgstr "Tiempo de fundido del cambio de opacidad. Desactivado mantiene la opacidad en reposo mientras el cubo gira; la atenuación del fondo es independiente (Avanzado)."
 
 #: package/contents/ui/config.ui
 msgid "Caps"
@@ -1278,17 +1281,3 @@ msgstr ""
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"
 msgstr "Alternar el efecto Kube"
-
-#~ msgid "Face thickness (px):"
-#~ msgstr "Grosor de la cara (px):"
-
-#~ msgid ""
-#~ "Slab thickness of flat Polygon faces (3+ desktops; also the 1-2 desktop "
-#~ "sheet): the front face moves this far outward while the back face stays "
-#~ "at the displacement. 0 = pure flat face, no slab. Cylinder, Globe and "
-#~ "Star have no slab."
-#~ msgstr ""
-#~ "Grosor de la losa de las caras planas Polygon (3+ escritorios; también la "
-#~ "hoja de 1-2 escritorios): la cara frontal se desplaza esta distancia "
-#~ "hacia fuera mientras la trasera queda en el desplazamiento. 0 = cara "
-#~ "plana pura, sin losa. Cilindro, Globo y Estrella no tienen losa."

@@ -402,6 +402,10 @@ msgid "Faces (transparency)"
 msgstr "面 (透明度)"
 
 #: package/contents/ui/config.ui
+msgid "Semi-transparent while rotating"
+msgstr "回転中に半透明"
+
+#: package/contents/ui/config.ui
 msgid "Opacity at rest:"
 msgstr "静止時の不透明度:"
 
@@ -415,8 +419,9 @@ msgstr "フェード (ms):"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Fade time of the opacity change; background dimming is separate (Advanced)."
-msgstr "不透明度の変化にかけるフェード時間。背景の暗転は別設定 (詳細) です。"
+"Fade time of the opacity change. Off keeps the rest opacity while the cube "
+"turns; background dimming is separate (Advanced)."
+msgstr "不透明度変化のフェード時間。オフでは立方体の回転中も静止時の不透明度を保ちます。背景の暗転は別設定です (詳細設定)。"
 
 #: package/contents/ui/config.ui
 msgid "Caps"
@@ -1253,16 +1258,3 @@ msgstr ""
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"
 msgstr "Kube エフェクトの切り替え"
-
-#~ msgid "Face thickness (px):"
-#~ msgstr "面の厚さ (px):"
-
-#~ msgid ""
-#~ "Slab thickness of flat Polygon faces (3+ desktops; also the 1-2 desktop "
-#~ "sheet): the front face moves this far outward while the back face stays "
-#~ "at the displacement. 0 = pure flat face, no slab. Cylinder, Globe and "
-#~ "Star have no slab."
-#~ msgstr ""
-#~ "平面 Polygon 面のスラブ厚 (3+ デスクトップ; 1-2 デスクトップのシートも含"
-#~ "む): 正面はこの距離だけ外に移動し、背面は変位の位置に留まります。0 = スラ"
-#~ "ブなしの平面。円柱、球体、星形にはスラブはありません。"

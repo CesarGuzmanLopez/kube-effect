@@ -81,6 +81,10 @@ const DEFAULT_FACE_OPACITY = 1;
 
 const DEFAULT_FACE_ROTATION_OPACITY = 0.3;
 
+// RotationTransparency: while the cube turns the faces and window layers fade
+// to their rotation opacities; off keeps the rest opacity during the turn.
+const DEFAULT_ROTATION_TRANSPARENCY = true;
+
 const MIN_FACE_OPACITY = 0.1;
 
 // Per-screen gate: with the flag on, only the output whose name matches

@@ -68,6 +68,7 @@ function shape(value) { return CameraMod.shape(value); }
 function shapeName(value) { return CameraMod.shapeName(value); }
 const DEFAULT_FACE_OPACITY = CameraMod.DEFAULT_FACE_OPACITY;
 const DEFAULT_FACE_ROTATION_OPACITY = CameraMod.DEFAULT_FACE_ROTATION_OPACITY;
+const DEFAULT_ROTATION_TRANSPARENCY = CameraMod.DEFAULT_ROTATION_TRANSPARENCY;
 const MIN_FACE_OPACITY = CameraMod.MIN_FACE_OPACITY;
 function drawOnScreen(cursorScreenOnly, cursorScreenName, sceneScreenName) { return CameraMod.drawOnScreen(cursorScreenOnly, cursorScreenName, sceneScreenName); }
 function faceOpacity(restOpacity, rotationOpacity, rotating) { return CameraMod.faceOpacity(restOpacity, rotationOpacity, rotating); }

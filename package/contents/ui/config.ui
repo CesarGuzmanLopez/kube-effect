@@ -914,14 +914,21 @@
                                         <string>Faces (transparency)</string>
                                     </property>
                                     <layout class="QFormLayout" name="faceOpacityForm">
-                                        <item row="0" column="0">
+                                        <item row="0" column="0" colspan="2">
+                                            <widget class="QCheckBox" name="kcfg_RotationTransparency">
+                                                <property name="text">
+                                                    <string>Semi-transparent while rotating</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item row="1" column="0">
                                             <widget class="QLabel" name="faceOpacityLabel">
                                                 <property name="text">
                                                     <string>Opacity at rest:</string>
                                                 </property>
                                             </widget>
                                         </item>
-                                        <item row="0" column="1">
+                                        <item row="1" column="1">
                                             <widget class="QDoubleSpinBox" name="kcfg_FaceOpacity">
                                                 <property name="minimum">
                                                     <double>0.1</double>
@@ -934,14 +941,14 @@
                                                 </property>
                                             </widget>
                                         </item>
-                                        <item row="1" column="0">
+                                        <item row="2" column="0">
                                             <widget class="QLabel" name="faceRotationOpacityLabel">
                                                 <property name="text">
                                                     <string>Opacity while rotating:</string>
                                                 </property>
                                             </widget>
                                         </item>
-                                        <item row="1" column="1">
+                                        <item row="2" column="1">
                                             <widget class="QDoubleSpinBox" name="kcfg_FaceRotationOpacity">
                                                 <property name="minimum">
                                                     <double>0.1</double>
@@ -954,14 +961,14 @@
                                                 </property>
                                             </widget>
                                         </item>
-                                        <item row="2" column="0">
+                                        <item row="3" column="0">
                                             <widget class="QLabel" name="faceFadeLabel">
                                                 <property name="text">
                                                     <string>Fade (ms):</string>
                                                 </property>
                                             </widget>
                                         </item>
-                                        <item row="2" column="1">
+                                        <item row="3" column="1">
                                             <widget class="QSpinBox" name="kcfg_FaceFadeMs">
                                                 <property name="minimum">
                                                     <number>0</number>
@@ -974,10 +981,10 @@
                                                 </property>
                                             </widget>
                                         </item>
-                                        <item row="3" column="0" colspan="2">
+                                        <item row="4" column="0" colspan="2">
                                             <widget class="QLabel" name="faceOpacityHint">
                                                 <property name="text">
-                                                    <string>Fade time of the opacity change; background dimming is separate (Advanced).</string>
+                                                    <string>Fade time of the opacity change. Off keeps the rest opacity while the cube turns; background dimming is separate (Advanced).</string>
                                                 </property>
                                                 <property name="wordWrap">
                                                     <bool>true</bool>
@@ -4080,6 +4087,30 @@ echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</st
             <sender>kcfg_AutoRotate</sender>
             <signal>toggled(bool)</signal>
             <receiver>autoRotateSpeedLabel</receiver>
+            <slot>setEnabled(bool)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_RotationTransparency</sender>
+            <signal>toggled(bool)</signal>
+            <receiver>kcfg_FaceRotationOpacity</receiver>
+            <slot>setEnabled(bool)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_RotationTransparency</sender>
+            <signal>toggled(bool)</signal>
+            <receiver>faceRotationOpacityLabel</receiver>
+            <slot>setEnabled(bool)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_RotationTransparency</sender>
+            <signal>toggled(bool)</signal>
+            <receiver>kcfg_WindowLayerRotationOpacity</receiver>
+            <slot>setEnabled(bool)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_RotationTransparency</sender>
+            <signal>toggled(bool)</signal>
+            <receiver>layerRotationLabel</receiver>
             <slot>setEnabled(bool)</slot>
         </connection>
         <connection>
