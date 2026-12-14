@@ -235,6 +235,14 @@ function azimuthRangeFor(shape, count, hasArcMesh) {
 const CAMERA_KEY_STEP_DEG = 5;
 const CAMERA_ZOOM_STEP = 0.85;
 
+// A held key does not wait for the compositor's key rate: the controller ticks
+// it CAMERA_KEY_HOLD_HZ times per second (8 * 5 deg = 40 deg/s). The one
+// immediate step on the down edge stays CAMERA_KEY_STEP_DEG, so a tap reads
+// exactly like a single press.
+const CAMERA_KEY_HOLD_HZ = 8;
+// Longest frame the hold tick integrates: a stalled frame cannot jump.
+const CAMERA_KEY_HOLD_DT_MAX = 0.1;
+
 // Clamp against bounds that may be missing: an unset/garbage side stays open
 // (same convention as clampAzimuthRange).
 function clampOptional(value, min, max) {
@@ -310,4 +318,15 @@ function stepZoom(radius, direction, min, max, factor) {
   }
   const next = dir === null || dir === 0 ? base : base * (dir > 0 ? scale : 1 / scale);
   return clampOptional(next, min, max);
+}
+
+// Held-key steps for one frame: dt clamps to [0, CAMERA_KEY_HOLD_DT_MAX] so a
+// stalled frame cannot jump the camera, and a garbage dt answers 0 (a key that
+// never moved) instead of NaN. hz falls back to the factory hold rate.
+function holdSteps(dtSeconds, hz) {
+  const dt = finiteOr(dtSeconds);
+  if (dt === null || dt <= 0) {
+    return 0;
+  }
+  return Math.min(CAMERA_KEY_HOLD_DT_MAX, dt) * positiveOr(hz, CAMERA_KEY_HOLD_HZ);
 }

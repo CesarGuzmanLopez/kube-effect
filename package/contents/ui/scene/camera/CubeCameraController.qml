@@ -82,7 +82,9 @@ Item {
     root.idleDriving = true;
     root.rotation = Quaternion.fromEulerAngles(euler.x, next, euler.z);
   }
-  readonly property bool turning: root.busy || (rotationAnimation.running && !root.transitionInhibit && !root.idleDriving)
+  // keyDriving: a held key drives the pose frame by frame (see keyTick), so
+  // its writes must not pulse the faces either.
+  readonly property bool turning: root.busy || (rotationAnimation.running && !root.transitionInhibit && !root.idleDriving && !root.keyDriving)
 
   required property Camera viewCamera
   // The solid every formula measures.
@@ -106,6 +108,9 @@ Item {
   // Turns per 10 s (real value; 0.15 = slow drift).
   property real autoRotateSpeed: 0.15
   property bool idleDriving: false
+  // Held keys: the tick writes rotation and radius straight through, so the
+  // Behaviors and 'turning' stay out of it (same precedent as idleDriving).
+  property bool keyDriving: false
   property double lastInteractMs: 0
   property double lastIdleMs: 0
   // Distant-state multiplier of safeViewRadius, already resolved (the
@@ -187,6 +192,9 @@ Item {
     }
   }
 
+  // Teardown: a held key must not survive its scene.
+  Component.onDestruction: root.releaseKeys()
+
   // Re-applies the live state's yaw and radius after a shape change: the
   // PropertyChanges bindings die on the first interaction.
   function resyncToState() {
@@ -230,32 +238,104 @@ Item {
     rotateBy(1);
   }
 
-  // h/l: a small yaw nudge with the drag's range rule, no face snapping.
-  function nudgeAzimuth(direction) {
-    root.touchIdle();
-    if (rotationAnimation.running)
-      return;
+  // --- held keys --------------------------------------------------------
+  // h/l/j/k and Up/Down are held state, never discrete presses: the tick
+  // below drives every held axis from one clock, so a held key moves smoothly
+  // and the axes combine (turn and tilt in the same frame, h+l cancelling,
+  // a turn plus a zoom).
+  QtObject {
+    id: keyState
 
-    const euler = root.rotation.toEulerAngles();
-    const azimuth = Constants.nudgeAzimuth(euler.y, direction, Constants.CAMERA_KEY_STEP_DEG, root.azimuthMin, root.azimuthMax);
-    root.rotation = Quaternion.fromEulerAngles(euler.x, azimuth, 0);
+    property bool left: false
+    property bool right: false
+    property bool up: false
+    property bool down: false
+    property bool zoomIn: false
+    property bool zoomOut: false
+    readonly property bool any: left || right || up || down || zoomIn || zoomOut
   }
 
-  // j/k: a small pitch nudge that keeps the azimuth.
-  function nudgeElevation(direction) {
-    root.touchIdle();
-    if (rotationAnimation.running)
-      return;
-
-    const euler = root.rotation.toEulerAngles();
-    const elevation = Constants.stepElevation(euler.x, direction, status.minElevation, status.maxElevation, Constants.CAMERA_KEY_STEP_DEG);
-    root.rotation = Quaternion.fromEulerAngles(elevation, euler.y, 0);
+  // Effect closed, key lost, controller torn down: no axis may stay held.
+  function releaseKeys() {
+    keyState.left = false;
+    keyState.right = false;
+    keyState.up = false;
+    keyState.down = false;
+    keyState.zoomIn = false;
+    keyState.zoomOut = false;
+    root.keyDriving = false;
   }
 
-  // Zoom key: the wheel's bounds; the Behavior animates the new radius.
-  function zoomBy(direction) {
+  // One write for every axis. A tap passes the 5 deg step and the zoom factor;
+  // the tick passes both scaled by the same step count, so a turn, a tilt and
+  // a zoom land in a single quaternion.
+  function keyApply(stepDeg, zoomFactor) {
+    const euler = root.rotation.toEulerAngles();
+    const horizontal = (keyState.right ? 1 : 0) - (keyState.left ? 1 : 0);
+    const vertical = (keyState.up ? 1 : 0) - (keyState.down ? 1 : 0);
+    const zoom = (keyState.zoomIn ? 1 : 0) - (keyState.zoomOut ? 1 : 0);
+    const azimuth = Constants.nudgeAzimuth(euler.y, horizontal, stepDeg, root.azimuthMin, root.azimuthMax);
+    const elevation = Constants.stepElevation(euler.x, vertical, status.minElevation, status.maxElevation, stepDeg);
+    root.rotation = Quaternion.fromEulerAngles(elevation, azimuth, 0);
+    root.radius = Constants.stepZoom(root.radius, zoom, root.minRadius, root.maxRadius, zoomFactor);
+  }
+
+  // Per frame: CAMERA_KEY_HOLD_HZ steps per second, dt clamped by holdSteps so
+  // a stalled frame cannot jump. The zoom shares that count as a fractional
+  // exponent (0.85^0.128), which is what lets both axes run at once.
+  function keyTick(dt) {
+    // A drag owns the pose: keys resume when it ends.
+    if (!keyState.any || root.busy) {
+      return;
+    }
+    const steps = Constants.holdSteps(dt, Constants.CAMERA_KEY_HOLD_HZ);
+    // A zero/garbage frame is a no-op: the step helpers fall back to the tap
+    // step, which would jump instead of doing nothing.
+    if (steps <= 0) {
+      return;
+    }
+    // Before the write: the Behaviors must not ease it.
+    root.keyDriving = true;
     root.touchIdle();
-    root.radius = Constants.stepZoom(root.radius, direction, root.minRadius, root.maxRadius, Constants.CAMERA_ZOOM_STEP);
+    root.keyApply(Constants.CAMERA_KEY_STEP_DEG * steps, Math.pow(Constants.CAMERA_ZOOM_STEP, steps));
+  }
+
+  // Down edge with nothing else held: ONE step (5 deg / one zoom step), so a
+  // tap reads exactly like the old discrete press; the tick takes over.
+  function setKeyHeld(keyCode, down) {
+    const held = down === true;
+    const wasAny = keyState.any;
+    switch (keyCode) {
+    case Qt.Key_H:
+      keyState.left = held;
+      break;
+    case Qt.Key_L:
+      keyState.right = held;
+      break;
+    case Qt.Key_K:
+      keyState.up = held;
+      break;
+    case Qt.Key_J:
+      keyState.down = held;
+      break;
+    case Qt.Key_Up:
+      keyState.zoomIn = held;
+      break;
+    case Qt.Key_Down:
+      keyState.zoomOut = held;
+      break;
+    default:
+      return;
+    }
+    root.touchIdle();
+    if (!keyState.any) {
+      root.keyDriving = false;
+      return;
+    }
+    if (held && !wasAny) {
+      root.keyDriving = true;
+      root.keyApply(Constants.CAMERA_KEY_STEP_DEG, Constants.CAMERA_ZOOM_STEP);
+    }
   }
 
   function mousePressed(newPos) {
@@ -342,6 +422,13 @@ Item {
     onTriggered: status.processInput(frameTime)
   }
 
+  // Held keys: runs only while an axis is down and the effect is open. The
+  // tick, not the key repeat rate, decides both speed and smoothness.
+  FrameAnimation {
+    running: keyState.any && effect.activated
+    onTriggered: root.keyTick(frameTime)
+  }
+
   QtObject {
     id: status
 
@@ -391,7 +478,7 @@ Item {
   // The drift writes a target every 200 ms and would restart the easing: it
   // snaps while idleDriving, every other move keeps the Behavior.
   Behavior on rotation {
-    enabled: !root.busy && !root.instantSnap && !root.idleDriving
+    enabled: !root.busy && !root.instantSnap && !root.idleDriving && !root.keyDriving
 
     QuaternionAnimation {
       id: rotationAnimation
@@ -402,7 +489,7 @@ Item {
   }
 
   Behavior on radius {
-    enabled: !root.instantSnap
+    enabled: !root.instantSnap && !root.keyDriving
 
     NumberAnimation {
       duration: effect.animationDuration

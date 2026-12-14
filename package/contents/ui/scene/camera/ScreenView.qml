@@ -419,38 +419,68 @@ Item {
     }
   }
 
+  // A lost key must not leave the view turning: focus loss clears every axis.
+  onActiveFocusChanged: if (!activeFocus) cameraController.releaseKeys()
+
   Keys.onEscapePressed: effect.deactivate()
   Keys.onLeftPressed: cameraController.rotateToLeft()
   Keys.onRightPressed: cameraController.rotateToRight()
-  // hjkl: `Keys` has no per-letter signals, so the letters go through the
-  // generic handler and event.key (Ctrl/Alt/Meta combos stay untouched).
+  // hjkl and Up/Down are HELD state, not presses: the controller's tick drives
+  // them, so a held key moves smoothly and the axes combine (a turn with a tilt
+  // and a zoom). Auto-repeat is ignored on purpose, the tick decides the speed;
+  // Ctrl/Alt/Meta combos stay untouched. `Keys` has no per-letter signals, so
+  // the letters go through the generic handler and event.key.
   Keys.onPressed: event => {
-    if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) {
+    if (event.isAutoRepeat || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
       return;
     }
     switch (event.key) {
     case Qt.Key_H:
-      cameraController.nudgeAzimuth(-1);
-      break;
     case Qt.Key_L:
-      cameraController.nudgeAzimuth(1);
-      break;
     case Qt.Key_K:
-      cameraController.nudgeElevation(1);
-      break;
     case Qt.Key_J:
-      cameraController.nudgeElevation(-1);
+    case Qt.Key_Up:
+    case Qt.Key_Down:
+      cameraController.setKeyHeld(event.key, true);
+      event.accepted = true;
       break;
     default:
+      break;
+    }
+  }
+  // Release clears one axis; a lost key never leaves the view turning.
+  Keys.onReleased: event => {
+    if (event.isAutoRepeat) {
       return;
     }
-    event.accepted = true;
+    switch (event.key) {
+    case Qt.Key_H:
+    case Qt.Key_L:
+    case Qt.Key_K:
+    case Qt.Key_J:
+    case Qt.Key_Up:
+    case Qt.Key_Down:
+      cameraController.setKeyHeld(event.key, false);
+      event.accepted = true;
+      break;
+    default:
+      break;
+    }
   }
-  Keys.onUpPressed: cameraController.zoomBy(1)
-  Keys.onDownPressed: cameraController.zoomBy(-1)
   Keys.onEnterPressed: root.switchToSelected()
   Keys.onReturnPressed: root.switchToSelected()
   Keys.onSpacePressed: root.switchToSelected()
+
+  // A key held when the effect closes never reaches its release: clear the
+  // whole held state so the next activation does not open already turning.
+  Connections {
+    target: effect
+    function onActivatedChanged() {
+      if (!effect.activated) {
+        cameraController.releaseKeys();
+      }
+    }
+  }
 
   // Shape re-sync: the states' bindings die on the first interaction, so
   // resyncToState rewrites rotation and radius from the live Cube inputs.
