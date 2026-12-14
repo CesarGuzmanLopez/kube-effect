@@ -33,9 +33,21 @@ Node {
   // Quad activation, resolved by Cube from WindowLayering and the
   // WindowLayerLodFaces distance (false builds zero nodes).
   property bool active: false
+  // Diagnostic green window borders on the quads (LayerQuad reads it via face).
+  property bool diagnosticFrame: false
   // Step px (0-600) and plate alpha (0-1), resolved by Cube; fittedGap caps
   // the depth budget (LAYER_DEPTH_CAP) for every shape.
   property real layerGap: LayerGeometry.GAP_DEFAULT
+  // Window slab depth in px (0 = flat windows): LayerQuad puts each flat
+  // quad's front cover this far in front of its rear cover.
+  property real windowLayerThickness: 0
+  // Window slab edge treatment (resolved in Cube): a flat tint
+  // (WindowLayerEdgeColor) instead of the folded capture stripe, and the
+  // depth write (WindowLayerEdgeSolid) that makes the edge read solid. Read
+  // by every LayerQuad, so the flat walls and the bent rim agree.
+  property bool edgeColorOn: false
+  property color edgeColor: "#8c8c8c"
+  property bool edgeDepthWrite: true
   property real plateOpacity: LayerGeometry.PLATE_OPACITY_DEFAULT
   // Calibration seam, null at runtime: grabToImage never completes on a
   // Texture.sourceItem here, so the crop always uses the formula.

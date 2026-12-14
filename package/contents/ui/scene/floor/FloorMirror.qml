@@ -134,6 +134,17 @@ Node {
           readonly property bool haveQuad: quadNode !== null && quadNode !== undefined
           // The real material, read for texture and live opacity.
           readonly property var srcFront: haveQuad && quadNode.materials.length > 0 ? quadNode.materials[0] : null
+          // One fade for the edge walls and the bent rim: the real layer
+          // opacity times the mirror strength.
+          readonly property real edgeAlpha: mirror.strength * (mirrorQuad.srcFront !== null ? mirrorQuad.srcFront.opacity : 0)
+          // Wall tint: the user's flat edge colour (its alpha replaced by the
+          // mirror fade), else the 0.55 grey that separates the folded walls
+          // from the covers.
+          readonly property color edgeTint: mirrorQuad.haveQuad && mirrorQuad.quadNode.edgeColorOn ? Qt.rgba(mirrorQuad.quadNode.edgeColor.r, mirrorQuad.quadNode.edgeColor.g, mirrorQuad.quadNode.edgeColor.b, mirrorQuad.edgeAlpha) : Qt.rgba(0.55, 0.55, 0.55, mirrorQuad.edgeAlpha)
+          // Bent rim tint: the real rim samples the capture untinted (white
+          // baseColor), so the mirror must not grey it; the solid branch
+          // still uses the user's edge colour with the mirror fade.
+          readonly property color rimTint: mirrorQuad.haveQuad && mirrorQuad.quadNode.edgeColorOn ? mirrorQuad.edgeTint : Qt.rgba(1, 1, 1, mirrorQuad.edgeAlpha)
           visible: haveQuad && quadNode.visible
           // Flat quads copy the #Rectangle; a bent layer copies its patch, so
           // the reflection follows the curve or fold.
@@ -155,6 +166,110 @@ Node {
             baseColor: Qt.rgba(1, 1, 1, mirror.strength * (mirrorQuad.srcFront !== null ? mirrorQuad.srcFront.opacity : 0))
             // Same texture object: shared capture and crop.
             baseColorMap: mirrorQuad.srcFront !== null ? mirrorQuad.srcFront.baseColorMap : null
+          }
+          // Flat slab front cover: the root is the rear cover; this copy rides
+          // the quad slab depth in front of it, over the mirror material. A
+          // bent quad copies its patch-shaped cover below instead.
+          Model {
+            visible: mirrorQuad.haveQuad && mirrorQuad.quadNode.slabOn && !mirrorQuad.quadNode.bent
+            source: "#Rectangle"
+            position: Qt.vector3d(0, 0, mirrorQuad.haveQuad ? mirrorQuad.quadNode.slabThickness : 0)
+            scale: Qt.vector3d(1, 1, 1)
+            materials: [mirrorFrontMaterial]
+            pickable: false
+            castsShadows: false
+            receivesShadows: false
+          }
+
+          // Bent slab front cover: the same shifted patch the real quad
+          // paints, over the mirror material.
+          Model {
+            visible: mirrorQuad.haveQuad && mirrorQuad.quadNode.slabOn && mirrorQuad.quadNode.bent && mirrorQuad.quadNode.mirrorFrontGeometry !== null
+            source: ""
+            geometry: mirrorQuad.haveQuad ? mirrorQuad.quadNode.mirrorFrontGeometry : null
+            materials: [mirrorFrontMaterial]
+            pickable: false
+            castsShadows: false
+            receivesShadows: false
+          }
+
+          // Bent slab edge walls: the real rim mesh with the mirror edge tint
+          // (flat colour or the shared capture), own Blend.
+          Model {
+            visible: mirrorQuad.haveQuad && mirrorQuad.quadNode.slabOn && mirrorQuad.quadNode.bent && mirrorQuad.quadNode.mirrorRimGeometry !== null
+            source: ""
+            geometry: mirrorQuad.haveQuad ? mirrorQuad.quadNode.mirrorRimGeometry : null
+            materials: [mirrorRimMaterial]
+            pickable: false
+            castsShadows: false
+            receivesShadows: false
+            PrincipledMaterial {
+              id: mirrorRimMaterial
+              lighting: PrincipledMaterial.NoLighting
+              cullMode: Material.NoCulling
+              alphaMode: PrincipledMaterial.Blend
+              // Same solid-edge switch as the real rim (WindowLayerEdgeSolid).
+              depthDrawMode: mirrorQuad.haveQuad && mirrorQuad.quadNode.edgeDepthWrite ? Material.AlwaysDepthDraw : Material.OpaqueOnlyDepthDraw
+              baseColor: mirrorQuad.rimTint
+              // Solid edge: no capture at all (same rule as SlabWall).
+              baseColorMap: mirrorQuad.haveQuad && mirrorQuad.quadNode.edgeColorOn ? null : (mirrorQuad.srcFront !== null ? mirrorQuad.srcFront.baseColorMap : null)
+            }
+          }
+
+          SlabWall {
+            edge: "left"
+            visible: mirrorQuad.haveQuad && mirrorQuad.quadNode.slabOn && !mirrorQuad.quadNode.bent
+            solidColor: mirrorQuad.haveQuad && mirrorQuad.quadNode.edgeColorOn
+            depthWrite: mirrorQuad.haveQuad && mirrorQuad.quadNode.edgeDepthWrite
+            captureTexture: mirrorQuad.srcFront !== null ? mirrorQuad.srcFront.baseColorMap : null
+            faceWidth: mirrorQuad.haveQuad && mirrorQuad.quadNode.win !== null && mirrorQuad.quadNode.win.width > 0 ? mirrorQuad.quadNode.win.width : 0
+            faceHeight: mirrorQuad.haveQuad && mirrorQuad.quadNode.win !== null && mirrorQuad.quadNode.win.height > 0 ? mirrorQuad.quadNode.win.height : 0
+            thickness: mirrorQuad.haveQuad ? mirrorQuad.quadNode.slabThickness : 0
+            materialColor: mirrorQuad.edgeTint
+            materialAlphaMode: PrincipledMaterial.Blend
+            wallPickable: false
+          }
+
+          SlabWall {
+            edge: "right"
+            visible: mirrorQuad.haveQuad && mirrorQuad.quadNode.slabOn && !mirrorQuad.quadNode.bent
+            solidColor: mirrorQuad.haveQuad && mirrorQuad.quadNode.edgeColorOn
+            depthWrite: mirrorQuad.haveQuad && mirrorQuad.quadNode.edgeDepthWrite
+            captureTexture: mirrorQuad.srcFront !== null ? mirrorQuad.srcFront.baseColorMap : null
+            faceWidth: mirrorQuad.haveQuad && mirrorQuad.quadNode.win !== null && mirrorQuad.quadNode.win.width > 0 ? mirrorQuad.quadNode.win.width : 0
+            faceHeight: mirrorQuad.haveQuad && mirrorQuad.quadNode.win !== null && mirrorQuad.quadNode.win.height > 0 ? mirrorQuad.quadNode.win.height : 0
+            thickness: mirrorQuad.haveQuad ? mirrorQuad.quadNode.slabThickness : 0
+            materialColor: mirrorQuad.edgeTint
+            materialAlphaMode: PrincipledMaterial.Blend
+            wallPickable: false
+          }
+
+          SlabWall {
+            edge: "top"
+            visible: mirrorQuad.haveQuad && mirrorQuad.quadNode.slabOn && !mirrorQuad.quadNode.bent
+            solidColor: mirrorQuad.haveQuad && mirrorQuad.quadNode.edgeColorOn
+            depthWrite: mirrorQuad.haveQuad && mirrorQuad.quadNode.edgeDepthWrite
+            captureTexture: mirrorQuad.srcFront !== null ? mirrorQuad.srcFront.baseColorMap : null
+            faceWidth: mirrorQuad.haveQuad && mirrorQuad.quadNode.win !== null && mirrorQuad.quadNode.win.width > 0 ? mirrorQuad.quadNode.win.width : 0
+            faceHeight: mirrorQuad.haveQuad && mirrorQuad.quadNode.win !== null && mirrorQuad.quadNode.win.height > 0 ? mirrorQuad.quadNode.win.height : 0
+            thickness: mirrorQuad.haveQuad ? mirrorQuad.quadNode.slabThickness : 0
+            materialColor: mirrorQuad.edgeTint
+            materialAlphaMode: PrincipledMaterial.Blend
+            wallPickable: false
+          }
+
+          SlabWall {
+            edge: "bottom"
+            visible: mirrorQuad.haveQuad && mirrorQuad.quadNode.slabOn && !mirrorQuad.quadNode.bent
+            solidColor: mirrorQuad.haveQuad && mirrorQuad.quadNode.edgeColorOn
+            depthWrite: mirrorQuad.haveQuad && mirrorQuad.quadNode.edgeDepthWrite
+            captureTexture: mirrorQuad.srcFront !== null ? mirrorQuad.srcFront.baseColorMap : null
+            faceWidth: mirrorQuad.haveQuad && mirrorQuad.quadNode.win !== null && mirrorQuad.quadNode.win.width > 0 ? mirrorQuad.quadNode.win.width : 0
+            faceHeight: mirrorQuad.haveQuad && mirrorQuad.quadNode.win !== null && mirrorQuad.quadNode.win.height > 0 ? mirrorQuad.quadNode.win.height : 0
+            thickness: mirrorQuad.haveQuad ? mirrorQuad.quadNode.slabThickness : 0
+            materialColor: mirrorQuad.edgeTint
+            materialAlphaMode: PrincipledMaterial.Blend
+            wallPickable: false
           }
         }
       }

@@ -1931,13 +1931,81 @@
                                                                 </widget>
                                                             </item>
                                                             <item row="1" column="0">
+                                                                <widget class="QLabel" name="windowLayerThicknessLabel">
+                                                                    <property name="text">
+                                                                        <string>Window edge thickness:</string>
+                                                                    </property>
+                                                                </widget>
+                                                            </item>
+                                                            <item row="1" column="1">
+                                                                <widget class="QSpinBox" name="kcfg_WindowLayerThickness">
+                                                                    <property name="toolTip">
+                                                                        <string>Slab edge depth of each window layer (0 = flat)</string>
+                                                                    </property>
+                                                                    <property name="minimum">
+                                                                        <number>0</number>
+                                                                    </property>
+                                                                    <property name="maximum">
+                                                                        <number>120</number>
+                                                                    </property>
+                                                                    <property name="singleStep">
+                                                                        <number>1</number>
+                                                                    </property>
+                                                                    <property name="suffix">
+                                                                        <string>px</string>
+                                                                    </property>
+                                                                </widget>
+                                                            </item>
+                                                            <item row="2" column="0">
+                                                                <widget class="QLabel" name="windowLayerEdgeColorLabel">
+                                                                    <property name="text">
+                                                                        <string>Fixed edge colour:</string>
+                                                                    </property>
+                                                                </widget>
+                                                            </item>
+                                                            <item row="2" column="1">
+                                                                <widget class="QCheckBox" name="kcfg_WindowLayerEdgeColorOn">
+                                                                    <property name="text">
+                                                                        <string>Paint the edge walls with a flat colour instead of the folded screen stripe.</string>
+                                                                    </property>
+                                                                </widget>
+                                                            </item>
+                                                            <item row="3" column="0">
+                                                                <widget class="QLabel" name="windowLayerEdgeSolidLabel">
+                                                                    <property name="text">
+                                                                        <string>Solid edge (hide what is behind):</string>
+                                                                    </property>
+                                                                </widget>
+                                                            </item>
+                                                            <item row="3" column="1">
+                                                                <widget class="QCheckBox" name="kcfg_WindowLayerEdgeSolid">
+                                                                    <property name="toolTip">
+                                                                        <string>The edge walls write depth so the layer looks like a solid slab instead of a hollow box.</string>
+                                                                    </property>
+                                                                </widget>
+                                                            </item>
+                                                            <item row="4" column="0">
+                                                                <widget class="QLabel" name="windowLayerEdgeColorValueLabel">
+                                                                    <property name="text">
+                                                                        <string>Edge colour:</string>
+                                                                    </property>
+                                                                </widget>
+                                                            </item>
+                                                            <item row="4" column="1">
+                                                                <widget class="KColorButton" name="kcfg_WindowLayerEdgeColor">
+                                                                    <property name="enabled">
+                                                                        <bool>false</bool>
+                                                                    </property>
+                                                                </widget>
+                                                            </item>
+                                                            <item row="5" column="0">
                                                                 <widget class="QLabel" name="layerRotationLabel">
                                                                     <property name="text">
                                                                         <string>Layer opacity while rotating:</string>
                                                                     </property>
                                                                 </widget>
                                                             </item>
-                                                            <item row="1" column="1">
+                                                            <item row="5" column="1">
                                                                 <widget class="QDoubleSpinBox" name="kcfg_WindowLayerRotationOpacity">
                                                                     <property name="toolTip">
                                                                         <string>While the cube turns; at rest they are solid. 0.3 matches the faces, 1 keeps them solid and ordered, below 0.1 is raised to 0.1. Inert while layers are off.</string>
@@ -3616,6 +3684,13 @@
                                             </widget>
                                         </item>
                                         <item>
+                                            <widget class="QCheckBox" name="kcfg_DiagnosticFrame">
+                                                <property name="text">
+                                                    <string>Show diagnostic frames (screen, desktop and windows)</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item>
                                             <widget class="QLabel" name="advancedDiagHint">
                                                 <property name="text">
                                                     <string></string>
@@ -4149,6 +4224,30 @@ echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</st
             <sender>kcfg_WindowLayering</sender>
             <signal>toggled(bool)</signal>
             <receiver>kcfg_WindowLayerGap</receiver>
+            <slot>setEnabled(bool)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_WindowLayering</sender>
+            <signal>toggled(bool)</signal>
+            <receiver>kcfg_WindowLayerThickness</receiver>
+            <slot>setEnabled(bool)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_WindowLayerEdgeColorOn</sender>
+            <signal>toggled(bool)</signal>
+            <receiver>kcfg_WindowLayerEdgeColor</receiver>
+            <slot>setEnabled(bool)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_WindowLayering</sender>
+            <signal>toggled(bool)</signal>
+            <receiver>kcfg_WindowLayerEdgeColorOn</receiver>
+            <slot>setEnabled(bool)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_WindowLayering</sender>
+            <signal>toggled(bool)</signal>
+            <receiver>kcfg_WindowLayerEdgeSolid</receiver>
             <slot>setEnabled(bool)</slot>
         </connection>
         <connection>

@@ -33,6 +33,8 @@ Node {
   // Grab LOD (1, 0.5 or 0.25): only the grab texture shrinks; face, quads
   // and caps keep faceSize.
   property real grabScale: 1
+  // Diagnostic frames: blue desktop + green windows inside this face's grab.
+  property bool diagnosticFrame: false
   // Animated by ScreenView. alphaMode states the intent explicitly: Mask
   // at rest writes depth (nothing paints over the face), Blend below 0.99
   // fades while turning. alphaCutoff is pinned: Qt's default moves the edge.
@@ -40,6 +42,15 @@ Node {
   // Shared arc/globe mesh or null = flat rectangle; Qt wants an empty
   // source with custom geometry.
   property Geometry cylinderMesh: null
+  // Window slab depth in px (resolved in Cube): forwarded to the window
+  // layers only; the face itself stays flat at z=0.
+  property real windowLayerThickness: 0
+  // Window slab edge treatment (resolved in Cube): a flat tint instead of the
+  // folded capture stripe, and the depth write that makes the edge read
+  // solid; both forwarded to the layers untouched.
+  property bool layerEdgeColorOn: false
+  property color layerEdgeColor: "#8c8c8c"
+  property bool layerEdgeDepthWrite: true
   // NoCulling always (the inner wall shows through the gaps);
   // Cube.faceCullMode is the single source.
   property int cullMode: Material.NoCulling
@@ -94,6 +105,7 @@ Node {
             width: faceRoot.faceSize.width * faceRoot.grabScale
             height: faceRoot.faceSize.height * faceRoot.grabScale
             grabScale: faceRoot.grabScale
+            diagnosticFrame: faceRoot.diagnosticFrame
             // From the layers' model data only: no binding cycle.
             layeredIds: faceLayers.layeredIds
           }
@@ -109,7 +121,12 @@ Node {
     screenName: faceRoot.screenName
     screenGeometry: faceRoot.screenGeometry
     windowModel: faceRoot.windowModel
+    diagnosticFrame: faceRoot.diagnosticFrame
     active: faceRoot.layersActive
+    windowLayerThickness: faceRoot.windowLayerThickness
+    edgeColorOn: faceRoot.layerEdgeColorOn
+    edgeColor: faceRoot.layerEdgeColor
+    edgeDepthWrite: faceRoot.layerEdgeDepthWrite
     layerGap: faceRoot.layerGap
     plateOpacity: faceRoot.layerPlateOpacity
     layerOpacity: faceRoot.layerOpacity

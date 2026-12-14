@@ -13,6 +13,34 @@
       <min>-500</min>
       <max>500</max>
     </entry>
+    <!-- Window slab edge thickness, px: each window layer gains a front
+         cover this far in front of its rear cover, closed by four edge
+         walls on a flat quad and by the extruded rim of its own patch on a
+         bent one (sphere, drum, star halves). 0 = flat windows, exactly
+         the pre-slab look. Not a preset key. -->
+    <entry name="WindowLayerThickness" type="Int">
+      <default>24</default>
+      <min>0</min>
+      <max>120</max>
+    </entry>
+    <!-- Solid edge colour instead of the folded capture stripe: the edge
+         walls (and the bent rim) paint WindowLayerEdgeColor flat. Detail
+         only; the thickness gate still applies. Not a preset key. -->
+    <entry name="WindowLayerEdgeColorOn" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="WindowLayerEdgeColor" type="Color">
+      <default>#8c8c8c</default>
+    </entry>
+    <!-- Solid edge: the edge walls (and the bent rim) write depth, so they
+         hide the background and the far side of the layer instead of showing
+         through like glass. Off stops the depth write only: the edge still
+         blends over what is behind it, it is not fully translucent. With the
+         write on an alpha-0 fragment still writes depth. Detail only; the
+         thickness gate still applies. Not a preset key. -->
+    <entry name="WindowLayerEdgeSolid" type="Bool">
+      <default>true</default>
+    </entry>
     <entry name="DistanceFactor" type="Double">
       <default>1.75</default>
       <min>0.5</min>
@@ -136,6 +164,10 @@
     </entry>
     <!-- On-screen state text: console.log is not visible in this KWin.-->
     <entry name="DebugOverlay" type="Bool">
+      <default>false</default>
+    </entry>
+    <!-- Diagnostic frames: red screen, blue desktop, green windows.-->
+    <entry name="DiagnosticFrame" type="Bool">
       <default>false</default>
     </entry>
     <!-- Polygon: N flat faces on an N-gon. Cylinder: the same faces bent on

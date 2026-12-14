@@ -610,6 +610,39 @@ msgstr ""
 "い場合、間隔は縮みます。0 = すべてのレイヤーを面に置きます。"
 
 #: package/contents/ui/config.ui
+msgid "Window edge thickness:"
+msgstr "ウィンドウエッジの厚さ："
+
+#: package/contents/ui/config.ui
+msgid "Slab edge depth of each window layer (0 = flat)"
+msgstr "各ウィンドウレイヤーのスラブエッジの深さ（0 = フラット）"
+
+#: package/contents/ui/config.ui
+msgid "Fixed edge colour:"
+msgstr "固定エッジ色："
+
+#: package/contents/ui/config.ui
+msgid ""
+"Paint the edge walls with a flat colour instead of the folded screen stripe."
+msgstr "折り曲げた画面ストライプの代わりに、エッジの壁を単色で描画します。"
+
+#: package/contents/ui/config.ui
+msgid "Solid edge (hide what is behind):"
+msgstr "ソリッドエッジ（背後を隠す）："
+
+#: package/contents/ui/config.ui
+msgid ""
+"The edge walls write depth so the layer looks like a solid slab instead of a "
+"hollow box."
+msgstr ""
+"エッジの壁が深度を書き込むため、レイヤーは中空の箱ではなく中身の詰まったスラ"
+"ブに見えます。"
+
+#: package/contents/ui/config.ui
+msgid "Edge colour:"
+msgstr "エッジ色："
+
+#: package/contents/ui/config.ui
 msgid "Layer opacity while rotating:"
 msgstr "回転中のレイヤー不透明度:"
 
@@ -1151,6 +1184,10 @@ msgid "Show the internal state on screen"
 msgstr "内部状態を画面に表示"
 
 #: package/contents/ui/config.ui
+msgid "Show diagnostic frames (screen, desktop and windows)"
+msgstr "診断フレームを表示（画面、デスクトップ、ウィンドウ）"
+
+#: package/contents/ui/config.ui
 msgid "Install and dependencies"
 msgstr "インストールと依存関係"
 
@@ -1215,3 +1252,16 @@ msgstr ""
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"
 msgstr "Kube エフェクトの切り替え"
+
+#~ msgid "Face thickness (px):"
+#~ msgstr "面の厚さ (px):"
+
+#~ msgid ""
+#~ "Slab thickness of flat Polygon faces (3+ desktops; also the 1-2 desktop "
+#~ "sheet): the front face moves this far outward while the back face stays "
+#~ "at the displacement. 0 = pure flat face, no slab. Cylinder, Globe and "
+#~ "Star have no slab."
+#~ msgstr ""
+#~ "平面 Polygon 面のスラブ厚 (3+ デスクトップ; 1-2 デスクトップのシートも含"
+#~ "む): 正面はこの距離だけ外に移動し、背面は変位の位置に留まります。0 = スラ"
+#~ "ブなしの平面。円柱、球体、星形にはスラブはありません。"

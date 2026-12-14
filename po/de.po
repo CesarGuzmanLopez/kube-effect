@@ -628,6 +628,41 @@ msgstr ""
 "Schritt; 0 = alle Ebenen auf der Fläche."
 
 #: package/contents/ui/config.ui
+msgid "Window edge thickness:"
+msgstr "Dicke der Fensterkante:"
+
+#: package/contents/ui/config.ui
+msgid "Slab edge depth of each window layer (0 = flat)"
+msgstr "Plattenkanten-Tiefe jeder Fensterschicht (0 = flach)"
+
+#: package/contents/ui/config.ui
+msgid "Fixed edge colour:"
+msgstr "Feste Kantenfarbe:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Paint the edge walls with a flat colour instead of the folded screen stripe."
+msgstr ""
+"Zeichnet die Kantenwände in einer einheitlichen Farbe statt des gefalteten "
+"Bildschirmstreifens."
+
+#: package/contents/ui/config.ui
+msgid "Solid edge (hide what is behind):"
+msgstr "Massive Kante (verdeckt, was dahinter liegt):"
+
+#: package/contents/ui/config.ui
+msgid ""
+"The edge walls write depth so the layer looks like a solid slab instead of a "
+"hollow box."
+msgstr ""
+"Die Kantenwände schreiben Tiefe, sodass die Ebene wie eine massive Platte "
+"statt wie eine hohle Box wirkt."
+
+#: package/contents/ui/config.ui
+msgid "Edge colour:"
+msgstr "Kantenfarbe:"
+
+#: package/contents/ui/config.ui
 msgid "Layer opacity while rotating:"
 msgstr "Ebenen-Deckkraft beim Drehen:"
 
@@ -1179,6 +1214,10 @@ msgid "Show the internal state on screen"
 msgstr "Internen Zustand auf dem Bildschirm anzeigen"
 
 #: package/contents/ui/config.ui
+msgid "Show diagnostic frames (screen, desktop and windows)"
+msgstr "Diagnose-Rahmen anzeigen (Bildschirm, Desktop und Fenster)"
+
+#: package/contents/ui/config.ui
 msgid "Install and dependencies"
 msgstr "Installation und Abhängigkeiten"
 
@@ -1241,3 +1280,17 @@ msgstr "Fremd-Assets: CC0-1.0 oder CC BY 4.0; siehe docs/ATTRIBUTIONS.md."
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"
 msgstr "Kube-Effekt umschalten"
+
+#~ msgid "Face thickness (px):"
+#~ msgstr "Flächendicke (px):"
+
+#~ msgid ""
+#~ "Slab thickness of flat Polygon faces (3+ desktops; also the 1-2 desktop "
+#~ "sheet): the front face moves this far outward while the back face stays "
+#~ "at the displacement. 0 = pure flat face, no slab. Cylinder, Globe and "
+#~ "Star have no slab."
+#~ msgstr ""
+#~ "Dicke der Platte flacher Polygon-Flächen (3+ Desktops; auch das Blatt mit "
+#~ "1-2 Desktops): Die Vorderfläche bewegt sich um diesen Abstand nach außen, "
+#~ "während die Rückfläche an der Verschiebung bleibt. 0 = reine flache "
+#~ "Fläche, keine Platte. Zylinder, Kugel und Stern haben keine Platte."

@@ -22,11 +22,28 @@ Cube {
   // DebugOverlay (Bool, factory off): the whole scene reads THIS, never the
   // key (scripts/check-config-owners.py keeps it that way).
   readonly property bool debugOverlay: Constants.flag(effect.configuration.DebugOverlay, false)
+  // DiagnosticFrame (Bool, factory off): red screen / blue desktop / green
+  // windows; same single-owner rule as DebugOverlay.
+  diagnosticFrame: Constants.flag(effect.configuration.DiagnosticFrame, false)
 
   // --- solid (RAW kcfg; resolved in Cube.qml) ---
   // resolvePreset layers the user's JSON file over the factory Preset, then
   // the manual KCM value (None/Custom leave the factory layer empty).
   faceDisplacement: Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "CubeFaceDisplacement", effect.configuration.CubeFaceDisplacement)
+  // WindowLayerThickness: slab edge depth of each window layer; manual
+  // only (never a preset key). Cube clamps it through
+  // LayerGeometry.windowLayerThickness.
+  windowLayerThicknessRaw: effect.configuration.WindowLayerThickness
+  // WindowLayerEdgeColorOn/Color: flat edge tint of each window slab
+  // instead of the folded capture stripe; manual only too. Cube resolves
+  // the Bool through Constants.flag and the colour through
+  // LayerGeometry.edgeColor. WindowLayerEdgeSolid (solid edge: the walls
+  // write depth) rides the same group.
+  windowLayerEdgeColorOnRaw: effect.configuration.WindowLayerEdgeColorOn
+  windowLayerEdgeColorRaw: effect.configuration.WindowLayerEdgeColor
+  // WindowLayerEdgeSolid: the edge writes depth so the layer reads as a solid
+  // slab; Cube resolves it through Constants.flag.
+  windowLayerEdgeSolidRaw: effect.configuration.WindowLayerEdgeSolid
   // Coerced to Polygon on a hand-edited value; Cube picks sheet vs drum below
   // 3 desktops.
   shape: Constants.shape(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "Shape", effect.configuration.Shape))

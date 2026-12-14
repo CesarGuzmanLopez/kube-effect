@@ -16,8 +16,8 @@
 // 2N outline is fully covered). The floor plate is the footprint
 // floorGeometry.js derives for each shape: a disc, or the 2N star polygon on
 // the point branch. The optional 4th argument is 1 to overlay the window-layer
-// quads of three faces (skipped for the globe and the stars, which this viewer
-// draws without layers); the 5th is StarPointDepth (40..95, default from the
+// quads of three faces (skipped for the globe, the stars and the flat sheet,
+// which this viewer draws without layers); the 5th is StarPointDepth (40..95, default from the
 // schema). The qml runtime keeps the loaded file in Qt.application.arguments,
 // so the user arguments start after it and the PNG never overwrites this
 // script.

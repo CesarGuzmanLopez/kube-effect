@@ -626,6 +626,41 @@ msgstr ""
 "en la cara."
 
 #: package/contents/ui/config.ui
+msgid "Window edge thickness:"
+msgstr "Grosor del canto de ventana:"
+
+#: package/contents/ui/config.ui
+msgid "Slab edge depth of each window layer (0 = flat)"
+msgstr "Profundidad del canto de losa de cada capa de ventana (0 = plana)"
+
+#: package/contents/ui/config.ui
+msgid "Fixed edge colour:"
+msgstr "Color fijo del canto:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Paint the edge walls with a flat colour instead of the folded screen stripe."
+msgstr ""
+"Pinta las paredes del canto con un color plano en lugar de la franja plegada "
+"de la pantalla."
+
+#: package/contents/ui/config.ui
+msgid "Solid edge (hide what is behind):"
+msgstr "Borde sólido (oculta lo que hay detrás):"
+
+#: package/contents/ui/config.ui
+msgid ""
+"The edge walls write depth so the layer looks like a solid slab instead of a "
+"hollow box."
+msgstr ""
+"Las paredes del canto escriben profundidad, así que la capa parece una losa "
+"sólida en lugar de una caja hueca."
+
+#: package/contents/ui/config.ui
+msgid "Edge colour:"
+msgstr "Color del canto:"
+
+#: package/contents/ui/config.ui
 msgid "Layer opacity while rotating:"
 msgstr "Opacidad de las capas al girar:"
 
@@ -1174,6 +1209,10 @@ msgid "Show the internal state on screen"
 msgstr "Mostrar el estado interno en pantalla"
 
 #: package/contents/ui/config.ui
+msgid "Show diagnostic frames (screen, desktop and windows)"
+msgstr "Mostrar marcos de diagnóstico (pantalla, escritorio y ventanas)"
+
+#: package/contents/ui/config.ui
 msgid "Install and dependencies"
 msgstr "Instalación y dependencias"
 
@@ -1238,3 +1277,17 @@ msgstr ""
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"
 msgstr "Alternar el efecto Kube"
+
+#~ msgid "Face thickness (px):"
+#~ msgstr "Grosor de la cara (px):"
+
+#~ msgid ""
+#~ "Slab thickness of flat Polygon faces (3+ desktops; also the 1-2 desktop "
+#~ "sheet): the front face moves this far outward while the back face stays "
+#~ "at the displacement. 0 = pure flat face, no slab. Cylinder, Globe and "
+#~ "Star have no slab."
+#~ msgstr ""
+#~ "Grosor de la losa de las caras planas Polygon (3+ escritorios; también la "
+#~ "hoja de 1-2 escritorios): la cara frontal se desplaza esta distancia "
+#~ "hacia fuera mientras la trasera queda en el desplazamiento. 0 = cara "
+#~ "plana pura, sin losa. Cilindro, Globo y Estrella no tienen losa."

@@ -27,6 +27,17 @@ Node {
 
   // Linear face separation in px; negative overlaps (polygon only).
   property real faceDisplacement: Constants.DEFAULT_CUBE_FACE_DISPLACEMENT
+  // RAW WindowLayerThickness (Int 0..120 px, factory 24): slab edge depth
+  // of each window layer. Resolved below; it never feeds the
+  // displacement/radius formulas.
+  property var windowLayerThicknessRaw: null
+  // RAW WindowLayerEdgeColorOn (Bool, factory off) and WindowLayerEdgeColor
+  // (Color, factory grey): a flat edge tint instead of the folded capture
+  // stripe. RAW WindowLayerEdgeSolid (Bool, factory on): the edge walls write
+  // depth so the layer reads as a solid slab. Resolved below.
+  property var windowLayerEdgeColorOnRaw: null
+  property var windowLayerEdgeColorRaw: null
+  property var windowLayerEdgeSolidRaw: null
   // Face material opacity; ScreenView animates it with the turn.
   property real faceOpacity: 1
   // Grab LOD (1, 0.5 or 0.25) by camera distance: only the grab texture
@@ -117,6 +128,31 @@ Node {
   readonly property int globeCapShareResolved: Constants.globeCapSharePercent(globeCapShare)
   // StarPointDepth: one clamp for the geometry below (40..95, factory 70).
   readonly property int starPointDepth: Constants.starPointDepth(starPointDepthRaw)
+  // WindowLayerThickness: one clamp for every window layer (0..120,
+  // factory 24; 0 = flat windows). ScreenCube is the only raw reader.
+  readonly property int windowLayerThicknessResolved: LayerGeometry.windowLayerThickness(windowLayerThicknessRaw)
+  // WindowLayerEdgeColorOn/Color: one edge treatment for every window layer
+  // (factory off / #8c8c8c; a flat tint replaces the folded stripe). The Bool
+  // goes through Constants.flag like every kcfg Bool; a Color entry reaches
+  // QML as a colour value type, so the string guard only covers a
+  // hand-edited kwinrc (same dispatch as Floor.qml/Interior.qml).
+  readonly property bool layerEdgeColorOn: Constants.flag(cube.windowLayerEdgeColorOnRaw, false)
+  readonly property color layerEdgeColor: {
+    const raw = cube.windowLayerEdgeColorRaw;
+    if (typeof raw === "string") {
+      return LayerGeometry.edgeColor(raw);
+    }
+    if (raw !== null && raw !== undefined && typeof raw === "object") {
+      return raw;
+    }
+    return LayerGeometry.DEFAULT_WINDOW_LAYER_EDGE_COLOR;
+  }
+  // WindowLayerEdgeSolid (Bool, factory on): the slab edge writes depth, so
+  // the near wall hides the background and the far side of the layer. Off
+  // stops that depth write only: the edge still blends over what is behind
+  // it (not fully translucent), and with the write on an alpha-0 fragment
+  // still writes depth.
+  readonly property bool layerEdgeDepthWrite: Constants.flag(cube.windowLayerEdgeSolidRaw, true)
   readonly property bool globeCapsOn: capTop || capBottom
   // Latitude half-span of one lune and the polar cap half-angle: they add up
   // to the quarter turn (band + 2 caps = 180 deg). globeGeometry.js owns the
@@ -534,6 +570,9 @@ Node {
   // face centre (the classic look).
   property var windowLayerDeform: LayerGeometry.DEFORM_DEFAULT
   readonly property bool windowLayerDeformResolved: LayerGeometry.deformEnabled(cube.windowLayerDeform)
+  // Diagnostic frames: red screen (ScreenView), blue desktop and green
+  // windows inside the cube scene; wired once in ScreenCube.
+  property bool diagnosticFrame: false
   // Calibration seam: null at runtime; a test stub injects a contentRect
   // so the measurement state machine runs offscreen (no live window).
   property var layerBboxProbe: null
@@ -617,6 +656,10 @@ Node {
     model: KWinComponents.VirtualDesktopModel {}
     delegate: CubeFace {
       faceSize: cube.faceSize
+      windowLayerThickness: cube.windowLayerThicknessResolved
+      layerEdgeColorOn: cube.layerEdgeColorOn
+      layerEdgeColor: cube.layerEdgeColor
+      layerEdgeDepthWrite: cube.layerEdgeDepthWrite
       faceOpacity: cube.faceOpacity
       grabScale: cube.grabScale
       screenName: cube.screenName
@@ -631,6 +674,7 @@ Node {
       // lives on the face Model inside CubeFace so quads inherit it once.
       faceScale: cube.faceScale
       // Window layers: LOD decision + resolved numbers, forwarded untouched.
+      diagnosticFrame: cube.diagnosticFrame
       layersActive: cube.layerFaceActive(index)
       layerGap: cube.layerGapResolved
       layerPlateOpacity: cube.layerPlateResolved

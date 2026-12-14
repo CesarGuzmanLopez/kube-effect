@@ -40,8 +40,13 @@ function layerVisible(win) {
   return win !== null && win !== undefined && win.minimized !== true && win.width > 0 && win.height > 0 && win.dock !== true && win.desktopWindow !== true;
 }
 
-// Hard cap of the whole stack, px: no layer travels further out, fixed for
-// every shape (outward stacking crosses no inner walls).
+// Cap of the REAR stair, px: fittedGap shrinks so the rearmost rear cover
+// lands on cap + epsilon, fixed for every shape (outward stacking crosses no
+// inner walls). A slab adds its thickness on top of every rear: the step is
+// fittedGap + t and the front cover is t further out, so the frontmost point
+// is steps*(fittedGap + t) + t and can exceed this cap (414 px with the
+// factory 24 px and 10 windows, 2670 px with 120 px and 20). That is the
+// contract: the cap bounds the rear stair, never the slab front.
 const LAYER_DEPTH_CAP = 150;
 // Offset in front of the computed depth: no layer lands on z = 0 (the face
 // plane). WindowLayerGap 0 collapses every layer here (flat parity).
@@ -105,24 +110,69 @@ function plateOpacity(rawOpacity) {
   return clamped(rawOpacity, 0, 1, PLATE_OPACITY_DEFAULT);
 }
 
+// WindowLayerThickness (Int 0..120 px, factory 24): slab edge depth of
+// each window layer. 0 is a real value (flat windows), so only an unset
+// or non-finite entry uses the schema default; finite values clamp to
+// the schema range and floor to whole px.
+const DEFAULT_WINDOW_LAYER_THICKNESS = 24;
+const WINDOW_LAYER_THICKNESS_MIN = 0;
+const WINDOW_LAYER_THICKNESS_MAX = 120;
+
+function windowLayerThickness(raw) {
+  const value = finiteOr(raw);
+  if (value === null) {
+    return DEFAULT_WINDOW_LAYER_THICKNESS;
+  }
+  return Math.min(WINDOW_LAYER_THICKNESS_MAX, Math.max(WINDOW_LAYER_THICKNESS_MIN, Math.floor(value)));
+}
+
 // The raw 0..1 range passes through (unset/non-finite -> the schema default);
 // 0 clamps up at the call site through Constants.faceOpacity's 0.1 fade floor.
 function rotationOpacity(rawOpacity) {
   return clamped(rawOpacity, 0, 1, ROTATION_OPACITY_DEFAULT);
 }
 
-// The step used between ranks: the configured gap, smaller when the stack
-// would not fit the cap (maxRank + 1 steps, the bottom layer floats one step
-// off the plane; a fitting gap is never stretched).
+// WindowLayerEdgeColorOn (Bool, factory off) and WindowLayerEdgeSolid (Bool,
+// factory on) are SCHEMA DEFAULTS only: the coercion is Constants.flag(raw,
+// fallback) at the call site, the one contract every kcfg Bool follows
+// (Cube.qml reads both). These constants exist so check-schema.py validates
+// the values in main.xml (DEFAULT_CONSTANT_ALIASES).
+const EDGE_COLOR_ON_DEFAULT = false;
+const EDGE_DEPTH_WRITE_DEFAULT = true;
+
+// WindowLayerEdgeColor (Color, factory grey): the flat edge tint. A valid
+// "#rrggbb" or "#aarrggbb" string passes through (trimmed, lowercased; the
+// alpha pair is kept - the floor mirror replaces it with its own fade);
+// anything else - unset, a stray object, a hand-edited kwinrc - answers the
+// factory grey.
+const DEFAULT_WINDOW_LAYER_EDGE_COLOR = "#8c8c8c";
+
+function edgeColor(raw) {
+  if (typeof raw !== "string") {
+    return DEFAULT_WINDOW_LAYER_EDGE_COLOR;
+  }
+  const value = raw.trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(value) || /^#[0-9a-f]{8}$/.test(value)) {
+    return value;
+  }
+  return DEFAULT_WINDOW_LAYER_EDGE_COLOR;
+}
+
+// Rear step used between ranks: the configured gap, smaller when the REAR
+// stair would not fit the cap (maxRank + 1 steps, the bottom layer floats one
+// step off the plane; a fitting gap is never stretched). A slab grows this
+// step by thickness afterwards (see slabDepthOut), and the front cover adds
+// one more thickness: the cap does not bound the frontmost point.
 function fittedGap(gap, maxRank) {
   const rank = finiteOr(maxRank);
   const steps = Math.max(1, (rank === null ? 1 : Math.floor(rank)) + 1);
   return Math.min(gapUnits(gap), LAYER_DEPTH_CAP / steps);
 }
 
-// Outward depth of a layer: rank counts this face's windows with a smaller
-// stackingOrder; the stack floats one step off the plane and the outermost
-// lands exactly on cap + epsilon when it does not fit (gap 0: all on +epsilon).
+// Outward depth of a REAR cover: rank counts this face's windows with a
+// smaller stackingOrder; the stack floats one step off the plane and the
+// outermost rear lands exactly on cap + epsilon when it does not fit (gap 0:
+// all on +epsilon). A slab uses slabDepthOut instead.
 function layerDepthOut(rank, step) {
   const mine = finiteOr(rank);
   const gap = finiteOr(step);
@@ -130,6 +180,25 @@ function layerDepthOut(rank, step) {
     return LAYER_EPSILON;
   }
   return (mine + 1) * gap + LAYER_EPSILON;
+}
+
+// Outward depth of one slab layer's REAR cover: the base stair plus one
+// thickness per rank, so the rear-to-rear step is fittedGap + t and the front
+// cover of one quad sits exactly fittedGap behind the next rear outward:
+//   rear(r)  = (r + 1) * (fittedGap + t) + epsilon
+//   front(r) = rear(r) + t
+//   rear(r+1) - front(r) = fittedGap
+// The cap in fittedGap bounds rear() only; front() adds t on top (see
+// LAYER_DEPTH_CAP). thickness 0 or garbage keeps the plain stair.
+function slabDepthOut(rank, step, thickness) {
+  const base = layerDepthOut(rank, step);
+  const depth = finiteOr(thickness);
+  const mine = finiteOr(rank);
+  const gap = finiteOr(step);
+  if (depth === null || depth <= 0 || mine === null || gap === null) {
+    return base;
+  }
+  return base + (mine + 1) * depth;
 }
 
 // Plate depth behind the face plane (callers flip the sign): veils the face
@@ -578,6 +647,287 @@ function globeLayerPatch(rect, face, layout) {
 // Drum: axis at (0, 0, -R), phi = px/R, radial normals, y vertical.
 function cylinderLayerPatch(rect, face, layout) {
   return curvedLayerPatch(rect, face, layout, "cylinder");
+}
+
+// ---- slab covers: front cover and edge rim of one patch ---------------
+// One patch vertex pushed out along its own normal: the single source of the
+// slab displacement, shared by the front cover and the rim walls, so a cover
+// and its wall always meet on the same line.
+function offsetPoint(position, normal, distance) {
+  return Qt.vector3d(position.x + normal.x * distance, position.y + normal.y * distance, position.z + normal.z * distance);
+}
+
+// Patch arrays behind the null/absent guards both slab builders share: a
+// missing part answers an empty array, so the callers only test lengths.
+function patchParts(patch) {
+  const source = patch !== null && patch !== undefined ? patch : {};
+  return {
+    positions: source.positions !== undefined && source.positions !== null ? source.positions : [],
+    normals: source.normals !== undefined && source.normals !== null ? source.normals : [],
+    uvs: source.uvs !== undefined && source.uvs !== null ? source.uvs : [],
+    indexes: source.indexes !== undefined && source.indexes !== null ? source.indexes : []
+  };
+}
+
+// The whole patch pushed out along its vertex normals: the FRONT cover of a
+// slab, in the same pose as the rear patch (the caller only adds the rank
+// offset). UVs, normals and indexes are copied untouched: the depth introduces
+// no new UV, so both covers show the same capture. distance 0 is an identity
+// copy; a patch without positions (or with a normals array that does not match
+// them) answers EMPTY arrays, like every generator here.
+function patchOffset(patch, distance) {
+  const parts = patchParts(patch);
+  if (parts.positions.length === 0 || parts.normals.length !== parts.positions.length) {
+    return emptyPatch();
+  }
+  const requested = finiteOr(distance);
+  const depth = requested === null ? 0 : requested;
+  const shifted = [];
+  for (let i = 0; i < parts.positions.length; ++i) {
+    shifted.push(offsetPoint(parts.positions[i], parts.normals[i], depth));
+  }
+  return {
+    positions: shifted,
+    normals: parts.normals.slice(),
+    uvs: parts.uvs.slice(),
+    indexes: parts.indexes.slice()
+  };
+}
+
+// One edge wall of a FLAT slab as a four-vertex quad in the wall's local
+// frame, with capture-relative UVs (0..1 across the window). The old
+// "#Rectangle" had no per-edge UV, so it needed its own Texture per wall;
+// baking the UVs here lets the four walls share the front cover's cropped
+// Texture (ONE capture per layer) and compose the bbox crop for free.
+// Local axes match the old 100x100 #Rectangle scaled by thickness/100:
+//   vertical   (left/right): x = slab depth (-t/2..t/2), y = -50..50
+//   horizontal (top/bottom): x = -50..50, y = slab depth (-t/2..t/2)
+// The caller keeps the same position and rotation, so local x (or y) maps to
+// the slab depth through the parent's z scale (1 unit = 1 px there).
+// Winding is CCW seen from local -Z, matching the stored normal (0,0,-1);
+// the four rotations turn that into the outward wall normal (NoCulling is
+// still required by the mirror's inverted scale). UVs: left samples u 0..t/W
+// (u=0 at the front border), right 1-t/W..1; top v 1-t/H..1, bottom 0..t/H.
+// Degenerate input answers empty arrays.
+function slabWallGeometry(edge, thickness, faceWidth, faceHeight) {
+  const empty = {
+    positions: [],
+    normals: [],
+    uvs: [],
+    indexes: []
+  };
+  const t = finiteOr(thickness);
+  const w = finiteOr(faceWidth);
+  const h = finiteOr(faceHeight);
+  if (t === null || t <= 0 || w === null || w <= 0 || h === null || h <= 0) {
+    return empty;
+  }
+  const vertical = edge === "left" || edge === "right";
+  if (!vertical && edge !== "top" && edge !== "bottom") {
+    return empty;
+  }
+  const half = t / 2;
+  const corners = vertical ? [[-half, -50], [-half, 50], [half, 50], [half, -50]] : [[-50, -half], [-50, half], [50, half], [50, -half]];
+  const positions = [];
+  const uvs = [];
+  for (const corner of corners) {
+    const x = corner[0];
+    const y = corner[1];
+    positions.push(Qt.vector3d(x, y, 0));
+    if (vertical) {
+      const u = edge === "left" ? (x + half) / w : 1 - (half - x) / w;
+      uvs.push(Qt.vector2d(u, (y + 50) / 100));
+    } else {
+      const v = edge === "top" ? 1 - (half - y) / h : (y + half) / h;
+      uvs.push(Qt.vector2d((x + 50) / 100, v));
+    }
+  }
+  const normal = Qt.vector3d(0, 0, -1);
+  return {
+    positions: positions,
+    normals: [normal, normal, normal, normal],
+    uvs: uvs,
+    indexes: [0, 1, 2, 0, 2, 3]
+  };
+}
+
+// Length below which an edge (or a cross product) counts as degenerate, px.
+const RIM_EPSILON = 1e-9;
+
+// Wall normal of one boundary edge: the edge direction crossed with the vertex
+// normal, i.e. the unit perpendicular to the edge that lies in the tangent
+// plane and points AWAY from the patch. That is also the winding the quad
+// below is stored with (a, b, b', a' seen from outside), so shading and
+// culling agree. An edge parallel to its normal degenerates the cross: the
+// vertex normal is the safe answer.
+function rimEdgeNormal(ux, uy, uz, normal) {
+  const cx = uy * normal.z - uz * normal.y;
+  const cy = uz * normal.x - ux * normal.z;
+  const cz = ux * normal.y - uy * normal.x;
+  const length = Math.hypot(cx, cy, cz);
+  if (Number.isNaN(length) || length <= RIM_EPSILON) {
+    return normal;
+  }
+  return Qt.vector3d(cx / length, cy / length, cz / length);
+}
+
+// Push every element of a fixed-size quad record onto a patch array (this
+// engine has no call spread).
+function pushAll(target, values) {
+  for (const value of values) {
+    target.push(value);
+  }
+}
+
+// Unordered key of one edge, lower index first, so a record survives the
+// direction the triangles store.
+function edgeKey(a, b) {
+  return a < b ? a + ":" + b : b + ":" + a;
+}
+
+// Boundary bookkeeping of one patch: one record per unordered edge plus the
+// traversal order, so the rim output is deterministic (the patches wind CCW
+// from outside, so that order runs along the boundary loop).
+function boundaryEdges(indexes) {
+  const edges = {};
+  const order = [];
+  for (let t = 0; t + 2 < indexes.length; t += 3) {
+    const corners = [indexes[t], indexes[t + 1], indexes[t + 2]];
+    for (let k = 0; k < 3; ++k) {
+      const a = corners[k];
+      const b = corners[(k + 1) % 3];
+      const key = edgeKey(a, b);
+      const seen = edges[key];
+      if (seen === undefined) {
+        edges[key] = {
+          a: a,
+          b: b,
+          count: 1
+        };
+        order.push(key);
+      } else {
+        seen.count += 1;
+      }
+    }
+  }
+  return { edges: edges, order: order };
+}
+
+// Unit direction of one edge, or null when it is collapsed: a NaN length
+// counts as degenerate, like a zero one.
+function unitEdgeDirection(pa, pb) {
+  const dx = pb.x - pa.x;
+  const dy = pb.y - pa.y;
+  const dz = pb.z - pa.z;
+  const length = Math.hypot(dx, dy, dz);
+  if (Number.isNaN(length) || length <= RIM_EPSILON) {
+    return null;
+  }
+  return { x: dx / length, y: dy / length, z: dz / length };
+}
+
+// Wall quad corners of one edge: rear a/b, then the copies pushed out along
+// their own normals (the same offsetPoint the front cover uses), so a cover
+// and its wall always meet on the same line.
+function rimQuadPositions(pa, pb, na, nb, thickness) {
+  return [offsetPoint(pa, na, 0), offsetPoint(pb, nb, 0), offsetPoint(pb, nb, thickness), offsetPoint(pa, na, thickness)];
+}
+
+// One outward wall normal per corner, in (a, b, b', a') order.
+function rimQuadNormals(direction, na, nb) {
+  return [rimEdgeNormal(direction.x, direction.y, direction.z, na), rimEdgeNormal(direction.x, direction.y, direction.z, nb), rimEdgeNormal(direction.x, direction.y, direction.z, nb), rimEdgeNormal(direction.x, direction.y, direction.z, na)];
+}
+
+// Capture UVs of the two edge ends, copied untouched: the bent rim is NOT a
+// folded stripe. Both ends of a boundary edge carry the same capture UV (a
+// patch border line, or the same point), so the wall repeats that 1 px line
+// across the whole thickness t; it reads as the edge material rather than a
+// folded continuation of the face. A patch without UVs answers 0,0.
+function rimQuadUvs(uvs, positions, a, b) {
+  const hasUvs = uvs.length === positions.length;
+  const uvA = hasUvs ? uvs[a] : Qt.vector2d(0, 0);
+  const uvB = hasUvs ? uvs[b] : Qt.vector2d(0, 0);
+  return [uvA, uvB, uvB, uvA];
+}
+
+// Append the wall quad of one boundary edge in two triangles; skips a shared
+// edge (interior), an out-of-range corner and a collapsed edge.
+function appendRimQuad(rim, edge, parts, thickness) {
+  if (edge.count !== 1) {
+    return;
+  }
+  const a = edge.a;
+  const b = edge.b;
+  if (a < 0 || b < 0 || a >= parts.positions.length || b >= parts.positions.length) {
+    return;
+  }
+  const pa = parts.positions[a];
+  const pb = parts.positions[b];
+  const na = parts.normals[a];
+  const nb = parts.normals[b];
+  const direction = unitEdgeDirection(pa, pb);
+  if (direction === null) {
+    return;
+  }
+  const base = rim.positions.length;
+  pushAll(rim.positions, rimQuadPositions(pa, pb, na, nb, thickness));
+  pushAll(rim.normals, rimQuadNormals(direction, na, nb));
+  pushAll(rim.uvs, rimQuadUvs(parts.uvs, parts.positions, a, b));
+  rim.indexes.push(base, base + 1, base + 2, base, base + 2, base + 3);
+}
+
+// Quantised geometric point key for the crease dedupe below: two patch halves
+// that share an edge in space (the star fold at x = 0) compute identical
+// corners, so their two walls would be coincident with opposite normals and
+// blend twice.
+const RIM_POINT_QUANTUM = 1e-4;
+
+function rimPointKey(point) {
+  const q = 1 / RIM_POINT_QUANTUM;
+  return Math.round(point.x * q) + "," + Math.round(point.y * q) + "," + Math.round(point.z * q);
+}
+
+function rimGeometricEdgeKey(pa, pb) {
+  const a = rimPointKey(pa);
+  const b = rimPointKey(pb);
+  return a < b ? a + "|" + b : b + "|" + a;
+}
+
+// Edge walls (rim) of one BENT window layer (sphere, drum, star half), where
+// the four flat SlabWall rectangles cannot follow the curve: every edge used
+// by exactly one triangle becomes a quad (a, b, b', a'). A geometric edge
+// shared by two boundary records (the star fold's coincident crease, one per
+// half) is skipped on both sides: it is an interior seam, not an outer edge.
+// Degenerate input (no patch, closed surface, collapsed edge, bad normals)
+// answers EMPTY arrays.
+function edgeRimPatch(patch, thickness) {
+  const parts = patchParts(patch);
+  const requested = finiteOr(thickness);
+  if (parts.positions.length === 0 || parts.normals.length !== parts.positions.length || parts.indexes.length < 3 || requested === null || requested <= 0) {
+    return emptyPatch();
+  }
+  const boundary = boundaryEdges(parts.indexes);
+  const shared = {};
+  for (const key of boundary.order) {
+    const edge = boundary.edges[key];
+    if (edge.count !== 1 || edge.a < 0 || edge.b < 0 || edge.a >= parts.positions.length || edge.b >= parts.positions.length) {
+      continue;
+    }
+    const geometric = rimGeometricEdgeKey(parts.positions[edge.a], parts.positions[edge.b]);
+    shared[geometric] = (shared[geometric] === undefined ? 0 : shared[geometric]) + 1;
+  }
+  const rim = emptyPatch();
+  for (const key of boundary.order) {
+    const edge = boundary.edges[key];
+    if (edge.count !== 1 || edge.a < 0 || edge.b < 0 || edge.a >= parts.positions.length || edge.b >= parts.positions.length) {
+      continue;
+    }
+    if (shared[rimGeometricEdgeKey(parts.positions[edge.a], parts.positions[edge.b])] > 1) {
+      continue;
+    }
+    appendRimQuad(rim, edge, parts, requested);
+  }
+  return rim;
 }
 
 // Face-grab resolution LOD: ratio = camera distance / safeViewRadius; a grab

@@ -628,6 +628,41 @@ msgstr ""
 "toutes les couches sur la face."
 
 #: package/contents/ui/config.ui
+msgid "Window edge thickness:"
+msgstr "Épaisseur du bord de fenêtre :"
+
+#: package/contents/ui/config.ui
+msgid "Slab edge depth of each window layer (0 = flat)"
+msgstr "Profondeur du bord en tranche de chaque couche de fenêtre (0 = plat)"
+
+#: package/contents/ui/config.ui
+msgid "Fixed edge colour:"
+msgstr "Couleur fixe du bord :"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Paint the edge walls with a flat colour instead of the folded screen stripe."
+msgstr ""
+"Peint les parois du bord avec une couleur unie au lieu de la bande repliée "
+"de l'écran."
+
+#: package/contents/ui/config.ui
+msgid "Solid edge (hide what is behind):"
+msgstr "Bord solide (masque ce qui est derrière) :"
+
+#: package/contents/ui/config.ui
+msgid ""
+"The edge walls write depth so the layer looks like a solid slab instead of a "
+"hollow box."
+msgstr ""
+"Les parois du bord écrivent la profondeur : la couche se lit comme une dalle "
+"pleine au lieu d'une boîte creuse."
+
+#: package/contents/ui/config.ui
+msgid "Edge colour:"
+msgstr "Couleur du bord :"
+
+#: package/contents/ui/config.ui
 msgid "Layer opacity while rotating:"
 msgstr "Opacité des couches pendant la rotation :"
 
@@ -1181,6 +1216,10 @@ msgid "Show the internal state on screen"
 msgstr "Afficher l'état interne à l'écran"
 
 #: package/contents/ui/config.ui
+msgid "Show diagnostic frames (screen, desktop and windows)"
+msgstr "Afficher les cadres de diagnostic (écran, bureau et fenêtres)"
+
+#: package/contents/ui/config.ui
 msgid "Install and dependencies"
 msgstr "Installation et dépendances"
 
@@ -1245,3 +1284,17 @@ msgstr "Ressources tierces : CC0-1.0 ou CC BY 4.0 ; voir docs/ATTRIBUTIONS.md."
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"
 msgstr "Basculer l'effet Kube"
+
+#~ msgid "Face thickness (px):"
+#~ msgstr "Épaisseur de la face (px) :"
+
+#~ msgid ""
+#~ "Slab thickness of flat Polygon faces (3+ desktops; also the 1-2 desktop "
+#~ "sheet): the front face moves this far outward while the back face stays "
+#~ "at the displacement. 0 = pure flat face, no slab. Cylinder, Globe and "
+#~ "Star have no slab."
+#~ msgstr ""
+#~ "Épaisseur de la dalle des faces Polygon planes (3+ bureaux ; aussi la "
+#~ "feuille à 1-2 bureaux) : la face avant avance de cette distance vers "
+#~ "l'extérieur pendant que la face arrière reste au déplacement. 0 = face "
+#~ "plane pure, sans dalle. Cylindre, Globe et Étoile n'ont pas de dalle."

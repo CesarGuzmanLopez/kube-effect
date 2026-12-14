@@ -505,6 +505,36 @@ msgid ""
 msgstr ""
 
 #: package/contents/ui/config.ui
+msgid "Window edge thickness:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Slab edge depth of each window layer (0 = flat)"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Fixed edge colour:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Paint the edge walls with a flat colour instead of the folded screen stripe."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Solid edge (hide what is behind):"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"The edge walls write depth so the layer looks like a solid slab instead of a hollow box."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Edge colour:"
+msgstr ""
+
+#: package/contents/ui/config.ui
 msgid "Layer opacity while rotating:"
 msgstr ""
 
@@ -1009,6 +1039,10 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid "Show the internal state on screen"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Show diagnostic frames (screen, desktop and windows)"
 msgstr ""
 
 #: package/contents/ui/config.ui

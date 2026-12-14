@@ -587,6 +587,37 @@ msgstr ""
 "0 = 所有图层贴在面上。"
 
 #: package/contents/ui/config.ui
+msgid "Window edge thickness:"
+msgstr "窗口边缘厚度："
+
+#: package/contents/ui/config.ui
+msgid "Slab edge depth of each window layer (0 = flat)"
+msgstr "每个窗口图层的板边深度（0 = 平面）"
+
+#: package/contents/ui/config.ui
+msgid "Fixed edge colour:"
+msgstr "固定边缘颜色："
+
+#: package/contents/ui/config.ui
+msgid ""
+"Paint the edge walls with a flat colour instead of the folded screen stripe."
+msgstr "使用纯色绘制边缘壁，而不是折叠的屏幕条纹。"
+
+#: package/contents/ui/config.ui
+msgid "Solid edge (hide what is behind):"
+msgstr "实心边缘（遮挡后方内容）："
+
+#: package/contents/ui/config.ui
+msgid ""
+"The edge walls write depth so the layer looks like a solid slab instead of a "
+"hollow box."
+msgstr "边缘壁写入深度，使图层看起来像实心厚板而不是空心盒子。"
+
+#: package/contents/ui/config.ui
+msgid "Edge colour:"
+msgstr "边缘颜色："
+
+#: package/contents/ui/config.ui
 msgid "Layer opacity while rotating:"
 msgstr "旋转时图层不透明度："
 
@@ -1119,6 +1150,10 @@ msgid "Show the internal state on screen"
 msgstr "在屏幕上显示内部状态"
 
 #: package/contents/ui/config.ui
+msgid "Show diagnostic frames (screen, desktop and windows)"
+msgstr "显示诊断边框（屏幕、桌面和窗口）"
+
+#: package/contents/ui/config.ui
 msgid "Install and dependencies"
 msgstr "安装与依赖"
 
@@ -1176,3 +1211,15 @@ msgstr "第三方资源：CC0-1.0 或 CC BY 4.0；见 docs/ATTRIBUTIONS.md。"
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"
 msgstr "切换 Kube 效果"
+
+#~ msgid "Face thickness (px):"
+#~ msgstr "面厚度（px）："
+
+#~ msgid ""
+#~ "Slab thickness of flat Polygon faces (3+ desktops; also the 1-2 desktop "
+#~ "sheet): the front face moves this far outward while the back face stays "
+#~ "at the displacement. 0 = pure flat face, no slab. Cylinder, Globe and "
+#~ "Star have no slab."
+#~ msgstr ""
+#~ "平面 Polygon 面的板厚（3+ 桌面；也包括 1-2 桌面的平面）：正面外移此距离，"
+#~ "背面保持在位移处。0 = 纯平面，无板。圆柱、球体和星形没有板。"

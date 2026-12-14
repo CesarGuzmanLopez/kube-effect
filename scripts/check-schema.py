@@ -122,6 +122,8 @@ DEFAULT_CONSTANT_ALIASES = {
     "WindowLayerPlateOpacity": "PLATE_OPACITY_DEFAULT",
     "WindowLayerRotationOpacity": "ROTATION_OPACITY_DEFAULT",
     "WindowLayerDeform": "DEFORM_DEFAULT",
+    "WindowLayerEdgeColorOn": "EDGE_COLOR_ON_DEFAULT",
+    "WindowLayerEdgeSolid": "EDGE_DEPTH_WRITE_DEFAULT",
 }
 
 
