@@ -4,10 +4,17 @@
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 
-// Atlantis water model (pure JS): GPU swell uniforms (two long directional
-// sines plus one short detail sine, no Gerstner, amplitude <= 1 % of the
-// column, wall-attenuated), containment helpers, and the subdivided sheet
-// grid with its LOD. The sheet stays level.
+// Atlantis water model (pure JS): GPU swell uniforms (one large directional
+// swell plus a medium and a short detail sine, no Gerstner, wall-attenuated),
+// containment helpers, and the subdivided sheet grid with its LOD. The sheet
+// stays level.
+//
+// Amplitude budget: the knob % maps x0.30 of the usable water column and is
+// capped at min(8 % of the water column, 20 % of the gap between the sheet
+// and the lid/cap), so crests stay well under the lid and troughs stay off
+// the floor at every water level (waterLevel 100 has zero headroom and
+// answers 0). The three shares sum 0.98, so the hard displacement bound is
+// simply the amplitude budget.
 
 .import "../common/geometry/layerGeometry.js" as LayerGeometry
 .import "../common/geometry/wallGeometry.js" as WallGeo
@@ -15,14 +22,21 @@
 
 const finiteOr = LayerGeometry.finiteOr;
 
-// Wavelengths relative to the x footprint diameter: two long directional
-// sines (big swell) and one short detail sine. The shares sum 0.9, the same
-// ceiling as waveAmplitudeBound().
-const WAVE_L = [0.40, 0.30, 0.14];
-const WAVE_SHARE = [0.45, 0.30, 0.15];
+// Wavelengths relative to the x footprint diameter: a large swell, a medium
+// wave and a short detail wave (roughly 4:2:1), short enough to read in the
+// silhouette and slope shading. WAVE_SHARE sums 0.98, under the 1.0 bound of
+// waveAmplitudeBound(), so summing the three amplitudes never exceeds it.
+const WAVE_L = [0.24, 0.12, 0.06];
+const WAVE_SHARE = [0.50, 0.30, 0.18];
 const WAVE_DIR = [0, 50, 115];
 const WAVE_PHASE = [0.0, 1.7, 3.9];
+// Phase speed in world units per second at the speed knob 1.0 (the resolver
+// clamps the knob 0..2); the periods at a 1800 px diameter are ~11/5/3 s.
 const WAVE_SPEED = 60;
+// Amplitude budget constants (documented at the top of the module).
+const WAVE_GAIN = 0.30;
+const WAVE_HEADROOM_SHARE = 0.20;
+const WAVE_DEPTH_SHARE = 0.08;
 
 const clamp = Scalars.clamp;
 
@@ -31,23 +45,33 @@ function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
-// Amplitude budget: knob % mapped x0.12, hard-capped at 1 % of the column.
-function waveAmplitudeTotal(usableHeight, ampPct) {
+// Amplitude budget: knob % mapped xWAVE_GAIN of the usable column, hard
+// capped by the water column (WAVE_DEPTH_SHARE) and by the real headroom
+// between the sheet and the lid/cap (WAVE_HEADROOM_SHARE). A missing or
+// non-positive headroom answers 0: without knowing the gap the crests must
+// not be allowed to rise.
+function waveAmplitudeTotal(usableHeight, ampPct, headroom) {
   const u = finiteOr(usableHeight);
   const p = finiteOr(ampPct);
+  const h = finiteOr(headroom);
   const uh = u === null || u <= 0 ? 0 : u;
+  const head = h === null || h <= 0 ? 0 : h;
   const pct = p === null ? 0 : clamp(p, 0, 30);
-  return Math.min(uh * pct / 100 * 0.12, 0.01 * uh);
+  const raw = uh * pct / 100 * WAVE_GAIN;
+  return Math.min(raw, uh * WAVE_DEPTH_SHARE, head * WAVE_HEADROOM_SHARE);
 }
 
+// Hard vertical bound: the three shares sum below 1, so the sum of the
+// three sine amplitudes is <= ampTotal; clamp the budget itself by 1.0.
 function waveAmplitudeBound(ampTotal) {
   const a = finiteOr(ampTotal);
-  return (a === null || a < 0 ? 0 : a) * 0.9;
+  return a === null || a < 0 ? 0 : a;
 }
 
 // Uniform payload for the vertex shader swell: wave numbers, amplitudes,
 // direction components, angular speeds, phases and the hard displacement
-// bound (0.9 * amp). diameter uses the same scale as waterGridGeometry.
+// bound (amp, above the sum of the shares). diameter uses the same scale as
+// waterGridGeometry.
 function waveUniforms(diameter, ampTotal, speed) {
   const d = finiteOr(diameter);
   const a = finiteOr(ampTotal);
@@ -96,9 +120,23 @@ function swellShake(usableHeight, disturbance) {
 }
 
 // Total swell amplitude fed to the mesh: the knob plus the shake add-on.
-function swellAmp(base, usableHeight, disturbance) {
+// When headroom is supplied the total is clamped to the same column/headroom
+// budget as waveAmplitudeTotal, so the shake never pushes a crest through the
+// lid or a trough under the floor. Callers without a headroom keep the plain
+// knob + shake sum.
+function swellAmp(base, usableHeight, disturbance, headroom) {
   const b = finiteOr(base);
-  return (b === null || b < 0 ? 0 : b) + swellShake(usableHeight, disturbance);
+  const shake = swellShake(usableHeight, disturbance);
+  const u = finiteOr(usableHeight);
+  const h = finiteOr(headroom);
+  const uh = u === null || u <= 0 ? 0 : u;
+  const head = h === null || h <= 0 ? 0 : h;
+  const sum = (b === null || b < 0 ? 0 : b) + shake;
+  if (h === null) {
+    return sum;
+  }
+  const limit = Math.min(uh * WAVE_DEPTH_SHARE, head * WAVE_HEADROOM_SHARE);
+  return Math.min(sum, limit);
 }
 
 // Distance to the nearest wall (face half-planes, drum radius or apothem).
@@ -244,9 +282,11 @@ function waterGridGeometry(sides, apothem, radius, useDisc, rings, segments) {
 }
 
 // --- Mesh LOD (rings x segments) with ~15 % hysteresis, decided OUTSIDE
-// the animation tick; boundaries 250 / 700 px of face width.
-const LOD_RINGS = [4, 6, 8];
-const LOD_SEGS = [8, 12, 16];
+// the animation tick; boundaries 250 / 700 px of face width. The fine grid
+// keeps enough samples around the rim and radially to show the short detail
+// wavelength (0.06 diameter) in the silhouette.
+const LOD_RINGS = [6, 12, 20];
+const LOD_SEGS = [16, 64, 128];
 const LOD_BOUNDS = [250, 700];
 
 function lodLevel(sizePx, current) {

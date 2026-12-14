@@ -938,11 +938,12 @@ msgstr "波の高さ（%）："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Swell height as % of the water column: the value is scaled to 12 % and "
-"capped at 1 % of the column, so crests never clash with the surface."
+"Swell height as % of the water column: the value is scaled to 30 % and "
+"capped at 8 % of the column and 20 % of the gap to the lid, so crests never "
+"clash with the lid and troughs stay off the floor."
 msgstr ""
-"水面の柱に対する波の高さ (%)。値は 12 % に拡大され、柱の 1 % で上限されるた"
-"め、波頭が水面に触れることはありません。"
+"水面の柱に対する波の高さ (%)。値は 30 % に拡大され、柱の 8 % と蓋までの隙間"
+"の 20 % で上限されるため、波頭が蓋に触れず、波の谷が底に届きません。"
 
 #: package/contents/ui/config.ui
 msgid "Wave speed:"

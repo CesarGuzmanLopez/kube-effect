@@ -136,8 +136,9 @@ function atlantisSeed(value) {
 }
 
 // Wave knobs: amplitude % of usable height, speed multiplier, mesh quality
-// 0 low / 1 auto / 2 high.
-const DEFAULT_ATLANTIS_WAVE_AMPLITUDE = 0;
+// 0 low / 1 auto / 2 high. Factory amplitude 15 gives a visible swell with
+// the factory water level.
+const DEFAULT_ATLANTIS_WAVE_AMPLITUDE = 15;
 const DEFAULT_ATLANTIS_WAVE_SPEED = 0.65;
 const DEFAULT_ATLANTIS_WATER_QUALITY = 1;
 

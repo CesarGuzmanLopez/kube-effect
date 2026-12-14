@@ -955,11 +955,13 @@ msgstr "Altura das ondas (%):"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Swell height as % of the water column: the value is scaled to 12 % and "
-"capped at 1 % of the column, so crests never clash with the surface."
+"Swell height as % of the water column: the value is scaled to 30 % and "
+"capped at 8 % of the column and 20 % of the gap to the lid, so crests never "
+"clash with the lid and troughs stay off the floor."
 msgstr ""
-"Altura da ondulação como % da coluna de água: o valor é escalado para 12 % e "
-"limitado a 1 % da coluna, para as cristas nunca tocarem a superfície."
+"Altura da ondulação como % da coluna de água: o valor é escalado para 30 % e "
+"limitado a 8 % da coluna e 20 % do espaço até a tampa, para as cristas nunca "
+"tocarem a tampa e os vales ficarem acima do fundo."
 
 #: package/contents/ui/config.ui
 msgid "Wave speed:"

@@ -2800,7 +2800,7 @@
                                                         <bool>false</bool>
                                                     </property>
                                                                 <property name="toolTip">
-                                                                    <string>Swell height as % of the water column: the value is scaled to 12 % and capped at 1 % of the column, so crests never clash with the surface.</string>
+                                                                    <string>Swell height as % of the water column: the value is scaled to 30 % and capped at 8 % of the column and 20 % of the gap to the lid, so crests never clash with the lid and troughs stay off the floor.</string>
                                                                 </property>
                                                                 <property name="minimum">
                                                                     <number>0</number>

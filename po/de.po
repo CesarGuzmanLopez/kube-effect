@@ -963,11 +963,13 @@ msgstr "Wellenhöhe (%):"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Swell height as % of the water column: the value is scaled to 12 % and "
-"capped at 1 % of the column, so crests never clash with the surface."
+"Swell height as % of the water column: the value is scaled to 30 % and "
+"capped at 8 % of the column and 20 % of the gap to the lid, so crests never "
+"clash with the lid and troughs stay off the floor."
 msgstr ""
-"Wellenhöhe in % der Wassersäule: der Wert wird auf 12 % skaliert und auf 1 % "
-"der Säule begrenzt, damit Kämme nie die Oberfläche treffen."
+"Wellenhöhe in % der Wassersäule: der Wert wird auf 30 % skaliert und auf 8 % "
+"der Säule sowie 20 % des Abstands zum Deckel begrenzt, damit Kämme nie den "
+"Deckel treffen und Wellentäler nicht den Boden berühren."
 
 #: package/contents/ui/config.ui
 msgid "Wave speed:"

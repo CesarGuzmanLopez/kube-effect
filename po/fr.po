@@ -964,12 +964,14 @@ msgstr "Hauteur des vagues (%) :"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Swell height as % of the water column: the value is scaled to 12 % and "
-"capped at 1 % of the column, so crests never clash with the surface."
+"Swell height as % of the water column: the value is scaled to 30 % and "
+"capped at 8 % of the column and 20 % of the gap to the lid, so crests never "
+"clash with the lid and troughs stay off the floor."
 msgstr ""
 "Hauteur de houle en % de la colonne d'eau : la valeur est mise à l'échelle "
-"de 12 % et plafonnée à 1 % de la colonne, pour que les crêtes ne heurtent "
-"jamais la surface."
+"de 30 % et plafonnée à 8 % de la colonne et 20 % de l'espace jusqu'au "
+"couvercle, pour que les crêtes ne heurtent jamais le couvercle et que les "
+"creux restent au-dessus du fond."
 
 #: package/contents/ui/config.ui
 msgid "Wave speed:"

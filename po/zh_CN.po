@@ -906,11 +906,12 @@ msgstr "波浪高度（%）："
 
 #: package/contents/ui/config.ui
 msgid ""
-"Swell height as % of the water column: the value is scaled to 12 % and "
-"capped at 1 % of the column, so crests never clash with the surface."
+"Swell height as % of the water column: the value is scaled to 30 % and "
+"capped at 8 % of the column and 20 % of the gap to the lid, so crests never "
+"clash with the lid and troughs stay off the floor."
 msgstr ""
-"波高占水柱的百分比：数值按 12 % 缩放，并封顶为水柱的 1 %，因此波峰不会碰到水"
-"面。"
+"波高占水柱的百分比：数值按 30 % 缩放，并封顶为水柱的 8 % 以及到顶盖间距的 20 "
+"%，因此波峰不会碰到顶盖，波谷也不会触底。"
 
 #: package/contents/ui/config.ui
 msgid "Wave speed:"

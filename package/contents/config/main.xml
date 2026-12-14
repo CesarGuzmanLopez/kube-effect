@@ -621,11 +621,12 @@
       <max>999999</max>
     </entry>
     <!-- Wave knobs (append-last): swell height % of the usable water column
-         (hard-capped at 40 % in code), phase speed multiplier, Gerstner
-         sharpness Q (0 = pure sines) and mesh quality (0 low / 1 auto LOD
-         with hysteresis / 2 fine). The rest of the wave model is internal. -->
+         (mapped x0.30 and hard-capped at min(8 % of the water column,
+         20 % of the gap to the lid/cap) in atlantisWater.js), phase speed
+         multiplier and mesh quality (0 low / 1 auto LOD with hysteresis /
+         2 fine). The rest of the wave model is internal. -->
     <entry name="AtlantisWaveAmplitude" type="Int">
-      <default>0</default>
+      <default>15</default>
       <min>0</min>
       <max>30</max>
     </entry>

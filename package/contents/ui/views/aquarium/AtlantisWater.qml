@@ -6,7 +6,8 @@
 
 // Atlantis water: flat translucent sheet with two tiles scrolling through
 // Texture.positionU/V plus a GPU swell in the vertex shader (wall-attenuated,
-// <= 1 % of the column). Helpers isolated in AtlantisWaterMesh.qml.
+// capped at 8 % of the water column and 20 % of the gap to the lid). Helpers
+// isolated in AtlantisWaterMesh.qml.
 // CustomMaterial is stock QtQuick3D (Qt 6.9+), no Helpers dependency: if a
 // build lacked it the QML type would fail to load and the sheet stays hidden
 // (the GPU swell has no CPU fallback by design).
@@ -32,10 +33,11 @@ Node {
   property int waterOpacity: 45
   property real mirrorStrength: 1
 
-  // Wave knobs: height % of the column (mapped x0.12, hard-capped at 1 % of
-  // the column), phase speed multiplier, mesh quality (0 low / 1 auto LOD /
-  // 2 fine).
-  property int waveAmplitudePct: 0
+  // Wave knobs: height % of the column (mapped x0.30, hard-capped at 8 % of
+  // the column and 20 % of the gap to the lid), phase speed multiplier, mesh
+  // quality (0 low / 1 auto LOD / 2 fine). Factory amplitude mirrors the
+  // schema default (15).
+  property int waveAmplitudePct: 15
   // Fine specular layer strength (0 = single-layer variant).
   property real sparkleOpacity: 0.12
   property real waveSpeed: 0.5
@@ -56,10 +58,11 @@ Node {
   onAmpTotalChanged: atlantisWater.rebuildMesh()
   onDisturbanceChanged: atlantisWater.rebuildMesh()
   // The shake adds up to 1 % of the column on the knob (WaterDynamics.
-  // swellAmp owns the bucket table); the mesh keeps its buffers and only
-  // the wave uniforms are recomputed.
+  // swellAmp owns the bucket table and clamps the total to the amplitude
+  // budget); the mesh keeps its buffers and only the wave uniforms are
+  // recomputed.
   function rebuildMesh() {
-    atlantisWater.swellAmp = WaterDynamics.swellAmp(atlantisWater.ampTotal, atlantisWater.usableHeight, atlantisWater.disturbance);
+    atlantisWater.swellAmp = WaterDynamics.swellAmp(atlantisWater.ampTotal, atlantisWater.usableHeight, atlantisWater.disturbance, atlantisWater.headroom);
   }
 
   // Globe: the shaft is the ball, so the sheet rides the sphere radius.
@@ -69,10 +72,15 @@ Node {
   readonly property real halfY: sphere ? GlobeGeo.globeBandHalfHeight(volume.globeRadius, volume.globeCapShare) : volume.wallHalfHeight
   readonly property real sheetY: -halfY + (waterLevel / 100) * 2 * halfY
   readonly property real usableHeight: Math.max(0, sheetY + halfY)
+  // Gap between the sheet and the lid/cap: the swell budget never spends
+  // more than 20 % of it, so crests cannot reach the top surface.
+  readonly property real headroom: Math.max(0, halfY - sheetY)
+  onUsableHeightChanged: atlantisWater.rebuildMesh()
+  onHeadroomChanged: atlantisWater.rebuildMesh()
   // Water-level circle of the ball (the disc the sheet must not leave);
   // globeGeometry.js owns the math.
   readonly property real sphereRadiusAtSheet: GlobeGeo.sphereRadiusAt(volume.globeRadius, sheetY)
-  readonly property real ampTotal: WaterDynamics.waveAmplitudeTotal(usableHeight, waveAmplitudePct)
+  readonly property real ampTotal: WaterDynamics.waveAmplitudeTotal(usableHeight, waveAmplitudePct, headroom)
   readonly property real inradius: sphere ? sphereRadiusAtSheet : volume.wallRadius
   // Walls the sheet is clipped to (atlantisWater.js owns the shape choice):
   // drum, globe and point star bound a disc, inscribed for the star because

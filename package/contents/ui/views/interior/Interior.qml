@@ -233,9 +233,11 @@ Node {
   readonly property bool atlantisBreachOn: Atlantis.atlantisBreachOn(atlantisBreachOnRaw)
   readonly property int atlantisBreachRate: Atlantis.atlantisBreachRate(atlantisBreachRateRaw)
   // Swell bound the fish ceiling reserves, computed at full shake
-  // (disturbance 1), so crests stay below the ceiling.
+  // (disturbance 1) with the same column/headroom budget AtlantisWater uses,
+  // so crests stay below the ceiling and the lid.
   readonly property real atlantisWaveColumn: interior.interiorHalfHeight * 2 * atlantisWaterLevel / 100
-  readonly property real waveAmpBound: WaterDynamics.waveAmplitudeBound(WaterDynamics.swellAmp(WaterDynamics.waveAmplitudeTotal(interior.atlantisWaveColumn, atlantisWaveAmplitude), interior.atlantisWaveColumn, 1))
+  readonly property real atlantisWaveHeadroom: Math.max(0, interior.interiorHalfHeight * 2 - interior.atlantisWaveColumn)
+  readonly property real waveAmpBound: WaterDynamics.waveAmplitudeBound(WaterDynamics.swellAmp(WaterDynamics.waveAmplitudeTotal(interior.atlantisWaveColumn, atlantisWaveAmplitude, interior.atlantisWaveHeadroom), interior.atlantisWaveColumn, 1, interior.atlantisWaveHeadroom))
   // Species pool: path + swim clip per species, relative to contents/.
   readonly property var atlantisFishPool: Atlantis.FISH_POOL
   // Mirror copy: it reads the original's live angle and adds no light.

@@ -7,7 +7,8 @@
 // Atlantis water material: unshaded CustomMaterial shared by the water sheet
 // and the sparkle layer. The vertex shader owns the GPU swell; the fragment
 // shader reproduces the PrincipledMaterial NoLighting look (tint times tile,
-// opacity from the KCM and mirror strength) plus a subtle Fresnel highlight.
+// opacity from the KCM and mirror strength) plus a subtle slope shading and
+// Fresnel highlight.
 
 import QtQuick
 import QtQuick3D

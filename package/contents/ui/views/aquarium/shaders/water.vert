@@ -1,14 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Cesar Guzman
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Atlantis water vertex swell: two long directional sines plus one short
-// detail sine. Uniforms come from atlantisWater.js waveUniforms(); UV1.x
-// carries the wall attenuation baked by AtlantisWaterMesh, and waveBound is
-// the JS amplitude ceiling. Vertical displacement only (the sheet stays
-// level), with a small Fresnel term for the fragment stage.
+// Atlantis water vertex swell: one large directional swell, one medium wave
+// and one short detail sine. Uniforms come from atlantisWater.js
+// waveUniforms(); UV1.x carries the wall attenuation baked by
+// AtlantisWaterMesh, and waveBound is the JS amplitude ceiling. Vertical
+// displacement only (the sheet stays level), with a small Fresnel term and
+// the local slope for the fragment stage.
 
 VARYING vec2 vUv;
 VARYING float vFresnel;
+VARYING vec2 vSlope;
 
 void MAIN()
 {
@@ -36,6 +38,9 @@ void MAIN()
     POSITION = MODELVIEWPROJECTION_MATRIX * vec4(VERTEX, 1.0);
 
     vUv = UV0 * textureScale + textureOffset;
+
+    // Attenuated slope for the fragment shading (same factor as the height).
+    vSlope = vec2(slopeX, slopeZ) * atten;
 
     vec3 localNormal = normalize(NORMAL + vec3(-slopeX * atten, 0.0, -slopeZ * atten));
     vec3 worldPos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

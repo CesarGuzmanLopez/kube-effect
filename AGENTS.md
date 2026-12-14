@@ -384,11 +384,14 @@ nombres/orden/índices y un solo juego de resolvers alimenta ambos lados.
   fuente de tamaño del interior; agua, lecho, flora, burbujas, peces, nieve y
   luces solo leen esos dos (más la banda del globo).
 - **Agua Atlantis**: la ondulación corre en el vertex shader del
-  `CustomMaterial` (`waveTime`, dos escalas de ola y tope de amplitud de
-  `atlantisWater.js`); el vertex escribe `POSITION` (sin ello la malla no
-  dibuja nada); la atenuación de pared va en `UV1.x` y `tickWater`
-  solo avanza el tiempo y los dos `Texture.positionU/V`, sin reconstruir
-  vértices ni normales. Los ficheros `.vert`/`.frag` viven solo en
+  `CustomMaterial` (`waveTime`, tres escalas de ola —grande/media/detalle—
+  y tope de amplitud de `atlantisWater.js`: 30 % de la columna escalado y
+  capado a min(8 % de la columna, 20 % del hueco hasta la tapa), con
+  fábrica `AtlantisWaveAmplitude=15`); el vertex escribe `POSITION` (sin
+  ello la malla no dibuja nada); la atenuación de pared va en `UV1.x`; el
+  fragment modula el brillo por la pendiente y conserva el Fresnel; y
+  `tickWater` solo avanza el tiempo y los dos `Texture.positionU/V`, sin
+  reconstruir vértices ni normales. Los ficheros `.vert`/`.frag` viven solo en
   `package/contents/ui/views/aquarium/shaders/` (gate store-only); no se
   depende de `QtQuick3D.Helpers` para el material.
 - **Interior sin `Cube`**: `scene/cube/VolumePort.qml` es el puerto del
@@ -426,7 +429,8 @@ puro); `WindowLayering=false`, `WindowLayerDeform=true`,
 `FaceRotationOpacity`/`WindowLayerRotationOpacity=0.3`;
 `CapTopOpacity`/`CapBottomOpacity=60`; `InteriorSpin=false`,
 `InteriorSource=Atlantis`, `ModelExample=Fox`, `ModelScale=0.8`,
-`AtlantisFishCount=7`, `AtlantisFishSize=9`, `AtlantisFishSpeed=1.0`.
+`AtlantisFishCount=7`, `AtlantisFishSize=9`, `AtlantisFishSpeed=1.0`,
+`AtlantisWaveAmplitude=15`, `AtlantisWaveSpeed=0.65`.
 
 `Cube.volumeClosed` (gate del interior y de las tapas) es cierto solo donde
 el sólido cierra: Polygon 3+, tambor siempre, Star 3+, Globe con malla; falso

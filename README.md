@@ -148,8 +148,8 @@ aquarium with the bundled .glb models, mirror floor, caps on,
 ## Features
 
 - **Aquarium (Atlantis)**: *Interior → Source → Atlantis*. Boids school of 1-40
-  animated .glb fish (9 species), water surface, seabed, bubbles, wander,
-  panic jumps under fast spin. Needs 3+ desktops.
+  animated .glb fish (9 species), water surface with a GPU swell on by default,
+  seabed, bubbles, wander, panic jumps under fast spin. Needs 3+ desktops.
 - **Snow globe (Christmas)**: seeded trees, gifts, snowman, Santa, chase
   lights, falling snow. Needs 3+ desktops.
 - **Your own model**: *Interior → Source → Model*, a .glb/.gltf/.obj file.

@@ -958,12 +958,13 @@ msgstr "Altura de las olas (%):"
 
 #: package/contents/ui/config.ui
 msgid ""
-"Swell height as % of the water column: the value is scaled to 12 % and "
-"capped at 1 % of the column, so crests never clash with the surface."
+"Swell height as % of the water column: the value is scaled to 30 % and "
+"capped at 8 % of the column and 20 % of the gap to the lid, so crests never "
+"clash with the lid and troughs stay off the floor."
 msgstr ""
-"Altura del oleaje como % de la columna de agua: el valor se escala al 12 % y "
-"se limita al 1 % de la columna, así las crestas nunca chocan con la "
-"superficie."
+"Altura del oleaje como % de la columna de agua: el valor se escala al 30 % y "
+"se limita al 8 % de la columna y al 20 % del hueco hasta la tapa, así las "
+"crestas nunca chocan con la tapa y los valles no tocan el suelo."
 
 #: package/contents/ui/config.ui
 msgid "Wave speed:"
