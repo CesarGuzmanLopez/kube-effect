@@ -23,6 +23,12 @@ Node {
   // The solid this pair closes (read-only geometry source).
   required property Node solid
 
+  // Expo/Unfold/Fold/Burn hide the caps (the flat grid shows faces only).
+  property bool hidden: false
+  // Glide transition opacity for the whole solid (1 at rest, 0..1 fading).
+  property real opacityFactor: 1
+  // ReflectHull: faint environment sheen passed to each Cap; off unchanged.
+  property bool reflectHull: false
   property bool capTop: false
   property bool capBottom: false
   // Each cap owns its raw kwinrc keys; the core.js resolvers coerce
@@ -174,8 +180,8 @@ Node {
   readonly property Geometry activeCapMesh: pair.globeCaps ? pair.globeCapMesh : pair.capMesh
   // Per-side gate: CapTop paints only the north cap and CapBottom only the
   // south one, on every shape (on the globe an off side stays a hole).
-  readonly property bool capTopVisible: Constants.capSideVisible(capTop, pair.capsPossible, pair.activeCapMesh !== null)
-  readonly property bool capBottomVisible: Constants.capSideVisible(capBottom, pair.capsPossible, pair.activeCapMesh !== null)
+  readonly property bool capTopVisible: !pair.hidden && pair.opacityFactor > 0.001 && Constants.capSideVisible(capTop, pair.capsPossible, pair.activeCapMesh !== null)
+  readonly property bool capBottomVisible: !pair.hidden && pair.opacityFactor > 0.001 && Constants.capSideVisible(capBottom, pair.capsPossible, pair.activeCapMesh !== null)
   // Caps sit at y = +/- wallHalfHeight; the bottom is the SAME mesh
   // rotated 180 deg about Z, not X (X breaks the ring symmetry and pierces
   // the faces). Distinct Y centroids keep caps behind the front faces.
@@ -199,7 +205,7 @@ Node {
       gradientStop: isTop ? pair.capTopGradientStop : pair.capBottomGradientStop
       imageSource: isTop ? pair.topImageSource : pair.bottomImageSource
       imageFit: isTop ? pair.topImageFitResolved : pair.bottomImageFitResolved
-      opacityValue: isTop ? pair.topOpacityValue : pair.bottomOpacityValue
+      opacityValue: (isTop ? pair.topOpacityValue : pair.bottomOpacityValue) * pair.opacityFactor
       // Background content: the hull's own source/colours. Spherical caps
       // receive the polar slice of the equirect panorama under the cap's
       // equirect UVs; the flat caps scale the picture onto the cap surface.
@@ -214,6 +220,7 @@ Node {
       backgroundColor2: pair.solid.backgroundColor2
       backgroundGradientType: pair.solid.backgroundGradientType
       backgroundGradientStop: pair.solid.backgroundGradientStop
+      reflectHull: pair.reflectHull
       onImageUnavailable: reason => pair.reportCapImageFailure(isTop, reason)
     }
   }

@@ -27,7 +27,6 @@ Module {
         // KConfigPropertyMap: dynamic kwinrc keys -> var so qmllint does
         // not guess members for effect.configuration.*.
         Property { name: "configuration"; type: "QVariant" }
-        Signal { name: "delegateChanged" }
     }
     Component {
         name: "KWin::SceneViewAttached"
@@ -54,6 +53,12 @@ Module {
         Property { name: "currentDesktop"; type: "QVariant" }
         Property { name: "cursorPos"; type: "QPointF" }
         Property { name: "activeScreen"; type: "QVariant" }
+        Property { name: "activeWindow"; type: "QVariant" }
+        Property { name: "screens"; type: "QVariant" }
+        Property { name: "desktops"; type: "QVariant" }
+        // Desktop grid layout hint (KWin 6): 0/missing falls back to sqrt.
+        Property { name: "desktopGridWidth"; type: "int" }
+        Property { name: "desktopGridHeight"; type: "int" }
         Method {
             name: "currentDesktopForScreen"
             type: "QVariant"
@@ -68,6 +73,11 @@ Module {
             name: "screenAt"
             type: "QVariant"
             Parameter { name: "pos"; type: "QPointF" }
+        }
+        Method {
+            name: "windowToDesktops"
+            Parameter { name: "window"; type: "QVariant" }
+            Parameter { name: "desktops"; type: "QVariant" }
         }
     }
     Component {
@@ -94,6 +104,7 @@ Module {
         Property { name: "desktop"; type: "QVariant" }
         Property { name: "screenName"; type: "QString" }
         Property { name: "windowModel"; type: "QVariant" }
+        Property { name: "minimizedWindows"; type: "bool" }
     }
     Component {
         name: "KWin::QuickWindowThumbnail"
@@ -113,11 +124,20 @@ Module {
         Property { name: "edge"; type: "QVariant" }
         Property { name: "mode"; type: "QVariant" }
         Property { name: "enabled"; type: "bool" }
-        // Enum members used unscoped (ScreenEdgeHandler.Pointer).
-        Property { name: "Pointer"; type: "int"; isReadonly: true; isConstant: true }
-        Property { name: "Touch"; type: "int"; isReadonly: true; isConstant: true }
-        Property { name: "TopEdge"; type: "int"; isReadonly: true; isConstant: true }
+        // Unscoped enum (Edge) and scoped enum (Mode); QML uses both
+        // ScreenEdgeHandler.LeftEdge and ScreenEdgeHandler.Pointer.
+        Enum {
+            name: "Edge"
+            values: ["TopEdge", "TopRightEdge", "RightEdge", "BottomRightEdge", "BottomEdge", "BottomLeftEdge", "LeftEdge", "TopLeftEdge", "EDGE_COUNT", "NoEdge"]
+        }
+        Enum {
+            name: "Mode"
+            isScoped: true
+            values: ["Pointer", "Touch"]
+        }
         Signal { name: "activated" }
+        Signal { name: "enabledChanged" }
+        Signal { name: "edgeChanged" }
     }
     Component {
         name: "KWin::ShortcutHandlerQuick"
@@ -131,25 +151,50 @@ Module {
         Signal { name: "activated" }
     }
     Component {
-        name: "KWin::PinchGestureHandlerQuick"
+        name: "KWin::GestureHandler"
         accessSemantics: "reference"
         prototype: "QObject"
-        exports: ["org.kde.kwin/PinchGestureHandler 3.0"]
-        exportMetaObjectRevisions: [768]
-        Property { name: "direction"; type: "QVariant" }
         Property { name: "fingerCount"; type: "int" }
+        Property { name: "progress"; type: "qreal" }
         Property { name: "enabled"; type: "bool" }
         Signal { name: "activated" }
+        Signal { name: "cancelled" }
     }
     Component {
         name: "KWin::SwipeGestureHandlerQuick"
         accessSemantics: "reference"
-        prototype: "QObject"
+        prototype: "KWin::GestureHandler"
         exports: ["org.kde.kwin/SwipeGestureHandler 3.0"]
         exportMetaObjectRevisions: [768]
         Property { name: "direction"; type: "QVariant" }
-        Property { name: "fingerCount"; type: "int" }
-        Property { name: "enabled"; type: "bool" }
-        Signal { name: "activated" }
+        Property { name: "deviceType"; type: "QVariant" }
+        Enum {
+            name: "Direction"
+            isScoped: true
+            values: ["Invalid", "Down", "Left", "Up", "Right"]
+        }
+        Enum {
+            name: "Device"
+            isScoped: true
+            values: ["Touchpad", "Touchscreen"]
+        }
+    }
+    Component {
+        name: "KWin::PinchGestureHandlerQuick"
+        accessSemantics: "reference"
+        prototype: "KWin::GestureHandler"
+        exports: ["org.kde.kwin/PinchGestureHandler 3.0"]
+        exportMetaObjectRevisions: [768]
+        Property { name: "direction"; type: "QVariant" }
+        Enum {
+            name: "Direction"
+            isScoped: true
+            values: ["Expanding", "Contracting"]
+        }
+        Enum {
+            name: "Device"
+            isScoped: true
+            values: ["Touchpad"]
+        }
     }
 }

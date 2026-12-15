@@ -10,7 +10,6 @@
 import QtQuick
 import QtQuick3D
 
-import "../../domain/common/constants/core.js" as Constants
 import "../../domain/common/geometry/hullGeometry.js" as Hull
 import "../cube"
 import "../../views/interior"
@@ -37,8 +36,17 @@ Node {
   // Per-screen gate (Cube.drawOnThisScreen): a hidden output builds no mirror
   // subtree.
   property bool screenGate: true
-  // Every mirror child hangs off both gates.
-  readonly property bool mirrorActive: mirrorOn && screenGate
+  // Expo/Unfold/Fold/Burn hide the mirror along with the floor and caps.
+  property bool expoHidden: false
+  // Glide transition opacity for the whole solid (1 at rest, 0..1 fading).
+  property real transitionOpacity: 1
+  // ReflectHull: fake environment sheen (no RTT) on the mirrored hull from
+  // the scene light probe; metalness/roughness derive from FloorIOR.
+  property bool reflectHull: false
+  property real reflectMetalness: 0
+  property real reflectRoughness: 0.5
+  // Every mirror child hangs off all gates.
+  readonly property bool mirrorActive: mirrorOn && screenGate && !expoHidden && transitionOpacity > 0.001
   // Live camera yaw for the front-facing gate.
   property real mirrorYaw: 0
   // Floor plane Y: the node sits at 2*planeY with Y flipped.
@@ -46,9 +54,11 @@ Node {
   // Image strength (Floor.strength, from FloorIOR): baseColor alpha; the mat
   // above dims it further.
   property real strength: 0.5
+  // Strength times the solid's transition opacity.
+  readonly property real effectiveStrength: strength * Math.max(0, Math.min(1, transitionOpacity))
   // Floor shows and strength is non-zero (FloorIOR=1 hides every copy, the mat
   // still paints).
-  readonly property bool reflecting: mirrorActive && strength > 0.001
+  readonly property bool reflecting: mirrorActive && effectiveStrength > 0.001
   readonly property bool interiorOn: reflecting && reflectInterior
 
   visible: mirrorActive
@@ -87,7 +97,11 @@ Node {
           baseColorMap: faceMirror.haveFace ? faceMirror.faceNode.mirrorTexture : null
           // Rides the face's live opacity, so the reflection fades with it.
           baseColor: Qt.rgba(1, 1, 1, mirror.strength * (faceMirror.haveFace ? faceMirror.faceNode.faceOpacity : 1))
-          lighting: PrincipledMaterial.NoLighting
+          // ReflectHull on: fake environment sheen on the reflection copy
+          // through the light probe (no RTT); off keeps NoLighting exactly.
+          lighting: mirror.reflectHull ? PrincipledMaterial.FragmentLighting : PrincipledMaterial.NoLighting
+          metalness: mirror.reflectHull ? mirror.reflectMetalness : 0
+          roughness: mirror.reflectHull ? mirror.reflectRoughness : 0.5
           cullMode: Material.NoCulling
           // Same rule as the real face: full strength writes depth (Mask) so
           // the reflected interior cannot paint over it; only the fade uses
@@ -134,8 +148,10 @@ Node {
           // syncs.
           readonly property var quadNode: faceMirror.haveFace && faceMirror.faceNode.windowLayers.revision >= 0 && faceMirror.faceNode.windowLayers.quadCount >= 0 ? faceMirror.faceNode.windowLayers.quadAt(index) : null
           readonly property bool haveQuad: quadNode !== null && quadNode !== undefined
-          // The real material, read for texture and live opacity.
-          readonly property var srcFront: haveQuad && quadNode.materials.length > 0 ? quadNode.materials[0] : null
+          // The real PrincipledMaterial, read for texture and live opacity.
+          // WindowWobble swaps materials[0] to a CustomMaterial, so prefer the
+          // quad's frontMat when present.
+          readonly property var srcFront: haveQuad ? (quadNode.frontMat !== undefined && quadNode.frontMat !== null ? quadNode.frontMat : (quadNode.materials.length > 0 ? quadNode.materials[0] : null)) : null
           // One fade for the edge walls and the bent rim: the real layer
           // opacity times the mirror strength.
           readonly property real edgeAlpha: mirror.strength * (mirrorQuad.srcFront !== null ? mirrorQuad.srcFront.opacity : 0)
@@ -303,7 +319,7 @@ Node {
       imageSource: isTop ? capsSource.topImageSource : capsSource.bottomImageSource
       imageFit: isTop ? capsSource.topImageFitResolved : capsSource.bottomImageFitResolved
       // Resolved cap opacity x the mirror strength.
-      opacityValue: (isTop ? capsSource.topOpacityValue : capsSource.bottomOpacityValue) * mirror.strength
+      opacityValue: (isTop ? capsSource.topOpacityValue : capsSource.bottomOpacityValue) * mirror.effectiveStrength
       // Deformed material: equirect UVs on the sphere, planar on the flat lids.
       spherical: capsSource.globeCaps
       north: isTop
@@ -316,6 +332,7 @@ Node {
       backgroundColor2: capsSource.solid.backgroundColor2
       backgroundGradientType: capsSource.solid.backgroundGradientType
       backgroundGradientStop: capsSource.solid.backgroundGradientStop
+      reflectHull: mirror.reflectHull
       onImageUnavailable: reason => capsSource.reportCapImageFailure(isTop, reason)
     }
   }
@@ -324,77 +341,11 @@ Node {
   // Interior copy under the same flip, fed the raw inputs and the live spin
   // angle. Explicit Off source while off: a null sourceRaw would resolve to the
   // Model default and load behind it.
-  Interior {
-    id: interiorMirror
+  FloorMirrorInterior {
+    interiorSource: mirror.interiorSource
     volume: mirror.volume
-    visible: mirror.interiorOn && interiorMirror.interiorActive
-    sourceRaw: mirror.interiorOn ? mirror.interiorSource.sourceRaw : Constants.InteriorSource.Off
-    modelFile: mirror.interiorOn ? mirror.interiorSource.modelFile : null
-    modelExampleRaw: mirror.interiorOn ? mirror.interiorSource.modelExampleRaw : null
-    modelScaleRaw: mirror.interiorSource.modelScaleRaw
-    modelClipRaw: mirror.interiorSource.modelClipRaw
-    image: mirror.interiorOn ? mirror.interiorSource.image : null
-    objectRaw: mirror.interiorOn ? mirror.interiorSource.objectRaw : null
-    frameRaw: mirror.interiorSource.frameRaw
-    anchorXRaw: mirror.interiorSource.anchorXRaw
-    anchorYRaw: mirror.interiorSource.anchorYRaw
-    offsetXRaw: mirror.interiorSource.offsetXRaw
-    offsetYRaw: mirror.interiorSource.offsetYRaw
-    offsetXUnitsRaw: mirror.interiorSource.offsetXUnitsRaw
-    offsetYUnitsRaw: mirror.interiorSource.offsetYUnitsRaw
-    facingRaw: mirror.interiorSource.facingRaw
-    sideRaw: mirror.interiorSource.sideRaw
-    spin: false
-    // Frozen clip pose: the copy follows transforms only.
-    modelPlayback: false
-    spinCopyAngle: mirror.interiorOn ? mirror.interiorSource.spinAngle : -1
-    // The copy's aquarium follows the original's transforms (one Boids
-    // simulation, no second .glb read).
-    atlantisSwimSource: mirror.interiorOn ? mirror.interiorSource.aquariumBlock : null
-    // Hidden outputs run no swim clock here either.
-    screenVisible: mirror.interiorOn && mirror.facesSource.drawOnThisScreen   // qmllint disable missing-property
-    // Own bubbles/water clock (the leader's gate would freeze it), stopped in
-    // far states; one LOD step coarser than the leader because the mat fades it.
-    // Gate on the LEADER's level: detailLevel above includes lodBias, so
-    // testing interiorMirror.detailLevel < 2 would stop the copy at the
-    // leader's medium state (the default distant view) and kill the mirror.
-    lodBias: 1
-    sceneActive: mirror.interiorOn && mirror.interiorSource.sceneActive && mirror.interiorSource.detailLevel < 2
-    openSettled: mirror.interiorSource.openSettled
-    viewRatio: mirror.interiorSource.viewRatio
-    // Mirrors the leader's shake value.
-    disturbance: mirror.interiorSource.disturbance
-    // Same fade as the hull and the quads: one strength.
-    mirrorStrength: mirror.strength
-    colorRaw: mirror.interiorSource.colorRaw
-    lightYawRaw: mirror.interiorSource.lightYawRaw
-    lightPitchRaw: mirror.interiorSource.lightPitchRaw
-    // Quality is a leader decision; the copy never answers the schema default.
-    lowQualityRaw: mirror.interiorSource.lowQualityRaw
-    atlantisFishOnRaw: mirror.interiorSource.atlantisFishOnRaw
-    atlantisFishCountRaw: mirror.interiorSource.atlantisFishCountRaw
-    atlantisFishSizeRaw: mirror.interiorSource.atlantisFishSizeRaw
-    atlantisFishSpeedRaw: mirror.interiorSource.atlantisFishSpeedRaw
-    atlantisWaterOnRaw: mirror.interiorSource.atlantisWaterOnRaw
-    atlantisWaterLevelRaw: mirror.interiorSource.atlantisWaterLevelRaw
-    atlantisWaterOpacityRaw: mirror.interiorSource.atlantisWaterOpacityRaw
-    atlantisWaveAmplitudeRaw: mirror.interiorSource.atlantisWaveAmplitudeRaw
-    atlantisWaveSpeedRaw: mirror.interiorSource.atlantisWaveSpeedRaw
-    atlantisWaterQualityRaw: mirror.interiorSource.atlantisWaterQualityRaw
-    atlantisBreachOnRaw: mirror.interiorSource.atlantisBreachOnRaw
-    atlantisBreachRateRaw: mirror.interiorSource.atlantisBreachRateRaw
-    atlantisSeabedOnRaw: mirror.interiorSource.atlantisSeabedOnRaw
-    atlantisBubblesOnRaw: mirror.interiorSource.atlantisBubblesOnRaw
-    atlantisSeedRaw: mirror.interiorSource.atlantisSeedRaw
-    // Christmas keys follow the leader's toggles.
-    christmasTreesRaw: mirror.interiorSource.christmasTreesRaw
-    christmasGiftsRaw: mirror.interiorSource.christmasGiftsRaw
-    christmasSnowRaw: mirror.interiorSource.christmasSnowRaw
-    christmasSnowmanRaw: mirror.interiorSource.christmasSnowmanRaw
-    christmasSantaRaw: mirror.interiorSource.christmasSantaRaw
-    christmasLightsRaw: mirror.interiorSource.christmasLightsRaw
-    christmasGroundRaw: mirror.interiorSource.christmasGroundRaw
-    christmasSeedRaw: mirror.interiorSource.christmasSeedRaw
-    christmasLightModeRaw: mirror.interiorSource.christmasLightModeRaw
+    mirrorOn: mirror.interiorOn
+    screenOn: mirror.facesSource !== null && mirror.facesSource !== undefined ? mirror.facesSource.drawOnThisScreen === true : false // qmllint disable missing-property
+    mirrorFade: mirror.effectiveStrength
   }
 }

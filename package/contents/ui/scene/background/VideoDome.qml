@@ -19,6 +19,8 @@ Node {
   required property real veil
   required property Item probeItem
   required property Camera viewCamera
+  // BackgroundSpin phase (turns 0..1): rotates the sphere around the camera.
+  required property real spinPhase
 
   visible: painted
 
@@ -27,6 +29,7 @@ Node {
     visible: domeRoot.painted
     source: "#Sphere"
     position: domeRoot.viewCamera.position
+    eulerRotation.y: -domeRoot.spinPhase * 360
     scale: Qt.vector3d(100, 100, 100)
     materials: PrincipledMaterial {
       lighting: PrincipledMaterial.NoLighting

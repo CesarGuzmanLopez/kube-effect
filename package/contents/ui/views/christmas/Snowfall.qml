@@ -17,6 +17,7 @@ import QtQuick
 import QtQuick3D
 
 import "../../domain/christmas/snowfall.js" as Snow
+import "../../domain/common/lod.js" as Lod
 import "../../scene/cube"
 import "../../domain/interior/globeGeometry.js" as GlobeGeo
 
@@ -28,6 +29,9 @@ Node {
   property int density: Snow.DEFAULT_DENSITY
   property real disturbance: 0
   property int seed: 0
+  // LowQuality LOD (lod.js): halves the pooled flakes; default false keeps
+  // the exact Snow.flakeCount(density) count.
+  property bool lowQuality: false
 
   // On the globe snow falls in the equatorial band (globeGeometry.js owns its
   // floor and radius); other shapes keep the whole interior column.
@@ -41,7 +45,7 @@ Node {
   readonly property real inradius: snow.sphere ? snow.volume.tankShape.radius : snow.volume.wallRadius
   readonly property real floorY: snow.sphere ? GlobeGeo.globeBandY(snow.volume.globeRadius) + 6 : -snow.halfY + 6
   readonly property real topY: snow.sphere ? -GlobeGeo.globeBandY(snow.volume.globeRadius) - 10 : snow.halfY - 10
-  readonly property int flakeCount: Snow.flakeCount(snow.density)
+  readonly property int flakeCount: Lod.snowCountFor(Snow.flakeCount(snow.density), snow.volume.faceSize.width, snow.volume.faceSize.height, snow.lowQuality)
 
   // Flake data (plain numbers) and the live nodes.
   property var flakeState: []
@@ -56,6 +60,8 @@ Node {
   onActiveChanged: snow.rebuild()
   onSeedChanged: snow.rebuild()
   onDensityChanged: snow.rebuild()
+  onLowQualityChanged: snow.rebuild()
+  onFlakeCountChanged: snow.rebuild()
   Component.onCompleted: snow.rebuild()
 
   // Data only: the Repeater3D delegates register themselves, so flakeNodes is

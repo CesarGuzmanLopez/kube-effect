@@ -260,6 +260,33 @@ TestCase {
     verify(Swim.restAllowed(0.2));
     verify(!Swim.restAllowed(0.21));
     verify(Swim.restDisturbed(0.61));
+    // Box wall repulsion is per axis: one wall in its band never pushes the
+    // other axis.
+    const boxWalls = { halfX: 100, halfZ: 100 };
+    const outZ = { x: 0, y: 0, z: 0 };
+    Swim.wallRepulsion({ position: Qt.vector3d(0, 0, 90) }, boxWalls, 10, outZ, 10, 1);
+    compare(outZ.x, 0);
+    verify(outZ.z < 0);
+    const outX = { x: 0, y: 0, z: 0 };
+    Swim.wallRepulsion({ position: Qt.vector3d(-95, 0, 0) }, boxWalls, 10, outX, 10, 1);
+    verify(outX.x > 0);
+    compare(outX.z, 0);
+    const outFar = { x: 0, y: 0, z: 0 };
+    Swim.wallRepulsion({ position: Qt.vector3d(20, 0, 20) }, boxWalls, 10, outFar, 10, 1);
+    compare(outFar.x, 0);
+    compare(outFar.z, 0);
+    // Rest hold clamps y with the half height; settling stores the clamped y.
+    const heldFish = new Swim.Fish(3, 5, 100, 100, 0, 60);
+    heldFish.position = Qt.vector3d(0, 1000, 0);
+    const holdRest = { x: 0, y: -40, z: 0, hold: 1, phase: "hold", holdLeft: 1 };
+    verify(Swim.restStep(heldFish, holdRest, walls, 5, 0.1));
+    compare(heldFish.position.y, 55);
+    const settleFish = new Swim.Fish(4, 6, 100, 100, 0, 60);
+    settleFish.position = Qt.vector3d(0, 59, 0);
+    const settleRest = { x: 0, y: 60, z: 0, hold: 1 };
+    verify(Swim.restStep(settleFish, settleRest, walls, 5, 0.1));
+    compare(settleRest.phase, "hold");
+    compare(settleRest.sy, 55);
   }
 
 }

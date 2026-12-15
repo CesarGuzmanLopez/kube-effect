@@ -152,4 +152,93 @@ TestCase {
       compare(keys.length, schemaKeys.length);
     }
   }
+
+  // Extended preset contract: the eight core keys stay required by the
+  // script/overlay and old 8-key files resolve exactly as before; the
+  // optional extended keys are accepted as any subset, typed (numbers/bools),
+  // dropped when garbage and ignored when unknown.
+  function test_legacy_core_only_file_still_resolves() {
+    const legacy = '{"Shape": 0, "CubeFaceDisplacement": 10, "DistanceFactor": 1.75, "CapTop": true, "CapBottom": true, "Background": 1, "InteriorSource": 0, "Floor": false}';
+    const parsed = Constants.parseUserPreset(legacy);
+    verify(parsed.ok);
+    compare(parsed.error, "");
+    for (const key of Constants.USER_PRESET_KEYS)
+      verify(parsed.values[key] !== undefined, key);
+    compare(parsed.values.Transition, undefined);
+    compare(parsed.values.Fisheye, undefined);
+    compare(Constants.resolvePreset(parsed.values, Constants.Preset.None, "Shape", 3), 0);
+    compare(Constants.resolvePreset(parsed.values, Constants.Preset.None, "Floor", true), false);
+    // A factory preset still answers an optional key with the manual value.
+    compare(Constants.resolvePreset(parsed.values, Constants.Preset.Classic, "BackgroundSpin", 0.4), 0.4);
+  }
+
+  function test_optional_extended_keys_parse_all_types() {
+    const text = '{"Shape": 1, "Transition": 5, "Fisheye": true, "BackgroundSpin": "0.5", "DesktopLabels": false, "DesktopLabelPosition": 2, "DesktopLabelSize": 140, "DesktopLabelOpacity": 80, "UnfoldOnOpen": true, "SnowOverlay": 1, "SnowOverlayAmount": 220, "ReflectHull": true, "WindowWobble": 0, "WindowDragMove": "true", "WallMode": false, "DragInertia": false, "WheelRotate": true, "MultiScreen": 1}';
+    const parsed = Constants.parseUserPreset(text);
+    verify(parsed.ok);
+    compare(parsed.values.Transition, Constants.Transition.Zoom);
+    compare(parsed.values.Fisheye, true);
+    compare(parsed.values.BackgroundSpin, 0.5);
+    compare(parsed.values.DesktopLabels, false);
+    compare(parsed.values.DesktopLabelPosition, 2);
+    compare(parsed.values.DesktopLabelSize, 140);
+    compare(parsed.values.DesktopLabelOpacity, 80);
+    compare(parsed.values.UnfoldOnOpen, true);
+    compare(parsed.values.SnowOverlay, true);
+    compare(parsed.values.SnowOverlayAmount, 220);
+    compare(parsed.values.ReflectHull, true);
+    compare(parsed.values.WindowWobble, false);
+    compare(parsed.values.WindowDragMove, true);
+    compare(parsed.values.WallMode, false);
+    compare(parsed.values.DragInertia, false);
+    compare(parsed.values.WheelRotate, true);
+    compare(parsed.values.MultiScreen, true);
+    compare(Object.keys(parsed.values).length, 18);
+  }
+
+  function test_invalid_optional_types_and_unknown_keys_are_rejected() {
+    const parsed = Constants.parseUserPreset('{"Transition": "garbage", "Fisheye": "yes", "BackgroundSpin": "nan", "DesktopLabels": 7, "SnowOverlayAmount": [], "WallMode": {}, "UnknownKey": 12, "UnknownBool": true}');
+    verify(parsed.ok);
+    compare(parsed.values.Transition, undefined);
+    compare(parsed.values.Fisheye, undefined);
+    compare(parsed.values.BackgroundSpin, undefined);
+    compare(parsed.values.DesktopLabels, undefined);
+    compare(parsed.values.SnowOverlayAmount, undefined);
+    compare(parsed.values.WallMode, undefined);
+    compare(parsed.values.UnknownKey, undefined);
+    compare(parsed.values.UnknownBool, undefined);
+    compare(Object.keys(parsed.values).length, 0);
+  }
+
+  function test_resolve_preset_optional_precedence_and_validation() {
+    const user = { Transition: Constants.Transition.Zoom, Fisheye: true, BackgroundSpin: 99, DesktopLabelPosition: 1, WallMode: true };
+    // User wins over the manual value; the factory table has no extras.
+    compare(Constants.resolvePreset(user, Constants.Preset.Classic, "Transition", Constants.Transition.Glide), Constants.Transition.Zoom);
+    compare(Constants.resolvePreset(user, Constants.Preset.Classic, "Fisheye", false), true);
+    compare(Constants.resolvePreset(user, Constants.Preset.Classic, "WallMode", false), true);
+    compare(Constants.resolvePreset({}, Constants.Preset.Classic, "Transition", Constants.Transition.Glide), Constants.Transition.Glide);
+    // A missing user extra falls through to the manual value.
+    compare(Constants.resolvePreset(user, Constants.Preset.None, "WheelRotate", false), false);
+    // Resolved values still run through each module's resolver afterwards.
+    compare(Constants.backgroundSpin(Constants.resolvePreset(user, Constants.Preset.None, "BackgroundSpin", 0.15)), 5);
+    compare(Constants.transition(Constants.resolvePreset({ Transition: 99 }, Constants.Preset.None, "Transition", 0)), Constants.Transition.Glide);
+    compare(Constants.desktopLabelPosition(Constants.resolvePreset(user, Constants.Preset.None, "DesktopLabelPosition", 0)), Constants.DesktopLabelPosition.Center);
+    compare(Constants.flag(Constants.resolvePreset({ Fisheye: "bad" }, Constants.Preset.None, "Fisheye", true), Constants.DEFAULT_FISHEYE), false);
+    const parsedBad = Constants.parseUserPreset('{"Fisheye": "bad"}');
+    verify(parsedBad.ok);
+    compare(Constants.flag(Constants.resolvePreset(parsedBad.values, Constants.Preset.None, "Fisheye", true), Constants.DEFAULT_FISHEYE), true);
+  }
+
+  function test_optional_key_lists_match_contract() {
+    const expected = ["Transition", "Fisheye", "BackgroundSpin", "DesktopLabels", "DesktopLabelPosition", "DesktopLabelSize", "DesktopLabelOpacity", "UnfoldOnOpen", "SnowOverlay", "SnowOverlayAmount", "ReflectHull", "WindowWobble", "WindowDragMove", "WallMode", "DragInertia", "WheelRotate", "MultiScreen"];
+    compare(Constants.USER_PRESET_OPTIONAL_KEYS, expected);
+    compare(Constants.USER_PRESET_REQUIRED_KEYS, Constants.USER_PRESET_KEYS);
+    for (const key of Constants.USER_PRESET_OPTIONAL_KEYS) {
+      const numeric = Constants.USER_PRESET_OPTIONAL_NUMBERS.indexOf(key) >= 0;
+      const boolean = Constants.USER_PRESET_OPTIONAL_BOOLS.indexOf(key) >= 0;
+      verify(numeric !== boolean, key);
+      compare(Constants.USER_PRESET_NUMBERS.indexOf(key) >= 0, numeric, key);
+      compare(Constants.USER_PRESET_BOOLS.indexOf(key) >= 0, boolean, key);
+    }
+  }
 }

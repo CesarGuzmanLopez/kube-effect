@@ -15,7 +15,7 @@ msgid "General"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Preset"
+msgid "Quick presets"
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -53,7 +53,7 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Name of a user preset JSON file in ${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/, with exactly the eight overlay keys Shape, CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, Background, InteriorSource and Floor. It wins over the factory preset; a missing or broken file falls back to it and logs one warning. Reading it needs QML_XHR_ALLOW_FILE_READ=1 in the session environment, the same as user .glb models. scripts/kube-preset.sh lists, saves, loads and deletes these files."
+"Name of a user preset JSON file in ${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/. It holds the core eight overlay keys Shape, CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, Background, InteriorSource and Floor, plus optional extended keys (Transition, Fisheye, BackgroundSpin, DesktopLabels, DesktopLabelPosition, DesktopLabelSize, DesktopLabelOpacity, UnfoldOnOpen, SnowOverlay, SnowOverlayAmount, ReflectHull, WindowWobble, WindowDragMove, WallMode, DragInertia, WheelRotate, MultiScreen). It wins over the factory preset; a missing or broken file falls back to it and logs one warning. Reading it needs QML_XHR_ALLOW_FILE_READ=1 in the session environment, the same as user .glb models. scripts/kube-preset.sh lists, saves, loads and deletes these files."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -104,7 +104,7 @@ msgid ""
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Geometry"
+msgid "Shape and framing"
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -113,11 +113,71 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid ""
-"Polygon (3+): separates the faces; negative overlaps them, and with 1-2 desktops it does not apply. Cylinder, Globe and Star: real space between desktops along the surface (the drum with its 3-position 1-2 layout, the desktop bands and both star layouts); negative = 0. The caps still close over the gap."
+"Polygon (3+): separates the faces; negative overlaps them, and with 1-2 desktops it does not apply. Cylinder, Globe and Star: real space between desktops along the surface (the drum with its 3-position 1-2 layout, the desktop bands and both star layouts); negative = 0. The caps still close over the gap. In the 2D wall layout it is the gap between grid cells."
 msgstr ""
 
 #: package/contents/ui/config.ui
 msgid "Camera distance:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Unfold on open"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Open by unfolding the faces into a flat wall; closing folds them back into the solid."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "2D grid/wall layout"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"2D grid/wall layout: desktops in a flat grid; drag/pan or arrows move the selection, Enter/Space switches, wheel zooms. The cell gap reuses Face displacement and the KWin desktop grid layout is used when available."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Open/close transition:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"How the cube appears and disappears. None: previous behavior. Glide: slide, scale and fade. Fold: faces fold progressively outward. Burn: procedural shader dissolve; falls back to Glide if the shader cannot load. Slide: the whole solid slides in from the side. Zoom: the whole solid scales in from the center."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "None (previous behavior)"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Glide (slide, scale and fade)"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Fold (progressive fold)"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Burn (shader dissolve)"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Slide (directional slide in)"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Zoom (scale in from center)"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Fisheye wide-angle lens"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Fisheye wide-angle lens distortion over the rendered desktop view (off = normal)"
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -129,7 +189,21 @@ msgid "Only on the screen with the pointer"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Motion"
+msgid ""
+"Off draws the cube on every output; on keeps it on the output under the pointer when activated. Ignored while \"Show on every screen and keep navigation in sync\" is on."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Show on every screen and keep navigation in sync"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Show the cube/overview on every output and keep navigation, camera pose and mode changes in sync. Takes priority over \"Only on the screen with the pointer\"."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Camera motion"
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -150,7 +224,7 @@ msgid "Turns per 10 s:"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Quality"
+msgid "Performance and quality"
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -163,7 +237,12 @@ msgid ""
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Activation"
+msgid "Controls"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Left drag orbits, middle drag pans, wheel zooms, E toggles the expo grid, O opens the window overview, arrows or A/D switch desktops, Enter selects, Esc closes. In the window overview, arrows or H/J/K/L move the selection, Tab cycles, Home/End focus the first/last window, Enter activates and O/Esc close it. With move windows enabled, Ctrl+drag moves a window to another face in the cube and plain drag moves it in the expo grid. In the 2D wall layout, left drag pans the grid, arrows or H/J/K/L move the selection, Tab cycles, Home/End focus the first/last cell, W/S zoom and Enter switches."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -172,6 +251,83 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid "Invert mouse Y axis"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Inertia after releasing a drag"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"On: a released drag keeps spinning with decaying speed and snaps softly to the nearest face. Off: the orbit stops where released."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Mouse wheel switches desktops"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"On: each wheel notch rotates to the next or previous face. Off (factory): the wheel zooms. In the 2D wall layout it moves the selected cell horizontally instead of zooming."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Screen edge action:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Action triggered at the selected screen edge or corner. Desktop switches close the cube first."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "None"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Toggle cube"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Previous desktop"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Next desktop"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Screen edge:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Edge or corner that triggers the action above; ignored while the action is None."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Top"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Bottom"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Left"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Right"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Enable three-finger gestures"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Off avoids clashing with KWin's native gestures. On: swipe left/right switches desktops (or rotates one face while open), swipe up/down toggles the cube, pinch while open zooms in and out."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -214,6 +370,15 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid "Background color:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Background rotation speed:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Turns per 10 s. Applies to the 360 panorama, flat image and video; 0 keeps the background still."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -347,8 +512,79 @@ msgid "Fade (ms):"
 msgstr ""
 
 #: package/contents/ui/config.ui
+msgid "Show desktop names on faces"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Draw each desktop's name on its face; hidden far away or on LowQuality to keep the view light."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Desktop name position:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Where the desktop name sits on its face: top edge, center or bottom edge."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Center"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Desktop name size:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Percent of the default label and font size (50-300 %); kept readable and inside the face."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Desktop name opacity:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Opacity of the desktop name (0-100 %); it still fades with its face and the distance LOD."
+msgstr ""
+
+#: package/contents/ui/config.ui
 msgid ""
 "Fade time of the opacity change. Off keeps the rest opacity while the cube turns; background dimming is separate (Advanced)."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Overlays"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Reflect the HDRI on floor and faces"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Fake exterior reflection on the floor, faces, caps and mirrored hull (no render-to-texture). Uses the background light probe, so it needs an image background."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Fullscreen snow overlay"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Falling snow over the cube and background, independent of the interior source. The count follows the screen size and halves on LowQuality."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Snowflake count:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Requested snowflakes on screen (16-400); scaled for the screen size and halved on LowQuality."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -571,6 +807,32 @@ msgstr ""
 #: package/contents/ui/config.ui
 msgid ""
 "On: each window bends with its face surface (sphere, arc or fold). Off: flat on the plane tangent to its face."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Window wobble:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Gentle wobble on window layers"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Adds a tiny sinusoidal vertex wobble to layered window fronts and slabs; off keeps the exact previous material. Turns off far away and on LowQuality."
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Move windows between desktops:"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid "Drag a window to another face"
+msgstr ""
+
+#: package/contents/ui/config.ui
+msgid ""
+"Works with window layers on or off. In the cube, hold Ctrl and drag a window onto another face; in expo, drag it directly. The target face glows while hovered. Plain drag still orbits the camera in the cube and clicks still select faces."
 msgstr ""
 
 #: package/contents/ui/config.ui
@@ -926,18 +1188,6 @@ msgstr ""
 
 #: package/contents/ui/config.ui
 msgid "Horizontal anchor:"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Center"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Left"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Right"
 msgstr ""
 
 #: package/contents/ui/config.ui

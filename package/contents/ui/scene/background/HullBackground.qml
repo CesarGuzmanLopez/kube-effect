@@ -36,12 +36,27 @@ Item {
   required property bool equirectMapping
   // BackgroundImageRotate (Bool, factory on): resolved once in ScreenView.
   required property bool backgroundImageRotate
+  // BackgroundSpin phase (turns 0..1): flat image scrolls horizontally with
+  // wrap; the 3D probe and the video dome read the same phase elsewhere.
+  required property real backgroundPhase
   // Drag or rotation animation in progress.
   required property bool cubeMoving
   required property bool drawOnThisScreen
   // Camera yaw for FollowCube gradients; ScreenView computes it
   // only while the gradient hull is the active background.
   property real gradientYaw: 0
+
+  // Flat-image fit shared by both wrap copies (the existing KCM key).
+  readonly property int flatFitMode: {
+    switch (Constants.imageFit(effect.configuration.BackgroundImageFit)) {
+    case Constants.BackgroundImageFit.Contain:
+      return Image.PreserveAspectFit;
+    case Constants.BackgroundImageFit.Stretch:
+      return Image.Stretch;
+    default:
+      return Image.PreserveAspectCrop;
+    }
+  }
 
   // --- exposed to the 3D side (environment, dome) and the HUD -------------
   readonly property bool skyBoxImageReady: hull.skyBoxBackground && skyBoxProbe.status === Image.Ready
@@ -61,6 +76,12 @@ Item {
   readonly property bool backgroundVideoSet: hull.backgroundVideoSource.length > 0
   // Equirect + rotate = 360: the clip reuses the image mapping keys.
   readonly property bool videoSkyBox: hull.videoWanted && hull.equirectMapping && hull.backgroundImageRotate
+  // In 360 mode the same VideoOutput feeds the 3D dome through
+  // Texture.sourceItem. Keep it visible/playing in the scene graph (hiding it
+  // with visible:false can stop its paint-node/frame updates and freeze the
+  // dome) but make the 2D copy fully transparent so it never double-paints
+  // behind the View3D. Flip to false to paint the flat layer again.
+  readonly property bool hideVideo2DInSkybox: true
   // Decoding starts on the first activation; the item stays loaded (paused)
   // once shown, so re-activating resumes the clip instead of rebuilding it.
   property bool videoEverShown: false
@@ -131,25 +152,35 @@ Item {
   }
 
   // Flat image; the source is cleared when hidden or not drawing, since Image
-  // decodes even while invisible.
+  // decodes even while invisible. BackgroundSpin scrolls two copies with
+  // horizontal wrap (clip keeps the overhang out of the screen).
   Rectangle {
     id: flatImageHull
     anchors.fill: parent
     visible: hull.active && hull.drawOnThisScreen && hull.showFlatImage
     color: effect.configuration.BackgroundColor
-    Image {
-      anchors.fill: parent
-      source: hull.showFlatImage && hull.active && hull.drawOnThisScreen ? hull.backgroundImageSource : ""
-      fillMode: {
-        switch (Constants.imageFit(effect.configuration.BackgroundImageFit)) {
-        case Constants.BackgroundImageFit.Contain:
-          return Image.PreserveAspectFit;
-        case Constants.BackgroundImageFit.Stretch:
-          return Image.Stretch;
-        default:
-          return Image.PreserveAspectCrop;
-        }
+    clip: true
+    readonly property real wrapOffset: {
+      const phase = Number(hull.backgroundPhase);
+      if (!Number.isFinite(phase)) {
+        return 0;
       }
+      return (((phase % 1) + 1) % 1) * flatImageHull.width;
+    }
+    Image {
+      x: flatImageHull.wrapOffset
+      width: flatImageHull.width
+      height: flatImageHull.height
+      source: hull.showFlatImage && hull.active && hull.drawOnThisScreen ? hull.backgroundImageSource : ""
+      fillMode: hull.flatFitMode
+      asynchronous: true
+    }
+    Image {
+      x: flatImageHull.wrapOffset - flatImageHull.width
+      width: flatImageHull.width
+      height: flatImageHull.height
+      source: hull.showFlatImage && hull.active && hull.drawOnThisScreen ? hull.backgroundImageSource : ""
+      fillMode: hull.flatFitMode
       asynchronous: true
     }
   }
@@ -161,7 +192,8 @@ Item {
     id: videoLoader
     anchors.fill: parent
     active: hull.videoActive && hull.drawOnThisScreen
-    visible: hull.active && hull.videoActive
+    visible: hull.active && hull.videoActive && hull.drawOnThisScreen
+    opacity: hull.hideVideo2DInSkybox && hull.videoSkyBox ? 0 : 1
     source: "HullVideo.qml"
     onStatusChanged: {
       if (status === Loader.Error && !hull.videoWarningShown) {
@@ -175,7 +207,7 @@ Item {
       item.source = Qt.binding(() => hull.backgroundVideoSource); // qmllint disable missing-property
       item.fit = Qt.binding(() => Constants.imageFit(effect.configuration.BackgroundImageFit)); // qmllint disable missing-property
       item.dome = Qt.binding(() => hull.videoSkyBox); // qmllint disable missing-property
-      item.playing = Qt.binding(() => hull.active); // qmllint disable missing-property
+      item.playing = Qt.binding(() => hull.active && hull.drawOnThisScreen); // qmllint disable missing-property
       videoDiagnosis.restart();
     }
   }

@@ -28,9 +28,9 @@ Node {
     baseColor: materials.baseColor
     roughness: 0.5
     cullMode: Material.NoCulling
-    // Mirror fade: the copy blends at the floor strength, the original stays
-    // Opaque.
-    alphaMode: materials.mirrorCopy ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
+    // Mirror/transition fade: the copy blends at the floor strength, the
+    // original blends only while the Glide transition fades it.
+    alphaMode: materials.mirrorCopy || materials.mirrorOpacity < 0.99 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
     opacity: materials.mirrorOpacity
   }
 

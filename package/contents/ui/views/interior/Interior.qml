@@ -11,13 +11,7 @@ import QtQuick
 import QtQuick3D
 
 import "../../domain/common/constants/core.js" as Constants
-import "../../domain/interior/fit.js" as Fit
-import "../../domain/aquarium/atlantisConstants.js" as Atlantis
-import "../../domain/christmas/christmasConstants.js" as Christmas
-import "../../domain/aquarium/atlantisWater.js" as WaterDynamics
 import "../../scene/cube"
-import "../aquarium"
-import "../christmas"
 
 // qmllint: the declared base types hide members that exist at runtime.
 // qmllint disable missing-property
@@ -61,6 +55,10 @@ Node {
   property bool sceneActive: false
   // Opening gate (openSettled): the aquarium builds on the settled cube.
   property bool openSettled: true
+  // Expo/Unfold/Fold/Burn hide the whole interior subtree (faces only).
+  property bool expoHidden: false
+  // Glide transition opacity for the whole solid (1 at rest, 0..1 fading).
+  property real transitionOpacity: 1
   // Camera distance in solid radii (1 = touching, 8 = far). The interior LOD
   // keys on it; the cube geometry does not.
   property real viewRatio: 1
@@ -72,7 +70,7 @@ Node {
   // shake.
   property real disturbance: 0
   // The live aquarium block (the mirror reads it as swim leader).
-  readonly property var aquariumBlock: aquarium
+  readonly property var aquariumBlock: atlantisBlock.aquariumBlock
   // Mirror fade input: the copy's materials ride the floor strength (the
   // original keeps 1).
   property real mirrorStrength: 1
@@ -108,146 +106,52 @@ Node {
   property var christmasSeedRaw: null
   property var christmasLightModeRaw: null
 
-  // --- Resolved: source selection (exactly one paints) ---
-  // Indexes match the KCM combo order; inactive sources keep their values
-  // stored.
-  readonly property int sourceResolved: Constants.interiorSource(sourceRaw)
-  // Example override: a picked example replaces the manual file; None
-  // answers "". Paths are relative to contents/, resolved as "../../../" +
-  // path.
-  readonly property string examplePath: Constants.examplePath(Constants.modelExample(modelExampleRaw))
-  readonly property string exampleSource: examplePath.length > 0 ? Qt.resolvedUrl("../../../" + examplePath) : ""
-  readonly property string modelSource: exampleSource.length > 0 ? exampleSource : Constants.modelSource(modelFile)
-  readonly property bool modelActive: sourceResolved === Constants.InteriorSource.Model && modelSource.length > 0
-  // Model source with nothing to paint: warn once per holder; the flag resets
-  // when a source comes back.
-  property bool emptyModelWarned: false
-  function checkEmptyModelSource() {
-    if (interior.modelSource.length > 0) {
-      interior.emptyModelWarned = false;
-      return;
-    }
-    if (interior.sourceResolved === Constants.InteriorSource.Model && !interior.emptyModelWarned) {
-      interior.emptyModelWarned = true;
-      console.warn("kube-effect: interior source Model with no file and no example; nothing paints");
-    }
+  // --- Resolved helpers: source, placement, island, clock ---
+  InteriorSource {
+    id: source
+    volume: interior.volume
+    sourceRaw: interior.sourceRaw
+    modelFile: interior.modelFile
+    modelExampleRaw: interior.modelExampleRaw
+    image: interior.image
+    objectRaw: interior.objectRaw
+    spinCopyAngle: interior.spinCopyAngle
+    screenVisible: interior.screenVisible
   }
-  onModelSourceChanged: interior.checkEmptyModelSource()
-  onSourceResolvedChanged: {
-    interior.checkEmptyModelSource();
-    interior.checkAtlantisVolume();
-    interior.checkImageSource();
-  }
-  onAtlantisActiveChanged: interior.checkAtlantisVolume()
-  // The desktop model settles after us (faceCount 0 -> N): re-run the volume
-  // warn.
+  // The desktop model settles after the source (faceCount 0 -> N): re-run
+  // the volume warn. A Connections child needs a default-property parent, so
+  // it lives here instead of inside the QtObject InteriorSource.
   Connections {
     target: interior.volume
     function onFaceCountChanged() {
-      interior.checkAtlantisVolume();
+      source.checkAtlantisVolume();
     }
   }
   Component.onCompleted: {
-    interior.checkEmptyModelSource();
-    interior.checkAtlantisVolume();
-    interior.checkImageSource();
-    interior.updateClock();
+    source.checkAll();
+    clock.updateClock();
   }
-  // Volume warn: once per holder with no enclosed volume; the mirror copy
-  // stays silent.
-  property bool atlantisVolumeWarned: false
-  function checkAtlantisVolume() {
-    if (Atlantis.atlantisVolumeOk(interior.volume.volumeClosed)) {
-      interior.atlantisVolumeWarned = false;
-      return;
-    }
-    // faceCount 0 means the desktop model is still syncing.
-    if (interior.volume.faceCount < 1) {
-      return;
-    }
-    if (interior.sourceResolved === Constants.InteriorSource.Atlantis && !interior.isMirrorCopy && !interior.atlantisVolumeWarned) {
-      interior.atlantisVolumeWarned = true;
-      console.warn("kube-effect: the interior needs a closed solid; the flat sheet (Polygon, 1-2 desktops) and the 1-2 desktop star paint nothing");
-    }
-  }
-  readonly property string imageSource: Constants.interiorImageSource(image)
-  readonly property bool imageActive: sourceResolved === Constants.InteriorSource.Image && !modelActive && imageSource.length > 0
-  // Image selected with no usable file: the cube stays empty.
-  property bool imageEmptyWarned: false
-  onImageSourceChanged: interior.checkImageSource()
-  function checkImageSource() {
-    if (interior.sourceResolved !== Constants.InteriorSource.Image || interior.imageSource.length > 0) {
-      interior.imageEmptyWarned = false;
-      return;
-    }
-    if (!interior.imageEmptyWarned) {
-      interior.imageEmptyWarned = true;
-      console.warn("kube-effect: InteriorSource=Image but InteriorImage is empty or not a local file; pick a PNG/JPG in the KCM (Interior -> 2D image)");
-    }
-  }
-  readonly property int preset: sourceResolved === Constants.InteriorSource.Shape ? Constants.interiorObject(objectRaw) : Constants.InteriorObject.Off
-  readonly property bool presetActive: preset !== Constants.InteriorObject.Off
-  // Volume gate: Atlantis paints only inside a closed solid; every child and
-  // the swim clock gate on this flag (the mirror copy inherits it).
-  readonly property bool atlantisActive: sourceResolved === Constants.InteriorSource.Atlantis && Atlantis.atlantisVolumeOk(volume.volumeClosed)
-  // Christmas: the same closed-volume gate as the aquarium.
-  readonly property bool christmasActive: sourceResolved === Constants.InteriorSource.Christmas && Atlantis.atlantisVolumeOk(volume.volumeClosed)
-  // Heavy children (one loader per fish or plant) build only where they can
-  // paint: Atlantis source, closed solid, visible screen.
-  readonly property bool atlantisWarm: sourceResolved === Constants.InteriorSource.Atlantis && Atlantis.atlantisVolumeOk(volume.volumeClosed) && interior.screenVisible
+
+  // LowQuality REQUEST (resolved kcfg). The failure fallback is the scene's
+  // own: Aquarium/ChristmasScene add lowQualityEffective from their load gate.
+  readonly property bool lowQuality: Constants.lowQuality(interior.lowQualityRaw)
+  // Active while any source paints; the floor mirror reads it to show itself.
+  readonly property bool interiorActive: source.interiorActive
+  // Mirror copy: it reads the original's live angle and adds no light.
+  readonly property bool isMirrorCopy: interior.spinCopyAngle >= 0
+  // Fade for this block's materials: the copy rides the floor strength, the
+  // original rides the Glide transition opacity.
+  readonly property real mirrorOpacity: interior.transitionOpacity * (interior.isMirrorCopy ? interior.mirrorStrength : 1)
+  // Live spin angle of the active source: the floor mirror copies it, so both
+  // turn in phase.
+  readonly property real spinAngle: source.modelActive ? (modelBranch.loaderItem !== null ? modelBranch.loaderItem.spinAngle : 0) : source.imageActive ? imageBranch.spinY : source.atlantisActive ? 0 : modelBranch.spinY
   property bool atlantisReady: false
   Timer {
     interval: 120
     repeat: false
-    running: interior.atlantisWarm && interior.openSettled && interior.sceneActive
+    running: source.atlantisWarm && interior.openSettled && interior.sceneActive
     onTriggered: interior.atlantisReady = true
   }
-  readonly property bool interiorActive: modelActive || imageActive || presetActive || atlantisActive || christmasActive
-  // --- Resolved: Christmas (pure helpers; garbage -> schema default) ---
-  readonly property int christmasTrees: Christmas.christmasTrees(christmasTreesRaw)
-  readonly property int christmasGifts: Christmas.christmasGifts(christmasGiftsRaw)
-  readonly property int christmasSnow: Christmas.christmasSnow(christmasSnowRaw)
-  readonly property bool christmasSnowman: Christmas.christmasSnowman(christmasSnowmanRaw)
-  readonly property bool christmasSanta: Christmas.christmasSanta(christmasSantaRaw)
-  readonly property bool christmasLights: Christmas.christmasLights(christmasLightsRaw)
-  readonly property bool christmasGround: Christmas.christmasGround(christmasGroundRaw)
-  readonly property int christmasSeed: Christmas.christmasSeed(christmasSeedRaw)
-  readonly property int christmasLightMode: Christmas.christmasLightMode(christmasLightModeRaw)
-  // --- Resolved: Atlantis tank (pure helpers; garbage -> schema default) ---
-  // LowQuality REQUEST (resolved kcfg). The failure fallback is the scene's
-  // own: Aquarium/ChristmasScene add lowQualityEffective from their load gate.
-  readonly property bool lowQuality: Constants.lowQuality(interior.lowQualityRaw)
-  readonly property bool atlantisFishOn: Atlantis.atlantisFishOn(atlantisFishOnRaw)
-  readonly property int atlantisFishCount: Atlantis.atlantisFishCount(atlantisFishCountRaw)
-  readonly property int atlantisFishSize: Atlantis.atlantisFishSize(atlantisFishSizeRaw)
-  readonly property int atlantisWaterOpacity: Atlantis.atlantisWaterOpacity(atlantisWaterOpacityRaw)
-  readonly property real atlantisFishSpeed: Atlantis.atlantisFishSpeed(atlantisFishSpeedRaw)
-  readonly property int atlantisWaterLevel: Atlantis.atlantisWaterLevel(atlantisWaterLevelRaw)
-  readonly property int atlantisSeed: Atlantis.atlantisSeed(atlantisSeedRaw)
-  readonly property bool atlantisWaterOn: Atlantis.atlantisWaterOn(atlantisWaterOnRaw)
-  readonly property bool atlantisSeabedOn: Atlantis.atlantisSeabedOn(atlantisSeabedOnRaw)
-  readonly property bool atlantisBubblesOn: Atlantis.atlantisBubblesOn(atlantisBubblesOnRaw)
-  readonly property int atlantisWaveAmplitude: Atlantis.atlantisWaveAmplitude(atlantisWaveAmplitudeRaw)
-  readonly property real atlantisWaveSpeed: Atlantis.atlantisWaveSpeed(atlantisWaveSpeedRaw)
-  readonly property int atlantisWaterQuality: Atlantis.atlantisWaterQuality(atlantisWaterQualityRaw)
-  readonly property bool atlantisBreachOn: Atlantis.atlantisBreachOn(atlantisBreachOnRaw)
-  readonly property int atlantisBreachRate: Atlantis.atlantisBreachRate(atlantisBreachRateRaw)
-  // Swell bound the fish ceiling reserves, computed at full shake
-  // (disturbance 1) with the same column/headroom budget AtlantisWater uses,
-  // so crests stay below the ceiling and the lid.
-  readonly property real atlantisWaveColumn: interior.interiorHalfHeight * 2 * atlantisWaterLevel / 100
-  readonly property real atlantisWaveHeadroom: Math.max(0, interior.interiorHalfHeight * 2 - interior.atlantisWaveColumn)
-  readonly property real waveAmpBound: WaterDynamics.waveAmplitudeBound(WaterDynamics.swellAmp(WaterDynamics.waveAmplitudeTotal(interior.atlantisWaveColumn, atlantisWaveAmplitude, interior.atlantisWaveHeadroom), interior.atlantisWaveColumn, 1, interior.atlantisWaveHeadroom))
-  // Species pool: path + swim clip per species, relative to contents/.
-  readonly property var atlantisFishPool: Atlantis.FISH_POOL
-  // Mirror copy: it reads the original's live angle and adds no light.
-  readonly property bool isMirrorCopy: spinCopyAngle >= 0
-  // Fade for this block's materials: the copy rides the floor strength, the
-  // original stays 1.
-  readonly property real mirrorOpacity: isMirrorCopy ? mirrorStrength : 1
-  // Live spin angle of the active source: the floor mirror copies it, so both
-  // turn in phase.
-  readonly property real spinAngle: modelActive ? (modelBranch.loaderItem !== null ? modelBranch.loaderItem.spinAngle : 0) : imageActive ? imageBranch.spinY : atlantisActive ? 0 : modelBranch.spinY
 
   // --- Resolved: placement (anchors, offsets, fit) ---
   readonly property int facingResolved: Constants.interiorImageFacing(facingRaw)
@@ -259,118 +163,65 @@ Node {
   readonly property bool viewFrame: frameResolved === Constants.InteriorFrame.View
   // Fixed: rides the solid's local axes; only InteriorSpin rotates it.
   readonly property bool fixedFrame: frameResolved === Constants.InteriorFrame.Fixed
-
-  // Interior half height: the port already resolved the globe band height
-  // (globeGeometry.js owns it), every other shape sits between its caps.
-  // Sized content (fit, offsets, wave column) reads this, never the ball
-  // radius; the caps, the floor plate and the mirror keep wallHalfHeight.
-  readonly property real interiorHalfHeight: interior.volume.halfY
-  readonly property real halfX: interior.volume.halfX
-  readonly property real halfY: interior.volume.halfY
-
-  // Placement azimuth of the current face (-1 mid-sync answers 0): every star
-  // panel is symmetric about its aim azimuth, so a front-parked object rides
-  // the panel node. The view frame needs no extra rotation.
-  readonly property real frontAzimuth: Fit.frontAzimuth(interior.volume)
   // Atlantis and Christmas own the inner volume: anchors, offsets, frame and
   // side never move them, so the sheets, school and snow globe share one
   // identity frame. The port does not know about this override.
-  readonly property bool ownsVolume: interior.atlantisActive || interior.christmasActive
+  readonly property bool ownsVolume: source.atlantisActive || source.christmasActive
+  readonly property real halfX: interior.volume.halfX
+  readonly property real halfY: interior.volume.halfY
+  // Interior half height: the port already resolved the globe band height
+  // (globeGeometry.js owns it), every other shape sits between its caps.
+  readonly property real interiorHalfHeight: interior.volume.halfY
 
-  // One fitInto call for the active source (active = one of preset/image/
-  // model); its answer drives scale, fit, unitScale, halfExtents, position,
-  // rotationY and imageFitSize. Bounds: preset 100-unit mesh, image probe
-  // size, model post-fit extents (zero keeps the anchors centered).
-  readonly property var sourceBounds: {
-    if (interior.presetActive) {
-      return {
-        width: 100,
-        height: 100,
-        depth: 100
-      };
-    }
-    if (interior.imageActive) {
-      return {
-        width: interior.imageBranch.probeReady ? interior.imageBranch.probeW : 1,
-        height: interior.imageBranch.probeReady ? interior.imageBranch.probeH : 1,
-        depth: 0
-      };
-    }
-    if (interior.modelActive) {
-      const item = interior.modelBranch.loaderItem;
-      return {
-        width: item !== null ? item.xExtent : 0,
-        height: item !== null ? item.yExtent : 0,
-        depth: item !== null ? item.zExtent : 0
-      };
-    }
-    return {
-      width: 0,
-      height: 0,
-      depth: 0
-    };
+  InteriorPlacement {
+    id: placed
+    volume: interior.volume
+    presetActive: source.presetActive
+    imageActive: source.imageActive
+    modelActive: source.modelActive
+    imageReady: imageBranch.probeReady
+    imageWidth: imageBranch.probeW
+    imageHeight: imageBranch.probeH
+    modelItem: modelBranch.loaderItem
+    scaleMult: interior.scaleMult
+    anchorXRaw: interior.anchorXRaw
+    anchorYRaw: interior.anchorYRaw
+    offsetXRaw: interior.offsetXRaw
+    offsetYRaw: interior.offsetYRaw
+    offsetXUnitsRaw: interior.offsetXUnitsRaw
+    offsetYUnitsRaw: interior.offsetYUnitsRaw
+    frameRaw: interior.frameRaw
+    sideRaw: interior.sideRaw
+    ownsVolume: interior.ownsVolume
+    viewFrame: interior.viewFrame
   }
-  readonly property var fitResult: {
-    const mode = interior.presetActive ? "preset" : interior.imageActive ? "image" : "contain";
-    return Fit.fitInto(interior.sourceBounds, interior.volume, {
-      scaleMult: interior.scaleMult,
-      mode: mode,
-      anchorX: interior.anchorXRaw,
-      anchorY: interior.anchorYRaw,
-      offsetX: interior.offsetXRaw,
-      offsetY: interior.offsetYRaw,
-      offsetUnitsX: interior.offsetXUnitsRaw,
-      offsetUnitsY: interior.offsetYUnitsRaw,
-      frame: interior.frameRaw,
-      side: interior.sideRaw,
-      park: interior.frontAzimuth
-    });
-  }
-  readonly property real fit: interior.fitResult.fit
-  readonly property real unitScale: interior.fitResult.unitScale
-  readonly property real fitScale: interior.fitResult.scale
-  readonly property var halfExtents: interior.fitResult.halfExtents
-  readonly property real rotationY: interior.ownsVolume ? 0 : interior.fitResult.rotationY
-  readonly property vector3d placement: {
-    const p = Fit.positionFor(interior.fitResult, interior.ownsVolume);
-    return Qt.vector3d(p.x, p.y, p.z);
-  }
-  // Image footprint from the fit answer (Contain in the fit height, never
-  // wider than the volume); zero while another source paints.
-  readonly property size imageFitSize: {
-    if (!interior.imageActive) {
-      return Qt.size(0, 0);
-    }
-    return Qt.size(interior.halfExtents.x * 2, interior.halfExtents.y * 2);
-  }
-  // View frame turns the placement by the camera quaternion (fixed on
-  // screen); the fixed frame and the front-park turn already ride the fit
-  // answer. Own-volume sources stay at the volume origin.
-  position: {
-    if (interior.ownsVolume) {
-      return Qt.vector3d(0, 0, 0);
-    }
-    if (interior.viewFrame) {
-      return interior.volume.interiorCameraRotation.times(interior.placement);
-    }
-    return interior.placement;
-  }
-  // Source Off hides the whole subtree, light included.
-  visible: interiorActive
+  readonly property var sourceBounds: placed.sourceBounds
+  readonly property var fitResult: placed.fitResult
+  readonly property real fit: placed.fit
+  readonly property real unitScale: placed.unitScale
+  readonly property real fitScale: placed.fitScale
+  readonly property var halfExtents: placed.halfExtents
+  readonly property real rotationY: placed.rotationY
+  readonly property vector3d placement: placed.placement
+  readonly property size imageFitSize: placed.imageFitSize
+  position: placed.nodePosition
+  // Source Off, Expo/Unfold/Fold/Burn or a fully transparent Glide hides the
+  // whole subtree, light included.
+  visible: source.interiorActive && !interior.expoHidden && interior.transitionOpacity > 0.001
 
   // Debug HUD field: source + the view-frame flag.
   readonly property string summary: {
-    if (!interior.interiorActive) {
+    if (!source.interiorActive) {
       return "off";
     }
-    let kind = interior.atlantisActive ? "atlantis" : interior.modelActive ? "model" : interior.imageActive ? "img" : interior.presetActive ? "preset:torus" : "off";
+    let kind = source.atlantisActive ? "atlantis" : source.modelActive ? "model" : source.imageActive ? "img" : source.presetActive ? "preset:torus" : "off";
     if (interior.viewFrame) {
       kind += " view";
     }
     if (interior.fixedFrame) {
       kind += " quiet";
     }
-    if (interior.presetActive && interior.spin) {
+    if (source.presetActive && interior.spin) {
       kind += " spin";
     }
     return kind;
@@ -382,20 +233,20 @@ Node {
   readonly property real lightYaw: Constants.interiorLightAngle(lightYawRaw, 20, -180, 180)
   readonly property real lightPitch: Constants.interiorLightAngle(lightPitchRaw, -35, -90, 90)
   DirectionalLight {
-    visible: interior.interiorActive && !interior.isMirrorCopy
+    visible: source.interiorActive && !interior.isMirrorCopy && interior.transitionOpacity > 0.001
     eulerRotation: Qt.vector3d(interior.lightPitch, interior.lightYaw, 0)
     color: "#ffffff"
-    brightness: 0.9
+    brightness: 0.9 * interior.transitionOpacity
     castsShadow: false
   }
 
   // --- Model branch (own file): user .glb holder + preset torus ----------
   InteriorModelBranch {
     id: modelBranch
-    modelActive: interior.modelActive
+    modelActive: source.modelActive
     screenVisible: interior.screenVisible
     sceneParent: interior
-    modelSource: interior.modelSource
+    modelSource: source.modelSource
     modelClip: Constants.modelClip(interior.modelClipRaw)
     fitHeight: interior.fit
     fitWidth: 2 * interior.halfX
@@ -407,7 +258,7 @@ Node {
     playback: interior.modelPlayback
     mirrorCopy: interior.isMirrorCopy
     mirrorOpacity: interior.mirrorOpacity
-    presetActive: interior.presetActive
+    presetActive: source.presetActive
     unitScale: interior.unitScale
     presetMaterial: interiorMaterials.preset
   }
@@ -418,9 +269,9 @@ Node {
   // --- Image branch (own file): billboard card + probe + texture -----------
   InteriorImageBranch {
     id: imageBranch
-    imageActive: interior.imageActive
+    imageActive: source.imageActive
     screenVisible: interior.screenVisible
-    imageSource: interior.imageSource
+    imageSource: source.imageSource
     fitWidth: interior.imageFitSize.width
     fitHeight: interior.imageFitSize.height
     fixedFrame: interior.fixedFrame
@@ -440,210 +291,81 @@ Node {
     colorMap: imageBranch.texture
   }
 
-  // Atlantis aquarium: N fish swimming inside the solid volume.
-  Aquarium {
-    id: aquarium
+  // --- Atlantis branch (own file): aquarium, water, seabed, flora, bubbles ---
+  InteriorAtlantis {
+    id: atlantisBlock
     volume: interior.volume
-    fishCount: interior.atlantisFishCount
-    fishSize: interior.atlantisFishSize
-    fishSpeed: interior.atlantisFishSpeed
-    seed: interior.atlantisSeed
-    waterLevel: interior.atlantisWaterLevel
-    active: interior.atlantisWarm && interior.atlantisReady && interior.atlantisFishOn && interior.sceneActive
+    disturbance: interior.disturbance
+    warm: source.atlantisWarm
+    ready: interior.atlantisReady
+    sceneActive: interior.sceneActive
     lowQuality: interior.lowQuality
-    fishPool: interior.atlantisFishPool
+    viewRatio: interior.viewRatio
     followAquarium: interior.atlantisSwimSource
-    mirrorStrength: interior.mirrorOpacity
-    waveAmpBound: interior.waveAmpBound
-    breachOn: interior.atlantisBreachOn
-    breachRate: interior.atlantisBreachRate
-    splashTarget: atlantisBubbles
-    disturbance: interior.disturbance
-  }
-
-  // Atlantis water layer: flat sheet at the water level inside the solid volume.
-  AtlantisWater {
-    id: atlantisWater
-    volume: interior.volume
-    waterOn: interior.atlantisWarm && interior.atlantisReady && interior.atlantisWaterOn
-    waterLevel: interior.atlantisWaterLevel
-    waterOpacity: interior.atlantisWaterOpacity
-    mirrorStrength: interior.mirrorOpacity
-    waveAmplitudePct: interior.atlantisWaveAmplitude
-    waveSpeed: interior.atlantisWaveSpeed
-    waterQuality: interior.atlantisWaterQuality
-    disturbance: interior.disturbance
-  }
-
-  // Atlantis seabed: sand-textured disc just above the bottom cap plane.
-  AtlantisSeabed {
-    id: atlantisSeabed
-    volume: interior.volume
-    seabedOn: interior.atlantisWarm && interior.atlantisReady && interior.atlantisSeabedOn
-    mirrorStrength: interior.mirrorOpacity
-    reliefSeed: interior.atlantisSeed
-  }
-
-  // Static grass, rocks and corals on the sand (no clock); the mirror copy
-  // rebuilds the same seeded plan.
-  AtlantisFlora {
-    id: atlantisFlora
-    volume: interior.volume
-    floraOn: interior.atlantisWarm && interior.atlantisReady && interior.atlantisSeabedOn && interior.sceneActive
-    seed: interior.atlantisSeed
     mirrorCopy: interior.isMirrorCopy
-    mirrorStrength: interior.mirrorOpacity
+    mirrorOpacity: interior.mirrorOpacity
+    atlantisFishOnRaw: interior.atlantisFishOnRaw
+    atlantisFishCountRaw: interior.atlantisFishCountRaw
+    atlantisFishSizeRaw: interior.atlantisFishSizeRaw
+    atlantisWaterOpacityRaw: interior.atlantisWaterOpacityRaw
+    atlantisFishSpeedRaw: interior.atlantisFishSpeedRaw
+    atlantisWaterLevelRaw: interior.atlantisWaterLevelRaw
+    atlantisSeedRaw: interior.atlantisSeedRaw
+    atlantisWaterOnRaw: interior.atlantisWaterOnRaw
+    atlantisSeabedOnRaw: interior.atlantisSeabedOnRaw
+    atlantisBubblesOnRaw: interior.atlantisBubblesOnRaw
+    atlantisWaveAmplitudeRaw: interior.atlantisWaveAmplitudeRaw
+    atlantisWaveSpeedRaw: interior.atlantisWaveSpeedRaw
+    atlantisWaterQualityRaw: interior.atlantisWaterQualityRaw
+    atlantisBreachOnRaw: interior.atlantisBreachOnRaw
+    atlantisBreachRateRaw: interior.atlantisBreachRateRaw
   }
 
-  // Atlantis bubbles: small spheres rising from the seabed.
-  AtlantisBubbles {
-    id: atlantisBubbles
+  // --- Christmas branch (own file): snow globe props, snow, lights ---------
+  InteriorChristmas {
+    id: christmasBlock
     volume: interior.volume
-    bubblesOn: interior.atlantisWarm && interior.atlantisReady && interior.atlantisBubblesOn
-    waterLevel: interior.atlantisWaterLevel
-    fishSize: interior.atlantisFishSize
-    seed: interior.atlantisSeed
-    mirrorCopy: interior.isMirrorCopy
-    mirrorStrength: interior.mirrorOpacity
-  }
-
-  // --- Runtime: disturbance gate, swim clock, debug ---
-  // Rising edge over the shake gate: a bubble burst from the sand; the mirror
-  // copy shows the leader's burst.
-  readonly property bool disturbed: disturbance > 0.4
-  onDisturbedChanged: {
-    if (interior.disturbed) {
-      atlantisBubbles.burst(Math.round(4 + 8 * interior.disturbance));
-    }
-  }
-
-  // Clock gate: it runs only while something moves (school, swell, bubbles, a
-  // live clip).
-  readonly property bool animatedWork: {
-    if (!interior.interiorActive || !interior.screenVisible || !interior.sceneActive) {
-      return false;
-    }
-    // The snow falls every frame.
-    if (interior.christmasActive) {
-      return true;
-    }
-    if (aquarium.simulating) {
-      return true;
-    }
-    if (atlantisBubbles.bubblesOn || atlantisWater.waterOn) {
-      return true;
-    }
-    const model = modelBranch.loaderItem;
-    return model !== null && model.playback && model.pairCount > 0;
-  }
-  // Christmas snow globe: static props, snow and lights on the interior clock
-  // (no own timers); same volume gate as the aquarium.
-  ChristmasScene {
-    id: christmasScene
-    volume: interior.volume
-    active: interior.christmasActive && interior.screenVisible && interior.sceneActive
-    seed: interior.christmasSeed
-    trees: interior.christmasTrees
-    gifts: interior.christmasGifts
-    snowmanOn: interior.christmasSnowman
-    santaOn: interior.christmasSanta
-    lightsOn: interior.christmasLights
-    groundOn: interior.christmasGround
-    snowDensity: interior.christmasSnow
+    active: source.christmasActive
+    screenVisible: interior.screenVisible
+    sceneActive: interior.sceneActive
+    disturbance: interior.disturbance
     lowQuality: interior.lowQuality
-    lightMode: interior.christmasLightMode
-    disturbance: interior.disturbance
     mirrorCopy: interior.isMirrorCopy
-    mirrorStrength: interior.mirrorOpacity
+    mirrorOpacity: interior.mirrorOpacity
+    christmasTreesRaw: interior.christmasTreesRaw
+    christmasGiftsRaw: interior.christmasGiftsRaw
+    christmasSnowRaw: interior.christmasSnowRaw
+    christmasSnowmanRaw: interior.christmasSnowmanRaw
+    christmasSantaRaw: interior.christmasSantaRaw
+    christmasLightsRaw: interior.christmasLightsRaw
+    christmasGroundRaw: interior.christmasGroundRaw
+    christmasSeedRaw: interior.christmasSeedRaw
+    christmasLightModeRaw: interior.christmasLightModeRaw
   }
 
-  // One clock: swim, glTF clips, bubbles (20 Hz) and water (30 Hz) share its
-  // phases; hidden screens freeze it. The flora is static.
-  property int clockPhase: 0
-  // Test hook: vary or pause the clock against KWin's irregular pacing.
-  property real clockInterval: 16
-  // More than seven fish double the interval: every tick writes every joint
-  // of every fish.
-  onAtlantisFishCountRawChanged: interior.updateClock()
-  function updateClock() {
-    interior.clockInterval = Atlantis.atlantisFishCount(interior.atlantisFishCountRaw) > 7 ? 33 : 16;
+  // --- Runtime: clock, debug ---
+  InteriorClock {
+    id: clock
+    aquarium: interior.aquariumBlock
+    atlantis: atlantisBlock
+    branch: modelBranch
+    christmasScene: christmasBlock
+    christmasActive: source.christmasActive
+    interiorActive: source.interiorActive
+    screenVisible: interior.screenVisible
+    sceneActive: interior.sceneActive
+    atlantisActive: source.atlantisActive
+    detailLevel: interior.detailLevel
+    disturbance: interior.disturbance
+    wallRadius: interior.volume.wallRadius
+    debugDump: interior.debugDump
+    fishCount: atlantisBlock.fishCount
   }
+  property alias clockPhase: clock.clockPhase
+  property alias clockInterval: clock.clockInterval
+  property alias debugAquariumText: clock.debugAquariumText
   property bool debugDump: false
-  // Aquarium line of the DebugOverlay HUD (filled by the dump below).
-  property string debugAquariumText: ""
-  property real lastTickMs: 0
   function tickAll() {
-    interior.clockPhase++;
-    const p = interior.clockPhase;
-    const now = Date.now();
-    const rdt = interior.lastTickMs === 0 ? 0.016 : Math.min(0.10, Math.max(0.001, (now - interior.lastTickMs) / 1000));
-    interior.lastTickMs = now;
-    // LOD: far states halve the cadence. A skipped pass still gets the real
-    // elapsed time, so the school keeps its px/s.
-    const level = interior.detailLevel;
-    const stride = level >= 2 ? 2 : 1;
-    const swimEvery = (aquarium.fishCount > 12 ? 2 : 1) * stride;
-    if (p % swimEvery === 0 && aquarium.simulating) {
-      aquarium.step(rdt * swimEvery);
-    }
-    // A stride-skip tick skips the clip loop too: no joint write on a skipped
-    // swim pass.
-    const skipClips = stride > 1 && p % stride !== 0;
-    if (!skipClips) {
-      const models = aquarium.fishModels;
-      for (let i = 0; i < models.length; i++) {
-        const m = models[i];
-        if (m && m.playback && m.pairCount > 0) {
-          m.tick(rdt * stride);
-        }
-      }
-    }
-    if (modelBranch.loaderItem !== null && modelBranch.loaderItem.playback) {
-      modelBranch.loaderItem.tick(rdt);
-    }
-    const bubbleEvery = level >= 1 ? 4 : 3;
-    const waterEvery = level >= 1 ? 4 : 2;
-    if (atlantisBubbles.bubblesOn && p % (bubbleEvery * stride) === 0) {
-      atlantisBubbles.tick(rdt * bubbleEvery * stride);
-    }
-    if (atlantisWater.waterOn && p % (waterEvery * stride) === 0) {
-      atlantisWater.tickWater(rdt * waterEvery * stride);
-    }
-    if (interior.christmasActive) {
-      christmasScene.snowTick(rdt);
-      christmasScene.tickLights(rdt);
-    }
-  }
-  // Periodic diagnostic dump (DebugOverlay).
-  Timer {
-    interval: 5000
-    repeat: true
-    running: interior.debugDump && interior.atlantisActive && interior.sceneActive && interior.screenVisible
-    onTriggered: {
-      const aq = interior.aquariumBlock;
-      let sx = 0, sz = 0, parked = 0;
-      const n = Math.max(1, aq.fishState.length);
-      for (const f of aq.fishState) {
-        sx += f.position.x;
-        sz += f.position.z;
-      }
-      let vx = 0, vz = 0;
-      for (const f of aq.fishState) {
-        vx += (f.position.x - sx / n) * (f.position.x - sx / n);
-        vz += (f.position.z - sz / n) * (f.position.z - sz / n);
-        const v = Math.sqrt(f.velocity.x * f.velocity.x + f.velocity.y * f.velocity.y + f.velocity.z * f.velocity.z);
-        if (v < 0.4) {
-          parked++;
-        }
-      }
-      interior.debugAquariumText = "fish=" + aq.fishState.length + " parked=" + parked + " spread=" + (Math.sqrt((vx + vz) / (2 * n)) / Math.max(1, interior.volume.wallRadius)).toFixed(2) + " dt=" + aq.dtLast.toFixed(3) + "/" + aq.dtMax.toFixed(3) + " water=" + (atlantisWater.waterOn ? 1 : 0) + " mesh=" + (atlantisWater.mesh !== null ? 1 : 0) + " sand=" + (atlantisSeabed.visible ? 1 : 0) + " bub=" + atlantisBubbles.nodes.length + "/" + aq.fishModels.length + " d=" + interior.disturbance.toFixed(2);
-    }
-  }
-  Timer {
-    id: aquariumClock
-    interval: interior.clockInterval
-    running: interior.animatedWork
-    repeat: true
-    onTriggered: interior.tickAll()
+    clock.tickAll();
   }
 }

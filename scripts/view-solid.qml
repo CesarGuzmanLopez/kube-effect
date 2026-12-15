@@ -7,9 +7,12 @@
 // shape at one desktop count with the same generators and placement Cube.qml
 // uses, then saves a PNG. Needs a real session (working GL):
 //
-//   /usr/lib/qt6/bin/qml scripts/view-solid.qml -- /tmp/solid.png star 6
-//   /usr/lib/qt6/bin/qml scripts/view-solid.qml -- /tmp/solid.png globe 8 1
-//   /usr/lib/qt6/bin/qml scripts/view-solid.qml -- /tmp/solid.png star 8 0 40
+//   qml6 scripts/view-solid.qml -- solid.png star 6
+//   qml6 scripts/view-solid.qml -- solid.png globe 8 1
+//   qml6 scripts/view-solid.qml -- solid.png star 8 0 40
+//
+// The default output lands in the system temporary directory (StandardPaths),
+// or solid.png in the current directory if it is unavailable.
 //
 // Shapes: polygon | cylinder | star | globe. Star folds the inverted-V ring at
 // 3-4 and odd counts and folds one panel per star point at even counts 6+ (the
@@ -23,6 +26,7 @@
 // script.
 
 import QtQuick
+import QtCore
 import "../package/contents/ui/domain/common/constants/core.js" as Constants
 import "../package/contents/ui/domain/common/geometry/capPlan.js" as CapPlan
 import "../package/contents/ui/domain/common/geometry/floorGeometry.js" as FloorGeo
@@ -39,18 +43,36 @@ Window {
   height: 520
   visible: true
 
-  // User args: argv[0] is the runtime, argv[1] the loaded file (qml tool).
+  // User args: argv[0] is the runtime, argv[1] the loaded file (qml tool)
+  // and the "--" separator sits before the user arguments.
   readonly property var args: {
-    const raw = Qt.application.arguments.slice(1);
+    const raw = Qt.application.arguments.slice(1).filter((entry) => entry !== "--");
     return raw.length > 0 && String(raw[0]).toLowerCase().endsWith(".qml") ? raw.slice(1) : raw;
   }
-  readonly property string outPath: args.length > 0 ? args[0] : "/tmp/solid.png"
+  readonly property string defaultOutPath: {
+    try {
+      const location = StandardPaths.writableLocation(StandardPaths.TempLocation);
+      if (location) {
+        let dir = String(location);
+        if (dir.startsWith("file://localhost/"))
+          dir = decodeURIComponent(dir.substring("file://localhost".length));
+        else if (dir.startsWith("file://"))
+          dir = decodeURIComponent(dir.substring("file://".length));
+        if (dir.length > 0)
+          return dir.replace(/\/$/, "") + "/solid.png";
+      }
+    } catch (error) {
+    }
+    return "solid.png";
+  }
+  readonly property string outPath: args.length > 0 ? args[0] : root.defaultOutPath
   readonly property string shape: args.length > 1 ? args[1] : "polygon"
   readonly property int count: args.length > 2 ? parseInt(args[2], 10) : 4
   readonly property bool layers: args.length > 3 ? args[3] === "1" : false
   readonly property int depth: args.length > 4 ? parseInt(args[4], 10) : Constants.DEFAULT_STAR_POINT_DEPTH
   // A .qml target is this script itself: never paint over it.
-  readonly property url imageTarget: root.outPath.toLowerCase().endsWith(".qml") ? "file:///tmp/solid.png" : root.outPath
+  // String, not url: QQuickItemGrabResult.saveToFile rejects a file URL.
+  readonly property string imageTarget: root.outPath.toLowerCase().endsWith(".qml") ? root.defaultOutPath : root.outPath
 
   readonly property int faceW: 1600
   readonly property int faceH: 900

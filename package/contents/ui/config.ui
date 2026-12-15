@@ -35,7 +35,7 @@
                             <item>
                                 <widget class="QGroupBox" name="presetGroup">
                                     <property name="title">
-                                        <string>Preset</string>
+                                        <string>Quick presets</string>
                                     </property>
                                     <layout class="QVBoxLayout" name="presetLayout">
                                         <item>
@@ -93,7 +93,7 @@
                                         <item>
                                             <widget class="QLineEdit" name="kcfg_PresetName">
                                                 <property name="toolTip">
-                                                    <string>Name of a user preset JSON file in ${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/, with exactly the eight overlay keys Shape, CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, Background, InteriorSource and Floor. It wins over the factory preset; a missing or broken file falls back to it and logs one warning. Reading it needs QML_XHR_ALLOW_FILE_READ=1 in the session environment, the same as user .glb models. scripts/kube-preset.sh lists, saves, loads and deletes these files.</string>
+                                                    <string>Name of a user preset JSON file in ${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/. It holds the core eight overlay keys Shape, CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, Background, InteriorSource and Floor, plus optional extended keys (Transition, Fisheye, BackgroundSpin, DesktopLabels, DesktopLabelPosition, DesktopLabelSize, DesktopLabelOpacity, UnfoldOnOpen, SnowOverlay, SnowOverlayAmount, ReflectHull, WindowWobble, WindowDragMove, WallMode, DragInertia, WheelRotate, MultiScreen). It wins over the factory preset; a missing or broken file falls back to it and logs one warning. Reading it needs QML_XHR_ALLOW_FILE_READ=1 in the session environment, the same as user .glb models. scripts/kube-preset.sh lists, saves, loads and deletes these files.</string>
                                                 </property>
                                                 <property name="placeholderText">
                                                     <string>User preset file name (empty = none)</string>
@@ -271,7 +271,7 @@
                                         </sizepolicy>
                                     </property>
                                     <property name="title">
-                                        <string>Geometry</string>
+                                        <string>Shape and framing</string>
                                     </property>
                                     <layout class="QFormLayout" name="appForm">
                                         <item row="0" column="0">
@@ -290,7 +290,7 @@
                                         <item row="0" column="1">
                                             <widget class="QDoubleSpinBox" name="kcfg_CubeFaceDisplacement">
                                                 <property name="toolTip">
-                                                    <string>Polygon (3+): separates the faces; negative overlaps them, and with 1-2 desktops it does not apply. Cylinder, Globe and Star: real space between desktops along the surface (the drum with its 3-position 1-2 layout, the desktop bands and both star layouts); negative = 0. The caps still close over the gap.</string>
+                                                    <string>Polygon (3+): separates the faces; negative overlaps them, and with 1-2 desktops it does not apply. Cylinder, Globe and Star: real space between desktops along the surface (the drum with its 3-position 1-2 layout, the desktop bands and both star layouts); negative = 0. The caps still close over the gap. In the 2D wall layout it is the gap between grid cells.</string>
                                                 </property>
                                                 <property name="minimum">
                                                     <double>-500.0</double>
@@ -329,6 +329,80 @@
                                                 </property>
                                             </widget>
                                         </item>
+                                        <item row="2" column="0" colspan="2">
+                                            <widget class="QCheckBox" name="kcfg_UnfoldOnOpen">
+                                                <property name="text">
+                                                    <string>Unfold on open</string>
+                                                </property>
+                                                <property name="toolTip">
+                                                    <string>Open by unfolding the faces into a flat wall; closing folds them back into the solid.</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item row="3" column="0" colspan="2">
+                                            <widget class="QCheckBox" name="kcfg_WallMode">
+                                                <property name="text">
+                                                    <string>2D grid/wall layout</string>
+                                                </property>
+                                                <property name="toolTip">
+                                                    <string>2D grid/wall layout: desktops in a flat grid; drag/pan or arrows move the selection, Enter/Space switches, wheel zooms. The cell gap reuses Face displacement and the KWin desktop grid layout is used when available.</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item row="4" column="0">
+                                            <widget class="QLabel" name="transitionLabel">
+                                                <property name="text">
+                                                    <string>Open/close transition:</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item row="4" column="1">
+                                            <widget class="QComboBox" name="kcfg_Transition">
+                                                <property name="toolTip">
+                                                    <string>How the cube appears and disappears. None: previous behavior. Glide: slide, scale and fade. Fold: faces fold progressively outward. Burn: procedural shader dissolve; falls back to Glide if the shader cannot load. Slide: the whole solid slides in from the side. Zoom: the whole solid scales in from the center.</string>
+                                                </property>
+                                                <item>
+                                                    <property name="text">
+                                                        <string>None (previous behavior)</string>
+                                                    </property>
+                                                </item>
+                                                <item>
+                                                    <property name="text">
+                                                        <string>Glide (slide, scale and fade)</string>
+                                                    </property>
+                                                </item>
+                                                <item>
+                                                    <property name="text">
+                                                        <string>Fold (progressive fold)</string>
+                                                    </property>
+                                                </item>
+                                                <item>
+                                                    <property name="text">
+                                                        <string>Burn (shader dissolve)</string>
+                                                    </property>
+                                                </item>
+                                                <item>
+                                                    <property name="text">
+                                                        <string>Slide (directional slide in)</string>
+                                                    </property>
+                                                </item>
+                                                <item>
+                                                    <property name="text">
+                                                        <string>Zoom (scale in from center)</string>
+                                                    </property>
+                                                </item>
+                                            </widget>
+                                        </item>
+                                        <item row="5" column="0" colspan="2">
+                                            <widget class="QCheckBox" name="kcfg_Fisheye">
+                                                <property name="text">
+                                                    <string>Fisheye wide-angle lens</string>
+                                                </property>
+                                                <property name="toolTip">
+                                                    <string>Fisheye wide-angle lens distortion over the rendered desktop view (off = normal)</string>
+                                                </property>
+                                            </widget>
+                                        </item>
                                     </layout>
                                 </widget>
                             </item>
@@ -343,6 +417,19 @@
                                                 <property name="text">
                                                     <string>Only on the screen with the pointer</string>
                                                 </property>
+                                                <property name="toolTip">
+                                                    <string>Off draws the cube on every output; on keeps it on the output under the pointer when activated. Ignored while "Show on every screen and keep navigation in sync" is on.</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item>
+                                            <widget class="QCheckBox" name="kcfg_MultiScreen">
+                                                <property name="text">
+                                                    <string>Show on every screen and keep navigation in sync</string>
+                                                </property>
+                                                <property name="toolTip">
+                                                    <string>Show the cube/overview on every output and keep navigation, camera pose and mode changes in sync. Takes priority over "Only on the screen with the pointer".</string>
+                                                </property>
                                             </widget>
                                         </item>
                                     </layout>
@@ -351,7 +438,7 @@
                             <item>
                                 <widget class="QGroupBox" name="motionGroup">
                                     <property name="title">
-                                        <string>Motion</string>
+                                        <string>Camera motion</string>
                                     </property>
                                     <layout class="QFormLayout" name="motionForm">
                                         <item row="0" column="0" colspan="2">
@@ -422,7 +509,7 @@
                             <item>
                                 <widget class="QGroupBox" name="qualityGroup">
                                     <property name="title">
-                                        <string>Quality</string>
+                                        <string>Performance and quality</string>
                                     </property>
                                     <layout class="QVBoxLayout" name="qualityLayout">
                                         <item>
@@ -448,7 +535,10 @@
                             <item>
                                 <widget class="QGroupBox" name="inputGroup">
                                     <property name="title">
-                                        <string>Activation</string>
+                                        <string>Controls</string>
+                                    </property>
+                                    <property name="toolTip">
+                                        <string>Left drag orbits, middle drag pans, wheel zooms, E toggles the expo grid, O opens the window overview, arrows or A/D switch desktops, Enter selects, Esc closes. In the window overview, arrows or H/J/K/L move the selection, Tab cycles, Home/End focus the first/last window, Enter activates and O/Esc close it. With move windows enabled, Ctrl+drag moves a window to another face in the cube and plain drag moves it in the expo grid. In the 2D wall layout, left drag pans the grid, arrows or H/J/K/L move the selection, Tab cycles, Home/End focus the first/last cell, W/S zoom and Enter switches.</string>
                                     </property>
                                     <layout class="QFormLayout" name="inputForm">
                                         <item row="0" column="0" colspan="2">
@@ -462,6 +552,104 @@
                                             <widget class="QCheckBox" name="kcfg_MouseInvertedY">
                                                 <property name="text">
                                                     <string>Invert mouse Y axis</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item row="2" column="0" colspan="2">
+                                            <widget class="QCheckBox" name="kcfg_DragInertia">
+                                                <property name="text">
+                                                    <string>Inertia after releasing a drag</string>
+                                                </property>
+                                                <property name="toolTip">
+                                                    <string>On: a released drag keeps spinning with decaying speed and snaps softly to the nearest face. Off: the orbit stops where released.</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item row="3" column="0" colspan="2">
+                                            <widget class="QCheckBox" name="kcfg_WheelRotate">
+                                                <property name="text">
+                                                    <string>Mouse wheel switches desktops</string>
+                                                </property>
+                                                <property name="toolTip">
+                                                    <string>On: each wheel notch rotates to the next or previous face. Off (factory): the wheel zooms. In the 2D wall layout it moves the selected cell horizontally instead of zooming.</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item row="4" column="0">
+                                            <widget class="QLabel" name="edgeActionLabel">
+                                                <property name="text">
+                                                    <string>Screen edge action:</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item row="4" column="1">
+                                            <widget class="QComboBox" name="kcfg_EdgeAction">
+                                                <property name="toolTip">
+                                                    <string>Action triggered at the selected screen edge or corner. Desktop switches close the cube first.</string>
+                                                </property>
+                                                <item>
+                                                    <property name="text">
+                                                        <string>None</string>
+                                                    </property>
+                                                </item>
+                                                <item>
+                                                    <property name="text">
+                                                        <string>Toggle cube</string>
+                                                    </property>
+                                                </item>
+                                                <item>
+                                                    <property name="text">
+                                                        <string>Previous desktop</string>
+                                                    </property>
+                                                </item>
+                                                <item>
+                                                    <property name="text">
+                                                        <string>Next desktop</string>
+                                                    </property>
+                                                </item>
+                                            </widget>
+                                        </item>
+                                        <item row="5" column="0">
+                                            <widget class="QLabel" name="edgeSideLabel">
+                                                <property name="text">
+                                                    <string>Screen edge:</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item row="5" column="1">
+                                            <widget class="QComboBox" name="kcfg_EdgeSide">
+                                                <property name="toolTip">
+                                                    <string>Edge or corner that triggers the action above; ignored while the action is None.</string>
+                                                </property>
+                                                <item>
+                                                    <property name="text">
+                                                        <string>Top</string>
+                                                    </property>
+                                                </item>
+                                                <item>
+                                                    <property name="text">
+                                                        <string>Bottom</string>
+                                                    </property>
+                                                </item>
+                                                <item>
+                                                    <property name="text">
+                                                        <string>Left</string>
+                                                    </property>
+                                                </item>
+                                                <item>
+                                                    <property name="text">
+                                                        <string>Right</string>
+                                                    </property>
+                                                </item>
+                                            </widget>
+                                        </item>
+                                        <item row="6" column="0" colspan="2">
+                                            <widget class="QCheckBox" name="kcfg_GesturesOn">
+                                                <property name="text">
+                                                    <string>Enable three-finger gestures</string>
+                                                </property>
+                                                <property name="toolTip">
+                                                    <string>Off avoids clashing with KWin's native gestures. On: swipe left/right switches desktops (or rotates one face while open), swipe up/down toggles the cube, pinch while open zooms in and out.</string>
                                                 </property>
                                             </widget>
                                         </item>
@@ -562,6 +750,32 @@
                                     </item>
                                     <item row="1" column="1">
                                         <widget class="KColorButton" name="kcfg_BackgroundColor" />
+                                    </item>
+                                    <item row="2" column="0">
+                                        <widget class="QLabel" name="bgSpinLabel">
+                                            <property name="text">
+                                                <string>Background rotation speed:</string>
+                                            </property>
+                                        </widget>
+                                    </item>
+                                    <item row="2" column="1">
+                                        <widget class="QDoubleSpinBox" name="kcfg_BackgroundSpin">
+                                            <property name="toolTip">
+                                                <string>Turns per 10 s. Applies to the 360 panorama, flat image and video; 0 keeps the background still.</string>
+                                            </property>
+                                            <property name="minimum">
+                                                <double>0.0</double>
+                                            </property>
+                                            <property name="maximum">
+                                                <double>5.0</double>
+                                            </property>
+                                            <property name="singleStep">
+                                                <double>0.05</double>
+                                            </property>
+                                            <property name="decimals">
+                                                <number>2</number>
+                                            </property>
+                                        </widget>
                                     </item>
                                 </layout>
                             </item>
@@ -982,12 +1196,179 @@
                                             </widget>
                                         </item>
                                         <item row="4" column="0" colspan="2">
+                                            <widget class="QCheckBox" name="kcfg_DesktopLabels">
+                                                <property name="text">
+                                                    <string>Show desktop names on faces</string>
+                                                </property>
+                                                <property name="toolTip">
+                                                    <string>Draw each desktop's name on its face; hidden far away or on LowQuality to keep the view light.</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item row="5" column="0">
+                                            <widget class="QLabel" name="desktopLabelPositionLabel">
+                                                <property name="text">
+                                                    <string>Desktop name position:</string>
+                                                </property>
+                                                <property name="toolTip">
+                                                    <string>Where the desktop name sits on its face: top edge, center or bottom edge.</string>
+                                                </property>
+                                                <property name="buddy">
+                                                    <cstring>kcfg_DesktopLabelPosition</cstring>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item row="5" column="1">
+                                            <widget class="QComboBox" name="kcfg_DesktopLabelPosition">
+                                                <property name="toolTip">
+                                                    <string>Where the desktop name sits on its face: top edge, center or bottom edge.</string>
+                                                </property>
+                                                <item>
+                                                    <property name="text">
+                                                        <string>Top</string>
+                                                    </property>
+                                                </item>
+                                                <item>
+                                                    <property name="text">
+                                                        <string>Center</string>
+                                                    </property>
+                                                </item>
+                                                <item>
+                                                    <property name="text">
+                                                        <string>Bottom</string>
+                                                    </property>
+                                                </item>
+                                            </widget>
+                                        </item>
+                                        <item row="6" column="0">
+                                            <widget class="QLabel" name="desktopLabelSizeLabel">
+                                                <property name="text">
+                                                    <string>Desktop name size:</string>
+                                                </property>
+                                                <property name="toolTip">
+                                                    <string>Percent of the default label and font size (50-300 %); kept readable and inside the face.</string>
+                                                </property>
+                                                <property name="buddy">
+                                                    <cstring>kcfg_DesktopLabelSize</cstring>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item row="6" column="1">
+                                            <widget class="QSpinBox" name="kcfg_DesktopLabelSize">
+                                                <property name="toolTip">
+                                                    <string>Percent of the default label and font size (50-300 %); kept readable and inside the face.</string>
+                                                </property>
+                                                <property name="minimum">
+                                                    <number>50</number>
+                                                </property>
+                                                <property name="maximum">
+                                                    <number>300</number>
+                                                </property>
+                                                <property name="singleStep">
+                                                    <number>10</number>
+                                                </property>
+                                                <property name="suffix">
+                                                    <string>%</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item row="7" column="0">
+                                            <widget class="QLabel" name="desktopLabelOpacityLabel">
+                                                <property name="text">
+                                                    <string>Desktop name opacity:</string>
+                                                </property>
+                                                <property name="toolTip">
+                                                    <string>Opacity of the desktop name (0-100 %); it still fades with its face and the distance LOD.</string>
+                                                </property>
+                                                <property name="buddy">
+                                                    <cstring>kcfg_DesktopLabelOpacity</cstring>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item row="7" column="1">
+                                            <widget class="QSpinBox" name="kcfg_DesktopLabelOpacity">
+                                                <property name="toolTip">
+                                                    <string>Opacity of the desktop name (0-100 %); it still fades with its face and the distance LOD.</string>
+                                                </property>
+                                                <property name="minimum">
+                                                    <number>0</number>
+                                                </property>
+                                                <property name="maximum">
+                                                    <number>100</number>
+                                                </property>
+                                                <property name="singleStep">
+                                                    <number>5</number>
+                                                </property>
+                                                <property name="suffix">
+                                                    <string>%</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item row="8" column="0" colspan="2">
                                             <widget class="QLabel" name="faceOpacityHint">
                                                 <property name="text">
                                                     <string>Fade time of the opacity change. Off keeps the rest opacity while the cube turns; background dimming is separate (Advanced).</string>
                                                 </property>
                                                 <property name="wordWrap">
                                                     <bool>true</bool>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                    </layout>
+                                </widget>
+                            </item>
+                            <item>
+                                <widget class="QGroupBox" name="overlayGroup">
+                                    <property name="title">
+                                        <string>Overlays</string>
+                                    </property>
+                                    <layout class="QFormLayout" name="overlayForm">
+                                        <item row="0" column="0" colspan="2">
+                                            <widget class="QCheckBox" name="kcfg_ReflectHull">
+                                                <property name="text">
+                                                    <string>Reflect the HDRI on floor and faces</string>
+                                                </property>
+                                                <property name="toolTip">
+                                                    <string>Fake exterior reflection on the floor, faces, caps and mirrored hull (no render-to-texture). Uses the background light probe, so it needs an image background.</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item row="1" column="0" colspan="2">
+                                            <widget class="QCheckBox" name="kcfg_SnowOverlay">
+                                                <property name="text">
+                                                    <string>Fullscreen snow overlay</string>
+                                                </property>
+                                                <property name="toolTip">
+                                                    <string>Falling snow over the cube and background, independent of the interior source. The count follows the screen size and halves on LowQuality.</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item row="2" column="0">
+                                            <widget class="QLabel" name="snowOverlayAmountLabel">
+                                                <property name="text">
+                                                    <string>Snowflake count:</string>
+                                                </property>
+                                                <property name="buddy">
+                                                    <cstring>kcfg_SnowOverlayAmount</cstring>
+                                                </property>
+                                                <property name="toolTip">
+                                                    <string>Requested snowflakes on screen (16-400); scaled for the screen size and halved on LowQuality.</string>
+                                                </property>
+                                            </widget>
+                                        </item>
+                                        <item row="2" column="1">
+                                            <widget class="QSpinBox" name="kcfg_SnowOverlayAmount">
+                                                <property name="toolTip">
+                                                    <string>Requested snowflakes on screen (16-400); scaled for the screen size and halved on LowQuality.</string>
+                                                </property>
+                                                <property name="minimum">
+                                                    <number>16</number>
+                                                </property>
+                                                <property name="maximum">
+                                                    <number>400</number>
+                                                </property>
+                                                <property name="singleStep">
+                                                    <number>8</number>
                                                 </property>
                                             </widget>
                                         </item>
@@ -2093,6 +2474,40 @@
                                                         </property>
                                                         <property name="toolTip">
                                                             <string>On: each window bends with its face surface (sphere, arc or fold). Off: flat on the plane tangent to its face.</string>
+                                                        </property>
+                                                    </widget>
+                                                </item>
+                                                <item row="2" column="0">
+                                                    <widget class="QLabel" name="windowWobbleLabel">
+                                                        <property name="text">
+                                                            <string>Window wobble:</string>
+                                                        </property>
+                                                    </widget>
+                                                </item>
+                                                <item row="2" column="1">
+                                                    <widget class="QCheckBox" name="kcfg_WindowWobble">
+                                                        <property name="text">
+                                                            <string>Gentle wobble on window layers</string>
+                                                        </property>
+                                                        <property name="toolTip">
+                                                            <string>Adds a tiny sinusoidal vertex wobble to layered window fronts and slabs; off keeps the exact previous material. Turns off far away and on LowQuality.</string>
+                                                        </property>
+                                                    </widget>
+                                                </item>
+                                                <item row="3" column="0">
+                                                    <widget class="QLabel" name="windowDragLabel">
+                                                        <property name="text">
+                                                            <string>Move windows between desktops:</string>
+                                                        </property>
+                                                    </widget>
+                                                </item>
+                                                <item row="3" column="1">
+                                                    <widget class="QCheckBox" name="kcfg_WindowDragMove">
+                                                        <property name="text">
+                                                            <string>Drag a window to another face</string>
+                                                        </property>
+                                                        <property name="toolTip">
+                                                            <string>Works with window layers on or off. In the cube, hold Ctrl and drag a window onto another face; in expo, drag it directly. The target face glows while hovered. Plain drag still orbits the camera in the cube and clicks still select faces.</string>
                                                         </property>
                                                     </widget>
                                                 </item>
@@ -3956,7 +4371,7 @@ echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</st
                                         <item>
                                             <widget class="QLabel" name="versionLabel">
                                                 <property name="text">
-                                                    <string notr="true">kube-effect 0.2.0</string>
+                                                    <string notr="true">kube-effect 0.2.1</string>
                                                 </property>
                                                 <property name="sizePolicy">
                                                     <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -4303,6 +4718,18 @@ echo QML_XHR_ALLOW_FILE_READ=1 &gt; ~/.config/environment.d/kube-effect.conf</st
             <sender>kcfg_WindowLayering</sender>
             <signal>toggled(bool)</signal>
             <receiver>kcfg_WindowLayerDeform</receiver>
+            <slot>setEnabled(bool)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_WindowLayering</sender>
+            <signal>toggled(bool)</signal>
+            <receiver>kcfg_WindowWobble</receiver>
+            <slot>setEnabled(bool)</slot>
+        </connection>
+        <connection>
+            <sender>kcfg_WindowLayering</sender>
+            <signal>toggled(bool)</signal>
+            <receiver>kcfg_WindowDragMove</receiver>
             <slot>setEnabled(bool)</slot>
         </connection>
         <connection>

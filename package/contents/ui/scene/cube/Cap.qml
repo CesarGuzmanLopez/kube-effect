@@ -55,6 +55,9 @@ Model {
   property int backgroundGradientStop: 50
   // Material opacity in 0..1 (Constants.capOpacity of the Int 0..100 key).
   property real opacityValue: 0.6
+  // ReflectHull: faint environment sheen from the scene light probe; off
+  // keeps the exact NoLighting material and props.
+  property bool reflectHull: false
   // Intrinsic picture sizes in SOURCE pixels, captured once before any clip:
   // an Image reports the CLIPPED size as its implicit size, so sourceClipRect
   // must never read that back.
@@ -99,7 +102,11 @@ Model {
   geometry: cap.mesh
   materials: [
     PrincipledMaterial {
-      lighting: PrincipledMaterial.NoLighting
+      // ReflectHull on: fake environment specular (no RTT) through the light
+      // probe; off keeps NoLighting untouched.
+      lighting: cap.reflectHull ? PrincipledMaterial.FragmentLighting : PrincipledMaterial.NoLighting
+      metalness: cap.reflectHull ? 0.08 : 0.0
+      roughness: cap.reflectHull ? 0.35 : 0.5
       cullMode: Material.NoCulling
       alphaMode: cap.opacityValue >= 0.99 ? PrincipledMaterial.Mask : PrincipledMaterial.Blend
       alphaCutoff: 0.5

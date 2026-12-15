@@ -65,6 +65,9 @@ Node {
   property real cylinderRadius: 0
   property bool starPoint: false
   property real starAngle: 0
+  // WindowWobble gate (LOD + flag, resolved in Cube) and the shared clock.
+  property bool wobbleActive: false
+  property real wobbleTime: 0
   // Set by the first bent quad whose patch fails to load: one journal line
   // per face, quads fall back to the flat quad.
   property bool bendWarned: false
@@ -96,8 +99,21 @@ Node {
     Qt.callLater(root.flushOrderRefresh);
   }
 
+  function clearOrder() {
+    // Empty maps are new identities: the grab binding re-filters every window
+    // in the SAME frame, so no hole survives when layering turns off or expo
+    // flattens the faces into the grid.
+    root.orderById = {};
+    root.layeredIds = {};
+    root.revision += 1;
+  }
+
   function flushOrderRefresh() {
     root.orderRefreshPending = false;
+    if (!root.active) {
+      root.clearOrder();
+      return;
+    }
     // Derived from the live delegates: a recycled row cannot strand its old
     // id or delete an entry another delegate registered.
     const next = {};
@@ -120,6 +136,17 @@ Node {
       next[id] = true;
     }
     root.layeredIds = next;
+  }
+
+  // Leaving active (flag off, LOD drop, expo/unfold/Burn) drops the quad map
+  // and releases every id from the grab immediately; a stale layeredIds map
+  // would leave holes in DesktopView and hide the flat windows in expo.
+  onActiveChanged: {
+    if (root.active === true) {
+      root.scheduleOrderRefresh();
+    } else {
+      root.clearOrder();
+    }
   }
 
   // Row centre in face px (Y flipped like the texture), the one formula for

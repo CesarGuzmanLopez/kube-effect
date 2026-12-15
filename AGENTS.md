@@ -377,14 +377,16 @@ nombres/orden/índices y un solo juego de resolvers alimenta ambos lados.
 - **Suelo** (`floorGeometry.js` es la fuente única): el plano queda
   `FloorDistance` px bajo `-wallHalfHeight` (mínimo 1 px); `FloorSize`
   escala la huella (mínimo 100 %). El espejo comparte la malla real de tapas y
-  nunca sobresale del tapete. `tankFootprint`: disco en tambor/globo (el del
+  nunca sobresale del tapete; su `Interior` copia (`lodBias: 1`) gatea
+  `sceneActive` por el `detailLevel` del líder (`< 2`), no por el suyo (que
+  ya incluye el `lodBias`). `tankFootprint`: disco en tambor/globo (el del
   globo encogido por `GLOBE_TANK_INSET` 0.985), engranaje 2N en plegado,
   polígono 2N en punta.
 - **`Cube.wallRadius`/`wallHalfHeight`** (`wallGeometry.js`) son la única
   fuente de tamaño del interior; agua, lecho, flora, burbujas, peces, nieve y
   luces solo leen esos dos (más la banda del globo).
 - **Agua Atlantis**: la ondulación corre en el vertex shader del
-  `CustomMaterial` (`waveTime`, tres escalas de ola —grande/media/detalle—
+  `CustomMaterial` (`waveTime`, tres escalas de ola (grande/media/detalle)
   y tope de amplitud de `atlantisWater.js`: 30 % de la columna escalado y
   capado a min(8 % de la columna, 20 % del hueco hasta la tapa), con
   fábrica `AtlantisWaveAmplitude=15`); el vertex escribe `POSITION` (sin
@@ -421,6 +423,17 @@ nombres/orden/índices y un solo juego de resolvers alimenta ambos lados.
   `CAMERA_ZOOM_STEP` (0.85^pasos en el zoom). Mantener las teclas cuenta como
   giro (`turning` incluye `keyDriving`): caras y capas se atenúan y el fondo
   se oscurece como con el arrastre, y vuelven a opacas al soltar o cancelar.
+- **Transparencia al girar** (`RotationTransparency`, Bool, fábrica true): OFF
+  mantiene la opacidad de reposo durante el giro (caras en `FaceOpacity`,
+  capas de ventana en `1`) en vez de `FaceRotationOpacity` /
+  `WindowLayerRotationOpacity`; en Star las caras van al 100 % siempre (el
+  contrato anti-sorting: una atenuación transparente haría que QtQuick3D
+  ordene por objeto y parpadee al girar) y no les afecta. El oscurecido del
+  fondo (`DimWhileRotating`) es independiente y sigue aplicando. Se resuelve
+  una vez en `ScreenView` (excepción declarada en
+  `check-config-owners.py`); el checkbox *Semi-transparent while rotating*
+  de Apariencia deshabilita los spins de opacidad de rotación cuando está
+  apagado.
 
 Defaults de fábrica relevantes (fuente única: `main.xml`): forma Polygon;
 `Background=Image` con `SkyBox` vacío → HDRI incluido;
@@ -430,7 +443,8 @@ Defaults de fábrica relevantes (fuente única: `main.xml`): forma Polygon;
 `Floor=true` con `FloorOpacity=0` (espejo
 puro); `WindowLayering=false`, `WindowLayerDeform=true`,
 `WindowLayerPlateOpacity=0`; `FaceOpacity=1`,
-`FaceRotationOpacity`/`WindowLayerRotationOpacity=0.3`;
+`FaceRotationOpacity`/`WindowLayerRotationOpacity=0.3`,
+`RotationTransparency=true`;
 `CapTopOpacity`/`CapBottomOpacity=60`; `InteriorSpin=false`,
 `InteriorSource=Atlantis`, `ModelExample=Fox`, `ModelScale=0.8`,
 `AtlantisFishCount=7`, `AtlantisFishSize=9`, `AtlantisFishSpeed=1.0`,

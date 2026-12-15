@@ -129,21 +129,22 @@ click elsewhere closes it.
 
 ## Options
 
-*System Settings → Desktop Effects → Kube Effect*: 6 tabs, 107 settings, 6
+*System Settings → Desktop Effects → Kube Effect*: 6 tabs, 113 settings, 6
 languages.
 
 | Tab | What you set |
 |---|---|
 | General | Shape, geometry, screen, quality, mouse inversion, shortcut |
 | Background | Colour, gradient, image or 360° video; mapping, fit, rotation |
-| Appearance | Face opacity, caps, floor and reflection |
+| Appearance | Face opacity, semi-transparency while rotating, caps, floor and reflection |
 | Windows | 3D window layers (surface-following or flat) |
 | Interior | Source (aquarium, snow globe, model, image, torus), placement |
 | Advanced | Dim, diagnostics, dependencies, animated-models env command |
 
 Factory: polygon shape, the included studio HDRI on the hull, the Atlantis
 aquarium with the bundled .glb models, mirror floor, caps on,
-3D window layers off, faces opaque at rest and at 0.3 while turning.
+3D window layers off, faces opaque at rest and semi-transparent (0.3) while
+turning (RotationTransparency on).
 
 ## Features
 
@@ -168,7 +169,8 @@ aquarium with the bundled .glb models, mirror floor, caps on,
   they are. The *Background* choice is optional continuity with the hull,
   never the default.
 - **Floor mirror**: opacity 0 is a pure mirror, 100 a solid mat; IOR sets
-  reflection strength; pick which parts reflect.
+  reflection strength; pick which parts reflect (3D window layers reflect
+  only with window layers on).
 - **Window layers** (*Windows* tab): each window floats in front of its face
   and bends with it by default (a curved patch on the sphere, the cylinder
   arc, or two halves over the star fold); it stays flat on the tangent plane

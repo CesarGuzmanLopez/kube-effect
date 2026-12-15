@@ -8,7 +8,8 @@ import QtQuick
 import "../../domain/common/constants/presets.js" as Presets
 
 // User preset overlay: one JSON file per name under `folder`, holding the
-// eight solid keys (see parseUserPreset in presets.js). Parsed once and shared
+// eight core overlay keys plus optional extended keys (see parseUserPreset in
+// presets.js). Parsed once and shared
 // by every output; a missing or broken file - or the file-read gate - falls
 // back to the factory Preset with ONE kube-effect warning. Reads happen on
 // name change and on each activation, so an edited file needs no restart.

@@ -3,12 +3,12 @@
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick3D
-import org.kde.kwin as KWinComponents
 
 import "../../domain/common/geometry/layerGeometry.js" as LayerGeometry
-import "../cube"
 
 // qmllint: face is CubeFace and win a KWin Window at runtime; the QObject
 // base types and the qmltypes-less KWin module hide those members.
@@ -124,8 +124,8 @@ Model {
   readonly property real fgW: quad.frameDim("width")
   readonly property real fgH: quad.frameDim("height")
   // Thumbnail item explicit vs implicit size: the HUD prints both.
-  readonly property size itemSize: Qt.size(thumbItem.width, thumbItem.height)
-  readonly property size implicitSize: Qt.size(thumbItem.implicitWidth, thumbItem.implicitHeight)
+  readonly property size itemSize: quad.captureTexture.itemSize
+  readonly property size implicitSize: quad.captureTexture.implicitSize
   readonly property var formulaBox: win !== null && win.width > 0 && win.height > 0 ? LayerGeometry.visibleSubRect(win.width, win.height, quad.fgW, quad.fgH) : null
   readonly property bool seamActive: face.bboxProbe !== null && face.bboxProbe !== undefined
   readonly property bool bboxMeasured: bbox !== null && bbox !== undefined && !bboxFailed
@@ -143,8 +143,9 @@ Model {
   // binding reads it.
   property var trackedId: null
   // Face desktop re-exposed for picking: a click on a quad selects its
-  // face's desktop.
+  // face's desktop. window is the KWin Window of the hit for WindowDragMove.
   readonly property QtObject desktop: face.desktop
+  readonly property QtObject window: quad.win
   // immediate: on activation the id must reach the face map before the first
   // paint, else the window jumps from flat to the ladder. Stacking changes
   // keep the deferred refresh.
@@ -260,217 +261,55 @@ Model {
       item.thickness = Qt.binding(() => quad.slabThickness);
     }
   }
-  // One material: unlit capture, two-sided (a flat quad from behind is the
-  // same window), cropped to the visible body. Its baseColorMap is the ONE
-  // Texture per layer: the slab walls share the same object and supply their
-  // own UVs (see SlabWall).
-  property PrincipledMaterial frontMat: PrincipledMaterial {
-    lighting: PrincipledMaterial.NoLighting
-    cullMode: Material.NoCulling
-    // Mask at layerOpacity >= 0.99 (depth writes settle the overlap), below
-    // that Blend with the fade.
-    alphaMode: quad.face.layerOpacity < 0.99 ? PrincipledMaterial.Blend : PrincipledMaterial.Mask
-    // Pinned explicitly: never rely on a Qt default moving the edge.
-    alphaCutoff: 0.5
-    opacity: quad.face.layerOpacity
-    baseColorMap: Texture {
-      // Crop normalised to the Texture transform (identity while
-      // pending/failed/full); bboxToUv flips V for the bottom-left origin.
-      positionU: quad.cropped ? quad.texUv.u0 : 0
-      scaleU: quad.cropped ? quad.texUv.su : 1
-      positionV: quad.cropped ? quad.texUv.v0 : 0
-      scaleV: quad.cropped ? quad.texUv.sv : 1
-      // One WindowThumbnail per layer.
-      // Diagnostic green border and purple X ride inside the capture item so
-      // they bend with the quad; the texUv crop may cut them when decoration
-      // margins are cropped away.
-      sourceItem: Item {
-        id: thumbWrap
-        width: quad.win !== null && quad.win.width > 0 ? quad.win.width : 1
-        height: quad.win !== null && quad.win.height > 0 ? quad.win.height : 1
-
-        KWinComponents.WindowThumbnail {
-          id: thumbItem
-          anchors.fill: parent
-          wId: quad.showLayer && quad.win !== null ? quad.win.internalId : ""
-        }
-
-        Rectangle {
-          anchors.fill: parent
-          color: "transparent"
-          border.color: "#00ff00"
-          border.width: 2
-          visible: quad.face.diagnosticFrame === true
-          z: 1
-        }
-
-        Rectangle {
-          anchors.centerIn: parent
-          width: Math.sqrt(parent.width * parent.width + parent.height * parent.height)
-          height: 2
-          color: "#800080"
-          rotation: Math.atan2(parent.height, parent.width) * 180 / Math.PI
-          visible: quad.face.diagnosticFrame === true
-          z: 2
-        }
-
-        Rectangle {
-          anchors.centerIn: parent
-          width: Math.sqrt(parent.width * parent.width + parent.height * parent.height)
-          height: 2
-          color: "#800080"
-          rotation: -Math.atan2(parent.height, parent.width) * 180 / Math.PI
-          visible: quad.face.diagnosticFrame === true
-          z: 2
-        }
-      }
-    }
+  // ONE capture Texture per layer (sourceItem + crop); the normal material,
+  // the slab walls and the optional wobble material share this object.
+  property LayerCaptureTexture captureTexture: LayerCaptureTexture {
+    win: quad.win
+    showLayer: quad.showLayer
+    cropped: quad.cropped
+    texUv: quad.texUv
+    diagnosticFrame: quad.face.diagnosticFrame === true
+    onResized: quad.scheduleMeasure()
   }
-  materials: [quad.frontMat]
-  // Flat edge tint of a bent slab (WindowLayerEdgeColorOn): unlit and
-  // two-sided like the folded SlabWall, so the rim reads as the same edge.
-  property PrincipledMaterial edgeMat: PrincipledMaterial {
-    lighting: PrincipledMaterial.NoLighting
-    cullMode: Material.NoCulling
-    // Always Blend: the edge never masks (see SlabWall's alpha rule).
-    alphaMode: PrincipledMaterial.Blend
-    // The solid-edge switch: writing depth on a blended surface can reorder
-    // quads stacked very close and can hide floor-mirror content, so it stays
-    // a switch (WindowLayerEdgeSolid, factory on).
-    depthDrawMode: quad.edgeDepthWrite ? Material.AlwaysDepthDraw : Material.OpaqueOnlyDepthDraw
-    opacity: quad.face.layerOpacity
-    baseColor: quad.edgeColor
+  // The materials live in LayerQuadMaterials; the root keeps the public
+  // aliases used by the slab and the floor mirror.
+  readonly property bool wobbleOn: face.wobbleActive === true
+  property LayerQuadMaterials quadMaterials: LayerQuadMaterials {
+    creationParent: quad
+    captureTexture: quad.captureTexture
+    wobbleOn: quad.wobbleOn
+    wobbleTime: quad.face.wobbleTime
+    layerOpacity: quad.face.layerOpacity
+    cropped: quad.cropped
+    texUv: quad.texUv
+    edgeColor: quad.edgeColor
+    edgeDepthWrite: quad.edgeDepthWrite
   }
-  // Bent rim material when the edge keeps the capture: the front cover's
-  // texture and the same window opacity, but always Blend so the boundary
-  // loop samples the border without a cutoff punching holes.
-  property PrincipledMaterial rimMat: PrincipledMaterial {
-    lighting: PrincipledMaterial.NoLighting
-    cullMode: Material.NoCulling
-    alphaMode: PrincipledMaterial.Blend
-    // Same depth rule as the flat walls (see edgeMat).
-    depthDrawMode: quad.edgeDepthWrite ? Material.AlwaysDepthDraw : Material.OpaqueOnlyDepthDraw
-    opacity: quad.face.layerOpacity
-    baseColorMap: quad.frontMat.baseColorMap
-  }
+  readonly property PrincipledMaterial frontMat: quad.quadMaterials.frontMat
+  readonly property Material coverMaterial: quad.quadMaterials.coverMaterial
+  readonly property PrincipledMaterial edgeMat: quad.quadMaterials.edgeMat
+  readonly property PrincipledMaterial rimMat: quad.quadMaterials.rimMat
+  materials: [quad.coverMaterial]
 
-  // Slab front cover of a FLAT quad: the root is the rear cover; this copy
-  // rides the slab depth in front of it (the root keeps z scale 1 on the
-  // plane, so local z is px). Same material and pick identity as the rear. A
-  // bent quad uses the patch-shaped cover below instead.
-  Model {
-    property QtObject desktop: quad.desktop
-
-    visible: quad.slabOn && !quad.bent
-    source: "#Rectangle"
-    position: Qt.vector3d(0, 0, quad.slabThickness)
-    scale: Qt.vector3d(1, 1, 1)
-    pickable: true
-    castsShadows: false
-    receivesShadows: false
-    materials: [quad.frontMat]
-  }
-
-  // Bent slab front cover: the patch pushed out along its own normals, so it
-  // keeps the curve of the rear cover without a new UV frame (same capture,
-  // same material).
-  Model {
-    property QtObject desktop: quad.desktop
-
-    visible: quad.slabOn && quad.bent && quad.slabFrontGeometry !== null
-    source: ""
-    geometry: quad.slabFrontGeometry
-    scale: Qt.vector3d(1, 1, 1)
-    pickable: true
-    castsShadows: false
-    receivesShadows: false
-    materials: [quad.frontMat]
-  }
-
-  // Bent slab edge walls: the boundary loop of the patch extruded along the
-  // vertex normals (no corners to fold, so the four SlabWall rectangles below
-  // stay flat-only). Same edge treatment as those: the folded capture stripe
-  // over rimMat (Blend always, never the covers' Mask), or one flat edge
-  // colour through edgeMat.
-  Model {
-    property QtObject desktop: quad.desktop
-
-    visible: quad.slabOn && quad.bent && quad.slabRimGeometry !== null
-    source: ""
-    geometry: quad.slabRimGeometry
-    scale: Qt.vector3d(1, 1, 1)
-    pickable: true
-    castsShadows: false
-    receivesShadows: false
-    materials: [quad.edgeColorOn ? quad.edgeMat : quad.rimMat]
-  }
-
-  SlabWall {
-    edge: "left"
-    visible: quad.slabOn && !quad.bent
-    solidColor: quad.edgeColorOn
-    depthWrite: quad.edgeDepthWrite
-    captureTexture: quad.frontMat.baseColorMap
+  LayerQuadSlab {
+    id: slab
+    desktop: quad.desktop
+    window: quad.win
+    slabOn: quad.slabOn
+    bent: quad.bent
+    slabThickness: quad.slabThickness
+    edgeColorOn: quad.edgeColorOn
+    edgeColor: quad.edgeColor
+    edgeDepthWrite: quad.edgeDepthWrite
+    layerOpacity: quad.face.layerOpacity
+    captureTexture: quad.captureTexture
     faceWidth: quad.win !== null && quad.win.width > 0 ? quad.win.width : 0
     faceHeight: quad.win !== null && quad.win.height > 0 ? quad.win.height : 0
-    thickness: quad.slabThickness
-    desktop: quad.desktop
-    wallPickable: true
-    materialOpacity: quad.face.layerOpacity
-    materialColor: quad.edgeColorOn ? quad.edgeColor : "#8c8c8c"
-    materialAlphaMode: PrincipledMaterial.Blend
-    materialCullMode: Material.NoCulling
-  }
-
-  SlabWall {
-    edge: "right"
-    visible: quad.slabOn && !quad.bent
-    solidColor: quad.edgeColorOn
-    depthWrite: quad.edgeDepthWrite
-    captureTexture: quad.frontMat.baseColorMap
-    faceWidth: quad.win !== null && quad.win.width > 0 ? quad.win.width : 0
-    faceHeight: quad.win !== null && quad.win.height > 0 ? quad.win.height : 0
-    thickness: quad.slabThickness
-    desktop: quad.desktop
-    wallPickable: true
-    materialOpacity: quad.face.layerOpacity
-    materialColor: quad.edgeColorOn ? quad.edgeColor : "#8c8c8c"
-    materialAlphaMode: PrincipledMaterial.Blend
-    materialCullMode: Material.NoCulling
-  }
-
-  SlabWall {
-    edge: "top"
-    visible: quad.slabOn && !quad.bent
-    solidColor: quad.edgeColorOn
-    depthWrite: quad.edgeDepthWrite
-    captureTexture: quad.frontMat.baseColorMap
-    faceWidth: quad.win !== null && quad.win.width > 0 ? quad.win.width : 0
-    faceHeight: quad.win !== null && quad.win.height > 0 ? quad.win.height : 0
-    thickness: quad.slabThickness
-    desktop: quad.desktop
-    wallPickable: true
-    materialOpacity: quad.face.layerOpacity
-    materialColor: quad.edgeColorOn ? quad.edgeColor : "#8c8c8c"
-    materialAlphaMode: PrincipledMaterial.Blend
-    materialCullMode: Material.NoCulling
-  }
-
-  SlabWall {
-    edge: "bottom"
-    visible: quad.slabOn && !quad.bent
-    solidColor: quad.edgeColorOn
-    depthWrite: quad.edgeDepthWrite
-    captureTexture: quad.frontMat.baseColorMap
-    faceWidth: quad.win !== null && quad.win.width > 0 ? quad.win.width : 0
-    faceHeight: quad.win !== null && quad.win.height > 0 ? quad.win.height : 0
-    thickness: quad.slabThickness
-    desktop: quad.desktop
-    wallPickable: true
-    materialOpacity: quad.face.layerOpacity
-    materialColor: quad.edgeColorOn ? quad.edgeColor : "#8c8c8c"
-    materialAlphaMode: PrincipledMaterial.Blend
-    materialCullMode: Material.NoCulling
+    slabFrontGeometry: quad.slabFrontGeometry
+    slabRimGeometry: quad.slabRimGeometry
+    coverMaterial: quad.coverMaterial
+    edgeMat: quad.edgeMat
+    rimMat: quad.rimMat
   }
 
   Connections {
@@ -481,20 +320,6 @@ Model {
     }
     // Every resize that matters reaches the capture item through width/height,
     // so frameGeometry needs no handler.
-  }
-
-  // Resize re-arms the seam; a no-op at runtime, where the formula path has no
-  // state.
-  Connections {
-    target: thumbItem
-
-    function onWidthChanged() {
-      quad.scheduleMeasure();
-    }
-
-    function onHeightChanged() {
-      quad.scheduleMeasure();
-    }
   }
 
   // A recycled row points at another window: re-pin the id and mark the face

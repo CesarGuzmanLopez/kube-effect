@@ -105,13 +105,21 @@ function presetPick(preset, key, raw) {
 
 // --- user presets -----------------------------------------------------------
 // One JSON file per name under ${XDG_DATA_HOME}/kwin/effects/kube-effect/
-// presets, holding exactly the eight overlay keys with numeric/bool values
-// (enum names already resolved to their kwinrc index). The script
-// scripts/kube-preset.sh writes them; the effect only reads.
-
+// presets. Contract: the eight core overlay keys below are the required
+// overlay (old 8-key files stay valid and factory presets keep exactly those
+// eight keys), and any subset of the optional extended keys may be present.
+// Values are numeric/bool (enums as their kwinrc index). Unknown keys are
+// ignored and a missing/garbage value is dropped so the factory/manual layer
+// answers it; numbers are left raw for the existing resolvers to clamp after
+// resolvePreset. The script scripts/kube-preset.sh writes and validates them;
+// the effect only reads.
 const USER_PRESET_KEYS = ["Shape", "CubeFaceDisplacement", "DistanceFactor", "CapTop", "CapBottom", "Background", "InteriorSource", "Floor"];
-const USER_PRESET_NUMBERS = ["Shape", "CubeFaceDisplacement", "DistanceFactor", "Background", "InteriorSource"];
-const USER_PRESET_BOOLS = ["CapTop", "CapBottom", "Floor"];
+const USER_PRESET_REQUIRED_KEYS = USER_PRESET_KEYS;
+const USER_PRESET_OPTIONAL_KEYS = ["Transition", "Fisheye", "BackgroundSpin", "DesktopLabels", "DesktopLabelPosition", "DesktopLabelSize", "DesktopLabelOpacity", "UnfoldOnOpen", "SnowOverlay", "SnowOverlayAmount", "ReflectHull", "WindowWobble", "WindowDragMove", "WallMode", "DragInertia", "WheelRotate", "MultiScreen"];
+const USER_PRESET_NUMBERS = ["Shape", "CubeFaceDisplacement", "DistanceFactor", "Background", "InteriorSource", "Transition", "BackgroundSpin", "DesktopLabelPosition", "DesktopLabelSize", "DesktopLabelOpacity", "SnowOverlayAmount"];
+const USER_PRESET_BOOLS = ["CapTop", "CapBottom", "Floor", "Fisheye", "DesktopLabels", "UnfoldOnOpen", "SnowOverlay", "ReflectHull", "WindowWobble", "WindowDragMove", "WallMode", "DragInertia", "WheelRotate", "MultiScreen"];
+const USER_PRESET_OPTIONAL_NUMBERS = ["Transition", "BackgroundSpin", "DesktopLabelPosition", "DesktopLabelSize", "DesktopLabelOpacity", "SnowOverlayAmount"];
+const USER_PRESET_OPTIONAL_BOOLS = ["Fisheye", "DesktopLabels", "UnfoldOnOpen", "SnowOverlay", "ReflectHull", "WindowWobble", "WindowDragMove", "WallMode", "DragInertia", "WheelRotate", "MultiScreen"];
 // A preset is a handful of keys: anything bigger is not one.
 const USER_PRESET_MAX_BYTES = 65536;
 
@@ -170,10 +178,11 @@ function userPresetBool(value) {
   return null;
 }
 
-// Defensive read of one preset file: only the eight known keys survive (an
-// unknown one can never reach the scene), a missing or garbage key is DROPPED
-// so the factory/manual layer answers it, and the numbers are left raw for the
-// existing resolvers to clamp. Returns {ok, values, error}.
+// Defensive read of one preset file: only the known core+optional keys
+// survive (an unknown one can never reach the scene), a missing or garbage key
+// is DROPPED so the factory/manual layer answers it, and the numbers are left
+// raw for the existing resolvers to clamp after resolvePreset. Returns
+// {ok, values, error}.
 function parseUserPreset(text) {
   if (typeof text !== "string" || text.trim().length === 0) {
     return { ok: false, values: null, error: "empty file" };
@@ -191,7 +200,8 @@ function parseUserPreset(text) {
     return { ok: false, values: null, error: "the top level must be a JSON object" };
   }
   const values = {};
-  for (const key of USER_PRESET_KEYS) {
+  const knownKeys = USER_PRESET_KEYS.concat(USER_PRESET_OPTIONAL_KEYS);
+  for (const key of knownKeys) {
     const raw = data[key];
     if (raw === undefined) {
       continue;
@@ -211,6 +221,8 @@ function parseUserPreset(text) {
 
 // Layering: a key from the user file wins, then the factory preset table,
 // then the manual KCM value. userValues may be null (no file) or partial.
+// Factory tables only set the eight core keys, so an optional key resolves
+// user > manual (presetPick passes the manual value through untouched).
 function resolvePreset(userValues, factoryPreset, key, raw) {
   if (userValues !== null && userValues !== undefined) {
     const value = userValues[key];

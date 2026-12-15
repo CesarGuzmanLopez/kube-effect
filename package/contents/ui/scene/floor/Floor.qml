@@ -27,6 +27,14 @@ Model {
   property var colorRaw: null
   property var iorRaw: null
   property var opacityRaw: null
+  // Expo/Unfold/Fold/Burn hide the floor plate (and its mirror) while the
+  // flat grid / moving faces show.
+  property bool expoHidden: false
+  // Glide transition opacity for the whole solid (1 at rest, 0..1 fading).
+  property real opacityFactor: 1
+  // ReflectHull: fake exterior environment reflection (no RTT) through the
+  // SceneEnvironment light probe; off keeps the current material untouched.
+  property bool reflectHull: false
 
   readonly property real distance: Constants.floorDistance(distanceRaw)
   readonly property real sizePercent: Constants.floorSizePercent(sizeRaw)
@@ -72,7 +80,7 @@ Model {
     }
   }
   readonly property var floorMesh: floorMeshLoader.status === Loader.Ready && floorMeshLoader.item !== null && floorMeshLoader.item !== undefined ? floorMeshLoader.item.mesh : null // qmllint disable missing-property
-  visible: floor.floorOn && floor.radius > 0 && floor.floorMesh !== null && solid.floorCameraY > planeY + 40 // qmllint disable missing-property
+  visible: floor.floorOn && !floor.expoHidden && floor.opacityFactor > 0.001 && floor.radius > 0 && floor.floorMesh !== null && solid.floorCameraY > planeY + 40 // qmllint disable missing-property
   source: ""
   geometry: floor.floorMesh
   // qmllint enable missing-property
@@ -84,10 +92,34 @@ Model {
   // the mat colour rides on top. NoLighting: the reflection is geometry.
   PrincipledMaterial {
     id: floorMaterial
-    baseColor: Qt.rgba(floor.floorColor.r, floor.floorColor.g, floor.floorColor.b, floor.floorAlpha)
+    baseColor: Qt.rgba(floor.floorColor.r, floor.floorColor.g, floor.floorColor.b, floor.floorAlpha * floor.opacityFactor)
     lighting: PrincipledMaterial.NoLighting
     cullMode: Material.NoCulling
     alphaMode: PrincipledMaterial.Blend
+  }
+
+  // ReflectHull fake environment sheen: a second shell over the same plate
+  // sampling the HDRI light probe. No render-to-texture: metalness and
+  // roughness come from FloorIOR (clamped in constants/floor.js). It exists
+  // only while the flag and its probe are on; off creates no extra draw.
+  Model {
+    id: hullReflection
+    visible: floor.reflectHull && floor.visible && floor.floorMesh !== null // qmllint disable missing-property
+    source: ""
+    geometry: floor.floorMesh // qmllint disable missing-property
+    position: Qt.vector3d(0, 0.5, 0)
+    pickable: false
+    castsShadows: false
+    receivesShadows: false
+    materials: PrincipledMaterial {
+      lighting: PrincipledMaterial.FragmentLighting
+      cullMode: Material.NoCulling
+      alphaMode: PrincipledMaterial.Blend
+      baseColor: Qt.rgba(0.55, 0.6, 0.7, 1)
+      metalness: Constants.reflectHullMetalness(floor.ior)
+      roughness: Constants.reflectHullRoughness(floor.ior)
+      opacity: 0.35 * floor.opacityFactor
+    }
   }
 
   // QColor from the KCM or a hand-edited string; resolve through a color-typed

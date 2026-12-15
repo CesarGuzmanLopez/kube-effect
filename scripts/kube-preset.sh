@@ -4,184 +4,35 @@
 #
 # kube-preset - presets de usuario de Kube Effect.
 #
-# Un preset de usuario es un JSON con las ocho claves que el efecto resuelve
-# antes que el preset de fábrica (Shape, CubeFaceDisplacement, DistanceFactor,
-# CapTop, CapBottom, Background, InteriorSource, Floor), en valores numéricos
-# o booleanos (los enums como índice de kwinrc). Vive en
+# Un preset de usuario es un JSON con las ocho claves núcleo que el efecto
+# resuelve antes que el preset de fábrica (Shape, CubeFaceDisplacement,
+# DistanceFactor, CapTop, CapBottom, Background, InteriorSource, Floor), en
+# valores numéricos o booleanos (los enums como índice de kwinrc), y
+# opcionalmente cualquier subconjunto de claves extendidas (Transition,
+# Fisheye, BackgroundSpin, DesktopLabels, DesktopLabelPosition,
+# DesktopLabelSize, DesktopLabelOpacity, UnfoldOnOpen, SnowOverlay,
+# SnowOverlayAmount, ReflectHull, WindowWobble, WindowDragMove, WallMode,
+# DragInertia, WheelRotate, MultiScreen). Los archivos antiguos de solo ocho
+# claves siguen siendo válidos. Vive en
 #   ${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/<nombre>.json
 # El efecto lo lee cada vez que se abre (necesita QML_XHR_ALLOW_FILE_READ=1 en
 # el entorno de la sesión, igual que los modelos .glb del usuario).
 set -u
 
 PROG=${0##*/}
-SCRIPT_DIR=$(cd -- "$(dirname -- "$0")" && pwd) || exit 1
+SCRIPT_DIR=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")" && pwd) || exit 1
+LIB_DIR="$SCRIPT_DIR/lib"
 CONFIG=${KUBE_EFFECT_CONFIG:-"$SCRIPT_DIR/../package/contents/config/main.xml"}
 PRESET_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/kwin/effects/kube-effect/presets"
 GROUP=Effect-kube-effect
 ENTRY=PresetName
 
-# main.xml is the single source of the eight keys: their KConfigXT type and
-# default. Python only parses XML/JSON and coerces; the KDE tools do the I/O.
+# main.xml is the single source of the keys: their KConfigXT type and
+# default. The eight core keys are required; the extended keys are optional
+# and may appear as any subset in a file. Python only parses XML/JSON and
+# coerces; the KDE tools do the I/O.
 helper() {
-  python3 - "$CONFIG" "$@" <<'PY'
-import json
-import sys
-import xml.etree.ElementTree as ET
-
-NS = "{http://www.kde.org/standards/kcfg/1.0}"
-KEYS = ["Shape", "CubeFaceDisplacement", "DistanceFactor", "CapTop", "CapBottom", "Background", "InteriorSource", "Floor"]
-INT_TYPES = ("Enum", "Int")
-
-
-def fail(message):
-    print("kube-preset: " + message, file=sys.stderr)
-    raise SystemExit(1)
-
-
-def read_entries(config):
-    try:
-        root = ET.parse(config).getroot()
-    except OSError as error:
-        fail("no se pudo leer " + config + ": " + str(error))
-    found = {}
-    for node in root.iter(NS + "entry"):
-        name = node.get("name")
-        if name in KEYS:
-            found[name] = {
-                "type": node.get("type"),
-                "choices": [choice.get("name") for choice in node.iter(NS + "choice")],
-                "default": (node.findtext(NS + "default") or "").strip(),
-            }
-    missing = [key for key in KEYS if key not in found]
-    if missing:
-        fail(config + ": faltan las claves " + ", ".join(missing))
-    return found
-
-
-def default_value(info, key):
-    kind = info["type"]
-    if kind == "Enum":
-        if info["default"] not in info["choices"]:
-            fail("main.xml " + key + ": default '" + info["default"] + "' no es una opción")
-        return info["choices"].index(info["default"])
-    if kind == "Bool":
-        return info["default"].lower() == "true"
-    try:
-        return int(float(info["default"])) if kind == "Int" else float(info["default"])
-    except ValueError:
-        fail("main.xml " + key + ": default no numérico")
-
-
-def default_text(info, key):
-    value = default_value(info, key)
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    return str(value)
-
-
-def coerce(info, raw):
-    kind = info["type"]
-    text = str(raw).strip()
-    if kind == "Bool":
-        lowered = text.lower()
-        if lowered in ("true", "1"):
-            return True
-        if lowered in ("false", "0"):
-            return False
-        return None
-    try:
-        number = float(text)
-    except ValueError:
-        return None
-    if kind in INT_TYPES:
-        return int(number) if number.is_integer() else None
-    return number
-
-
-def mode_defaults(config):
-    entries = read_entries(config)
-    for key in KEYS:
-        info = entries[key]
-        print(key + "\t" + info["type"] + "\t" + default_text(info, key))
-
-
-def mode_write(config, path):
-    entries = read_entries(config)
-    values = {}
-    with open(path, encoding="utf-8") as handle:
-        for line in handle:
-            line = line.rstrip("\n")
-            if "=" not in line:
-                continue
-            key, raw = line.split("=", 1)
-            if key not in entries:
-                continue
-            value = coerce(entries[key], raw)
-            if value is not None:
-                values[key] = value
-    # Every key ships: an incomplete file would silently leave layer holes.
-    ordered = {key: values.get(key, default_value(entries[key], key)) for key in KEYS}
-    json.dump(ordered, sys.stdout, indent=2, ensure_ascii=False)
-    sys.stdout.write("\n")
-
-
-def mode_validate(config, path):
-    entries = read_entries(config)
-    try:
-        with open(path, encoding="utf-8") as handle:
-            data = json.load(handle)
-    except OSError as error:
-        fail("no se pudo leer " + path + ": " + str(error))
-    except ValueError as error:
-        fail(path + ": JSON inválido (" + str(error) + ")")
-    if not isinstance(data, dict):
-        fail(path + ": el JSON debe ser un objeto")
-    missing = [key for key in KEYS if key not in data]
-    if missing:
-        fail(path + ": faltan las claves " + ", ".join(missing))
-    for key in KEYS:
-        value = coerce(entries[key], data[key])
-        if value is None:
-            fail(path + ": valor inválido en " + key)
-        if entries[key]["type"] == "Bool":
-            print(key + "\tbool\t" + ("true" if value else "false"))
-        elif entries[key]["type"] in INT_TYPES:
-            print(key + "\tint\t" + str(value))
-        else:
-            print(key + "\tdouble\t" + str(value))
-
-
-def mode_factory(config):
-    try:
-        root = ET.parse(config).getroot()
-    except OSError as error:
-        fail("no se pudo leer " + config + ": " + str(error))
-    for node in root.iter(NS + "entry"):
-        if node.get("name") == "Preset":
-            for choice in node.iter(NS + "choice"):
-                print(choice.get("name"))
-            return
-    fail(config + ": falta la entrada Preset")
-
-
-def main(argv):
-    if len(argv) < 3:
-        fail("uso interno inválido")
-    config, mode = argv[1], argv[2]
-    if mode == "defaults":
-        mode_defaults(config)
-    elif mode == "write" and len(argv) == 4:
-        mode_write(config, argv[3])
-    elif mode == "validate" and len(argv) == 4:
-        mode_validate(config, argv[3])
-    elif mode == "factory":
-        mode_factory(config)
-    else:
-        fail("uso interno inválido")
-
-
-main(sys.argv)
-PY
+  python3 "$LIB_DIR/kube-preset-helper.py" "$CONFIG" "$@"
 }
 
 usage() {
@@ -190,13 +41,18 @@ usage() {
     "" \
     "Presets de usuario de Kube Effect: un JSON con las ocho claves de overlay" \
     "(Shape, CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom," \
-    "Background, InteriorSource, Floor) en la carpeta:" \
+    "Background, InteriorSource, Floor) y opcionalmente claves extendidas" \
+    "(Transition, Fisheye, BackgroundSpin, DesktopLabels," \
+    "DesktopLabelPosition, DesktopLabelSize, DesktopLabelOpacity," \
+    "UnfoldOnOpen, SnowOverlay, SnowOverlayAmount, ReflectHull, WindowWobble," \
+    "WindowDragMove, WallMode, DragInertia, WheelRotate, MultiScreen) en la" \
+    "carpeta:" \
     "  $PRESET_DIR" \
     "" \
     "Comandos:" \
     "  list              Presets de usuario y de fábrica" \
     "  show <nombre>     Imprime el JSON del preset" \
-    "  save <nombre>     Guarda los ajustes actuales de kwinrc como preset" \
+    "  save <nombre>     Guarda los ajustes actuales de kwinrc (claves núcleo y extendidas) como preset" \
     "  load <nombre>     Escribe el preset en kwinrc y lo activa (PresetName)" \
     "  delete <nombre>   Borra el archivo y limpia PresetName si apuntaba a él" \
     "" \

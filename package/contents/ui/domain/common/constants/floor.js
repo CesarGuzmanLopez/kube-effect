@@ -70,6 +70,24 @@ function floorColor(rawColor) {
   return hexColorOr(rawColor, FLOOR_COLOR_DEFAULT);
 }
 
+// ReflectHull (Bool, factory off): a fake exterior environment reflection
+// (no render-to-texture) driven by the scene's HDRI light probe. Off keeps
+// the current NoLighting materials and props untouched.
+const DEFAULT_REFLECT_HULL = false;
+
+// Metalness/roughness derived from FloorIOR (already clamped 1..3): a mirror
+// gets a stronger, glossier environment reflection; clamp to safe ranges so
+// the fake probe sheen never turns into a chrome ball or a blurry smear.
+function reflectHullMetalness(rawIor) {
+  const strength = floorStrength(rawIor);
+  return Math.min(0.85, Math.max(0, strength * 0.9));
+}
+
+function reflectHullRoughness(rawIor) {
+  const strength = floorStrength(rawIor);
+  return Math.min(0.45, Math.max(0.08, 0.45 - 0.35 * strength));
+}
+
 // Floor master switch: only an explicit false drops it (unset stays on).
 function floorEnabled(raw) {
   return raw !== false;

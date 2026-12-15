@@ -97,7 +97,7 @@ Text {
     id: sampler
     interval: 100
     repeat: true
-    running: hud.debugOverlay && hud.drawOnThisScreen && effect.activated
+    running: hud.debugOverlay && hud.drawOnThisScreen && effect.visible === true && effect.activated === true
     triggeredOnStart: true
     onTriggered: hud.hudText = hud.compose()
   }

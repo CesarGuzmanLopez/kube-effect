@@ -67,6 +67,8 @@ Model {
 
   // Pick identity, read by ScreenView on a hit (null on the mirror).
   property QtObject desktop: null
+  // KWin Window of the layered hit (WindowDragMove), null on the mirror.
+  property QtObject window: null
   // The front cover's Texture object (already cropped), shared by every wall
   // so the layer keeps ONE capture.
   property var captureTexture: null

@@ -19,8 +19,8 @@ msgid "General"
 msgstr "General"
 
 #: package/contents/ui/config.ui
-msgid "Preset"
-msgstr "Preajuste"
+msgid "Quick presets"
+msgstr "Preajustes rápidos"
 
 #: package/contents/ui/config.ui
 msgid ""
@@ -61,23 +61,8 @@ msgid "Custom (use my settings)"
 msgstr "Personalizado (usar mis ajustes)"
 
 #: package/contents/ui/config.ui
-msgid ""
-"Name of a user preset JSON file in ${XDG_DATA_HOME:-~/.local/share}/kwin/"
-"effects/kube-effect/presets/, with exactly the eight overlay keys Shape, "
-"CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, Background, "
-"InteriorSource and Floor. It wins over the factory preset; a missing or "
-"broken file falls back to it and logs one warning. Reading it needs "
-"QML_XHR_ALLOW_FILE_READ=1 in the session environment, the same as user .glb "
-"models. scripts/kube-preset.sh lists, saves, loads and deletes these files."
-msgstr ""
-"Nombre de un archivo JSON de preajuste de usuario en ${XDG_DATA_HOME:-"
-"~/.local/share}/kwin/effects/kube-effect/presets/, con exactamente las ocho "
-"claves superpuestas Shape, CubeFaceDisplacement, DistanceFactor, CapTop, "
-"CapBottom, Background, InteriorSource y Floor. Gana sobre el preajuste de "
-"fábrica; un archivo ausente o roto cae a él y registra una advertencia. "
-"Leerlo exige QML_XHR_ALLOW_FILE_READ=1 en el entorno de la sesión, igual que "
-"los modelos .glb del usuario. scripts/kube-preset.sh lista, guarda, carga y "
-"borra estos archivos."
+msgid "Name of a user preset JSON file in ${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/. It holds the core eight overlay keys Shape, CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, Background, InteriorSource and Floor, plus optional extended keys (Transition, Fisheye, BackgroundSpin, DesktopLabels, DesktopLabelPosition, DesktopLabelSize, DesktopLabelOpacity, UnfoldOnOpen, SnowOverlay, SnowOverlayAmount, ReflectHull, WindowWobble, WindowDragMove, WallMode, DragInertia, WheelRotate, MultiScreen). It wins over the factory preset; a missing or broken file falls back to it and logs one warning. Reading it needs QML_XHR_ALLOW_FILE_READ=1 in the session environment, the same as user .glb models. scripts/kube-preset.sh lists, saves, loads and deletes these files."
+msgstr "Nombre de un archivo JSON de preajuste de usuario en ${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/. Contiene las ocho claves núcleo superpuestas Shape, CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, Background, InteriorSource y Floor, además de claves extendidas opcionales (Transition, Fisheye, BackgroundSpin, DesktopLabels, DesktopLabelPosition, DesktopLabelSize, DesktopLabelOpacity, UnfoldOnOpen, SnowOverlay, SnowOverlayAmount, ReflectHull, WindowWobble, WindowDragMove, WallMode, DragInertia, WheelRotate, MultiScreen). Gana sobre el preajuste de fábrica; un archivo ausente o roto cae a él y registra una advertencia. Leerlo exige QML_XHR_ALLOW_FILE_READ=1 en el entorno de la sesión, igual que los modelos .glb del usuario. scripts/kube-preset.sh lista, guarda, carga y borra estos archivos."
 
 #: package/contents/ui/config.ui
 msgid "User preset file name (empty = none)"
@@ -149,8 +134,8 @@ msgstr ""
 "más bajos afilan las puntas y pliegan más los escritorios."
 
 #: package/contents/ui/config.ui
-msgid "Geometry"
-msgstr "Geometría"
+msgid "Shape and framing"
+msgstr "Forma y encuadre"
 
 #: package/contents/ui/config.ui
 msgid "Face displacement (px):"
@@ -162,17 +147,86 @@ msgid ""
 "desktops it does not apply. Cylinder, Globe and Star: real space between "
 "desktops along the surface (the drum with its 3-position 1-2 layout, the "
 "desktop bands and both star layouts); negative = 0. The caps still close "
-"over the gap."
+"over the gap. In the 2D wall layout it is the gap between grid cells."
 msgstr ""
 "Polígono (3+): separa las caras; un valor negativo las solapa, y con 1-2 "
 "escritorios no se aplica. Cilindro, Globo y Estrella: espacio real entre "
 "escritorios a lo largo de la superficie (el tambor con su disposición de 1-2 "
-"con 3 posiciones, las bandas de escritorio y ambos layouts de estrella); "
-"negativo = 0. Las tapas siguen cerrando por encima del hueco."
+"con 3 posiciones, las bandas de escritorio y ambos diseños de estrella); "
+"negativo = 0. Las tapas siguen cerrando sobre la separación. En el diseño en "
+"cuadrícula/muro 2D es la separación entre celdas."
 
 #: package/contents/ui/config.ui
 msgid "Camera distance:"
 msgstr "Distancia de la cámara:"
+
+#: package/contents/ui/config.ui
+msgid "Unfold on open"
+msgstr "Desplegar al abrir"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Open by unfolding the faces into a flat wall; closing folds them back into "
+"the solid."
+msgstr ""
+"Abre desplegando las caras en una pared plana; al cerrar vuelven a plegarse "
+"en el sólido."
+
+#: package/contents/ui/config.ui
+msgid "2D grid/wall layout"
+msgstr "Diseño en cuadrícula/muro 2D"
+
+#: package/contents/ui/config.ui
+msgid ""
+"2D grid/wall layout: desktops in a flat grid; drag/pan or arrows move the "
+"selection, Enter/Space switches, wheel zooms. The cell gap reuses Face "
+"displacement and the KWin desktop grid layout is used when available."
+msgstr ""
+"Diseño en cuadrícula/muro 2D: los escritorios se colocan en una cuadrícula "
+"plana; arrastrar/desplazar o las flechas mueven la selección, Intro/Espacio "
+"cambia, la rueda hace zoom. La separación entre celdas reutiliza la "
+"separación entre caras y se usa la cuadrícula de escritorios de KWin si está "
+"disponible."
+
+#: package/contents/ui/config.ui
+msgid "Open/close transition:"
+msgstr "Transición de apertura/cierre:"
+
+#: package/contents/ui/config.ui
+msgid "How the cube appears and disappears. None: previous behavior. Glide: slide, scale and fade. Fold: faces fold progressively outward. Burn: procedural shader dissolve; falls back to Glide if the shader cannot load. Slide: the whole solid slides in from the side. Zoom: the whole solid scales in from the center."
+msgstr "Cómo aparece y desaparece el cubo. Ninguno: comportamiento anterior. Deslizar: deslizamiento, escala y fundido. Plegar: las caras se pliegan progresivamente hacia fuera. Quemar: disolución procedural por shader; vuelve a Deslizar si el shader no carga. Slide: el sólido completo se desliza lateralmente. Zoom: el sólido completo escala desde el centro."
+
+#: package/contents/ui/config.ui
+msgid "None (previous behavior)"
+msgstr "Ninguno (comportamiento anterior)"
+
+#: package/contents/ui/config.ui
+msgid "Glide (slide, scale and fade)"
+msgstr "Deslizar (deslizamiento, escala y fundido)"
+
+#: package/contents/ui/config.ui
+msgid "Fold (progressive fold)"
+msgstr "Plegar (pliegue progresivo)"
+
+#: package/contents/ui/config.ui
+msgid "Burn (shader dissolve)"
+msgstr "Quemar (disolución por shader)"
+
+#: package/contents/ui/config.ui
+msgid "Slide (directional slide in)"
+msgstr "Deslizar lateral (deslizamiento direccional)"
+
+#: package/contents/ui/config.ui
+msgid "Zoom (scale in from center)"
+msgstr "Zoom (escala desde el centro)"
+
+#: package/contents/ui/config.ui
+msgid "Fisheye wide-angle lens"
+msgstr "Lente gran angular ojo de pez"
+
+#: package/contents/ui/config.ui
+msgid "Fisheye wide-angle lens distortion over the rendered desktop view (off = normal)"
+msgstr "Distorsión de lente gran angular ojo de pez sobre la vista renderizada del escritorio (desactivado = normal)"
 
 #: package/contents/ui/config.ui
 msgid "Screen"
@@ -183,8 +237,26 @@ msgid "Only on the screen with the pointer"
 msgstr "Solo en la pantalla con el puntero"
 
 #: package/contents/ui/config.ui
-msgid "Motion"
-msgstr "Movimiento"
+msgid ""
+"Off draws the cube on every output; on keeps it on the output under the "
+"pointer when activated. Ignored while \"Show on every screen and keep "
+"navigation in sync\" is on."
+msgstr "Desactivado dibuja el cubo en todas las salidas; activado lo mantiene en la salida bajo el puntero al activarse. Se ignora mientras esté activado «Mostrar en todas las pantallas y mantener la navegación sincronizada»."
+
+#: package/contents/ui/config.ui
+msgid "Show on every screen and keep navigation in sync"
+msgstr "Mostrar en todas las pantallas y mantener la navegación sincronizada"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Show the cube/overview on every output and keep navigation, camera pose and "
+"mode changes in sync. Takes priority over \"Only on the screen with the "
+"pointer\"."
+msgstr "Muestra el cubo/vista general en todas las salidas y mantiene sincronizados la navegación, la pose de cámara y los cambios de modo. Tiene prioridad sobre «Solo en la pantalla con el puntero»."
+
+#: package/contents/ui/config.ui
+msgid "Camera motion"
+msgstr "Movimiento de cámara"
 
 #: package/contents/ui/config.ui
 msgid "Slowly orbit when idle"
@@ -206,8 +278,8 @@ msgid "Turns per 10 s:"
 msgstr "Vueltas por 10 s:"
 
 #: package/contents/ui/config.ui
-msgid "Quality"
-msgstr "Calidad"
+msgid "Performance and quality"
+msgstr "Rendimiento y calidad"
 
 #: package/contents/ui/config.ui
 msgid "Low quality (sprite fish)"
@@ -226,8 +298,20 @@ msgstr ""
 "props simples. La flora carga .glb igualmente."
 
 #: package/contents/ui/config.ui
-msgid "Activation"
-msgstr "Activación"
+msgid "Controls"
+msgstr "Controles"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Left drag orbits, middle drag pans, wheel zooms, E toggles the expo grid, O "
+"opens the window overview, arrows or A/D switch desktops, Enter selects, Esc "
+"closes. In the window overview, arrows or H/J/K/L move the selection, Tab "
+"cycles, Home/End focus the first/last window, Enter activates and O/Esc "
+"close it. With move windows enabled, Ctrl+drag moves a window to another "
+"face in the cube and plain drag moves it in the expo grid. In the 2D wall "
+"layout, left drag pans the grid, arrows or H/J/K/L move the selection, Tab "
+"cycles, Home/End focus the first/last cell, W/S zoom and Enter switches."
+msgstr "Arrastrar con el botón izquierdo orbita, con el botón central desplaza, la rueda hace zoom, E alterna la cuadrícula expo, O abre la vista general de ventanas, las flechas o A/D cambian de escritorio, Intro selecciona y Esc cierra. En la vista general de ventanas, las flechas o H/J/K/L mueven la selección, Tab recorre en ciclo, Inicio/Fin enfocan la primera/última ventana, Intro la activa y O/Esc la cierran. Con mover ventanas activado, Ctrl+arrastrar mueve una ventana a otra cara en el cubo y arrastrar sin modificador la mueve en la cuadrícula expo. En el diseño en cuadrícula/muro 2D, arrastrar con el botón izquierdo desplaza la cuadrícula, las flechas o H/J/K/L mueven la selección, Tab recorre en ciclo, Inicio/Fin enfocan la primera/última celda, W/S hacen zoom e Intro cambia."
 
 #: package/contents/ui/config.ui
 msgid "Invert mouse X axis"
@@ -236,6 +320,104 @@ msgstr "Invertir eje X del ratón"
 #: package/contents/ui/config.ui
 msgid "Invert mouse Y axis"
 msgstr "Invertir eje Y del ratón"
+
+#: package/contents/ui/config.ui
+msgid "Inertia after releasing a drag"
+msgstr "Inercia al soltar un arrastre"
+
+#: package/contents/ui/config.ui
+msgid ""
+"On: a released drag keeps spinning with decaying speed and snaps softly to "
+"the nearest face. Off: the orbit stops where released."
+msgstr ""
+"Activado: al soltar un arrastre sigue girando con velocidad decreciente y "
+"encaja suavemente en la cara más cercana. Desactivado: la órbita se detiene "
+"donde se suelta."
+
+#: package/contents/ui/config.ui
+msgid "Mouse wheel switches desktops"
+msgstr "La rueda del ratón cambia de escritorio"
+
+#: package/contents/ui/config.ui
+msgid ""
+"On: each wheel notch rotates to the next or previous face. Off (factory): "
+"the wheel zooms. In the 2D wall layout it moves the selected cell "
+"horizontally instead of zooming."
+msgstr ""
+"Activado: cada muesca de la rueda gira a la cara siguiente o anterior. "
+"Desactivado (fábrica): la rueda hace zoom. En el diseño en cuadrícula/muro "
+"2D mueve la celda seleccionada horizontalmente en vez de hacer zoom."
+
+#: package/contents/ui/config.ui
+msgid "Screen edge action:"
+msgstr "Acción del borde de pantalla:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Action triggered at the selected screen edge or corner. Desktop switches "
+"close the cube first."
+msgstr ""
+"Acción que se activa en el borde o esquina de pantalla seleccionados. Los "
+"cambios de escritorio cierran antes el cubo."
+
+#: package/contents/ui/config.ui
+msgid "None"
+msgstr "Ninguna"
+
+#: package/contents/ui/config.ui
+msgid "Toggle cube"
+msgstr "Alternar cubo"
+
+#: package/contents/ui/config.ui
+msgid "Previous desktop"
+msgstr "Escritorio anterior"
+
+#: package/contents/ui/config.ui
+msgid "Next desktop"
+msgstr "Escritorio siguiente"
+
+#: package/contents/ui/config.ui
+msgid "Screen edge:"
+msgstr "Borde de pantalla:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Edge or corner that triggers the action above; ignored while the action is "
+"None."
+msgstr ""
+"Borde o esquina que activa la acción anterior; se ignora mientras la acción "
+"es Ninguna."
+
+#: package/contents/ui/config.ui
+msgid "Top"
+msgstr "Arriba"
+
+#: package/contents/ui/config.ui
+msgid "Bottom"
+msgstr "Abajo"
+
+#: package/contents/ui/config.ui
+msgid "Left"
+msgstr "Izquierda (Left)"
+
+#: package/contents/ui/config.ui
+msgid "Right"
+msgstr "Derecha (Right)"
+
+#: package/contents/ui/config.ui
+msgid "Enable three-finger gestures"
+msgstr "Activar gestos de tres dedos"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Off avoids clashing with KWin's native gestures. On: swipe left/right "
+"switches desktops (or rotates one face while open), swipe up/down toggles "
+"the cube, pinch while open zooms in and out."
+msgstr ""
+"Desactivado evita chocar con los gestos nativos de KWin. Activado: deslizar "
+"a izquierda/derecha cambia de escritorio (o gira una cara con el cubo "
+"abierto), deslizar arriba/abajo alterna el cubo y pellizcar con el cubo "
+"abierto acerca o aleja."
 
 #: package/contents/ui/config.ui
 msgid "Keyboard shortcut"
@@ -284,6 +466,18 @@ msgstr "Vídeo (Video)"
 #: package/contents/ui/config.ui
 msgid "Background color:"
 msgstr "Color de fondo:"
+
+#: package/contents/ui/config.ui
+msgid "Background rotation speed:"
+msgstr "Velocidad de giro del fondo:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Turns per 10 s. Applies to the 360 panorama, flat image and video; 0 keeps "
+"the background still."
+msgstr ""
+"Vueltas por cada 10 s. Se aplica al panorama 360, la imagen plana y el "
+"vídeo; 0 deja el fondo quieto."
 
 #: package/contents/ui/config.ui
 msgid "Background image (2:1 = 360 panorama, other ratios = Flat):"
@@ -424,10 +618,107 @@ msgid "Fade (ms):"
 msgstr "Fundido (ms):"
 
 #: package/contents/ui/config.ui
+msgid "Show desktop names on faces"
+msgstr "Muestra los nombres de escritorio en las caras."
+
+#: package/contents/ui/config.ui
+msgid ""
+"Draw each desktop's name on its face; hidden far away or on LowQuality to "
+"keep the view light."
+msgstr ""
+"Dibuja el nombre de cada escritorio en su cara; se oculta de lejos o con "
+"LowQuality para aligerar la vista."
+
+#: package/contents/ui/config.ui
+msgid "Desktop name position:"
+msgstr "Posición del nombre del escritorio:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Where the desktop name sits on its face: top edge, center or bottom edge."
+msgstr ""
+"Dónde se coloca el nombre del escritorio en su cara: borde superior, centro "
+"o borde inferior."
+
+#: package/contents/ui/config.ui
+msgid "Center"
+msgstr "Centro"
+
+#: package/contents/ui/config.ui
+msgid "Desktop name size:"
+msgstr "Tamaño del nombre del escritorio:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Percent of the default label and font size (50-300 %); kept readable and "
+"inside the face."
+msgstr ""
+"Porcentaje del tamaño predeterminado de la etiqueta y la fuente (50-300 %); "
+"se mantiene legible y dentro de la cara."
+
+#: package/contents/ui/config.ui
+msgid "Desktop name opacity:"
+msgstr "Opacidad del nombre del escritorio:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Opacity of the desktop name (0-100 %); it still fades with its face and the "
+"distance LOD."
+msgstr ""
+"Opacidad del nombre del escritorio (0-100 %); sigue fundiéndose con su cara "
+"y con el LOD de distancia."
+
+#: package/contents/ui/config.ui
 msgid ""
 "Fade time of the opacity change. Off keeps the rest opacity while the cube "
 "turns; background dimming is separate (Advanced)."
-msgstr "Tiempo de fundido del cambio de opacidad. Desactivado mantiene la opacidad en reposo mientras el cubo gira; la atenuación del fondo es independiente (Avanzado)."
+msgstr ""
+"Tiempo de fundido del cambio de opacidad. Desactivado mantiene la opacidad "
+"en reposo mientras el cubo gira; la atenuación del fondo es independiente "
+"(Avanzado)."
+
+#: package/contents/ui/config.ui
+msgid "Overlays"
+msgstr "Superposiciones"
+
+#: package/contents/ui/config.ui
+msgid "Reflect the HDRI on floor and faces"
+msgstr "Reflejar el HDRI en suelo y caras"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Fake exterior reflection on the floor, faces, caps and mirrored hull (no "
+"render-to-texture). Uses the background light probe, so it needs an image "
+"background."
+msgstr ""
+"Reflejo exterior simulado en el suelo, las caras, las tapas y el casco "
+"reflejado (sin render-to-texture). Usa la sonda de luz del fondo, así que "
+"necesita un fondo de imagen."
+
+#: package/contents/ui/config.ui
+msgid "Fullscreen snow overlay"
+msgstr "Nieve a pantalla completa"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Falling snow over the cube and background, independent of the interior "
+"source. The count follows the screen size and halves on LowQuality."
+msgstr ""
+"Nieve cayendo sobre el cubo y el fondo, independiente de la fuente del "
+"interior. La cantidad sigue el tamaño de la pantalla y se reduce a la mitad "
+"con LowQuality."
+
+#: package/contents/ui/config.ui
+msgid "Snowflake count:"
+msgstr "Cantidad de copos:"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Requested snowflakes on screen (16-400); scaled for the screen size and "
+"halved on LowQuality."
+msgstr ""
+"Copos solicitados en pantalla (16-400); se escalan según el tamaño de la "
+"pantalla y se reducen a la mitad con LowQuality."
 
 #: package/contents/ui/config.ui
 msgid "Caps"
@@ -708,6 +999,43 @@ msgid ""
 msgstr ""
 "Activado: cada ventana se curva con la superficie de su cara (esfera, arco o "
 "pliegue). Desactivado: plana sobre el plano tangente a su cara."
+
+#: package/contents/ui/config.ui
+msgid "Window wobble:"
+msgstr "Ondulación de ventanas:"
+
+#: package/contents/ui/config.ui
+msgid "Gentle wobble on window layers"
+msgstr "Ondulación suave en capas de ventana"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Adds a tiny sinusoidal vertex wobble to layered window fronts and slabs; off "
+"keeps the exact previous material. Turns off far away and on LowQuality."
+msgstr ""
+"Añade una pequeña ondulación sinusoidal de vértices a los frentes y placas "
+"de las ventanas en capa; desactivado conserva exactamente el material "
+"anterior. Se apaga de lejos y con LowQuality."
+
+#: package/contents/ui/config.ui
+msgid "Move windows between desktops:"
+msgstr "Mover ventanas entre escritorios:"
+
+#: package/contents/ui/config.ui
+msgid "Drag a window to another face"
+msgstr "Arrastrar una ventana a otra cara"
+
+#: package/contents/ui/config.ui
+msgid ""
+"Works with window layers on or off. In the cube, hold Ctrl and drag a window "
+"onto another face; in expo, drag it directly. The target face glows while "
+"hovered. Plain drag still orbits the camera in the cube and clicks still "
+"select faces."
+msgstr ""
+"Funciona con las capas de ventana activadas o desactivadas. En el cubo, "
+"mantén Ctrl y arrastra una ventana sobre otra cara; en expo, arrástrala "
+"directamente. La cara destino brilla al pasar el ratón. Arrastrar sin Ctrl "
+"sigue orbitando la cámara en el cubo y los clics siguen seleccionando caras."
 
 #: package/contents/ui/config.ui
 msgid "Cost (LOD)"
@@ -1091,18 +1419,6 @@ msgid "Horizontal anchor:"
 msgstr "Ancla horizontal:"
 
 #: package/contents/ui/config.ui
-msgid "Center"
-msgstr "Centro (Center)"
-
-#: package/contents/ui/config.ui
-msgid "Left"
-msgstr "Izquierda (Left)"
-
-#: package/contents/ui/config.ui
-msgid "Right"
-msgstr "Derecha (Right)"
-
-#: package/contents/ui/config.ui
 msgid "Vertical anchor:"
 msgstr "Ancla vertical:"
 
@@ -1281,3 +1597,141 @@ msgstr ""
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"
 msgstr "Alternar el efecto Kube"
+
+#~ msgid ""
+#~ "Off draws the cube on every output; on keeps it on the output under the "
+#~ "pointer when activated."
+#~ msgstr ""
+#~ "Desactivado dibuja el cubo en todas las salidas; activado lo mantiene en "
+#~ "la salida bajo el puntero al activarse."
+
+#~ msgid ""
+#~ "Left drag orbits, middle drag pans, wheel zooms, E toggles the expo grid, "
+#~ "arrows or A/D switch desktops, Enter selects, Esc closes. With move "
+#~ "windows enabled, Ctrl+drag moves a window to another face in the cube and "
+#~ "plain drag moves it in the expo grid. In the 2D wall layout, left drag "
+#~ "pans the grid, arrows or H/J/K/L move the selection, Tab cycles, Home/End "
+#~ "focus the first/last cell, W/S zoom and Enter switches."
+#~ msgstr ""
+#~ "Arrastrar con el botón izquierdo orbita, con el botón central desplaza, "
+#~ "la rueda hace zoom, E alterna la cuadrícula expo, las flechas o A/D "
+#~ "cambian de escritorio, Intro selecciona, Esc cierra. Con mover ventanas "
+#~ "activado, Ctrl+arrastrar mueve una ventana a otra cara en el cubo y "
+#~ "arrastrar sin modificador la mueve en la cuadrícula expo. En el diseño en "
+#~ "cuadrícula/muro 2D, arrastrar con el botón izquierdo desplaza la "
+#~ "cuadrícula, las flechas o H/J/K/L mueven la selección, Tab recorre en "
+#~ "ciclo, Inicio/Fin enfocan la primera/última celda, W/S hacen zoom e Intro "
+#~ "cambia."
+
+#~ msgid ""
+#~ "Polygon (3+): separates the faces; negative overlaps them, and with 1-2 "
+#~ "desktops it does not apply. Cylinder, Globe and Star: real space between "
+#~ "desktops along the surface (the drum with its 3-position 1-2 layout, the "
+#~ "desktop bands and both star layouts); negative = 0. The caps still close "
+#~ "over the gap."
+#~ msgstr ""
+#~ "Polígono (3+): separa las caras; un valor negativo las solapa, y con 1-2 "
+#~ "escritorios no se aplica. Cilindro, Globo y Estrella: espacio real entre "
+#~ "escritorios a lo largo de la superficie (el tambor con su disposición de "
+#~ "1-2 con 3 posiciones, las bandas de escritorio y ambos layouts de "
+#~ "estrella); negativo = 0. Las tapas siguen cerrando por encima del hueco."
+
+#~ msgid ""
+#~ "Left drag orbits, middle drag pans, wheel zooms, E toggles the expo grid, "
+#~ "arrows or A/D switch desktops, Enter selects, Esc closes. With move "
+#~ "windows enabled, Ctrl+drag moves a window to another face in the cube and "
+#~ "plain drag moves it in the expo grid."
+#~ msgstr ""
+#~ "Arrastrar con el botón izquierdo orbita, con el botón central desplaza, "
+#~ "la rueda hace zoom, E alterna la cuadrícula expo, las flechas o A/D "
+#~ "cambian de escritorio, Intro selecciona y Esc cierra. Con mover ventanas "
+#~ "activado, Ctrl+arrastrar mueve una ventana a otra cara en el cubo y "
+#~ "arrastrar lo hace en la cuadrícula expo."
+
+#~ msgid ""
+#~ "On: each wheel notch rotates to the next or previous face. Off (factory): "
+#~ "the wheel zooms."
+#~ msgstr ""
+#~ "Activado: cada muesca de la rueda gira a la cara siguiente o anterior. "
+#~ "Desactivado (fábrica): la rueda hace zoom."
+
+#~ msgid ""
+#~ "Left drag orbits, middle drag pans, wheel zooms, E toggles the expo grid, "
+#~ "arrows or A/D switch desktops, Enter selects, Esc closes. With window "
+#~ "layers and Ctrl-drag move enabled, Ctrl+drag moves a layered window to "
+#~ "another face."
+#~ msgstr ""
+#~ "Arrastrar con el botón izquierdo orbita, con el botón central desplaza, "
+#~ "la rueda hace zoom, E alterna la cuadrícula expo, las flechas o A/D "
+#~ "cambian de escritorio, Intro selecciona y Esc cierra. Con capas de "
+#~ "ventana y mover con Ctrl activados, Ctrl+arrastrar mueve una ventana en "
+#~ "capa a otra cara."
+
+#~ msgid "Ctrl+drag a layered window to another face"
+#~ msgstr "Ctrl+arrastrar una ventana en capa a otra cara"
+
+#~ msgid ""
+#~ "Requires window layers. Hold Ctrl and drag a layered window onto another "
+#~ "face to move it to that desktop; the target face glows while hovered. "
+#~ "Plain drag still orbits the camera and clicks still select faces."
+#~ msgstr ""
+#~ "Requiere capas de ventana. Mantén Ctrl y arrastra una ventana en capa "
+#~ "sobre otra cara para moverla a ese escritorio; la cara destino se ilumina "
+#~ "al pasar por encima. El arrastre normal sigue orbitando la cámara y los "
+#~ "clics siguen seleccionando caras."
+
+#~ msgid "Show desktop labels"
+#~ msgstr "Mostrar etiquetas de escritorio"
+
+#~ msgid "Preset"
+#~ msgstr "Preajuste"
+
+#~ msgid "Geometry"
+#~ msgstr "Geometría"
+
+#~ msgid "Motion"
+#~ msgstr "Movimiento"
+
+#~ msgid "Quality"
+#~ msgstr "Calidad"
+
+#~ msgid "Activation"
+#~ msgstr "Activación"
+
+#~ msgid "Open by unfolding the faces into a flat wall."
+#~ msgstr "Abre desplegando las caras en un muro plano."
+
+#~ msgid "Background spin (turns per 10 s):"
+#~ msgstr "Giro del fondo (vueltas por 10 s):"
+
+#~ msgid "Background rotation in turns per 10 s; 0 disables it."
+#~ msgstr "Rotación del fondo en vueltas por 10 s; 0 la desactiva."
+
+#~ msgid "Reflect the HDRI on the floor"
+#~ msgstr "Reflejar el HDRI en el suelo"
+
+#~ msgid ""
+#~ "Fake exterior environment reflection on the floor, faces and caps (no "
+#~ "render-to-texture); uses the background light probe, so it needs an image "
+#~ "background."
+#~ msgstr ""
+#~ "Reflejo falso del entorno exterior en el suelo, las caras y las tapas "
+#~ "(sin render-to-texture); usa la sonda de luz del fondo, así que necesita "
+#~ "un fondo de imagen."
+
+#~ msgid ""
+#~ "Draws falling snow over the cube and background for any interior source; "
+#~ "the amount is reduced at low quality."
+#~ msgstr ""
+#~ "Dibuja nieve cayendo sobre el cubo y el fondo para cualquier interior; la "
+#~ "cantidad se reduce con baja calidad."
+
+#~ msgid "Snow overlay amount:"
+#~ msgstr "Cantidad de nieve:"
+
+#~ msgid ""
+#~ "Number of snowflakes on screen (16-400), reduced for small screens and "
+#~ "low quality."
+#~ msgstr ""
+#~ "Número de copos en pantalla (16-400), reducido en pantallas pequeñas y "
+#~ "con baja calidad."

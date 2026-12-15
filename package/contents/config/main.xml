@@ -764,13 +764,174 @@
     </entry>
     <!-- User preset: name of a JSON file under
          ${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/
-         with exactly the eight overlay keys (Shape, CubeFaceDisplacement,
+         with the eight core overlay keys (Shape, CubeFaceDisplacement,
          DistanceFactor, CapTop, CapBottom, Background, InteriorSource,
-         Floor). It wins over the factory Preset, which wins over the manual
-         values. Empty = none. Reading it needs QML_XHR_ALLOW_FILE_READ=1 in
-         the session environment (same as user .glb models). Append-last.-->
+         Floor) plus any subset of optional extended keys (Transition,
+         Fisheye, BackgroundSpin, DesktopLabels, DesktopLabelPosition,
+         DesktopLabelSize, DesktopLabelOpacity, UnfoldOnOpen, SnowOverlay,
+         SnowOverlayAmount, ReflectHull, WindowWobble, WindowDragMove,
+         WallMode, DragInertia, WheelRotate, MultiScreen). It wins over the
+         factory Preset, which wins over the manual values. Empty = none.
+         Reading it needs QML_XHR_ALLOW_FILE_READ=1 in the session
+         environment (same as user .glb models). Append-last.-->
     <entry name="PresetName" type="String">
       <default/>
+    </entry>
+    <!-- Animated background: turns per 10 s (0.15 factory, 0 = static).
+         Append-last.-->
+    <entry name="BackgroundSpin" type="Double">
+      <default>0.15</default>
+      <min>0</min>
+      <max>5</max>
+    </entry>
+    <!-- Desktop name label on each face (factory on). Append-last.-->
+    <entry name="DesktopLabels" type="Bool">
+      <default>true</default>
+    </entry>
+    <!-- Unfold the faces into a flat frontal wall when the effect opens
+         (factory off). Append-last.-->
+    <entry name="UnfoldOnOpen" type="Bool">
+      <default>false</default>
+    </entry>
+    <!-- Fullscreen 2D snow layer over the cube and background (factory off).
+         It reuses the Christmas snowfall physics with a fixed seed and scales
+         its flake count with the screen size and LowQuality. Append-last.-->
+    <entry name="SnowOverlay" type="Bool">
+      <default>false</default>
+    </entry>
+    <!-- Requested snow overlay flake count (16..400, factory 120). Append-last.-->
+    <entry name="SnowOverlayAmount" type="Int">
+      <default>120</default>
+      <min>16</min>
+      <max>400</max>
+    </entry>
+    <!-- Fake exterior environment reflection (no render-to-texture): the floor
+         and faces sample the scene's HDRI light probe with metalness and
+         roughness derived from FloorIOR. Needs an image background probe;
+         factory off keeps the current materials. Append-last.-->
+    <entry name="ReflectHull" type="Bool">
+      <default>false</default>
+    </entry>
+    <!-- WindowWobble: gentle sinusoidal vertex wobble on layered window
+         fronts/slabs (CustomMaterial); off keeps the existing
+         PrincipledMaterial render exactly. LOD turns it off far away or on
+         LowQuality. Append-last.-->
+    <entry name="WindowWobble" type="Bool">
+      <default>false</default>
+    </entry>
+    <!-- Open/close transition (append-last): None keeps the previous
+         behavior, Glide slides/scales/fades (factory), Fold pitches the faces
+         outward, Burn dissolves faces with a procedural shader, Slide enters
+         and leaves laterally and Zoom scales the whole solid in and out. A
+         missing Burn material falls back to Glide. -->
+    <entry name="Transition" type="Enum">
+      <default>Glide</default>
+      <choices>
+        <choice name="None"/>
+        <choice name="Glide"/>
+        <choice name="Fold"/>
+        <choice name="Burn"/>
+        <choice name="Slide"/>
+        <choice name="Zoom"/>
+      </choices>
+    </entry>
+    <!-- WindowDragMove: works with WindowLayering on or off (geometry picks
+         resolve the window on a face); Ctrl+drag in the cube, plain drag in
+         expo, moves the window to the target desktop
+         (Workspace.windowToDesktops). Factory off: plain Ctrl+click/drag is
+         untouched. Append-last.-->
+    <entry name="WindowDragMove" type="Bool">
+      <default>false</default>
+    </entry>
+    <!-- Desktop label placement on its face: Top (factory), Center or Bottom.
+         Append-last.-->
+    <entry name="DesktopLabelPosition" type="Enum">
+      <default>Top</default>
+      <choices>
+        <choice name="Top"/>
+        <choice name="Center"/>
+        <choice name="Bottom"/>
+      </choices>
+    </entry>
+    <!-- Desktop label size as a percentage of the default label/font size
+         (50..300, factory 100 = unchanged). Append-last.-->
+    <entry name="DesktopLabelSize" type="Int">
+      <default>100</default>
+      <min>50</min>
+      <max>300</max>
+    </entry>
+    <!-- Desktop label opacity percentage (0..100, factory 100 = unchanged).
+         Append-last.-->
+    <entry name="DesktopLabelOpacity" type="Int">
+      <default>100</default>
+      <min>0</min>
+      <max>100</max>
+    </entry>
+    <!-- DragInertia: after releasing a left-drag with angular speed the orbit
+         keeps spinning with exponential decay (capped) and then snaps softly
+         to the nearest face azimuth within the turn range. Off keeps the
+         previous release behavior. Append-last.-->
+    <entry name="DragInertia" type="Bool">
+      <default>true</default>
+    </entry>
+    <!-- WheelRotate: wheel rotates one face/desktop per notch instead of
+         zooming (factory false keeps the zoom). Expo ignores the wheel either
+         way. Append-last.-->
+    <entry name="WheelRotate" type="Bool">
+      <default>false</default>
+    </entry>
+    <!-- EdgeAction: action triggered by the reserved screen edge/corner.
+         None (factory) leaves the edge alone; ToggleCube toggles the effect;
+         PreviousDesktop/NextDesktop switch cyclically and close the cube if it
+         is open. Append-last.-->
+    <entry name="EdgeAction" type="Enum">
+      <default>None</default>
+      <choices>
+        <choice name="None"/>
+        <choice name="ToggleCube"/>
+        <choice name="PreviousDesktop"/>
+        <choice name="NextDesktop"/>
+      </choices>
+    </entry>
+    <!-- EdgeSide: which screen edge EdgeAction listens on: Top, Bottom,
+         Left (factory) or Right. Append-last.-->
+    <entry name="EdgeSide" type="Enum">
+      <default>Left</default>
+      <choices>
+        <choice name="Top"/>
+        <choice name="Bottom"/>
+        <choice name="Left"/>
+        <choice name="Right"/>
+      </choices>
+    </entry>
+    <!-- GesturesOn: global 3-finger gestures. Off (factory) avoids clashing
+         with KWin's native gestures. On: swipe Left/Right switches desktops
+         (or rotates one face when the cube is open), Up/Down toggles the
+         cube, and pinch while open zooms in/out. Append-last.-->
+    <entry name="GesturesOn" type="Bool">
+      <default>false</default>
+    </entry>
+    <!-- WallMode: 2D grid/wall layout. Desktops sit in a flat grid (KWin
+         desktopGridWidth/desktopGridHeight when exposed, otherwise a balanced
+         sqrt layout); CubeFaceDisplacement is the cell gap. Drag/pan or
+         arrows move the selection, Enter/Space switches, wheel zooms.
+         Append-last.-->
+    <entry name="WallMode" type="Bool">
+      <default>false</default>
+    </entry>
+    <!-- MultiScreen: show the cube/overview on every output and keep
+         navigation, camera pose and mode changes in sync. Takes priority over
+         CursorScreenOnly; off (factory) keeps each output independent.
+         Append-last.-->
+    <entry name="MultiScreen" type="Bool">
+      <default>false</default>
+    </entry>
+    <!-- Fisheye: wide-angle lens distortion over the rendered desktop view
+         (off = normal). Qt 6 ShaderEffect cannot inline GLSL, so the scene
+         widens the camera FOV and compensates the radius to keep the
+         framing. Append-last.-->
+    <entry name="Fisheye" type="Bool">
+      <default>false</default>
     </entry>
   </group>
 </kcfg>

@@ -29,4 +29,15 @@ TestCase {
       verify(clip.channels.length > 0, "channels in " + url);
     }
   }
+
+  // A distro that installs the package outside a ".../contents/..." tree
+  // still finds the embedded clips by the DATA key the URL ends with; a user
+  // file outside the package stays null so it goes through the XHR path.
+  function test_key_falls_back_without_contents_marker() {
+    const bytes = ModelBytes.bytesFor("file:///opt/flat/kube-effect/examples/clownfish.glb");
+    verify(bytes !== null, "fallback key for a non-contents layout");
+    verify(Gltf.clipCount(Gltf.parseGlb(bytes)) > 0, "fallback clips");
+    compare(ModelBytes.bytesFor("file:///models/my-fish.glb"), null);
+    compare(ModelBytes.bytesFor(""), null);
+  }
 }

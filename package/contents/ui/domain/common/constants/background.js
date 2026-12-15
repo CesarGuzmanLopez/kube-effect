@@ -7,6 +7,7 @@
 .import "./helpers.js" as Helpers
 
 const isFiniteNumber = Helpers.isFiniteNumber;
+const finiteOr = Helpers.finiteOr;
 const pick = Helpers.pick;
 const percent01 = Helpers.percent01;
 
@@ -54,6 +55,38 @@ const BackgroundGradientRotation = {
 // Included 360 HDRI (contents/backgrounds/default-360.exr), relative to
 // the installed ui directory: Image mode with an empty SkyBox paints it.
 const DEFAULT_PANORAMA_PATH = "backgrounds/default-360.exr";
+
+// BackgroundSpin (Double 0..5, factory 0.15): turns per 10 s; 0 = static.
+const DEFAULT_BACKGROUND_SPIN = 0.15;
+const BACKGROUND_SPIN_MIN = 0;
+const BACKGROUND_SPIN_MAX = 5;
+
+// BackgroundSpin resolver: unset/garbage -> schema default, finite values
+// clamp to the KCM range; 0 is a real "no animation" value.
+function backgroundSpin(raw) {
+  const value = finiteOr(raw);
+  if (value === null) {
+    return DEFAULT_BACKGROUND_SPIN;
+  }
+  return Math.min(BACKGROUND_SPIN_MAX, Math.max(BACKGROUND_SPIN_MIN, value));
+}
+
+// SnowOverlay (Bool, factory off): 2D fullscreen snow layer on top of the
+// cube and background. SnowOverlayAmount (Int 16..400, factory 120): the
+// requested flake count; the overlay LOD scales it for the screen size and
+// LowQuality.
+const DEFAULT_SNOW_OVERLAY = false;
+const DEFAULT_SNOW_OVERLAY_AMOUNT = 120;
+const SNOW_OVERLAY_AMOUNT_MIN = 16;
+const SNOW_OVERLAY_AMOUNT_MAX = 400;
+
+function snowOverlayAmount(raw) {
+  const value = finiteOr(raw);
+  if (value === null) {
+    return DEFAULT_SNOW_OVERLAY_AMOUNT;
+  }
+  return Math.min(SNOW_OVERLAY_AMOUNT_MAX, Math.max(SNOW_OVERLAY_AMOUNT_MIN, Math.round(value)));
+}
 
 // Unknown -> Image, the schema default: a hand-edited kwinrc paints the
 // included panorama instead of a flat colour.

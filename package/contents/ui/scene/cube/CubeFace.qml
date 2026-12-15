@@ -5,9 +5,12 @@
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick3D
 
+import "../../domain/common/constants/core.js" as Constants
 import "../camera"
 import "../windowlayers"
 
@@ -39,6 +42,19 @@ Node {
   // at rest writes depth (nothing paints over the face), Blend below 0.99
   // fades while turning. alphaCutoff is pinned: Qt's default moves the edge.
   property real faceOpacity: 1
+  // Desktop label (DesktopLabels, resolved in ScreenCube/Cube): text and
+  // switch arrive from the Cube delegate.
+  property bool showLabel: false
+  property string labelText: ""
+  // Label LOD alpha multiplier (lod.js labelAlphaFor; 1 at the resting view).
+  property real labelOpacity: 1
+  // Desktop label placement/size/opacity (resolved in ScreenCube/Cube).
+  property int labelPosition: 0
+  property real labelSizePercent: 100
+  property real labelOpacityPercent: 100
+  // ReflectHull: faint environment sheen from the scene light probe; off
+  // keeps the exact NoLighting material.
+  property bool reflectHull: false
   // Shared arc/globe mesh or null = flat rectangle; Qt wants an empty
   // source with custom geometry.
   property Geometry cylinderMesh: null
@@ -74,6 +90,74 @@ Node {
   property real layerCylinderRadius: 0
   property bool layerStarPoint: false
   property real layerStarAngle: 0
+  // WindowWobble: per-face gate and shared clock, forwarded to WindowLayers.
+  property bool wobbleActive: false
+  property real wobbleTime: 0
+  // Open/close Burn transition: effective mode and progress from Cube.
+  property int transitionMode: Constants.Transition.None
+  property real transitionProgress: 1
+  // Drag-and-drop hover highlight (WindowDragMove): multiplies the grab with
+  // a cool tint while the pointer is over this desktop's face.
+  property bool dropHighlight: false
+  // Expo focus highlight (keyboard/pointer focus in the grid): warm amber tint
+  // so the focused face is distinguishable from the cool DnD target. The DnD
+  // target has priority when both apply.
+  property bool expoFocus: false
+  // Burn material failed to come up: Cube reports it to ScreenView, which
+  // falls back to the Glide transition.
+  property bool burnFailed: false
+  signal burnUnavailable(string reason)
+  readonly property bool burnActive: faceRoot.transitionMode === Constants.Transition.Burn && faceRoot.transitionProgress < 0.999
+  // BurnMaterial is created only while Burn actually runs, never at rest and
+  // never with another transition mode (zero shader/material cost then).
+  property BurnMaterial burnMat: null
+  readonly property bool burnMaterialReady: faceRoot.burnMat !== null && faceRoot.burnMat !== undefined && !faceRoot.burnFailed
+  function noteBurnFailure(reason) {
+    if (faceRoot.burnFailed) {
+      return;
+    }
+    faceRoot.burnFailed = true;
+    faceRoot.burnUnavailable(typeof reason === "string" && reason.length > 0 ? reason : "burn material unavailable");
+    Qt.callLater(() => faceRoot.destroyBurnMaterial());
+  }
+  function syncBurnMaterial() {
+    if (!faceRoot.burnActive) {
+      faceRoot.destroyBurnMaterial();
+      return;
+    }
+    if (faceRoot.burnMat !== null || faceRoot.burnFailed) {
+      return;
+    }
+    try {
+      const created = burnComponent.createObject(faceRoot);
+      if (created === null || created === undefined) {
+        faceRoot.noteBurnFailure("burn material could not be created");
+        return;
+      }
+      if (faceRoot.burnFailed) {
+        created.destroy();
+        return;
+      }
+      faceRoot.burnMat = created;
+    } catch (error) {
+      faceRoot.noteBurnFailure("burn material could not be created");
+    }
+  }
+  function destroyBurnMaterial() {
+    if (faceRoot.burnMat === null) {
+      return;
+    }
+    const old = faceRoot.burnMat;
+    faceRoot.burnMat = null;
+    old.destroy();
+  }
+  onBurnActiveChanged: faceRoot.syncBurnMaterial()
+  onTransitionModeChanged: {
+    if (faceRoot.transitionMode !== Constants.Transition.Burn) {
+      faceRoot.burnFailed = false;
+    }
+  }
+  Component.onCompleted: faceRoot.syncBurnMaterial()
 
   // Face grab of the desktop minus the layered windows (wId = "" marks
   // holes). pickable + desktop on the hit Model for ScreenView's click.
@@ -87,31 +171,56 @@ Node {
     pickable: true
     source: faceRoot.cylinderMesh === null ? "#Rectangle" : ""
     geometry: faceRoot.cylinderMesh
-    materials: [
-      PrincipledMaterial {
-        cullMode: faceRoot.cullMode
-        lighting: PrincipledMaterial.NoLighting
-        alphaMode: faceRoot.faceOpacity < 0.99 ? PrincipledMaterial.Blend : PrincipledMaterial.Mask
-        alphaCutoff: 0.5
-        opacity: faceRoot.faceOpacity
-        baseColorMap: Texture {
-          id: faceGrabTexture
-          sourceItem: DesktopView {
-            id: faceGrab
-            desktop: faceRoot.desktop
-            screenName: faceRoot.screenName
-            screenGeometry: faceRoot.screenGeometry
-            windowModel: faceRoot.windowModel
-            width: faceRoot.faceSize.width * faceRoot.grabScale
-            height: faceRoot.faceSize.height * faceRoot.grabScale
-            grabScale: faceRoot.grabScale
-            diagnosticFrame: faceRoot.diagnosticFrame
-            // From the layers' model data only: no binding cycle.
-            layeredIds: faceLayers.layeredIds
-          }
-        }
+    materials: [faceRoot.burnActive && faceRoot.burnMaterialReady ? faceRoot.burnMat : faceRoot.faceMat]
+  }
+
+  // Normal face material: untouched when Burn is not running (ReflectHull,
+  // opacity Mask/Blend and alphaCutoff pinned exactly as before).
+  property PrincipledMaterial faceMat: PrincipledMaterial {
+    cullMode: faceRoot.cullMode
+    // ReflectHull on: fake environment reflection (no RTT) through the
+    // SceneEnvironment light probe; off keeps NoLighting and the exact
+    // current render.
+    lighting: faceRoot.reflectHull ? PrincipledMaterial.FragmentLighting : PrincipledMaterial.NoLighting
+    metalness: faceRoot.reflectHull ? 0.08 : 0.0
+    roughness: faceRoot.reflectHull ? 0.35 : 0.5
+    alphaMode: faceRoot.faceOpacity < 0.99 ? PrincipledMaterial.Blend : PrincipledMaterial.Mask
+    alphaCutoff: 0.5
+    opacity: faceRoot.faceOpacity
+    // Priority: DnD target (cool blue), then expo focus (warm amber), else
+    // the untouched white face colour.
+    baseColor: faceRoot.dropHighlight ? Qt.rgba(0.62, 0.86, 1.0, 1.0) : faceRoot.expoFocus ? Qt.rgba(1.0, 0.78, 0.35, 1.0) : "#ffffff"
+    baseColorMap: Texture {
+      id: faceGrabTexture
+      sourceItem: DesktopView {
+        id: faceGrab
+        desktop: faceRoot.desktop
+        screenName: faceRoot.screenName
+        screenGeometry: faceRoot.screenGeometry
+        windowModel: faceRoot.windowModel
+        width: faceRoot.faceSize.width * faceRoot.grabScale
+        height: faceRoot.faceSize.height * faceRoot.grabScale
+        grabScale: faceRoot.grabScale
+        diagnosticFrame: faceRoot.diagnosticFrame
+        // From the layers' model data only: no binding cycle.
+        layeredIds: faceLayers.layeredIds
       }
-    ]
+    }
+  }
+
+  // Burn material template: procedural noise dissolve over the same grab
+  // texture, instantiated only while the Burn transition runs; the normal
+  // material returns at progress 1. Shares the single face capture.
+  Component {
+    id: burnComponent
+    BurnMaterial {
+      captureTexture: faceGrabTexture
+      burnProgress: faceRoot.transitionProgress
+      materialOpacity: faceRoot.faceOpacity
+      masked: faceRoot.faceOpacity < 0.99 ? 0 : 1
+      alphaCutoff: 0.5
+      onFailure: reason => faceRoot.noteBurnFailure(reason)
+    }
   }
 
   WindowLayers {
@@ -138,6 +247,19 @@ Node {
     cylinderRadius: faceRoot.layerCylinderRadius
     starPoint: faceRoot.layerStarPoint
     starAngle: faceRoot.layerStarAngle
+    wobbleActive: faceRoot.wobbleActive
+    wobbleTime: faceRoot.wobbleTime
+  }
+
+  FaceLabel {
+    visible: faceRoot.showLabel && !faceRoot.burnActive && faceRoot.labelText.length > 0 && faceRoot.faceOpacity * faceRoot.labelOpacity > 0.011
+    text: faceRoot.labelText
+    faceSize: faceRoot.faceSize
+    faceOpacity: faceRoot.faceOpacity
+    labelOpacity: faceRoot.labelOpacity
+    labelPosition: faceRoot.labelPosition
+    sizePercent: faceRoot.labelSizePercent
+    opacityPercent: faceRoot.labelOpacityPercent
   }
 
   // --- mirror feed --------------------------------------------------

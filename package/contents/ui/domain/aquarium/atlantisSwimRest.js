@@ -55,7 +55,7 @@ function restStep(fish, rest, walls, halfHeight, dt) {
     fish.velocity = Qt.vector3d(0, 0, 0);
     fish.pitch = 0;
     const held = clampPosition(Qt.vector3d(px, py, pz), walls, 0, 0, undefined, halfHeight);
-    fish.position = Qt.vector3d(held.x, py, held.z);
+    fish.position = Qt.vector3d(held.x, held.y, held.z);
     return rest.holdLeft > 0;
   }
 
@@ -78,7 +78,7 @@ function restStep(fish, rest, walls, halfHeight, dt) {
     const settled = clampPosition(Qt.vector3d(px, py, pz), walls, 0, 0, undefined, halfHeight);
     rest.phase = "hold";
     rest.sx = settled.x;
-    rest.sy = py;
+    rest.sy = settled.y;
     rest.sz = settled.z;
     if (finiteOr(rest.holdLeft) === null) {
       rest.holdLeft = hold === null ? 0 : hold;

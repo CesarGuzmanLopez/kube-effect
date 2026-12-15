@@ -133,20 +133,21 @@ lo activaste, y un clic en otra lo cierra.
 ## Ajustes
 
 *Preferencias del sistema → Efectos del escritorio → Kube Effect*: 6 pestañas,
-107 ajustes, 6 idiomas.
+113 ajustes, 6 idiomas.
 
 | Pestaña | Qué ajustas |
 |---|---|
 | General | Forma, geometría, pantalla, calidad, inversión del ratón, atajo |
 | Fondo | Color, degradado, imagen o vídeo 360°; mapeo, ajuste, rotación |
-| Apariencia | Opacidad de caras, tapas, suelo y reflejo |
+| Apariencia | Opacidad de caras, semitransparencia al girar, tapas, suelo y reflejo |
 | Ventanas | Capas 3D por ventana (siguen la superficie o planas) |
 | Interior | Fuente (acuario, bola de nieve, modelo, imagen, toro), colocación |
 | Avanzado | Oscurecido, diagnóstico, dependencias, comando de entorno para modelos animados |
 
 De fábrica: polígono, el HDRI de estudio incluido en el casco, el acuario
 Atlantis con los modelos .glb incluidos, suelo espejo, tapas activas, capas de
-ventana apagadas, caras opacas en reposo y a 0.3 mientras gira.
+ventana apagadas, caras opacas en reposo y semitransparentes (0.3) mientras
+gira (semitransparencia al girar activa).
 
 ## Funciones
 
@@ -174,7 +175,8 @@ ventana apagadas, caras opacas en reposo y a 0.3 mientras gira.
   cual. La opción *Background* es continuidad opcional con el casco, nunca de
   fábrica.
 - **Espejo de suelo**: opacidad 0 es espejo puro, 100 un tapete sólido; el IOR
-  fija la fuerza del reflejo; eliges qué partes se reflejan.
+  fija la fuerza del reflejo; eliges qué partes se reflejan (las capas 3D de
+  ventana solo se reflejan con las capas de ventana activadas).
 - **Capas de ventana** (pestaña *Ventanas*): cada ventana flota delante de su
   cara y se dobla con ella de fábrica (parche curvo en la esfera y el arco del
   cilindro, dos mitades sobre el pliegue de la estrella); queda plana sobre el

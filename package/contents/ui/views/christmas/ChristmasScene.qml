@@ -48,11 +48,10 @@ Node {
   // it runs inside the holder's own handler; a Loader that never produced an
   // item flips it at once.
   property bool modelFailed: false
-  property bool groundWarned: false
   // Mirror copy: the reflection is a faded copy; the leader stays opaque.
   property bool mirrorCopy: false
   property real mirrorStrength: 1
-  readonly property real fade: scene.mirrorCopy ? Constants.clamp01(scene.mirrorStrength) : 1
+  readonly property real fade: Constants.clamp01(scene.mirrorStrength)
   // Prop variant: the requested LowQuality (no .glb attempt) OR a failed load
   // (assimp missing, undecodable file) paints the simple meshes.
   readonly property bool lowQualityEffective: Constants.lowQualityEffective(scene.lowQuality, scene.modelFailed)
@@ -120,55 +119,17 @@ Node {
   readonly property var plan: scene.active ? Plan.christmasPlan(scene.seed, scene.inradius, scene.floorY, scene.halfY * 2, scene.trees, scene.gifts, scene.snowmanOn, scene.santaOn) : null
 
   // Snow ground mesh on that footprint, with the CC0 snow texture.
-  Loader {
-    id: groundMeshLoader
-    active: scene.active && scene.groundOn
-    source: "../aquarium/AtlantisWaterMesh.qml"
-    onStatusChanged: {
-      if (status === Loader.Error && !scene.groundWarned) {
-        scene.groundWarned = true;
-        console.warn("kube-effect: snow ground mesh unavailable (QtQuick3D.Helpers missing?); the snow ground stays hidden");
-      }
-    }
-    onLoaded: {
-      item.bindSolid(scene.volume);
-      item.footprint = Qt.binding(() => scene.groundShape);
-      // Must stay bound: globeActive arrives AFTER this Loader loads, and a
-      // one-shot check here leaves the snow ground clipped to the N-gon.
-      item.useDisc = Qt.binding(() => scene.volume.globeActive === true || scene.volume.cylinderActive === true);
-      // Same reason: the relief height rides the band radius on the ball and
-      // wallHalfHeight everywhere else.
-      item.halfHeight = Qt.binding(() => scene.volume.globeActive === true ? GlobeGeo.globeBandRadius(scene.volume.globeRadius) : scene.volume.wallHalfHeight);
-      item.relief = true;
-      item.reliefSeed = Qt.binding(() => scene.seed);
-      item.segments = Qt.binding(() => Constants.CYLINDER_SEGMENTS);
-    }
+  ChristmasGround {
+    id: ground
+    volume: scene.volume
+    active: scene.active
+    groundOn: scene.groundOn
+    seed: scene.seed
+    fade: scene.fade
+    groundY: scene.groundY
   }
-  readonly property var groundMesh: groundMeshLoader.status === Loader.Ready && groundMeshLoader.item !== null ? groundMeshLoader.item.mesh : null
-
-  Model {
-    visible: scene.active && scene.groundOn && scene.groundMesh !== null
-    geometry: scene.groundMesh
-    position: Qt.vector3d(0, scene.groundY, 0)
-    pickable: false
-    materials: PrincipledMaterial {
-      lighting: PrincipledMaterial.NoLighting
-      cullMode: Material.NoCulling
-      // Opaque snow in the globe; a faint sheet in the reflection.
-      alphaMode: scene.fade < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
-      opacity: scene.fade < 1 ? 0.25 + 0.45 * scene.fade : 1
-      baseColorMap: Texture {
-        source: scene.active && scene.groundOn && scene.groundMesh !== null ? Qt.resolvedUrl("../../../" + Christmas.CHRISTMAS_PROPS.groundTexture) : ""
-        scaleU: 2.5
-        scaleV: 2.5
-        minFilter: Texture.Linear
-        magFilter: Texture.Linear
-        mipFilter: Texture.Linear
-        generateMipmaps: true
-      }
-      roughness: 0.95
-    }
-  }
+  property alias groundWarned: ground.groundWarned
+  readonly property var groundMesh: ground.groundMesh
 
   // The decorated tree and its star.
   Node {
@@ -232,184 +193,9 @@ Node {
   }
 
   // Low quality: the same plan positions filled with Qt's own meshes.
-  Node {
-    visible: scene.active && scene.lowQualityEffective && scene.plan !== null
-
-    Node {
-      position: Qt.vector3d(scene.plan !== null ? scene.plan.central.x : 0, 0, scene.plan !== null ? scene.plan.central.z : 0)
-      // Trunk under the cones.
-      Model {
-        source: "#Cylinder"
-        pickable: false
-        castsShadows: false
-        receivesShadows: false
-        readonly property real h: scene.plan !== null ? scene.plan.central.height : 0
-        readonly property real trunk: h * 0.30
-        position: Qt.vector3d(0, scene.plan !== null ? scene.plan.floorY + trunk * 0.5 : 0, 0)
-        scale: Qt.vector3d(h * 0.075 / 100, trunk / 100, h * 0.075 / 100)
-        materials: simpleMats.trunk
-      }
-      Repeater3D {
-        model: 3
-        delegate: Model {
-          required property int index
-          source: "#Cone"
-          pickable: false
-          castsShadows: false
-          receivesShadows: false
-          readonly property real h: scene.plan !== null ? scene.plan.central.height : 0
-          readonly property real k: 1 - 0.24 * index
-          position: Qt.vector3d(0, scene.plan !== null ? scene.plan.central.y - h * 0.36 + h * 0.24 * index : 0, 0)
-          scale: Qt.vector3d(h * 0.46 * k / 100, h * 0.55 / 100, h * 0.46 * k / 100)
-          materials: simpleMats.tree
-        }
-      }
-      Model {
-        source: "#Cone"
-        pickable: false
-        castsShadows: false
-        receivesShadows: false
-        readonly property real h: scene.plan !== null ? scene.plan.central.height : 0
-        position: Qt.vector3d(0, scene.plan !== null ? scene.plan.central.y + h * 0.52 : 0, 0)
-        scale: Qt.vector3d(h * 0.10 / 100, h * 0.12 / 100, h * 0.10 / 100)
-        materials: simpleMats.star
-      }
-    }
-
-    Repeater3D {
-      model: scene.plan !== null ? scene.plan.pines : []
-      delegate: Node {
-        id: pineRoot
-        required property var modelData
-        position: Qt.vector3d(modelData.x, 0, modelData.z)
-        Model {
-          source: "#Cylinder"
-          pickable: false
-          castsShadows: false
-          receivesShadows: false
-          readonly property real trunk: pineRoot.modelData.height * 0.40
-          position: Qt.vector3d(0, pineRoot.modelData.y - pineRoot.modelData.height * 0.5 + trunk * 0.5, 0)
-          scale: Qt.vector3d(pineRoot.modelData.height * 0.06 / 100, trunk / 100, pineRoot.modelData.height * 0.06 / 100)
-          materials: simpleMats.trunk
-        }
-        Model {
-          source: "#Cone"
-          pickable: false
-          castsShadows: false
-          receivesShadows: false
-          position: Qt.vector3d(0, pineRoot.modelData.y, 0)
-          scale: Qt.vector3d(pineRoot.modelData.height * 0.42 / 100, pineRoot.modelData.height / 100, pineRoot.modelData.height * 0.42 / 100)
-          materials: simpleMats.tree
-        }
-      }
-    }
-
-    Repeater3D {
-      model: scene.plan !== null ? scene.plan.gifts : []
-      delegate: Model {
-        required property var modelData
-        source: "#Cube"
-        pickable: false
-        castsShadows: false
-        receivesShadows: false
-        position: Qt.vector3d(modelData.x, modelData.y, modelData.z)
-        eulerRotation: Qt.vector3d(0, modelData.az, 0)
-        scale: Qt.vector3d(modelData.height * 0.7 / 100, modelData.height / 100, modelData.height * 0.7 / 100)
-        materials: simpleMats.gift
-      }
-    }
-
-    Repeater3D {
-      model: scene.plan !== null && scene.plan.snowman !== null ? [scene.plan.snowman] : []
-      delegate: Node {
-        id: snowmanRoot
-        required property var modelData
-        position: Qt.vector3d(modelData.x, modelData.y, modelData.z)
-        Model {
-          source: "#Sphere"
-          pickable: false
-          castsShadows: false
-          receivesShadows: false
-          readonly property real h: snowmanRoot.modelData.height
-          position: Qt.vector3d(0, -h * 0.22, 0)
-          scale: Qt.vector3d(h * 0.42 / 100, h * 0.42 / 100, h * 0.42 / 100)
-          materials: simpleMats.snow
-        }
-        Model {
-          source: "#Sphere"
-          pickable: false
-          castsShadows: false
-          receivesShadows: false
-          readonly property real h: snowmanRoot.modelData.height
-          position: Qt.vector3d(0, h * 0.20, 0)
-          scale: Qt.vector3d(h * 0.28 / 100, h * 0.28 / 100, h * 0.28 / 100)
-          materials: simpleMats.snow
-        }
-      }
-    }
-
-    // Santa: cone body, belt, head, hat and pompom; plan.santa is null while
-    // off. The node sits on the plan CENTRE, so the figure spans -h/2..+0.35h.
-    Repeater3D {
-      model: scene.plan !== null && scene.plan.santa !== null ? [scene.plan.santa] : []
-      delegate: Node {
-        id: santaRoot
-        required property var modelData
-        readonly property real h: modelData.height
-        position: Qt.vector3d(modelData.x, modelData.y, modelData.z)
-        eulerRotation: Qt.vector3d(0, modelData.az, 0)
-        Model {
-          source: "#Cone"
-          pickable: false
-          castsShadows: false
-          receivesShadows: false
-          position: Qt.vector3d(0, -santaRoot.h * 0.225, 0)
-          scale: Qt.vector3d(santaRoot.h * 0.36 / 100, santaRoot.h * 0.55 / 100, santaRoot.h * 0.36 / 100)
-          materials: simpleMats.santa
-        }
-        Model {
-          source: "#Cylinder"
-          pickable: false
-          castsShadows: false
-          receivesShadows: false
-          position: Qt.vector3d(0, -santaRoot.h * 0.10, 0)
-          scale: Qt.vector3d(santaRoot.h * 0.11 / 100, santaRoot.h * 0.05 / 100, santaRoot.h * 0.11 / 100)
-          materials: simpleMats.belt
-        }
-        Model {
-          source: "#Sphere"
-          pickable: false
-          castsShadows: false
-          receivesShadows: false
-          position: Qt.vector3d(0, santaRoot.h * 0.13, 0)
-          scale: Qt.vector3d(santaRoot.h * 0.17 / 100, santaRoot.h * 0.17 / 100, santaRoot.h * 0.17 / 100)
-          materials: simpleMats.snow
-        }
-        Model {
-          source: "#Cone"
-          pickable: false
-          castsShadows: false
-          receivesShadows: false
-          position: Qt.vector3d(0, santaRoot.h * 0.23, 0)
-          scale: Qt.vector3d(santaRoot.h * 0.19 / 100, santaRoot.h * 0.16 / 100, santaRoot.h * 0.19 / 100)
-          materials: simpleMats.santa
-        }
-        Model {
-          source: "#Sphere"
-          pickable: false
-          castsShadows: false
-          receivesShadows: false
-          position: Qt.vector3d(0, santaRoot.h * 0.32, 0)
-          scale: Qt.vector3d(santaRoot.h * 0.06 / 100, santaRoot.h * 0.06 / 100, santaRoot.h * 0.06 / 100)
-          materials: simpleMats.snow
-        }
-      }
-    }
-  }
-
-  // One fade drives every low-quality alpha.
-  ChristmasMaterials {
-    id: simpleMats
+  ChristmasSimpleProps {
+    active: scene.active && scene.lowQualityEffective
+    plan: scene.plan
     fade: scene.fade
   }
 
@@ -422,6 +208,7 @@ Node {
     disturbance: scene.disturbance
     seed: scene.seed
     mirrorStrength: scene.fade
+    lowQuality: scene.lowQualityEffective
   }
 
   // Tree string plus rim garland, blinking with the chosen pattern.

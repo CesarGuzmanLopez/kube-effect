@@ -12,7 +12,11 @@ shader, so a missing assignment leaves the scene blank with the battery green.
 Only assignments inside MAIN() count, and // or /* */ comments are ignored
 (a commented-out assignment is not an assignment).
 
-Usage: scripts/check-shaders.py [SHADERS_DIR]
+Every .vert/.frag under package/contents/ui is scanned (any shaders/
+folder allowed by the store-only gate in verify.sh).
+
+Usage: scripts/check-shaders.py [SCAN_DIR]
+       scripts/check-shaders.py --self-test
 Exit: 0 clean, 1 findings, 2 usage/IO error.
 """
 
@@ -33,7 +37,7 @@ ASSIGN = {
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.DOTALL)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SHADERS = ROOT / "package/contents/ui/views/aquarium/shaders"
+SHADERS = ROOT / "package/contents/ui"
 
 
 def strip_comments(text):
@@ -77,7 +81,67 @@ def scan_text(path, text):
     return len(mains), findings
 
 
+def self_test():
+    """Prove the scanner's four contracts before trusting the tree."""
+    cases = [
+        (
+            pathlib.Path("ok.vert"),
+            "void MAIN() { POSITION = vec4(1.0); }",
+            0,
+        ),
+        (
+            pathlib.Path("ok.frag"),
+            "void MAIN() { FRAGCOLOR = vec4(1.0); }",
+            0,
+        ),
+        (
+            pathlib.Path("missing.vert"),
+            "void MAIN() { POSITION = vec4(0.0); }\nvoid OTHER() { POSITION = vec4(1.0); }",
+            0,
+        ),
+        (
+            pathlib.Path("missing.frag"),
+            "void MAIN() { float x = 1.0; }",
+            1,
+        ),
+        (
+            pathlib.Path("commented.vert"),
+            "void MAIN() { // POSITION = vec4(1.0);\n}",
+            1,
+        ),
+        (
+            pathlib.Path("block.frag"),
+            "void MAIN() { /* FRAGCOLOR = vec4(1.0); */ }",
+            1,
+        ),
+        (
+            pathlib.Path("nomain.vert"),
+            "float x = 1.0;",
+            1,
+        ),
+    ]
+    # missing.vert's first MAIN still writes POSITION, so it is clean; the
+    # second MAIN is a separate entry point and the scanner checks all of them.
+    cases[2] = (
+        pathlib.Path("second.vert"),
+        "void MAIN() { POSITION = vec4(0.0); }\nvoid MAIN() { float x = 0.0; }",
+        1,
+    )
+    for path, text, want in cases:
+        _, findings = scan_text(path, text)
+        if len(findings) != want:
+            print(
+                f"check-shaders: self-test {path.name}: expected {want} finding(s), "
+                f"got {len(findings)}"
+            )
+            return 1
+    print("check-shaders: self-test OK")
+    return 0
+
+
 def main(argv):
+    if len(argv) > 1 and argv[1] == "--self-test":
+        return self_test()
     root = pathlib.Path(argv[1]) if len(argv) > 1 else SHADERS
     if not root.is_dir():
         print(f"check-shaders: no such directory: {root}")
