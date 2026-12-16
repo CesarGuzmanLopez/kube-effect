@@ -20,10 +20,19 @@ Solo Wayland.
 
 ## Puesta en marcha
 
-`scripts/install.sh` autodetecta distro y gestor (pacman/apt/dnf/zypper; otra
-= lista exacta de paquetes y exit 2), exige KWin 6.5+ y Qt 6.9+, instala las
-dependencias, añade el paquete con `kpackagetool6` y escribe
-`LowQuality=false` y `kube-effectEnabled=true` en kwinrc (nada más).
+`scripts/install.sh` autodetecta distro y gestor — pacman (arch, archarm,
+manjaro, endeavouros, garuda, artix, cachyos), apt (debian, ubuntu,
+linuxmint, pop, neon, kde-neon, kali, zorin, elementary, mx), dnf (fedora,
+nobara, rhel, rocky, almalinux, centos), zypper (opensuse*, suse, sles,
+tumbleweed, opensuse-slowroll) — otra = lista exacta de paquetes y exit 2.
+Exige KWin 6.5+ y Qt 6.9+, instala las dependencias, añade el paquete con
+`kpackagetool6` y escribe TRES claves kwinrc: `[Effect-kube-effect]
+LowQuality=false`, `[Plugins] kube-effectEnabled=true` y `[Plugins]
+cubeEnabled=false` (apaga el Cubo integrado; ninguna otra clave se toca).
+Después, best-effort: `qdbus6 org.kde.KWin /KWin reconfigure`; crea
+`~/.config/environment.d/kube-effect.conf` (`/etc/xdg/environment.d/...` en
+`--system`) con `QML_XHR_ALLOW_FILE_READ=1`; y precompila la caché QML local
+(opcional, `scripts/qml-cache.sh`; `KUBE_NO_CACHE=1` lo salta).
 
 ```sh
 scripts/install.sh             # por usuario
@@ -33,9 +42,14 @@ scripts/install.sh --dry-run        # imprime cada comando, no toca nada
 
 Flags: `--yes`, `--dry-run`, `--system`, `--no-deps`,
 `--ref <tag|branch>`. Corre desde el checkout o pipeado (`curl | bash` del
-repo). Sigue la rama por defecto: re-ejecutar actualiza (`--upgrade`). Sin
-checkout trae el fuente a un `mktemp -d` con trap, nunca al directorio
-actual; stdin nunca se lee (prompts y sudo van por `/dev/tty`).
+repo, con un bloque bootstrap que solo parsea flags y trae el árbol). Sigue
+la rama por defecto: re-ejecutar actualiza (`--upgrade`). Sin checkout trae
+el fuente a un `mktemp -d` con trap, nunca al directorio actual; stdin nunca
+se lee (prompts y sudo van por `/dev/tty`).
+
+Env: `KUBE_NO_CACHE=1` salta la precompilación QML; `QMLCACHEGEN`/`QML_IMPORT`
+son overrides de detección de `qml-cache.sh`; `KUBE_SRC`/`KUBE_REF` fijan el
+árbol local o el tag/branch (equivale a `--ref`).
 
 A mano:
 
@@ -73,26 +87,36 @@ Dos trampas que cuestan una hora:
 5d. `check-config-owners.py`: `effect.configuration` solo se lee en
    `ScreenCube.qml` y en las excepciones declaradas, clave a clave, dentro
    del script. Un fichero nuevo que lea kcfg crudo falla.
-5e. `check-shaders.py`: cada `.vert` de `aquarium/shaders/` escribe
+5e. `check-shaders.py`: cada `.vert` de cualquier carpeta `*/shaders/` escribe
    `POSITION` en `MAIN()` y cada `.frag` escribe `FRAGCOLOR` (un vertex
    shader propio que no escribe `POSITION` no dibuja nada y Qt no avisa).
-6. `bash -n` de `kwin-nested-test.sh`, `kube-preset.sh` e `install.sh`.
+5f. límite de líneas: tope duro 790 por fichero; >400 pasa como aviso y debe
+   justificarse (responsabilidad única).
+5g. `check-config-flow.py`: toda entry de `main.xml` se referencia en
+   `package/contents/ui` (sin `config.ui`/`modelBytes`), los 45 inputs raw de
+   `Interior.qml` se propagan por `Cube`/`ScreenCube`/`FloorMirrorInterior` y
+   los `USER_PRESET_*` de `presets.js` casan con `CORE_KEYS`/`OPTIONAL_KEYS`
+   del helper y con `main.xml`.
+6. `bash -n` de `install.sh`, `qml-cache.sh`, `kube-preset.sh`,
+   `kwin-nested-test.sh` y de TODOS los `.sh` de `scripts/lib/`.
 7. store-only: `package/` solo QML/JS/XML/UI/JSON + `.mo` + assets
-   binarios declarados + shaders `.vert`/`.frag` solo bajo
-   `package/contents/ui/views/aquarium/shaders/`.
+   binarios declarados + shaders `.vert`/`.frag` solo bajo cualquier carpeta
+   `*/shaders/` de `package/contents/ui/`.
 7b/7c. los assets viajan: el panorama por defecto y cada ruta de
    `EXAMPLE_PATHS`/`FISH_POOL`/`GRASS_PATHS`/`ROCK_PATHS`/
    `CORAL_PATHS`/`CHRISTMAS_PROPS` + agua/suelo.
 8. `qmltestrunner -input tests/` (lógica pura, offscreen).
 9. i18n: 6 locales `.mo` al día, `msgfmt --check`, 0 fuzzy/untranslated y
    `msgcmp` contra un pot fresco.
-9b. `modelBytes.js` al día (se regenera y compara; commitéalo si cambia).
+9b. `modelBytes.js` (fachada) + 28 chunks en `modelBytes/` al día (se
+   regeneran y comparan fachada + chunks; commitéalos si cambian).
 9c. aviso de assimp ausente (no falla la batería).
 10. `reuse lint` (anotaciones en `REUSE.toml`, no viaja en `package/`).
 
-`verify.sh` define `QT6_BIN` (binarios de Qt; default el directorio de
-`qmllint`/`qmltestrunner`) y `QML_IMPORT` (imports QML; default el de la
-instalación de Qt); defínelas si Qt vive en otro lado.
+Qt6 se autodetecta (PATH, `qmake6`/`qtpaths6` y prefijos multi-distro, con
+verificación de versión 6). `QT6_BIN` (dir de `qmllint`/`qmlformat`/
+`qmltestrunner`) y `QML_IMPORT` (dir de imports QML) son overrides; defínelos
+si Qt vive en otro lado.
 
 El paso 8 (la suite) solo ejercita lógica pura y no sustituye la prueba real
 del efecto; ver `## Pruebas`.
@@ -197,6 +221,7 @@ y que ningún triángulo quede fuera del contorno de la forma.
    sin coincidencias.
 5. Visor si cambió la geometría.
 6. Prueba visual del usuario cuando cambie el render.
+7. Sonar Quality Gate OK (opcional; solo si usas la instancia local de Sonar).
 
 No cuenta como prueba: la suite verde sola, qmllint o Sonar aprobando (no
 modelan la instanciación de QML), ni "compila". Por eso la fuente de verdad es
@@ -247,12 +272,13 @@ token.
 | `package/metadata.json` | `KPackageStructure=KWin/Effect`, `X-Plasma-API=declarativescript`, `X-KDE-ConfigModule=kcm_kwin4_genericscripted`, `X-KWin-Config-TranslationDomain`; `KPlugin.Version` es la fuente del `versionLabel` |
 | `package/contents/config/main.xml` | esquema KConfigXT (entries, ranges, enums, defaults) |
 | `package/contents/ui/config.ui` | KCM genérico: 6 pestañas, un widget `kcfg_*` por entry, stacks por choice, sin lógica propia |
-| `package/contents/ui/` | escena: `main.qml` (único entry point de KWin) + `modelBytes.js` (generado) + `domain/` (JS puro), `scene/` (nodos QML), `views/` (composición por feature) |
-| `package/contents/ui/views/aquarium/shaders/` | shaders GLSL del agua Atlantis (`water.vert`, `water.frag`) del `CustomMaterial`; únicos `.vert`/`.frag` que admite el gate store-only |
+| `package/contents/ui/` | escena: `main.qml` (único entry point de KWin) + `modelBytes.js` (fachada generada) + `modelBytes/` (chunks generados) + `domain/` (JS puro), `scene/` (nodos QML), `views/` (composición por feature) |
+| `package/contents/ui/scene/shaders/` + `views/aquarium/shaders/` | shaders GLSL de `CustomMaterial`: Atlantis (`water.vert`/`water.frag`), wobble (`wobble.vert`/`wobble.frag`) y burn (`burn.vert`/`burn.frag`); únicos `.vert`/`.frag` que admite el gate store-only (bajo cualquier `*/shaders/`) |
 | `package/contents/backgrounds/` | HDRI `default-360.exr` (fondo de fábrica, Poly Haven CC0; `.jpg` es preview), texturas y sprites |
-| `package/contents/examples/` | `.glb` de ejemplo, pool Atlantis (`FISH_POOL`), flora y props `xmas/`; `scripts/gen-model-bytes.py` vuelca clips a `modelBytes.js` |
+| `package/contents/examples/` | `.glb` de ejemplo, pool Atlantis (`FISH_POOL`), flora y props `xmas/`; `scripts/gen-model-bytes.py` vuelca clips a `modelBytes.js` (fachada) + `modelBytes/chunk_NN.js` |
 | `package/contents/locale/<lang>/LC_MESSAGES/*.mo` | catálogos generados, 6 idiomas |
-| `scripts/` | install, verify, i18n, kube-preset, arnés, visor, generadores |
+| `scripts/` | `install.sh` (con bootstrap pipeado), `verify.sh`, `qml-cache.sh`, `kube-preset.sh`, arnés, visor, generadores y gates python (`check-*.py`, `hunt-free-vars.py`) |
+| `scripts/lib/` | librerías de install (`install-*.sh`), verify (`verify-*.sh`), arnés (`kwin-nested-*.sh`), preset (`kube-preset-helper.py`) y helpers de gates (`schema_*.py`, `free_vars_*.py`, `modelbytes_emit.py`) |
 | `tests/` | `qmltestrunner` (lógica pura) |
 | `tools/kwin-stub/` | stub de lint de `org.kde.kwin` (no viaja en `package/`) |
 | `po/` | fuentes de traducción |
@@ -294,11 +320,28 @@ existentes nunca se mueven):
 |---|---|---|
 | `Shape` | Polygon=0, Cylinder=1, Globe=2, Star=3 | Polygon |
 | `Background` | Color=0, Image=1, Gradient=2, Video=3 | Image |
+| `BackgroundImageLayout` | Equirect=0, Flat=1 | Equirect |
+| `BackgroundImageFit` | Cover=0, Contain=1, Stretch=2 | Cover |
+| `BackgroundGradientType` | LinearVertical=0, LinearHorizontal=1, Radial=2 | LinearVertical |
+| `BackgroundGradientRotation` | Fixed=0, FollowCube=1, FollowCubeInverse=2 | Fixed |
 | `InteriorSource` | Off=0, Model=1, Image=2, Shape=3, Atlantis=4, Christmas=5 | Atlantis |
 | `ModelExample` | None=0, Melatonin=1, Clownfish=2, Fox=3 | Fox |
 | `Preset` | None=0, Classic=1, Glued=2, Cylinder=3, Atlantis=4, Snow=5, Custom=6 | None |
 | `InteriorObject` | Off=0, Torus=1 | Off |
+| `InteriorImageFacing` | Billboard=0, Rigid=1 | Billboard |
+| `InteriorFrame` | Solid=0, View=1, Fixed=2 | Solid |
+| `InteriorAnchorX` | Center=0, Left=1, Right=2 | Center |
+| `InteriorAnchorY` | Center=0, Floor=1, Ceiling=2 | Center |
+| `InteriorOffsetXUnits` / `InteriorOffsetYUnits` | Percent=0, Pixels=1 | Percent |
+| `InteriorSide` | Auto=0, Behind=1, Front=2 | Auto |
 | `CapTopContent` / `CapBottomContent` | Color=0, Gradient=1, Image=2, Background=3 | Color |
+| `CapTopGradientType` / `CapBottomGradientType` | LinearVertical=0, LinearHorizontal=1, Radial=2 | LinearVertical |
+| `CapTopImageFit` / `CapBottomImageFit` | Cover=0, Contain=1, Stretch=2 | Cover |
+| `Transition` | None=0, Glide=1, Fold=2, Burn=3, Slide=4, Zoom=5 | Glide |
+| `DesktopLabelPosition` | Top=0, Center=1, Bottom=2 | Top |
+| `EdgeAction` | None=0, ToggleCube=1, PreviousDesktop=2, NextDesktop=3 | None |
+| `EdgeSide` | Top=0, Bottom=1, Left=2, Right=3 | Left |
+| `ChristmasLightMode` | Steady=0, Blink=1, Chase=2, Twinkle=3 | Chase |
 
 Lados de tapa: `CapTop` (norte) y `CapBottom` (sur) comparten
 nombres/orden/índices y un solo juego de resolvers alimenta ambos lados.
@@ -408,9 +451,16 @@ nombres/orden/índices y un solo juego de resolvers alimenta ambos lados.
 - **Presets**: precedencia clave a clave usuario → fábrica → manual.
   `PresetName` lee un JSON en
   `${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/<nombre>.json`
-  con exactamente las ocho claves del overlay (Shape, CubeFaceDisplacement,
-  DistanceFactor, CapTop, CapBottom, Background, InteriorSource, Floor).
-  `scripts/kube-preset.sh` gestiona estos archivos (list/show/save/load/delete).
+  con las 8 claves núcleo obligatorias del overlay (Shape,
+  CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, Background,
+  InteriorSource, Floor) y cualquier subconjunto de 17 claves extendidas
+  opcionales (Transition, Fisheye, BackgroundSpin, DesktopLabels,
+  DesktopLabelPosition, DesktopLabelSize, DesktopLabelOpacity, UnfoldOnOpen,
+  SnowOverlay, SnowOverlayAmount, ReflectHull, WindowWobble, WindowDragMove,
+  WallMode, DragInertia, WheelRotate, MultiScreen).
+  `scripts/kube-preset.sh` gestiona estos archivos (list/show/save/load/delete):
+  `save` guarda las 25 claves (8 núcleo + 17 extendidas) y `load` valida que
+  las 8 núcleo estén presentes.
 - **Calidad**: `LowQuality=false` de fábrica; la variante efectiva es
   `lowQualityEffective(requested, modelFailed)`. Un fallo de carga vuelca a
   sprite/simple un turno de bucle después (un Loader no borra su propio
@@ -448,7 +498,13 @@ puro); `WindowLayering=false`, `WindowLayerDeform=true`,
 `CapTopOpacity`/`CapBottomOpacity=60`; `InteriorSpin=false`,
 `InteriorSource=Atlantis`, `ModelExample=Fox`, `ModelScale=0.8`,
 `AtlantisFishCount=7`, `AtlantisFishSize=9`, `AtlantisFishSpeed=1.0`,
-`AtlantisWaveAmplitude=15`, `AtlantisWaveSpeed=0.65`.
+`AtlantisWaveAmplitude=15`, `AtlantisWaveSpeed=0.65`;
+`Transition=Glide`; `Fisheye=false` (gran angular por cámara, no barrel);
+`BackgroundSpin=0.15`; `DesktopLabels=true` (Position Top, Size 100, Opacity
+100); `UnfoldOnOpen=false`; `SnowOverlay=false` (Amount 120);
+`ReflectHull=false`; `WindowWobble=false`; `WindowDragMove=false`;
+`WallMode=false`; `DragInertia=true`; `WheelRotate=false`;
+`MultiScreen=false`; `GesturesOn=false`.
 
 `Cube.volumeClosed` (gate del interior y de las tapas) es cierto solo donde
 el sólido cierra: Polygon 3+, tambor siempre, Star 3+, Globe con malla; falso
@@ -464,8 +520,21 @@ no pintan nada).
 | j / k | inclinar abajo / arriba |
 | Izquierda / Derecha o a / d | escritorio anterior / siguiente (cicla caras reales; para en los bordes de una forma limitada) |
 | Arriba / Abajo o w / s | zoom acercar / alejar (dentro de minRadius/maxRadius; w/s son el zoom mantenido de Arriba/Abajo) |
+| E | expo (grid de escritorios) |
+| O | scale (overview de ventanas) |
+| Tab / Shift+Tab | escritorio anterior / siguiente (cicla caras; en expo/scale cicla el foco del grid) |
+| Home / End | primer / último escritorio |
+| 1..9 | salto directo al escritorio N (ignorado si no existe) |
 | Intro / Espacio | centrar en el escritorio seleccionado |
 | Esc | cerrar |
+
+Ratón y gestos: rueda = zoom (o una cara/escritorio por notch si
+`WheelRotate`); pan con botón medio; Ctrl+arrastrar mueve la ventana al
+escritorio destino si `WindowDragMove`; gestos globales de 3 dedos si
+`GesturesOn` (swipe Izquierda/Derecha cambia de escritorio o gira una cara
+con el cubo abierto, Arriba/Abajo abre/cierra el cubo, pinch hace zoom);
+edge-flip/hot-corners según `EdgeAction`+`EdgeSide`. En `WallMode` (grid 2D),
+pan/flechas mueven la selección y Enter/Espacio cambia el escritorio en vivo.
 
 h/l/j/k y Arriba/Abajo son estado mantenido, no pulsaciones:
 `Keys.onPressed/onReleased` marcan el eje en `setKeyHeld` (ignorando
@@ -498,8 +567,10 @@ controlador.
 - **glTF de terceros**: meshopt, KTX2 y rotaciones normalizadas no los lee
   `gltfAnimation.js` (solo float32): re-decodificar antes de incluir.
 - **XHR file://**: modelos de usuario y presets necesitan
-  `QML_XHR_ALLOW_FILE_READ=1` (`~/.config/environment.d/kube-effect.conf`
-  + re-login); los incluidos no (viajan en `modelBytes.js`).
+  `QML_XHR_ALLOW_FILE_READ=1`; el instalador ya crea
+  `~/.config/environment.d/kube-effect.conf` (solo hace falta re-login si se
+  instaló desde Tienda, que no lo crea); los incluidos no lo necesitan (viajan
+  en `modelBytes.js` + chunks).
 - **`RuntimeLoader` puede dar Success antes de conectar `Connections`**:
   `InteriorModel` llama `runReady()` también desde `Component.onCompleted`.
 - **Tick del nado**: reloj único de `Interior` (16 ms con ≤7 peces, 33 ms
