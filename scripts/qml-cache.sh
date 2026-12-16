@@ -21,7 +21,7 @@
 #      KUBE_NO_CACHE=1                  (skip entirely)
 # Exit: 0 ok/skipped, 1 one or more files failed, 2 usage/IO error.
 
-set -u
+set -uo pipefail
 
 note() { printf 'qml-cache: %s\n' "$*"; }
 warn() { printf 'qml-cache: warning: %s\n' "$*" >&2; }

@@ -34,12 +34,14 @@ install_main() {
   install_effect
   # A failed kwinrc write is a warning: the effect itself is already installed.
   configure || true
+  # Both best-effort and never fatal.
+  reconfigure_kwin
+  configure_env_xhr || true
 
   note ""
   if [ "$dry_run" -eq 1 ]; then
     note "dry run: nothing was installed or written."
   else
-    note "done. Enable the effect in System Settings -> Desktop Effects if it is still off,"
-    note "and disable the built-in Cube (both register Meta+C)."
+    note "done. kube-effect enabled and built-in Cube disabled (both register Meta+C)."
   fi
 }

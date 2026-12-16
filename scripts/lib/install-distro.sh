@@ -8,10 +8,10 @@ detect_distro() {
     os_like=$(sed -n 's/^ID_LIKE=//p' /etc/os-release | tr -d '"' | head -1)
   fi
   case $os_id in
-  arch | manjaro | endeavouros | garuda | artix | cachyos) pm=pacman ;;
-  debian | ubuntu | linuxmint | pop | neon | kde-neon) pm=apt ;;
-  fedora | nobara) pm=dnf ;;
-  opensuse* | suse | sles | tumbleweed) pm=zypper ;;
+  arch | archarm | manjaro | endeavouros | garuda | artix | cachyos) pm=pacman ;;
+  debian | ubuntu | linuxmint | pop | neon | kde-neon | kali | zorin | elementary | mx) pm=apt ;;
+  fedora | nobara | rhel | rocky | almalinux | centos) pm=dnf ;;
+  opensuse* | suse | sles | tumbleweed | opensuse-slowroll) pm=zypper ;;
   esac
   if [ -z "$pm" ]; then
     local token
@@ -20,7 +20,7 @@ detect_distro() {
       case $token in
       arch) pm=pacman ;;
       debian | ubuntu) pm=apt ;;
-      fedora | rhel) pm=dnf ;;
+      fedora | rhel | centos) pm=dnf ;;
       suse | opensuse) pm=zypper ;;
       esac
       [ -n "$pm" ] && break
@@ -33,25 +33,35 @@ detect_distro() {
   case $pm in
   pacman)
     # Arch/Manjaro: everything ships in one Quick3D package (Helpers and
-    # AssetUtils included); kpackage carries kpackagetool6.
-    deps=(qt6-quick3d qt6-declarative assimp qt6-multimedia kpackage qt6-imageformats)
+    # AssetUtils included); kpackage carries kpackagetool6, kconfig carries
+    # kwriteconfig6, qt6-tools carries qdbus6 and qt6-base carries qtpaths6.
+    deps=(qt6-quick3d qt6-declarative assimp qt6-multimedia kpackage kconfig qt6-tools qt6-base qt6-imageformats)
     ;;
   apt)
     # Debian/Ubuntu: the QML modules are split (helpers/assetutils/shapes);
-    # libassimp5 is the assimp runtime in Debian 13 / Ubuntu 24.04 and
-    # kpackagetool6 is its own binary package (verified in trixie).
-    deps=(qml6-module-qtquick3d qml6-module-qtquick3d-helpers qml6-module-qtquick3d-assetutils qml6-module-qtquick-shapes libassimp5 qml6-module-qtmultimedia kpackagetool6 qt6-image-formats-plugins)
+    # kpackagetool6 is its own binary package (verified in trixie),
+    # kwriteconfig6 lives in libkf6config-bin, qdbus6 in qdbus-qt6,
+    # qtpaths6/qmake6 in qt6-base-dev-tools and qmlcachegen in
+    # qt6-declarative-dev-tools. assimp moved from libassimp5 (Debian 13 /
+    # Ubuntu 24.04) to libassimp6 on newer releases: take whichever resolves.
+    local assimp_pkg=libassimp5
+    pkg_available libassimp5 || assimp_pkg=libassimp6
+    deps=(qml6-module-qtquick3d qml6-module-qtquick3d-helpers qml6-module-qtquick3d-assetutils qml6-module-qtquick-shapes "$assimp_pkg" qml6-module-qtmultimedia kpackagetool6 libkf6config-bin qdbus-qt6 qt6-base-dev-tools qt6-declarative-dev-tools qt6-image-formats-plugins)
     ;;
   dnf)
-    # Fedora: kf6-kpackage ships /usr/bin/kpackagetool6.
-    deps=(qt6-qtquick3d assimp qt6-qtmultimedia kf6-kpackage qt6-qtimageformats)
+    # Fedora: kf6-kpackage ships kpackagetool6, kf6-kconfig ships kwriteconfig6,
+    # qdbus-qt6 ships qdbus6, qt6-qtdeclarative-devel ships qmlcachegen and
+    # qt6-qtbase carries qtpaths6 for the version probe.
+    deps=(qt6-qtquick3d assimp qt6-qtmultimedia kf6-kpackage kf6-kconfig qdbus-qt6 qt6-qtbase qt6-qtdeclarative-devel qt6-qtimageformats)
     ;;
   zypper)
     # openSUSE Tumbleweed: QML modules live in qt6-quick3d-imports, the
-    # KF6 tool in kf6-kpackage. Tumbleweed ships assimp 6 (libassimp6);
-    # Leap 15.6 is Plasma 5 and out of scope. If the name moves, the
-    # script warns and keeps going instead of failing the run.
-    deps=(qt6-quick3d qt6-quick3d-imports libassimp6 qt6-multimedia qt6-multimedia-imports kf6-kpackage qt6-imageformats)
+    # KF6 tool in kf6-kpackage, kwriteconfig6 in kf6-kconfig, qdbus6 in
+    # qdbus-qt6, qtpaths6 in qt6-base and qmlcachegen in qt6-declarative-tools.
+    # Tumbleweed ships assimp 6 (libassimp6); Leap 15.6 is Plasma 5 and out
+    # of scope. If a name moves, the script warns and keeps going instead of
+    # failing the run.
+    deps=(qt6-quick3d qt6-quick3d-imports libassimp6 qt6-multimedia qt6-multimedia-imports kf6-kpackage kf6-kconfig qdbus-qt6 qt6-base qt6-declarative-tools qt6-imageformats)
     ;;
   esac
 }
@@ -67,6 +77,8 @@ generic_hint() {
   note "  assimp for .glb (assimp / libassimp5 / libassimp6)"
   note "  QtMultimedia for the video background (qt6-multimedia / qml6-module-qtmultimedia)"
   note "  KPackage tool (kpackage / kpackagetool6 / kf6-kpackage)"
+  note "  KConfig writer for kwinrc (kconfig / libkf6config-bin / kf6-kconfig)"
+  note "  qdbus6 to reconfigure the running KWin (qt6-tools / qdbus-qt6)"
   note "  EXR image plugin for the factory background (qt6-imageformats / qt6-image-formats-plugins)"
   local self=scripts/install.sh
   [ -f "$0" ] && self=$0
@@ -184,6 +196,13 @@ pkg_available() {
   esac
 }
 
+apt_updated=0
+apt_update_once() { # best-effort refresh; a failed update only warns
+  [ "$apt_updated" -eq 1 ] && return 0
+  apt_updated=1
+  run_root apt-get update || warn "could not refresh the APT package lists; continuing with the local ones"
+}
+
 install_packages() {
   local -a list=()
   local p
@@ -200,9 +219,18 @@ install_packages() {
   fi
   note "packages: ${list[*]}"
   case $pm in
-  pacman) run_root pacman -S --needed --noconfirm "${list[@]}" ;;
-  apt) run_root env DEBIAN_FRONTEND=noninteractive apt-get install -y "${list[@]}" ;;
-  dnf) run_root dnf install -y "${list[@]}" ;;
+  pacman)
+    # No blind -Sy: a stale database only costs one refresh-and-retry.
+    run_root pacman -S --needed --noconfirm "${list[@]}" || {
+      warn "'pacman -S' failed; refreshing the package database once and retrying"
+      run_root pacman -Sy && run_root pacman -S --needed --noconfirm "${list[@]}"
+    }
+    ;;
+  apt)
+    apt_update_once
+    run_root env DEBIAN_FRONTEND=noninteractive apt-get install -y "${list[@]}"
+    ;;
+  dnf) run_root dnf install -y "${list[@]}" ;; # -y is also the dnf5 flag
   zypper) run_root zypper --non-interactive install "${list[@]}" ;;
   *) return 1 ;;
   esac

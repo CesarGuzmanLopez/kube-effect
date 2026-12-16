@@ -89,31 +89,100 @@ configure() {
     cfg=${XDG_CONFIG_HOME:-$HOME/.config}/kwinrc
   fi
   if ! command -v kwriteconfig6 >/dev/null 2>&1; then
-    warn "kwriteconfig6 is missing (KConfig); set [Effect-$EFFECT_ID] LowQuality=false and [Plugins] ${EFFECT_ID}Enabled=true in $cfg by hand"
+    warn "kwriteconfig6 is missing (KConfig); set [Effect-$EFFECT_ID] LowQuality=false, [Plugins] ${EFFECT_ID}Enabled=true and [Plugins] cubeEnabled=false in $cfg by hand"
     return 0
   fi
-  # Only these two keys: every other value in the file stays untouched. A
+  # Only these three keys: every other value in the file stays untouched. A
   # failed write must never read as "configured".
   local rc=0
   if [ "$system_install" -eq 1 ]; then
     run_root kwriteconfig6 --file "$cfg" --group "Effect-$EFFECT_ID" --key LowQuality false || rc=1
     run_root kwriteconfig6 --file "$cfg" --group Plugins --key "${EFFECT_ID}Enabled" true || rc=1
+    run_root kwriteconfig6 --file "$cfg" --group Plugins --key cubeEnabled false || rc=1
   else
     run kwriteconfig6 --file "$cfg" --group "Effect-$EFFECT_ID" --key LowQuality false || rc=1
     run kwriteconfig6 --file "$cfg" --group Plugins --key "${EFFECT_ID}Enabled" true || rc=1
+    run kwriteconfig6 --file "$cfg" --group Plugins --key cubeEnabled false || rc=1
   fi
   if [ "$rc" -ne 0 ]; then
-    warn "could not write both keys into $cfg; set [Effect-$EFFECT_ID] LowQuality=false and [Plugins] ${EFFECT_ID}Enabled=true by hand"
+    warn "could not write all keys into $cfg; set [Effect-$EFFECT_ID] LowQuality=false, [Plugins] ${EFFECT_ID}Enabled=true and [Plugins] cubeEnabled=false by hand"
     return 1
   fi
   if [ "$dry_run" -eq 1 ]; then
-    note "would configure $cfg: LowQuality=false, ${EFFECT_ID}Enabled=true"
+    note "would configure $cfg: LowQuality=false, ${EFFECT_ID}Enabled=true, cubeEnabled=false"
   else
-    note "configured $cfg: LowQuality=false, ${EFFECT_ID}Enabled=true"
+    note "configured $cfg: LowQuality=false, ${EFFECT_ID}Enabled=true, cubeEnabled=false"
   fi
   note ""
   note "Apply it to the running session:"
   note "  qdbus6 org.kde.KWin /KWin reconfigure"
   note "A QML change needs a KWin restart: KWin caches effect QML per compositor"
   note "process, so log out and back in (or restart the nested session)."
+}
+
+reconfigure_kwin() {
+  # The kwinrc keys only reach the running session after a reconfigure.
+  # Best-effort and never fatal: without a D-Bus session (or qdbus6) the
+  # user runs the printed command themselves.
+  if [ "$dry_run" -eq 1 ]; then
+    note "would run: qdbus6 org.kde.KWin /KWin reconfigure (when a D-Bus session is present)"
+    return 0
+  fi
+  if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+    note "no D-Bus session here; apply the new keys with: qdbus6 org.kde.KWin /KWin reconfigure"
+    return 0
+  fi
+  if ! command -v qdbus6 >/dev/null 2>&1; then
+    warn "qdbus6 is missing; apply the new keys with: qdbus6 org.kde.KWin /KWin reconfigure"
+    return 0
+  fi
+  if qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1; then
+    note "KWin reconfigured in the running session"
+  else
+    warn "KWin reconfigure was refused; run: qdbus6 org.kde.KWin /KWin reconfigure"
+  fi
+  return 0
+}
+
+configure_env_xhr() {
+  # User .glb models and preset JSON are read over XHR, which Qt gates behind
+  # QML_XHR_ALLOW_FILE_READ. systemd 256+ and Plasma source environment.d at
+  # login, so the installer drops its own file there. Only this file is ever
+  # managed: anything else in the directory is left alone.
+  local conf dir tmp rc line='QML_XHR_ALLOW_FILE_READ=1'
+  if [ "$system_install" -eq 1 ]; then
+    conf=/etc/xdg/environment.d/kube-effect.conf
+  else
+    conf=${XDG_CONFIG_HOME:-$HOME/.config}/environment.d/kube-effect.conf
+  fi
+  dir=$(dirname -- "$conf")
+  if [ -f "$conf" ]; then
+    if grep -qxF "$line" "$conf" 2>/dev/null; then
+      note "environment: $conf already sets $line"
+      return 0
+    fi
+    warn "$conf exists with other content; leaving it alone (add '$line' by hand for user models and presets)"
+    return 0
+  fi
+  if [ "$dry_run" -eq 1 ]; then
+    note "would write $line into $conf (needs a re-login to take effect)"
+    return 0
+  fi
+  tmp=$(mktemp "${TMPDIR:-/tmp}/kube-effect-env.XXXXXX") || {
+    warn "cannot stage the environment.d entry; add '$line' to $conf by hand"
+    return 0
+  }
+  printf '%s\n' "$line" >"$tmp"
+  rc=0
+  if [ "$system_install" -eq 1 ]; then
+    run_root install -D -m 644 "$tmp" "$conf" || rc=1
+  else
+    run install -D -m 644 "$tmp" "$conf" || rc=1
+  fi
+  rm -f -- "$tmp"
+  if [ "$rc" -ne 0 ]; then
+    warn "could not write $conf; add '$line' by hand"
+    return 0
+  fi
+  note "environment: $conf sets $line (log out and back in so it takes effect)"
 }

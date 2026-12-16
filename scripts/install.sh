@@ -2,9 +2,11 @@
 # SPDX-FileCopyrightText: 2026 Cesar Guzman
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# kube-effect installer: dependencies, the KWin/Effect package, its local QML
-# bytecode cache (scripts/qml-cache.sh) and the two kwinrc keys. It runs from a
-# checkout or piped from the network:
+# kube-effect installer: dependencies, the KWin/Effect package, the three
+# kwinrc keys, a best-effort KWin reconfigure, the environment.d entry for
+# QML_XHR_ALLOW_FILE_READ (user models and preset JSON need it) and the local
+# QML bytecode cache (scripts/qml-cache.sh). It runs from a checkout or piped
+# from the network:
 #
 #   scripts/install.sh
 #   scripts/install.sh --system --yes
@@ -13,7 +15,10 @@
 #
 # Flags: --yes --dry-run --system --no-deps --ref <tag|branch> --help
 # Env:   KUBE_REPO (repository URL), KUBE_REF (tag or branch override),
-#        KUBE_SRC (local source tree; skips the fetch, used by tests)
+#        KUBE_SRC (local source tree; skips the fetch, used by tests),
+#        KUBE_NO_CACHE=1 (skip the QML precompile),
+#        QMLCACHEGEN=/path/to/qmlcachegen and QML_IMPORT=/path/to/qml
+#        (overrides for scripts/qml-cache.sh)
 #
 # With no checkout it installs the repository's DEFAULT BRANCH, so re-running
 # the same command updates an installed effect (kpackagetool6 --upgrade).
@@ -22,7 +27,7 @@
 # distro or bad usage. Nothing here runs unattended on its own: no service,
 # no daemon, only the package manager, kpackagetool6 and kwriteconfig6.
 
-set -u
+set -uo pipefail
 
 REPO=${KUBE_REPO:-https://github.com/CesarGuzmanLopez/kube-effect}
 REPO=${REPO%.git}
@@ -43,6 +48,8 @@ Usage: install.sh [options]
 
 Env: KUBE_REPO overrides the repository URL, KUBE_REF is the --ref override,
 KUBE_SRC=/path installs from a local tree instead of fetching one.
+KUBE_NO_CACHE=1 skips the QML precompile; QMLCACHEGEN=/path and
+QML_IMPORT=/path override qml-cache.sh tool/import detection.
 
 Without a local checkout it installs the default branch of the repository:
 re-run the same command to update an installed effect. --ref pins a tag or
@@ -85,6 +92,7 @@ ORIG_ARGS=("$@")
 boot_ref="${KUBE_REF:-}"
 boot_dry_run=0
 boot_assume_yes=0
+boot_with_deps=1
 while [ $# -gt 0 ]; do
   case $1 in
   -h | --help)
@@ -112,7 +120,8 @@ while [ $# -gt 0 ]; do
     } ;; esac
     ;;
   -y | --yes) boot_assume_yes=1 ;;
-  --system | --no-deps) ;;
+  --system) ;;
+  --no-deps) boot_with_deps=0 ;;
   *)
     printf 'kube-effect: unknown flag: %s (try --help)\n' "$1" >&2
     exit 2
@@ -155,19 +164,19 @@ bootstrap_pm() {
     like=$(sed -n 's/^ID_LIKE=//p' /etc/os-release | tr -d '"' | head -1)
   fi
   case $id in
-  arch | manjaro | endeavouros | garuda | artix | cachyos)
+  arch | archarm | manjaro | endeavouros | garuda | artix | cachyos)
     printf 'pacman'
     return 0
     ;;
-  debian | ubuntu | linuxmint | pop | neon | kde-neon)
+  debian | ubuntu | linuxmint | pop | neon | kde-neon | kali | zorin | elementary | mx)
     printf 'apt'
     return 0
     ;;
-  fedora | nobara)
+  fedora | nobara | rhel | rocky | almalinux | centos)
     printf 'dnf'
     return 0
     ;;
-  opensuse* | suse | sles | tumbleweed)
+  opensuse* | suse | sles | tumbleweed | opensuse-slowroll)
     printf 'zypper'
     return 0
     ;;
@@ -182,7 +191,7 @@ bootstrap_pm() {
       printf 'apt'
       return 0
       ;;
-    fedora | rhel)
+    fedora | rhel | centos)
       printf 'dnf'
       return 0
       ;;
@@ -198,6 +207,14 @@ bootstrap_pm() {
 bootstrap_ensure_tool() {
   local tool=$1 pm
   command -v "$tool" >/dev/null 2>&1 && return 0
+  if [ "$boot_dry_run" -eq 1 ]; then
+    printf "bootstrap: '%s' is missing; would install it\n" "$tool" >&2
+    return 0
+  fi
+  if [ "$boot_with_deps" -eq 0 ]; then
+    printf "kube-effect: '%s' is missing; --no-deps skips package installs, so install '%s' by hand (or re-run without --no-deps)\n" "$tool" "$tool" >&2
+    exit 1
+  fi
   pm=$(bootstrap_pm) || {
     printf "kube-effect: '%s' is missing and no supported package manager was found\n" "$tool" >&2
     exit 1
@@ -232,6 +249,8 @@ bootstrap_ensure_tool() {
   apt)
     sudo_if_root=(sudo)
     [ "$(id -u)" -eq 0 ] && sudo_if_root=()
+    "${sudo_if_root[@]}" env DEBIAN_FRONTEND=noninteractive apt-get update </dev/null ||
+      printf "kube-effect: warning: 'apt-get update' failed; continuing with the local package lists\n" >&2
     "${sudo_if_root[@]}" env DEBIAN_FRONTEND=noninteractive apt-get install -y "$tool" </dev/null || exit 1
     ;;
   dnf)

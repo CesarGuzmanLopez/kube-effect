@@ -37,6 +37,9 @@ ensure_tool() { # ensure_tool <name>: bootstrap a fetch dependency
     note "bootstrap: '$1' is missing; would install it with $pm"
     return 0
   fi
+  if [ "$with_deps" -eq 0 ]; then
+    die "'$1' is missing; --no-deps skips package installs, so install '$1' by hand (git / curl / tar from your package manager) or re-run without --no-deps"
+  fi
   warn "'$1' is missing"
   [ -n "$pm" ] || die "'$1' is missing and there is no supported package manager to install it"
   ask "Install '$1' with $pm?" || die "'$1' is required to fetch the source"
