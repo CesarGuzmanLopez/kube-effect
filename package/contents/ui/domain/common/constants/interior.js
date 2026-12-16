@@ -93,9 +93,11 @@ const InteriorSide = {
   Front: 2
 };
 
-// ModelExample: an included example (contents/examples/) overrides the
+// ModelExample: an included model (contents/models/) overrides the
 // manual ModelFile; None keeps the user's file. Default Fox. Only .glb
 // animates; .gltf/.obj stay supported through the manual ModelFile.
+// Scene assets live apart: the aquarium reads contents/assets/aquarium/
+// and the snow globe contents/assets/christmas/ (see assets/README.js).
 const ModelExample = {
   None: 0,
   Melatonin: 1,
@@ -109,9 +111,9 @@ const DEFAULT_INTERIOR_SOURCE = InteriorSource.Atlantis;
 
 const DEFAULT_MODEL_EXAMPLE = ModelExample.Fox;
 
-// Included example paths relative to contents/, indexes matching
+// Included model paths relative to contents/, indexes matching
 // ModelExample (None -> ""); the ui/ caller resolves "../" + path.
-const EXAMPLE_PATHS = ["", "examples/melatonin.glb", "examples/clownfish.glb", "examples/fox.glb"];
+const EXAMPLE_PATHS = ["", "models/melatonin.glb", "models/clownfish.glb", "models/fox.glb"];
 
 const DEFAULT_INTERIOR_OBJECT = InteriorObject.Off;
 

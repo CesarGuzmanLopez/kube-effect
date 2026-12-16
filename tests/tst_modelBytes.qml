@@ -14,9 +14,9 @@ TestCase {
   // rest pose) while the suite stayed green.
   function test_embedded_blob_builds_a_clip() {
     const urls = [
-      "../package/contents/examples/clownfish.glb",
-      "../package/contents/examples/reef-shark.glb",
-      "../package/contents/examples/fox.glb"
+      "../package/contents/models/clownfish.glb",
+      "../package/contents/assets/aquarium/reef-shark.glb",
+      "../package/contents/models/fox.glb"
     ];
     for (const url of urls) {
       const bytes = ModelBytes.bytesFor(Qt.resolvedUrl(url));
@@ -34,9 +34,12 @@ TestCase {
   // still finds the embedded clips by the DATA key the URL ends with; a user
   // file outside the package stays null so it goes through the XHR path.
   function test_key_falls_back_without_contents_marker() {
-    const bytes = ModelBytes.bytesFor("file:///opt/flat/kube-effect/examples/clownfish.glb");
+    const bytes = ModelBytes.bytesFor("file:///opt/flat/kube-effect/models/clownfish.glb");
     verify(bytes !== null, "fallback key for a non-contents layout");
     verify(Gltf.clipCount(Gltf.parseGlb(bytes)) > 0, "fallback clips");
+    const reef = ModelBytes.bytesFor("file:///opt/flat/kube-effect/assets/aquarium/reef-shark.glb");
+    verify(reef !== null, "fallback key for an aquarium asset");
+    verify(Gltf.clipCount(Gltf.parseGlb(reef)) > 0, "aquarium asset clips");
     compare(ModelBytes.bytesFor("file:///models/my-fish.glb"), null);
     compare(ModelBytes.bytesFor(""), null);
   }

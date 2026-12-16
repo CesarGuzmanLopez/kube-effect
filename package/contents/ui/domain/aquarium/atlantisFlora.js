@@ -7,16 +7,17 @@
 // Atlantis seabed decoration: seeded STATIC grass, rocks and corals, pure JS.
 // Rotating a whole plant node cannot read as blade sway, so every piece stays
 // planted: no clock, no rotation, rim band clear of the school.
+// Models ship in contents/assets/aquarium/ (see assets/README.js).
 
 .import "../common/geometry/layerGeometry.js" as LayerGeometry
 .import "../common/rng.js" as Rng
 
 const finiteOr = LayerGeometry.finiteOr;
 
-const GRASS_PATHS = ["examples/grass1.glb", "examples/grass2.glb", "examples/grass3.glb"];
-const ROCK_PATHS = ["examples/rock1.glb", "examples/rock2.glb", "examples/rock3.glb"];
+const GRASS_PATHS = ["assets/aquarium/grass1.glb", "assets/aquarium/grass2.glb", "assets/aquarium/grass3.glb"];
+const ROCK_PATHS = ["assets/aquarium/rock1.glb", "assets/aquarium/rock2.glb", "assets/aquarium/rock3.glb"];
 // CC0 1.0 "tevy" corals (attribution in REUSE.toml).
-const CORAL_PATHS = ["examples/brain-coral.glb", "examples/staghorn-coral.glb", "examples/table-coral.glb"];
+const CORAL_PATHS = ["assets/aquarium/brain-coral.glb", "assets/aquarium/staghorn-coral.glb", "assets/aquarium/table-coral.glb"];
 
 const GRASS_HEIGHT_MIN = 0.08;
 const GRASS_HEIGHT_MAX = 0.15;
@@ -32,9 +33,9 @@ const GRASS_TINT = "#9fc9a8";
 // Corals ship without texture maps (Qt cannot read KTX2) on a white base
 // colour, so tint each species to a coral hue.
 const CORAL_TINTS = {
-  "examples/brain-coral.glb": "#d98f8a",
-  "examples/staghorn-coral.glb": "#e0a46a",
-  "examples/table-coral.glb": "#b98ac9"
+  "assets/aquarium/brain-coral.glb": "#d98f8a",
+  "assets/aquarium/staghorn-coral.glb": "#e0a46a",
+  "assets/aquarium/table-coral.glb": "#b98ac9"
 };
 
 const lcg = Rng.makeLcg;

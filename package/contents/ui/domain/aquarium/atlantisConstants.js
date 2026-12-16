@@ -176,20 +176,22 @@ function atlantisVolumeOk(volumeClosed) {
 
 // Fish species pool: 9 models, wrapped past the pool length. Skinned except the
 // three Vinish models; jump: false marks species that never breach; attack: ""
-// disables the proximity attack.
+// disables the proximity attack. Paths are relative to contents/: the Vinish
+// clownfish doubles as a ModelExample choice (contents/models/), the other
+// eight swim in contents/assets/aquarium/ (see assets/README.js).
 //
 // The shipped .glb files are RuntimeLoader-readable: float32 rotations, PNG
 // textures, no meshopt or KTX2, and no stray scene nodes (Qt paints every
 // node). Licences and provenance live in REUSE.toml.
 const FISH_POOL = [
-  { path: "examples/clownfish.glb", axis: "Zp", size: 0, clips: ["Swim", "Idle"], attack: "", roll: 0, pitchOff: 0 },
-  { path: "examples/clownfish-vuena.glb", axis: "Zp", size: 0, clips: ["swim", "swim_fast"], attack: "", roll: 0, pitchOff: 0, skinned: true },
-  { path: "examples/reef-fish.glb", axis: "Zp", size: 0, clips: ["swim", "swim_fast"], attack: "", roll: 0, pitchOff: 0, skinned: true },
-  { path: "examples/reef-shark.glb", axis: "Zp", size: 2, clips: ["swim", "swim_fast"], attack: "", roll: 0, pitchOff: 0, skinned: true, jump: false },
-  { path: "examples/seahorse.glb", axis: "Zp", size: 0, clips: ["Swim"], attack: "", roll: 0, pitchOff: 0 },
-  { path: "examples/manta-ray.glb", axis: "Zp", size: 2, clips: ["swim", "glide"], attack: "", roll: 0, pitchOff: 0, skinned: true },
-  { path: "examples/sea-turtle.glb", axis: "Zp", size: 2, clips: ["swim", "glide"], attack: "", roll: 0, pitchOff: 0, skinned: true, jump: false },
-  { path: "examples/sea-turtle-vuena.glb", axis: "Zp", size: 1, clips: ["swim", "swim_fast"], attack: "", roll: 0, pitchOff: 0, skinned: true, jump: false },
-  { path: "examples/reef-fish-vinish.glb", axis: "Zp", size: 0, clips: ["Swim"], attack: "", roll: 0, pitchOff: 0 }
+  { path: "models/clownfish.glb", axis: "Zp", size: 0, clips: ["Swim", "Idle"], attack: "", roll: 0, pitchOff: 0 },
+  { path: "assets/aquarium/clownfish-vuena.glb", axis: "Zp", size: 0, clips: ["swim", "swim_fast"], attack: "", roll: 0, pitchOff: 0, skinned: true },
+  { path: "assets/aquarium/reef-fish.glb", axis: "Zp", size: 0, clips: ["swim", "swim_fast"], attack: "", roll: 0, pitchOff: 0, skinned: true },
+  { path: "assets/aquarium/reef-shark.glb", axis: "Zp", size: 2, clips: ["swim", "swim_fast"], attack: "", roll: 0, pitchOff: 0, skinned: true, jump: false },
+  { path: "assets/aquarium/seahorse.glb", axis: "Zp", size: 0, clips: ["Swim"], attack: "", roll: 0, pitchOff: 0 },
+  { path: "assets/aquarium/manta-ray.glb", axis: "Zp", size: 2, clips: ["swim", "glide"], attack: "", roll: 0, pitchOff: 0, skinned: true },
+  { path: "assets/aquarium/sea-turtle.glb", axis: "Zp", size: 2, clips: ["swim", "glide"], attack: "", roll: 0, pitchOff: 0, skinned: true, jump: false },
+  { path: "assets/aquarium/sea-turtle-vuena.glb", axis: "Zp", size: 1, clips: ["swim", "swim_fast"], attack: "", roll: 0, pitchOff: 0, skinned: true, jump: false },
+  { path: "assets/aquarium/reef-fish-vinish.glb", axis: "Zp", size: 0, clips: ["Swim"], attack: "", roll: 0, pitchOff: 0 }
 ];
 

@@ -566,7 +566,7 @@
     <entry name="FloorReflectInterior" type="Bool">
       <default>true</default>
     </entry>
-    <!-- ModelExample: an included model (contents/examples/) that overrides
+    <!-- ModelExample: an included model (contents/models/) that overrides
          the manual file; None uses ModelFile. All examples are binary .glb
          (the animation player reads only .glb); Clownfish is the Sea Fish
          model by Vinish.dev (CC BY 4.0, attribution inside the file); Fox is
@@ -660,7 +660,7 @@
 
     <!-- Christmas snow globe (InteriorSource.Christmas, append-last), read
          only while that source is active. Props come from
-         contents/examples/xmas/ (see docs/ATTRIBUTIONS.md).-->
+         contents/assets/christmas/ (see docs/ATTRIBUTIONS.md).-->
     <entry name="ChristmasTrees" type="Int">
       <default>4</default>
       <min>0</min>

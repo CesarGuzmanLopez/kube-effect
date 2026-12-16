@@ -49,10 +49,10 @@
 .import "modelBytes/chunk_27.js" as Chunk27
 
 const DATA = {
-  "examples/manta-ray.glb":
+  "assets/aquarium/manta-ray.glb":
     Chunk00.data() +
     Chunk01.data(),
-  "examples/sea-turtle-vuena.glb":
+  "assets/aquarium/sea-turtle-vuena.glb":
     Chunk02.data() +
     Chunk03.data() +
     Chunk04.data() +
@@ -61,7 +61,7 @@ const DATA = {
     Chunk07.data() +
     Chunk08.data() +
     Chunk09.data(),
-  "examples/clownfish-vuena.glb":
+  "assets/aquarium/clownfish-vuena.glb":
     Chunk10.data() +
     Chunk11.data() +
     Chunk12.data() +
@@ -69,23 +69,23 @@ const DATA = {
     Chunk14.data() +
     Chunk15.data() +
     Chunk16.data(),
-  "examples/reef-shark.glb":
+  "assets/aquarium/reef-shark.glb":
     Chunk17.data() +
     Chunk18.data(),
-  "examples/sea-turtle.glb":
+  "assets/aquarium/sea-turtle.glb":
     Chunk19.data() +
     Chunk20.data(),
-  "examples/clownfish.glb":
+  "models/clownfish.glb":
     Chunk21.data(),
-  "examples/reef-fish.glb":
+  "assets/aquarium/reef-fish.glb":
     Chunk22.data(),
-  "examples/reef-fish-vinish.glb":
+  "assets/aquarium/reef-fish-vinish.glb":
     Chunk23.data(),
-  "examples/fox.glb":
+  "models/fox.glb":
     Chunk24.data() +
     Chunk25.data() +
     Chunk26.data(),
-  "examples/seahorse.glb":
+  "assets/aquarium/seahorse.glb":
     Chunk27.data()
 };
 

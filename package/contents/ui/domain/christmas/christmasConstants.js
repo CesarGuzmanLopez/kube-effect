@@ -6,8 +6,9 @@
 // Christmas snow-globe resolvers and prop table (pure JS). Paths are
 // relative to contents/, resolved by the caller with Qt.resolvedUrl like
 // FISH_POOL; models are CC0 or CC BY 4.0 (attributions in README/REUSE).
+// Props ship in contents/assets/christmas/, flat (see assets/README.js).
 
-const XMAS_DIR = "examples/xmas/";
+const XMAS_DIR = "assets/christmas/";
 
 const CHRISTMAS_PROPS = {
   centralTree: XMAS_DIR + "tree-christmas-alex-safayan.glb",

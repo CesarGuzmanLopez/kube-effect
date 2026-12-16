@@ -7,7 +7,9 @@ modify them and derivative works stay free. Third-party assets keep their own
 licence and are credited here; every one of them allows redistribution inside
 this package.
 
-The models ship in `package/contents/examples/`. Those that support it carry
+The KCM selector models ship in `package/contents/models/`; the aquarium and
+the snow globe read theirs from `package/contents/assets/aquarium/` and
+`package/contents/assets/christmas/`. Those that support it carry
 the author and licence in their glTF `asset.copyright` field; the tables below
 are the authoritative record. Some files are re-exported for Qt's
 `RuntimeLoader` (meshopt decoded, KTX2 converted to PNG, quantised rotations
@@ -61,7 +63,7 @@ The corals ship untextured and are tinted per species in `atlantisFlora.js`.
 | `fox.glb` | Khronos Group (PixelMannen, tomkranis, AsoboStudio/scurest) | CC BY 4.0 | https://github.com/KhronosGroup/glTF-Sample-Models |
 | `melatonin.glb` | Cesar Gerardo Guzman Lopez, from PubChem CID 896 (public-domain structure data) | GPL-3.0-or-later | https://pubchem.ncbi.nlm.nih.gov/compound/896 |
 
-## Christmas snow globe (`examples/xmas/`)
+## Christmas snow globe (`assets/christmas/`)
 
 | File | Model | Author | Licence | Source |
 |---|---|---|---|---|

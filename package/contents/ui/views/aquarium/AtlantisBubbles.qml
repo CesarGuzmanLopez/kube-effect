@@ -88,7 +88,7 @@ Node {
   // bubbles are on (an inactive block never loads the PNG).
   Texture {
     id: bubbleTexture
-    source: atlantisBubbles.bubblesOn ? Qt.resolvedUrl("../../../examples/bubble-1.png") : ""
+    source: atlantisBubbles.bubblesOn ? Qt.resolvedUrl("../../../assets/aquarium/bubble-1.png") : ""
     minFilter: Texture.Linear
     magFilter: Texture.Linear
     mipFilter: Texture.Linear

@@ -25,8 +25,8 @@ path = [
   "po/*.po",
   "po/messages.pot",
   "package/contents/locale/*/LC_MESSAGES/*.mo",
-  "package/contents/examples/melatonin.*",
-  "package/contents/examples/bubble-1.png",
+  "package/contents/models/melatonin.*",
+  "package/contents/assets/aquarium/bubble-1.png",
   "package/contents/backgrounds/snow-flake.png",
   "package/contents/backgrounds/fish-1.png",
   "package/contents/backgrounds/fish-2.png",
@@ -65,27 +65,27 @@ SPDX-License-Identifier = "CC0-1.0"
 # Atlantis fish, corals, grass and rocks: CC0 1.0 packs.
 [[annotations]]
 path = [
-  "package/contents/examples/clownfish-vuena.glb",
-  "package/contents/examples/sea-turtle-vuena.glb",
+  "package/contents/assets/aquarium/clownfish-vuena.glb",
+  "package/contents/assets/aquarium/sea-turtle-vuena.glb",
 ]
 SPDX-FileCopyrightText = "Vuena"
 SPDX-License-Identifier = "CC0-1.0"
 
 [[annotations]]
 path = [
-  "package/contents/examples/reef-fish.glb",
-  "package/contents/examples/reef-shark.glb",
-  "package/contents/examples/manta-ray.glb",
-  "package/contents/examples/sea-turtle.glb",
-  "package/contents/examples/brain-coral.glb",
-  "package/contents/examples/staghorn-coral.glb",
-  "package/contents/examples/table-coral.glb",
-  "package/contents/examples/grass1.glb",
-  "package/contents/examples/grass2.glb",
-  "package/contents/examples/grass3.glb",
-  "package/contents/examples/rock1.glb",
-  "package/contents/examples/rock2.glb",
-  "package/contents/examples/rock3.glb",
+  "package/contents/assets/aquarium/reef-fish.glb",
+  "package/contents/assets/aquarium/reef-shark.glb",
+  "package/contents/assets/aquarium/manta-ray.glb",
+  "package/contents/assets/aquarium/sea-turtle.glb",
+  "package/contents/assets/aquarium/brain-coral.glb",
+  "package/contents/assets/aquarium/staghorn-coral.glb",
+  "package/contents/assets/aquarium/table-coral.glb",
+  "package/contents/assets/aquarium/grass1.glb",
+  "package/contents/assets/aquarium/grass2.glb",
+  "package/contents/assets/aquarium/grass3.glb",
+  "package/contents/assets/aquarium/rock1.glb",
+  "package/contents/assets/aquarium/rock2.glb",
+  "package/contents/assets/aquarium/rock3.glb",
 ]
 SPDX-FileCopyrightText = "tevy (Iñaki Ruiz Salinas)"
 SPDX-License-Identifier = "CC0-1.0"
@@ -93,9 +93,9 @@ SPDX-License-Identifier = "CC0-1.0"
 # Vinish.dev sea life, CC BY 4.0 (attribution required).
 [[annotations]]
 path = [
-  "package/contents/examples/clownfish.glb",
-  "package/contents/examples/seahorse.glb",
-  "package/contents/examples/reef-fish-vinish.glb",
+  "package/contents/models/clownfish.glb",
+  "package/contents/assets/aquarium/seahorse.glb",
+  "package/contents/assets/aquarium/reef-fish-vinish.glb",
 ]
 SPDX-FileCopyrightText = "Vinish.dev"
 SPDX-License-Identifier = "CC-BY-4.0"
@@ -104,7 +104,7 @@ SPDX-License-Identifier = "CC-BY-4.0"
 # asset.copyright): model by PixelMannen, rig/animation by tomkranis,
 # AsoboStudio/scurest fixes.
 [[annotations]]
-path = "package/contents/examples/fox.*"
+path = "package/contents/models/fox.*"
 SPDX-FileCopyrightText = "Khronos Group Inc."
 SPDX-License-Identifier = "CC-BY-4.0"
 
@@ -121,60 +121,60 @@ SPDX-License-Identifier = "CC0-1.0"
 # Christmas snow globe props (CC0 1.0).
 [[annotations]]
 path = [
-  "package/contents/examples/xmas/tree-central-quaternius.glb",
-  "package/contents/examples/xmas/pines-quaternius.glb",
-  "package/contents/examples/xmas/gift-creativetrio-c0.glb",
+  "package/contents/assets/christmas/tree-central-quaternius.glb",
+  "package/contents/assets/christmas/pines-quaternius.glb",
+  "package/contents/assets/christmas/gift-creativetrio-c0.glb",
 ]
 SPDX-FileCopyrightText = "Quaternius / CreativeTrio"
 SPDX-License-Identifier = "CC0-1.0"
 
 [[annotations]]
 path = [
-  "package/contents/examples/xmas/tree-christmas-alex-safayan.glb",
-  "package/contents/examples/xmas/gift-alex-safayan.glb",
+  "package/contents/assets/christmas/tree-christmas-alex-safayan.glb",
+  "package/contents/assets/christmas/gift-alex-safayan.glb",
 ]
 SPDX-FileCopyrightText = "Alex Safayan"
 SPDX-License-Identifier = "CC-BY-4.0"
 
 [[annotations]]
 path = [
-  "package/contents/examples/xmas/santa-jtoastie.glb",
-  "package/contents/examples/xmas/gift-j-toastie.glb",
+  "package/contents/assets/christmas/santa-jtoastie.glb",
+  "package/contents/assets/christmas/gift-j-toastie.glb",
 ]
 SPDX-FileCopyrightText = "J-Toastie"
 SPDX-License-Identifier = "CC-BY-4.0"
 
 [[annotations]]
-path = "package/contents/examples/xmas/snowman-jeremy.glb"
+path = "package/contents/assets/christmas/snowman-jeremy.glb"
 SPDX-FileCopyrightText = "jeremy"
 SPDX-License-Identifier = "CC-BY-4.0"
 
 [[annotations]]
-path = "package/contents/examples/xmas/snowman-chris-lee.glb"
+path = "package/contents/assets/christmas/snowman-chris-lee.glb"
 SPDX-FileCopyrightText = "Chris Lee"
 SPDX-License-Identifier = "CC-BY-4.0"
 
 [[annotations]]
-path = "package/contents/examples/xmas/santa-surprised.glb"
+path = "package/contents/assets/christmas/santa-surprised.glb"
 SPDX-FileCopyrightText = "Matt Connors"
 SPDX-License-Identifier = "CC-BY-4.0"
 
 [[annotations]]
-path = "package/contents/examples/xmas/gift-parfait-uwu.glb"
+path = "package/contents/assets/christmas/gift-parfait-uwu.glb"
 SPDX-FileCopyrightText = "ParfaitUwU"
 SPDX-License-Identifier = "CC-BY-4.0"
 
 [[annotations]]
-path = "package/contents/examples/xmas/gift-jarlan-perez.glb"
+path = "package/contents/assets/christmas/gift-jarlan-perez.glb"
 SPDX-FileCopyrightText = "Jarlan Perez"
 SPDX-License-Identifier = "CC-BY-4.0"
 
 [[annotations]]
-path = "package/contents/examples/xmas/gift-minipoly.glb"
+path = "package/contents/assets/christmas/gift-minipoly.glb"
 SPDX-FileCopyrightText = "MiniPoly"
 SPDX-License-Identifier = "CC-BY-4.0"
 
 [[annotations]]
-path = "package/contents/examples/xmas/gift-jeff-larson.glb"
+path = "package/contents/assets/christmas/gift-jeff-larson.glb"
 SPDX-FileCopyrightText = "Jeff Larson"
 SPDX-License-Identifier = "CC-BY-4.0"

@@ -13,7 +13,7 @@ TestCase {
       verify(Math.hypot(piece.x, piece.z) <= radius + 1e-6);
       verify(piece.y === 0);
       verify(piece.height > 0 && piece.width > 0);
-      verify(piece.path.indexOf("examples/") === 0);
+      verify(piece.path.indexOf("assets/aquarium/") === 0);
       if (piece.kind === "grass")
         verify(Flora.GRASS_PATHS.indexOf(piece.path) >= 0);
       if (piece.kind === "rock")

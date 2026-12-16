@@ -31,19 +31,21 @@ SRC = ROOT / "package/contents"
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "lib"))
 from modelbytes_emit import build_modules, render_facade, write_outputs
 
-# Bundled models that carry clips. Static props (melatonin, xmas trees, gifts,
-# snowman, Santa) stay out: they read no bytes.
+# Bundled models that carry clips (paths relative to package/contents/).
+# Static props (melatonin, the christmas set, snowman, Santa) stay out:
+# they read no bytes. The DATA keys below must match the domain constants
+# (EXAMPLE_PATHS, FISH_POOL).
 MODELS = [
-    "examples/manta-ray.glb",
-    "examples/sea-turtle-vuena.glb",
-    "examples/clownfish-vuena.glb",
-    "examples/reef-shark.glb",
-    "examples/sea-turtle.glb",
-    "examples/clownfish.glb",
-    "examples/reef-fish.glb",
-    "examples/reef-fish-vinish.glb",
-    "examples/fox.glb",
-    "examples/seahorse.glb",
+    "assets/aquarium/manta-ray.glb",
+    "assets/aquarium/sea-turtle-vuena.glb",
+    "assets/aquarium/clownfish-vuena.glb",
+    "assets/aquarium/reef-shark.glb",
+    "assets/aquarium/sea-turtle.glb",
+    "models/clownfish.glb",
+    "assets/aquarium/reef-fish.glb",
+    "assets/aquarium/reef-fish-vinish.glb",
+    "models/fox.glb",
+    "assets/aquarium/seahorse.glb",
 ]
 
 

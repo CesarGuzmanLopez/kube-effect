@@ -5,10 +5,10 @@
 verify_check_assets() {
   # 7. el paquete no contiene nada que no sea QML/JS/config/metadata, salvo los
   # catálogos compilados del KCM en contents/locale/<lang>/LC_MESSAGES/*.mo, los
-  # assets binarios (jpg/png/exr) bajo contents/backgrounds/, los modelos de
-  # ejemplo (glb/gltf/obj/bin/mtl/png) bajo contents/examples/ y los shaders
+  # assets binarios (jpg/png/exr) bajo contents/backgrounds/, los modelos del
+  # KCM (glb/gltf/obj/bin/mtl/png) bajo contents/models/ y contents/assets/ y
   # GLSL (.vert/.frag) bajo cualquier carpeta shaders/ dentro de contents/ui/.
-  extra=$(find package -type f ! -path 'package/contents/locale/*' ! -path 'package/contents/backgrounds/*.jpg' ! -path 'package/contents/backgrounds/*.png' ! -path 'package/contents/backgrounds/*.exr' ! -path 'package/contents/examples/*.glb' ! -path 'package/contents/examples/*.gltf' ! -path 'package/contents/examples/*.obj' ! -path 'package/contents/examples/*.bin' ! -path 'package/contents/examples/*.mtl' ! -path 'package/contents/examples/*.png' ! -path 'package/contents/ui/*/shaders/*.vert' ! -path 'package/contents/ui/*/shaders/*.frag' ! -name '*.qml' ! -name '*.js' ! -name '*.xml' ! -name '*.ui' ! -name '*.json' | head)
+  extra=$(find package -type f ! -path 'package/contents/locale/*' ! -path 'package/contents/backgrounds/*.jpg' ! -path 'package/contents/backgrounds/*.png' ! -path 'package/contents/backgrounds/*.exr' ! -path 'package/contents/models/*.glb' ! -path 'package/contents/assets/*.glb' ! -path 'package/contents/models/*.gltf' ! -path 'package/contents/assets/*.gltf' ! -path 'package/contents/models/*.obj' ! -path 'package/contents/assets/*.obj' ! -path 'package/contents/models/*.bin' ! -path 'package/contents/assets/*.bin' ! -path 'package/contents/models/*.mtl' ! -path 'package/contents/assets/*.mtl' ! -path 'package/contents/models/*.png' ! -path 'package/contents/assets/*.png' ! -path 'package/contents/ui/*/shaders/*.vert' ! -path 'package/contents/ui/*/shaders/*.frag' ! -name '*.qml' ! -name '*.js' ! -name '*.xml' ! -name '*.ui' ! -name '*.json' | head)
   stray=$(find package/contents/locale -type f ! -name '*.mo' 2>/dev/null | head)
   # Shaders fuera de una carpeta shaders/ (aunque el find de arriba ya los
   # rechaza, este gate da el diagnóstico exacto).
@@ -20,7 +20,7 @@ verify_check_assets() {
   elif [ -n "$stray" ]; then
     bad "locale: ficheros que no son .mo: $stray"
   else
-    note "paquete: solo QML/JS/config/metadata (+locale .mo, +backgrounds jpg/png/exr, +examples glb/gltf/obj/bin/mtl/png, +shaders vert/frag en carpetas shaders/)"
+    note "paquete: solo QML/JS/config/metadata (+locale .mo, +backgrounds jpg/png/exr, +models/+assets glb/gltf/obj/bin/mtl/png, +shaders vert/frag en carpetas shaders/)"
   fi
 
   # 7b. los assets incluidos deben viajar: el panorama por defecto y cada ruta de
@@ -30,15 +30,15 @@ verify_check_assets() {
 import re
 src = open("package/contents/ui/domain/common/constants/interior.js", encoding="utf-8").read()
 m = re.search(r"const EXAMPLE_PATHS\s*=\s*\[(.*?)\];", src, re.S)
-assert m, "EXAMPLE_PATHS missing from core.js"
+assert m, "EXAMPLE_PATHS missing from interior.js"
 for item in m.group(1).split(","):
     path = item.strip().strip(chr(34))
     if path:
         print(path)
-') || bad "examples: no se pudo leer EXAMPLE_PATHS de core.js"
+') || bad "models: no se pudo leer EXAMPLE_PATHS de interior.js"
   while IFS= read -r rel; do
     [ -n "$rel" ] || continue
-    [ -f "package/contents/$rel" ] || bad "examples: falta package/contents/$rel (EXAMPLE_PATHS)"
+    [ -f "package/contents/$rel" ] || bad "models: falta package/contents/$rel (EXAMPLE_PATHS)"
   done <<<"$example_list"
 
   # 7c. los assets que la escena pinta también viajan: cada FISH_POOL[].path, la
@@ -51,7 +51,7 @@ import re
 from pathlib import Path
 ui = Path("package/contents/ui")
 paths = []
-for m in re.finditer(r"Qt\.resolvedUrl\(\"(?:\.\./)+(examples/[^\"]+)\"\)", (ui / "views/aquarium/AtlantisBubbles.qml").read_text(encoding="utf-8")):
+for m in re.finditer(r"Qt\.resolvedUrl\(\"(?:\.\./)+((?:models|assets)/[^\"]+)\"\)", (ui / "views/aquarium/AtlantisBubbles.qml").read_text(encoding="utf-8")):
     paths.append(m.group(1))
 pool_src = (ui / "domain/aquarium/atlantisConstants.js").read_text(encoding="utf-8")
 m = re.search(r"const FISH_POOL\s*=\s*\[(.*?)\];", pool_src, re.S)
@@ -93,12 +93,12 @@ for key in ("snowyPines", "gifts", "snowmen", "santas"):
         if item.strip():
             paths.append(prop_path(item))
 print("\n".join(paths))
-') || bad "examples: no se pudieron leer las rutas de los assets"
+') || bad "assets: no se pudieron leer las rutas de los assets"
   # Una lista vacía pasaría el gate sin comparar nada: si una ruta deja de
   # resolverse como '../...', el inventario se queda mudo y el gate miente.
-  [ -n "$asset_list" ] || bad "examples: la lista de assets salió VACÍA (¿cambió el formato de las rutas?)"
+  [ -n "$asset_list" ] || bad "assets: la lista de assets salió VACÍA (¿cambió el formato de las rutas?)"
   while IFS= read -r rel; do
     [ -n "$rel" ] || continue
-    [ -f "package/contents/$rel" ] || bad "examples: falta package/contents/$rel (Atlantis/Christmas)"
+    [ -f "package/contents/$rel" ] || bad "assets: falta package/contents/$rel (Atlantis/Christmas)"
   done <<<"$asset_list"
 }

@@ -275,7 +275,10 @@ token.
 | `package/contents/ui/` | escena: `main.qml` (único entry point de KWin) + `modelBytes.js` (fachada generada) + `modelBytes/` (chunks generados) + `domain/` (JS puro), `scene/` (nodos QML), `views/` (composición por feature) |
 | `package/contents/ui/scene/shaders/` + `views/aquarium/shaders/` | shaders GLSL de `CustomMaterial`: Atlantis (`water.vert`/`water.frag`), wobble (`wobble.vert`/`wobble.frag`) y burn (`burn.vert`/`burn.frag`); únicos `.vert`/`.frag` que admite el gate store-only (bajo cualquier `*/shaders/`) |
 | `package/contents/backgrounds/` | HDRI `default-360.exr` (fondo de fábrica, Poly Haven CC0; `.jpg` es preview), texturas y sprites |
-| `package/contents/examples/` | `.glb` de ejemplo, pool Atlantis (`FISH_POOL`), flora y props `xmas/`; `scripts/gen-model-bytes.py` vuelca clips a `modelBytes.js` (fachada) + `modelBytes/chunk_NN.js` |
+| `package/contents/models/` | los `.glb` de `ModelExample` (melatonina, clownfish, fox), vía `EXAMPLE_PATHS` en `domain/common/constants/interior.js` |
+| `package/contents/assets/aquarium/` | pool Atlantis (`FISH_POOL` en `atlantisConstants.js`), flora/rocas/corales (`GRASS_PATHS`/`ROCK_PATHS`/`CORAL_PATHS` en `atlantisFlora.js`), `bubble-1.png` (`AtlantisBubbles.qml`) |
+| `package/contents/assets/christmas/` | props de la bola de nieve (`XMAS_DIR`/`CHRISTMAS_PROPS` en `christmasConstants.js`) |
+| `package/contents/assets/README.js` | el contrato del layout de assets (qué carpeta lee cada consumidor); `scripts/gen-model-bytes.py` vuelca los clips a `modelBytes.js` (fachada) + `modelBytes/chunk_NN.js` |
 | `package/contents/locale/<lang>/LC_MESSAGES/*.mo` | catálogos generados, 6 idiomas |
 | `scripts/` | `install.sh` (con bootstrap pipeado), `verify.sh`, `qml-cache.sh`, `kube-preset.sh`, arnés, visor, generadores y gates python (`check-*.py`, `hunt-free-vars.py`) |
 | `scripts/lib/` | librerías de install (`install-*.sh`), verify (`verify-*.sh`), arnés (`kwin-nested-*.sh`), preset (`kube-preset-helper.py`) y helpers de gates (`schema_*.py`, `free_vars_*.py`, `modelbytes_emit.py`) |

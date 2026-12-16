@@ -46,7 +46,8 @@ TestCase {
   function test_pool_entries_are_runtime_models() {
     compare(Atlantis.FISH_POOL.length, 9);
     for (const fish of Atlantis.FISH_POOL) {
-      verify(fish.path.indexOf("examples/") === 0);
+      verify(fish.path.indexOf("assets/aquarium/") === 0
+        || fish.path.indexOf("models/") === 0);
       verify(fish.clips.length > 0);
       compare(fish.attack, "");
     }
