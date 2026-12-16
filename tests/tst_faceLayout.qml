@@ -2,6 +2,7 @@
    SPDX-License-Identifier: GPL-3.0-or-later */
 import QtTest 1.3
 import "../package/contents/ui/domain/common/geometry/faceLayout.js" as FaceLayout
+import "../package/contents/ui/domain/common/geometry/gridLayout.js" as Grid
 
 TestCase {
   name: "FaceLayout"
@@ -195,6 +196,47 @@ TestCase {
       wallLayout: null
     }), 0);
     verify(Number.isFinite(fallback.x) && Number.isFinite(fallback.y) && Number.isFinite(fallback.z));
+  }
+
+  function test_unified_grid_layout_drives_wall_unfold_and_expo() {
+    const grid = Grid.gridLayout(4, 0, 0, {
+      width: 100,
+      height: 50
+    }, 10);
+    const wall = baseConfig({
+      wallMode: true,
+      wallLayout: grid,
+      unfoldLayout: grid,
+      expoLayout: grid
+    });
+    const wallPose = FaceLayout.facePosition(wall, 1);
+    fuzzyCompare(wallPose.x, 55, 1e-9);
+    fuzzyCompare(wallPose.y, 30, 1e-9);
+    fuzzyCompare(wallPose.z, 0, 1e-9);
+    const wallExpo = FaceLayout.facePosition(baseConfig({
+      wallMode: true,
+      wallLayout: grid,
+      expoLayout: grid,
+      expoProgress: 0.5
+    }), 1);
+    fuzzyCompare(wallExpo.x, 55, 1e-9);
+    fuzzyCompare(wallExpo.y, 30, 1e-9);
+    fuzzyCompare(wallExpo.z, 0, 1e-9);
+    const flat = baseConfig({
+      unfoldProgress: 1,
+      expoProgress: 1,
+      unfoldLayout: grid,
+      expoLayout: grid
+    });
+    const flatPose = FaceLayout.facePosition(flat, 1);
+    fuzzyCompare(flatPose.x, wallPose.x, 1e-9);
+    fuzzyCompare(flatPose.y, wallPose.y, 1e-9);
+    fuzzyCompare(flatPose.z, wallPose.z, 1e-9);
+    compare(FaceLayout.faceEuler(flat, 1), {
+      x: 0,
+      y: 0,
+      z: 0
+    });
   }
 
   function test_desktop_label() {

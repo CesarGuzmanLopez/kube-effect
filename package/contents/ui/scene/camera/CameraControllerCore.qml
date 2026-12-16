@@ -10,6 +10,7 @@ import QtQuick3D
 
 import "../../domain/common/constants/core.js" as Constants
 import "../../domain/common/fisheye.js" as FisheyeMath
+import "../../domain/common/geometry/gridLayout.js" as GridLayout
 
 // qmllint: effect.* and the required solid's members resolve dynamically.
 // qmllint disable missing-property unqualified
@@ -165,7 +166,9 @@ Item {
 
   function closeRadius() {
     if (root.wallMode) {
-      return Math.max(1, root.faceFit());
+      // Multi-cell wall: frame the selected cell at ~72 % so neighbours show;
+      // a single desktop keeps the full-screen faceFit framing.
+      return GridLayout.wallFrameRadius(root.faceFit(), root.solid.faceCount);
     }
     return root.solid.faceDistance + faceFit();
   }
@@ -174,28 +177,29 @@ Item {
     return root.solid.safeViewRadius * root.distanceFactor + faceFit();
   }
 
-  // Unfolded wall framing distance: fit the planar wall width/height in the
-  // current viewport with a small margin.
-  function unfoldRadius() {
+  // Shared grid framing distance: fit the unified grid layout width/height
+  // in the current viewport with one margin. UnfoldOnOpen and Expo expose the
+  // same gridLayout dimensions, so both modes get the same framing.
+  function gridRadius(margin) {
     const width = Math.max(1, Number(root.solid.unfoldWidth) || 1);
     const height = Math.max(1, Number(root.solid.unfoldHeight) || 1);
     const aspect = root.width > 0 && root.height > 0 ? root.width / root.height : 16 / 9;
     const halfFov = 0.5 * root.baseFieldOfView * Math.PI / 180;
     const fitV = 0.5 * height / Math.tan(halfFov);
     const fitH = 0.5 * width / (Math.tan(halfFov) * aspect);
-    return Math.max(fitV, fitH) * 1.12;
+    const rawMargin = Number(margin);
+    const scale = Number.isFinite(rawMargin) && rawMargin > 0 ? rawMargin : 1.12;
+    return Math.max(fitV, fitH) * scale;
   }
 
-  // Expo grid framing: same fit as the unfolded wall but with the wider
-  // EXPO_GAP layout (expoWidth/expoHeight) and a tighter margin.
+  // Unfolded wall framing distance (same grid fit as Expo).
+  function unfoldRadius() {
+    return root.gridRadius(1.12);
+  }
+
+  // Expo grid framing distance (same grid fit as UnfoldOnOpen).
   function expoRadius() {
-    const width = Math.max(1, Number(root.solid.expoWidth) || 1);
-    const height = Math.max(1, Number(root.solid.expoHeight) || 1);
-    const aspect = root.width > 0 && root.height > 0 ? root.width / root.height : 16 / 9;
-    const halfFov = 0.5 * root.baseFieldOfView * Math.PI / 180;
-    const fitV = 0.5 * height / Math.tan(halfFov);
-    const fitH = 0.5 * width / (Math.tan(halfFov) * aspect);
-    return Math.max(fitV, fitH) * 1.08;
+    return root.gridRadius(1.12);
   }
 
   function openRadiusTarget() {

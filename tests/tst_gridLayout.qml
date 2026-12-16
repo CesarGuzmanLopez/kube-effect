@@ -16,12 +16,20 @@ TestCase {
   function verifyFiniteLayout(layout) {
     verify(Number.isFinite(layout.width));
     verify(Number.isFinite(layout.height));
+    compare(layout.columns, layout.cols);
     compare(layout.positions.length, layout.centers.length);
+    compare(layout.rotations.length, layout.positions.length);
     for (let i = 0; i < layout.positions.length; ++i) {
       verifyFinitePoint(layout.positions[i]);
       verifyFinitePoint(layout.centers[i]);
       fuzzyCompare(layout.positions[i].x, layout.centers[i].x, 1e-9);
       fuzzyCompare(layout.positions[i].y, layout.centers[i].y, 1e-9);
+      compare(layout.positions[i].z, 0);
+      compare(layout.rotations[i], {
+        x: 0,
+        y: 0,
+        z: 0
+      });
     }
   }
 
@@ -125,6 +133,37 @@ TestCase {
     const garbage = Grid.gridLayout(4, "x", NaN, { width: 100, height: 50 }, 10);
     compare(garbage.cols, 2);
     compare(garbage.rows, 2);
+  }
+
+  function test_wall_frame_framing() {
+    // Single desktop fills the screen; a multi-cell wall frames the cell at
+    // ~72 % so neighbours around it stay visible.
+    compare(Grid.wallFrameScale(0), 1);
+    compare(Grid.wallFrameScale(1), 1);
+    fuzzyCompare(Grid.wallFrameScale(2), 1 / 0.72, 1e-9);
+    fuzzyCompare(Grid.wallFrameScale(5), 1 / 0.72, 1e-9);
+    fuzzyCompare(Grid.wallFrameRadius(1000, 1), 1000, 1e-9);
+    fuzzyCompare(Grid.wallFrameRadius(1000, 4), 1000 / 0.72, 1e-6);
+    verify(Grid.wallFrameRadius(1000, 4) > Grid.wallFrameRadius(1000, 1));
+    // Garbage stays finite and positive.
+    verify(Number.isFinite(Grid.wallFrameRadius(NaN, 4)));
+    verify(Grid.wallFrameRadius(0, 4) >= 1);
+    fuzzyCompare(Grid.wallFrameRadius(1000, "x"), 1000, 1e-9);
+  }
+
+  function test_wall_desktop_match() {
+    // Same cell as selected: skip resync (our own live navigation).
+    compare(Grid.wallDesktopMatchesSelection(2, 2, 0), true);
+    compare(Grid.wallDesktopMatchesSelection(0, 0, 3), true);
+    // External switch to another cell: resync.
+    compare(Grid.wallDesktopMatchesSelection(1, 0, 1), false);
+    compare(Grid.wallDesktopMatchesSelection(2, 1, 1), false);
+    // Unmatched desktop falls back to currentFaceIndex.
+    compare(Grid.wallDesktopMatchesSelection(2, -1, 2), true);
+    compare(Grid.wallDesktopMatchesSelection(2, -1, 1), false);
+    compare(Grid.wallDesktopMatchesSelection(-1, 0, 0), false);
+    compare(Grid.wallDesktopMatchesSelection(NaN, 0, 0), false);
+    compare(Grid.wallDesktopMatchesSelection(0, NaN, NaN), false);
   }
 
   function test_wall_cols_and_rows_helpers() {

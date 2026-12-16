@@ -20,8 +20,8 @@ import "../../domain/common/geometry/wallGeometry.js" as WallGeo
 // qmllint disable missing-property unqualified
 
 // Star, tank/wall, floor footprint and face pose math of the solid. Inherits
-// CubeBase's raw inputs and base ring geometry; Cube binds faceCount and
-// wallLayoutData. The pure formulas live in domain/*.js.
+// CubeBase's raw inputs and base ring geometry; Cube binds faceCount and the
+// grid hints. The pure formulas live in domain/*.js.
 CubeBase {
   id: cube
 

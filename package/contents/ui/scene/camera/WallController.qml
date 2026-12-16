@@ -210,8 +210,12 @@ Item {
     wall.cameraRoot.radius = wall.clampRadius(Number(wall.cameraRoot.radius) + Number(wall.cameraRoot.radius) * 0.1 * numeric);
   }
 
-  // Distance that frames the whole wall grid (same fit formula as expo).
+  // Distance that frames the whole wall grid: the same shared grid fit used
+  // by UnfoldOnOpen and Expo (one margin, same layout data).
   function overviewRadius() {
+    if (wall.cameraRoot !== null && wall.cameraRoot !== undefined && typeof wall.cameraRoot.gridRadius === "function") {
+      return wall.cameraRoot.gridRadius(1.12);
+    }
     const data = wall.layoutData;
     const width = data !== null && data !== undefined ? Math.max(1, Number(data.width) || 1) : 1;
     const height = data !== null && data !== undefined ? Math.max(1, Number(data.height) || 1) : 1;
@@ -219,7 +223,7 @@ Item {
     const halfFov = 0.5 * wall.framingFov() * Math.PI / 180;
     const fitV = 0.5 * height / Math.tan(halfFov);
     const fitH = 0.5 * width / (Math.tan(halfFov) * aspect);
-    return Math.max(fitV, fitH) * 1.08;
+    return Math.max(fitV, fitH) * 1.12;
   }
 
   function notifyTarget() {
@@ -236,6 +240,8 @@ Item {
       wall.wheelAccum = 0;
     }
   }
+  // Selected cell survives Expo: enter focuses wallSelectedIndex and leaving
+  // restores the wall camera pose while keeping this selection.
   onExpoActiveChanged: {
     if (wall.expoActive) {
       wall.panning = false;

@@ -18,6 +18,7 @@ QtObject {
   id: controller
 
   property var screenCube: null
+  property var cameraController: null
   property bool active: false
   property int focusIndex: -1
   readonly property int count: controller.screenCube !== null && controller.screenCube !== undefined ? controller.screenCube.faceCount : 0
@@ -32,13 +33,31 @@ QtObject {
     controller.focusIndex = ExpoNav.clampIndex(index, controller.count);
   }
 
-  // Enter expo: focus the current face when valid, else the first face.
+  // Enter expo: in WallMode focus the selected wall cell, otherwise the
+  // current face; fall back to the first face when the index is invalid.
+  // The wall selection comes from the camera's WallController because Cube
+  // masks wallSelectedIndex to -1 while expo is active.
   function enter() {
     const total = controller.count;
-    const current = controller.screenCube !== null && controller.screenCube !== undefined ? controller.screenCube.currentFaceIndex : -1;
+    const cube = controller.screenCube;
+    let current = -1;
+    if (cube !== null && cube !== undefined) {
+      if (cube.wallMode) {
+        const wallSelected = controller.cameraController !== null && controller.cameraController !== undefined ? controller.cameraController.wallSelectedIndex : cube.wallSelectedIndex;
+        const fallbackSelected = wallSelected >= 0 ? wallSelected : cube.wallSelectedIndex;
+        if (fallbackSelected >= 0 && fallbackSelected < total) {
+          current = fallbackSelected;
+        } else {
+          current = cube.currentFaceIndex;
+        }
+      } else {
+        current = cube.currentFaceIndex;
+      }
+    }
     controller.focusIndex = current >= 0 && current < total ? current : ExpoNav.firstIndex(total);
   }
 
+  // Leaving expo clears only the highlight; WallMode keeps wallSelectedIndex.
   function reset() {
     controller.focusIndex = -1;
   }

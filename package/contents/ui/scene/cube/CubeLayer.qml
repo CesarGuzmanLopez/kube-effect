@@ -15,7 +15,7 @@ import "../../domain/common/geometry/layerGeometry.js" as LayerGeometry
 // qmllint disable missing-property unqualified
 
 // Live meshes, caps and window-layer inputs of the solid. Inherits
-// CubeGeometry; Cube binds faceCount/wallLayoutData and adds faces, interior,
+// CubeGeometry; Cube binds faceCount/grid hints and adds faces, interior,
 // floor and the LOD decisions that depend on the interior view ratio.
 CubeGeometry {
   id: cube

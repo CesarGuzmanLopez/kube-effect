@@ -82,9 +82,27 @@ function wallRows(count, hintRows) {
   return Math.ceil(total / cols);
 }
 
+// WallMode opening framing: a multi-cell wall frames the focused cell at
+// ~72 % of the viewport height so neighbours stay visible around it; a single
+// desktop still fills the screen. The value is a distance multiplier applied
+// to faceFit (1 = fill, >1 = zoom out); size scales inversely with distance.
+const WALL_FRAME_CELL_SHARE = 0.72;
+
+function wallFrameScale(count) {
+  return countOf(count) > 1 ? 1 / WALL_FRAME_CELL_SHARE : 1;
+}
+
+function wallFrameRadius(faceFit, count) {
+  const fit = Math.max(1, finiteOr(faceFit, 1));
+  return safeNumber(fit * wallFrameScale(count), 1);
+}
+
 // Layout of count cells: positions and centers are face centers in world px
-// ({x, y}); each irregular last row is centered on its own cells. width and
-// height are the full cols x rows footprint (cell size faceSize + gap).
+// ({x, y, z}); z is always 0 so faceLayout can consume positions directly.
+// rotations carries one zero Euler per cell (flat frontal grid). Each
+// irregular last row is centered on its own cells. width and height are the
+// full cols x rows footprint (cell size faceSize + gap); columns is an alias
+// of cols for grid consumers.
 function gridLayout(count, colsHint, rowsHint, faceSize, gap) {
   const total = countOf(count);
   const dims = resolveGrid(total, colsHint, rowsHint);
@@ -95,6 +113,7 @@ function gridLayout(count, colsHint, rowsHint, faceSize, gap) {
   const spacing = gapOf(gap);
   const positions = [];
   const centers = [];
+  const rotations = [];
   if (total > 0) {
     const pitchX = safeNumber(width + spacing, 0);
     const pitchY = safeNumber(height + spacing, 0);
@@ -104,19 +123,22 @@ function gridLayout(count, colsHint, rowsHint, faceSize, gap) {
       const inRow = Math.min(cols, total - row * cols);
       const x = safeNumber((column - (inRow - 1) / 2) * pitchX, 0);
       const y = safeNumber(((rows - 1) / 2 - row) * pitchY, 0);
-      positions.push({ x: x, y: y });
+      positions.push({ x: x, y: y, z: 0 });
       centers.push({ x: x, y: y });
+      rotations.push({ x: 0, y: 0, z: 0 });
     }
   }
   const totalWidth = cols > 0 ? safeNumber(cols * width + (cols - 1) * spacing, 0) : 0;
   const totalHeight = rows > 0 ? safeNumber(rows * height + (rows - 1) * spacing, 0) : 0;
   return {
     cols: cols,
+    columns: cols,
     rows: rows,
     width: totalWidth,
     height: totalHeight,
     positions: positions,
-    centers: centers
+    centers: centers,
+    rotations: rotations
   };
 }
 
@@ -248,6 +270,23 @@ function stepCell(index, dx, dy, cols, rows, count) {
     target = 0;
   }
   return target;
+}
+
+// WallMode live navigation: true when the current desktop's face index matches
+// the selected wall cell (our own desktop switch), so the workspace listener
+// skips resyncToState and keeps the pan/selection. matchedIndex is
+// faceIndexForDesktop(currentDesktop); -1 falls back to currentFaceIndex.
+function wallDesktopMatchesSelection(selectedIndex, matchedIndex, currentFaceIndex) {
+  const selected = Math.floor(finiteOr(selectedIndex, -1));
+  if (selected < 0) {
+    return false;
+  }
+  const matched = Math.floor(finiteOr(matchedIndex, -1));
+  if (matched >= 0) {
+    return matched === selected;
+  }
+  const current = Math.floor(finiteOr(currentFaceIndex, -1));
+  return current >= 0 && current === selected;
 }
 
 // Reading-order Tab/Shift+Tab cycle (wraps around).

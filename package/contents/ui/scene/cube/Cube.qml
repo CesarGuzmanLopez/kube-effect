@@ -10,7 +10,6 @@ import org.kde.kwin as KWinComponents
 
 import "../../domain/common/constants/core.js" as Constants
 import "../../domain/common/lod.js" as Lod
-import "../../domain/common/geometry/gridLayout.js" as GridLayout
 import "../../domain/interior/globeGeometry.js" as GlobeGeo
 import "../../views/interior"
 import "../floor"
@@ -27,9 +26,12 @@ CubeLayer {
 
   faceCount: faceDeck.delegateCount
   currentFaceIndex: faceDeck.computedCurrentFaceIndex
-  wallLayoutData: GridLayout.gridLayout(cube.faceCount, cube.wallColsHint, cube.wallRowsHint, cube.faceSize, cube.faceGap)
+  gridColsHint: cube.wallGridHint(false)
+  gridRowsHint: cube.wallGridHint(true)
 
   // KWin desktopGridWidth/desktopGridHeight hints; missing/garbage -> 0/sqrt.
+  // They feed the shared grid layout in every mode (UnfoldOnOpen, Expo and
+  // WallMode), so E does not rearrange the cells inside WallMode.
   function wallGridHint(vertical) {
     try {
       const workspace = KWinComponents.Workspace;
@@ -40,8 +42,6 @@ CubeLayer {
       return 0;
     }
   }
-  readonly property int wallColsHint: cube.wallMode ? cube.wallGridHint(false) : 0
-  readonly property int wallRowsHint: cube.wallMode ? cube.wallGridHint(true) : 0
 
   // Interior raw config values arrive via aliases and Interior.qml
   // resolves them; the block only reads the geometry, never feeds it.

@@ -12,8 +12,8 @@ import org.kde.kwin as KWinComponents
 import "../../domain/common/constants/core.js" as Constants
 import "../../domain/common/transition.js" as TransitionMath
 import "../../domain/interior/globeGeometry.js" as GlobeGeo
+import "../../domain/common/geometry/gridLayout.js" as GridLayout
 import "../../domain/common/geometry/layerGeometry.js" as LayerGeometry
-import "../../domain/common/geometry/unfoldLayout.js" as UnfoldLayout
 import "../../domain/common/geometry/wallGeometry.js" as WallGeo
 
 // qmllint: delegates and mesh holders are concrete components at runtime;
@@ -57,20 +57,18 @@ Node {
   property int desktopLabelOpacity: Constants.DEFAULT_DESKTOP_LABEL_OPACITY
   property bool unfoldOnOpen: Constants.DEFAULT_UNFOLD_ON_OPEN
   property real unfoldProgress: 0
-  // Expo/Grid mode (E in ScreenView): the faces become a flat frontal grid
-  // with a wider gap; expoProgress animates the blend 0..1 and hides caps,
-  // floor, mirror, interior and window layers while it is active.
+  // Expo/Grid mode (E in ScreenView): the faces become the same flat frontal
+  // grid used by UnfoldOnOpen and WallMode; expoProgress animates the blend
+  // 0..1 and hides caps, floor, mirror, interior and window layers while it is
+  // active.
   property bool expoActive: false
   property real expoProgress: 0
   // Face index highlighted in the Expo grid (keyboard/pointer focus; -1 none).
   // CubeFace compares it with its delegate index.
   property int expoFocusIndex: -1
-  // WallMode: flat 2D grid (KWin hints, faceGap gap) and selected cell index.
+  // WallMode: flat 2D grid (shared grid layout) and selected cell index.
   property bool wallMode: false
   property int wallSelectedIndex: -1
-  // Flat wall grid layout (GridLayout.gridLayout), bound by Cube once the
-  // delegate count is known.
-  property var wallLayoutData: null
   // Open/close transition: transitionMode is the resolved enum (ScreenCube),
   // transitionEffectiveMode is overridden by ScreenView when Burn falls back
   // to Glide, transitionProgress runs 0 (hidden) .. 1 (open).
@@ -182,19 +180,24 @@ Node {
   // too). Negatives clamp to 0: an arc or a lune must measure exactly W or the
   // texture compresses. The polygon keeps its negative overlap.
   readonly property real faceGap: Math.max(0, isFinite(faceDisplacement) ? faceDisplacement : 0)
-  // Unfold wall layout (domain/common/geometry/unfoldLayout.js is the pure
-  // source): positions/Euler rotations per face plus the wall bounding size
-  // the camera controller frames. Every shape falls back to the planar wall.
-  readonly property var unfoldLayoutData: UnfoldLayout.unfoldLayout(cube.shape, cube.faceCount, cube.faceSize, cube.faceGap)
-  readonly property real unfoldWidth: unfoldLayoutData.width
-  readonly property real unfoldHeight: unfoldLayoutData.height
-  // Expo/Grid layout (unfoldLayout.js EXPO_GAP = 24 px): same planar wall
-  // with a wider gap; the camera controller frames expoWidth/expoHeight.
-  readonly property var expoLayoutData: UnfoldLayout.expoLayout(cube.shape, cube.faceCount, cube.faceSize)
-  readonly property real expoWidth: expoLayoutData.width
-  readonly property real expoHeight: expoLayoutData.height
-  readonly property int expoColumns: expoLayoutData.columns
-  readonly property int expoRows: expoLayoutData.rows
+  // Shared planar grid hints (KWin desktopGridWidth/Height; 0 = sqrt
+  // fallback), bound by Cube for UnfoldOnOpen, Expo and WallMode alike.
+  property int gridColsHint: 0
+  property int gridRowsHint: 0
+  // Single grid layout source (gridLayout.js): UnfoldOnOpen, Expo and WallMode
+  // share the same cells, KWin hints, cube.faceGap gap, ragged rows and
+  // bounding size. Faces stay frontal (z 0, rotations zero); the camera
+  // controller frames unfoldWidth/Height and expoWidth/Height (identical).
+  readonly property var gridLayoutData: GridLayout.gridLayout(cube.faceCount, cube.gridColsHint, cube.gridRowsHint, cube.faceSize, cube.faceGap)
+  readonly property var wallLayoutData: cube.gridLayoutData
+  readonly property var unfoldLayoutData: cube.gridLayoutData
+  readonly property var expoLayoutData: cube.gridLayoutData
+  readonly property real unfoldWidth: cube.gridLayoutData.width
+  readonly property real unfoldHeight: cube.gridLayoutData.height
+  readonly property real expoWidth: cube.gridLayoutData.width
+  readonly property real expoHeight: cube.gridLayoutData.height
+  readonly property int expoColumns: cube.gridLayoutData.cols
+  readonly property int expoRows: cube.gridLayoutData.rows
   // R = N*(W + g)/2pi with N = geometryCount and the user gap included.
   readonly property real cylinderRadius: Constants.cylinderRadius(geometryCount, faceSize.width, faceGap)
   // Sphere radius: R = N*(W + g)/2pi with N = globeCount (no 3-slot floor).

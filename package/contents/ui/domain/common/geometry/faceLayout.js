@@ -57,9 +57,10 @@ function layoutRotation(layout, index) {
   return rotation !== null && rotation !== undefined ? rotation : null;
 }
 
-// WallMode: the face base comes from the Wall grid layout (all faces flat,
-// Euler 0) instead of the solid. The wall layout wins over UnfoldOnOpen; the
-// expo blend still runs on top of it so E transitions between wall and grid.
+// WallMode: the face base comes from the shared flat grid layout (all faces
+// flat, Euler 0) instead of the solid. UnfoldOnOpen and Expo use the same
+// grid layout; the wall layout wins over UnfoldOnOpen, and the expo blend on
+// top is a no-op because its target cells are identical.
 function wallActive(config) {
   return config !== null && config !== undefined && config.wallMode === true;
 }
@@ -114,7 +115,7 @@ function solidFacePosition(config, index) {
   };
 }
 
-// Unfolded wall placement: solid placement at progress 0, unfold wall layout
+// Unfolded wall placement: solid placement at progress 0, shared grid layout
 // at 1, linear interpolation in between. In WallMode the base is the wall
 // grid and UnfoldOnOpen does not apply.
 function unfoldedFacePosition(config, index) {
@@ -180,8 +181,10 @@ function unfoldedFaceEuler(config, index) {
   };
 }
 
-// Base face position: unfolded pose blended into the expo grid while
-// expoProgress runs, so entering and leaving expo are smooth.
+// Base face position: unfolded pose blended into the shared expo grid while
+// expoProgress runs, so entering and leaving expo are smooth. Because Expo,
+// UnfoldOnOpen and WallMode share one layout, the blend keeps the same cells
+// when the base is already that grid.
 function baseFacePosition(config, index) {
   const pose = unfoldedFacePosition(config, index);
   const amount = expoAmount(config !== null && config !== undefined ? config.expoProgress : 0);

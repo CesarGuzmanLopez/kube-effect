@@ -140,6 +140,7 @@ Item {
   ExpoController {
     id: expoController
     screenCube: root.screenCube
+    cameraController: root.cameraController
     active: root.expoActive
     onSwitchToDesktop: desktop => workspace.switchTo(desktop)
     onJumpToIndex: index => root.jumpToDesktopIndex(index)
@@ -170,9 +171,14 @@ Item {
 
   // --- live camera state shared by hull, pile and HUD ---------------------
   readonly property bool cubeMoving: root.cameraController.turning
-  // Camera distance in solid radii (grab LOD policy in lod.js).
-  readonly property real viewRatio: root.cameraController.radius / root.screenCube.safeViewRadius
-  readonly property int lodLevel: Lod.lodLevelFor(root.viewRatio, root.cubeMoving, root.screenCube.lowQualityResolved)
+  LodSync {
+    id: lodSync
+    cameraController: root.cameraController
+    screenCube: root.screenCube
+  }
+  // Camera distance in solid radii and grab LOD (imperative, LodSync.qml).
+  readonly property alias viewRatio: lodSync.viewRatio
+  readonly property alias lodLevel: lodSync.lodLevel
 
   // Fast-spin tank disturbance sampler (SpinSampler.qml).
   SpinSampler {
@@ -377,6 +383,12 @@ Item {
     sceneView: root
     targetScreen: root.targetScreen
     multiScreen: effect.multiScreen
+  }
+  WallModeSync {
+    cameraController: root.cameraController
+    screenCube: root.screenCube
+    workspace: workspace
+    followShared: root.followShared
   }
   EffectEvents {
     screenView: root
