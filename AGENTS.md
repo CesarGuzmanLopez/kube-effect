@@ -20,11 +20,11 @@ Solo Wayland.
 
 ## Puesta en marcha
 
-`scripts/install.sh` autodetecta distro y gestor — pacman (arch, archarm,
-manjaro, endeavouros, garuda, artix, cachyos), apt (debian, ubuntu,
-linuxmint, pop, neon, kde-neon, kali, zorin, elementary, mx), dnf (fedora,
-nobara, rhel, rocky, almalinux, centos), zypper (opensuse*, suse, sles,
-tumbleweed, opensuse-slowroll) — otra = lista exacta de paquetes y exit 2.
+`scripts/install.sh` autodetecta distro y gestor (pacman: arch, archarm,
+manjaro, endeavouros, garuda, artix, cachyos; apt: debian, ubuntu,
+linuxmint, pop, neon, kde-neon, kali, zorin, elementary, mx; dnf: fedora,
+nobara, rhel, rocky, almalinux, centos; zypper: opensuse*, suse, sles,
+tumbleweed, opensuse-slowroll); otra = lista exacta de paquetes y exit 2.
 Exige KWin 6.5+ y Qt 6.9+, instala las dependencias, añade el paquete con
 `kpackagetool6` y escribe TRES claves kwinrc: `[Effect-kube-effect]
 LowQuality=false`, `[Plugins] kube-effectEnabled=true` y `[Plugins]
