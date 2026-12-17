@@ -27,7 +27,7 @@ Connections {
     if (!self.multiScreen && screen !== undefined && screen !== self.targetScreen) {
       return;
     }
-    if (self.sceneView !== null && self.sceneView !== undefined) {
+    if (self.sceneView != null) {
       self.sceneView.handleWorkspaceDesktop();
     }
   }

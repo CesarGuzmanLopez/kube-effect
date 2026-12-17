@@ -13,9 +13,7 @@ import "../../domain/common/geometry/gridLayout.js" as GridLayout
 // ScreenView; effect is the KWin effect context.
 // qmllint disable unqualified missing-property
 
-// Per-output workspace state and desktop actions extracted from ScreenView:
-// current desktop/activity, selection commit, direct jump and workspace
-// desktop resync. No effect.configuration read lives here.
+// Per-output workspace state and desktop actions extracted from ScreenView.
 QtObject {
   id: workspace
 
@@ -42,13 +40,11 @@ QtObject {
     }
   }
 
-  // WallMode live navigation: when the desktop change lands on the already
-  // selected wall cell it is our own switch and resyncToState would reset the
-  // pan/selection. External changes to another cell keep the resync path.
+  // WallMode live navigation: when desktop change lands on already selected wall cell it's our own switch; skip resync to avoid resetting pan/selection.
   function wallSkipsResync() {
     const cube = workspace.screenCube;
     const camera = workspace.cameraController;
-    if (cube === null || cube === undefined || camera === null || camera === undefined) {
+    if (cube == null || camera == null) {
       return false;
     }
     if (!camera.wallMode || workspace.expoActive || camera.wallSelectedIndex < 0) {
@@ -62,7 +58,7 @@ QtObject {
   // the shared pose; followers refresh their desktop/cube only).
   function handleWorkspaceDesktop() {
     workspace.refreshCurrentDesktop();
-    if (effect.activated && !workspace.followShared && workspace.cameraController !== null && workspace.cameraController !== undefined) {
+    if (effect.activated && !workspace.followShared && workspace.cameraController != null) {
       if (workspace.wallSkipsResync()) {
         return;
       }
@@ -77,7 +73,7 @@ QtObject {
   // WallMode live navigation: switch this output's desktop without closing
   // the effect (WallModeSync calls it when the selected wall cell changes).
   function setDesktopKeepOpen(desktop) {
-    if (desktop === null || desktop === undefined || !effect.activated) {
+    if (desktop == null || !effect.activated) {
       return;
     }
     if (WindowDrag.sameDesktop(desktop, workspace.currentDesktop)) {
@@ -97,7 +93,7 @@ QtObject {
 
   function switchTo(desktop) {
     // Null while the model is mid-sync; ignore clicks once deactivating.
-    if (desktop === null || desktop === undefined || !effect.activated) {
+    if (desktop == null || !effect.activated) {
       return;
     }
     if (effect.multiScreen) {
@@ -115,11 +111,11 @@ QtObject {
   function switchToSelected() {
     const cube = workspace.screenCube;
     const camera = workspace.cameraController;
-    if (cube === null || cube === undefined || camera === null || camera === undefined) {
+    if (cube == null || camera == null) {
       return;
     }
     const wallDesktop = cube.wallMode && !workspace.expoActive ? cube.wallCellDesktop(camera.wallSelectedIndex) : null;
-    if (wallDesktop !== null && wallDesktop !== undefined) {
+    if (wallDesktop != null) {
       if (WindowDrag.sameDesktop(wallDesktop, workspace.currentDesktop)) {
         effect.deactivate();
         return;
@@ -136,7 +132,7 @@ QtObject {
   function desktopList() {
     try {
       const list = KWinComponents.Workspace.desktops;
-      return list !== null && list !== undefined && typeof list.length === "number" ? list : [];
+      return list != null && typeof list.length === "number" ? list : [];
     } catch (error) {
       return [];
     }
@@ -150,7 +146,7 @@ QtObject {
       return false;
     }
     const desktop = desktops[index];
-    if (desktop === null || desktop === undefined) {
+    if (desktop == null) {
       return false;
     }
     workspace.switchTo(desktop);

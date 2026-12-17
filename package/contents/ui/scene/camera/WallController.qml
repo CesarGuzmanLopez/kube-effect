@@ -6,14 +6,10 @@
 import QtQuick
 import "../../domain/common/geometry/gridLayout.js" as GridLayout
 
-// qmllint: cameraRoot/solid are the runtime QML owners passed by
-// CubeCameraController; their members are resolved dynamically.
+// qmllint: cameraRoot/solid are runtime owners passed by CubeCameraController; members resolve dynamically.
 // qmllint disable unqualified missing-property
 
-// WallMode state and pointer input: the selected grid cell, the world target
-// (targetX/targetY) the frontal camera looks at, and the pan/wheel gestures.
-// The camera controller owns the camera pose and wires this component as its
-// child so the handlers cover the same viewport as the cube orbit handlers.
+// WallMode state and pointer input: grid cell selection, world target (targetX/targetY), pan/wheel gestures.
 Item {
   id: wall
 
@@ -30,21 +26,21 @@ Item {
   property bool panning: false
   property bool instant: false
   property real wheelAccum: 0
-  readonly property int count: wall.solid !== null && wall.solid !== undefined ? wall.solid.faceCount : 0
-  readonly property var layoutData: wall.solid !== null && wall.solid !== undefined ? wall.solid.wallLayoutData : null
-  readonly property int cols: wall.layoutData !== null && wall.layoutData !== undefined ? wall.layoutData.cols : 0
-  readonly property int rows: wall.layoutData !== null && wall.layoutData !== undefined ? wall.layoutData.rows : 0
-  readonly property size faceSize: wall.solid !== null && wall.solid !== undefined ? wall.solid.faceSize : Qt.size(0, 0)
-  readonly property real gap: wall.solid !== null && wall.solid !== undefined ? wall.solid.faceGap : 0
+  readonly property int count: wall.solid != null ? wall.solid.faceCount : 0
+  readonly property var layoutData: wall.solid != null ? wall.solid.wallLayoutData : null
+  readonly property int cols: wall.layoutData != null ? wall.layoutData.cols : 0
+  readonly property int rows: wall.layoutData != null ? wall.layoutData.rows : 0
+  readonly property size faceSize: wall.solid != null ? wall.solid.faceSize : Qt.size(0, 0)
+  readonly property real gap: wall.solid != null ? wall.solid.faceGap : 0
 
   function positionOf(index) {
     const safe = GridLayout.clampCell(index, wall.count);
     const data = wall.layoutData;
-    if (safe < 0 || data === null || data === undefined || data.positions === null || data.positions === undefined || safe >= data.positions.length) {
+    if (safe < 0 || data == null || data.positions == null || safe >= data.positions.length) {
       return null;
     }
     const point = data.positions[safe];
-    if (point === null || point === undefined) {
+    if (point == null) {
       return null;
     }
     const x = Number(point.x);
@@ -96,14 +92,14 @@ Item {
     }
     wall.selectedIndex = safe;
     const point = wall.positionOf(safe);
-    if (point !== null) {
+    if (point != null) {
       wall.setTarget(point.x, point.y, animated === true);
     }
     return safe;
   }
 
   function syncFromDesktop(animated) {
-    if (wall.solid === null || wall.solid === undefined) {
+    if (wall.solid == null) {
       return -1;
     }
     const current = wall.solid.currentFaceIndex;
@@ -148,13 +144,13 @@ Item {
   // and scales its pose radius by the tangent ratio, so world-px math must
   // keep using the base FOV with the base-scale radius.
   function framingFov() {
-    if (wall.cameraRoot !== null && wall.cameraRoot !== undefined) {
+    if (wall.cameraRoot != null) {
       const baseFov = Number(wall.cameraRoot.baseFieldOfView);
       if (Number.isFinite(baseFov) && baseFov > 1 && baseFov < 179) {
         return baseFov;
       }
     }
-    const rawFov = wall.viewCamera !== null && wall.viewCamera !== undefined ? Number(wall.viewCamera.fieldOfView) : 45;
+    const rawFov = wall.viewCamera != null ? Number(wall.viewCamera.fieldOfView) : 45;
     return Number.isFinite(rawFov) && rawFov > 1 && rawFov < 179 ? rawFov : 45;
   }
 
@@ -174,21 +170,21 @@ Item {
   }
 
   function faceFitRadius() {
-    const height = wall.solid !== null && wall.solid !== undefined ? Number(wall.solid.faceSize.height) : 0;
+    const height = wall.solid != null ? Number(wall.solid.faceSize.height) : 0;
     const fov = wall.framingFov();
     const safeHeight = Number.isFinite(height) ? Math.max(0, height) : 0;
     return Math.max(1, 0.5 * safeHeight / Math.tan(0.5 * fov * Math.PI / 180));
   }
 
   function zoomMin() {
-    if (wall.cameraRoot === null || wall.cameraRoot === undefined) {
+    if (wall.cameraRoot == null) {
       return 0;
     }
     return Math.min(Number(wall.cameraRoot.minRadius) || 0, wall.faceFitRadius() * 0.6);
   }
 
   function zoomMax() {
-    if (wall.cameraRoot === null || wall.cameraRoot === undefined) {
+    if (wall.cameraRoot == null) {
       return 0;
     }
     return Math.max(Number(wall.cameraRoot.maxRadius) || 0, wall.overviewRadius() * 1.25);
@@ -197,14 +193,14 @@ Item {
   function clampRadius(value) {
     const numeric = Number(value);
     if (!Number.isFinite(numeric)) {
-      return wall.cameraRoot !== null && wall.cameraRoot !== undefined ? Number(wall.cameraRoot.radius) || 0 : 0;
+      return wall.cameraRoot != null ? Number(wall.cameraRoot.radius) || 0 : 0;
     }
     return Math.min(wall.zoomMax(), Math.max(wall.zoomMin(), numeric));
   }
 
   function applyWallZoom(delta) {
     const numeric = Number(delta);
-    if (!Number.isFinite(numeric) || wall.cameraRoot === null || wall.cameraRoot === undefined) {
+    if (!Number.isFinite(numeric) || wall.cameraRoot == null) {
       return;
     }
     wall.cameraRoot.radius = wall.clampRadius(Number(wall.cameraRoot.radius) + Number(wall.cameraRoot.radius) * 0.1 * numeric);
@@ -213,12 +209,12 @@ Item {
   // Distance that frames the whole wall grid: the same shared grid fit used
   // by UnfoldOnOpen and Expo (one margin, same layout data).
   function overviewRadius() {
-    if (wall.cameraRoot !== null && wall.cameraRoot !== undefined && typeof wall.cameraRoot.gridRadius === "function") {
+    if (wall.cameraRoot != null && typeof wall.cameraRoot.gridRadius === "function") {
       return wall.cameraRoot.gridRadius(1.12);
     }
     const data = wall.layoutData;
-    const width = data !== null && data !== undefined ? Math.max(1, Number(data.width) || 1) : 1;
-    const height = data !== null && data !== undefined ? Math.max(1, Number(data.height) || 1) : 1;
+    const width = data != null ? Math.max(1, Number(data.width) || 1) : 1;
+    const height = data != null ? Math.max(1, Number(data.height) || 1) : 1;
     const aspect = wall.width > 0 && wall.height > 0 ? wall.width / wall.height : 16 / 9;
     const halfFov = 0.5 * wall.framingFov() * Math.PI / 180;
     const fitV = 0.5 * height / Math.tan(halfFov);
@@ -227,7 +223,7 @@ Item {
   }
 
   function notifyTarget() {
-    if (wall.cameraRoot !== null && wall.cameraRoot !== undefined) {
+    if (wall.cameraRoot != null) {
       wall.cameraRoot.updateCamera();
     }
   }
@@ -257,7 +253,7 @@ Item {
     target: null
     acceptedButtons: Qt.LeftButton
     acceptedModifiers: Qt.NoModifier
-    enabled: wall.active && !wall.expoActive && wall.cameraRoot !== null && wall.cameraRoot !== undefined
+    enabled: wall.active && !wall.expoActive && wall.cameraRoot != null
     property vector2d lastPos: Qt.vector2d(0, 0)
     onActiveChanged: {
       if (wallPanDrag.active) {
@@ -288,7 +284,7 @@ Item {
     target: null
     acceptedButtons: Qt.MiddleButton
     acceptedModifiers: Qt.NoModifier
-    enabled: wall.active && !wall.expoActive && wall.cameraRoot !== null && wall.cameraRoot !== undefined
+    enabled: wall.active && !wall.expoActive && wall.cameraRoot != null
     property vector2d lastPos: Qt.vector2d(0, 0)
     onActiveChanged: {
       if (wallMiddlePan.active) {
@@ -317,7 +313,7 @@ Item {
 
     orientation: Qt.Vertical
     target: null
-    enabled: wall.active && !wall.expoActive && wall.cameraRoot !== null && wall.cameraRoot !== undefined
+    enabled: wall.active && !wall.expoActive && wall.cameraRoot != null
     onWheel: event => {
       wall.cameraRoot.cancelInertia();
       wall.cameraRoot.forceActiveFocus();

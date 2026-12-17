@@ -6,15 +6,10 @@
 import QtQuick
 import "../../domain/common/windowDrag.js" as WindowDrag
 
-// qmllint: effect is the KWin effect context; the owners passed by ScreenView
-// resolve dynamically.
+// qmllint: effect is the KWin effect context; owners resolve dynamically.
 // qmllint disable unqualified missing-property
 
-// WallMode live desktop navigation: when the selected wall cell changes while
-// the wall is open (not expo), switch the output's desktop to that cell
-// without closing the effect. Arrows/hjkl, Tab, Home/End, wheel-rotate,
-// gestures and drag-snap all end in WallController.selectIndex, so one signal
-// covers every input.
+// WallMode live desktop navigation. One signal covers every input.
 Item {
   id: sync
 
@@ -33,7 +28,7 @@ Item {
     const camera = sync.cameraController;
     const cube = sync.screenCube;
     const space = sync.workspace;
-    if (camera === null || camera === undefined || cube === null || cube === undefined || space === null || space === undefined) {
+    if (camera == null || cube == null || space == null) {
       return;
     }
     if (!effect.activated || sync.followShared || !cube.wallMode || cube.expoActive) {
@@ -44,10 +39,10 @@ Item {
       return;
     }
     const desktop = cube.wallCellDesktop(index);
-    if (desktop === null || desktop === undefined) {
+    if (desktop == null) {
       return;
     }
-    if (space.currentDesktop === null || space.currentDesktop === undefined) {
+    if (space.currentDesktop == null) {
       space.refreshCurrentDesktop();
     }
     if (WindowDrag.sameDesktop(desktop, space.currentDesktop)) {
@@ -58,7 +53,7 @@ Item {
 
   Connections {
     target: sync.cameraController
-    enabled: sync.cameraController !== null && sync.cameraController !== undefined
+    enabled: sync.cameraController != null
 
     function onWallSelectedIndexChanged() {
       sync.syncSelectedDesktop();

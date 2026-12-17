@@ -9,9 +9,9 @@ import QtQuick
 // runtime owners passed by ScreenView.
 // qmllint disable unqualified missing-property
 
-// Pointer interaction and focus-loss key release of one ScreenView, extracted
-// from ScreenView. The ScenePointer child keeps selection/expo/drag semantics;
-// signals forward the ScreenView-owned actions.
+// Pointer interaction and focus-loss key release extracted from ScreenView.
+// ScenePointer handles selection/expo/drag semantics; signals forward actions
+// owned by ScreenView.
 Item {
   id: layer
 
@@ -51,7 +51,7 @@ Item {
     screenName: layer.screenName
     activity: layer.activity
     onPressStarted: {
-      if (layer.cameraController !== null && layer.cameraController !== undefined) {
+      if (layer.cameraController != null) {
         layer.cameraController.cancelInertia();
       }
     }
@@ -61,20 +61,17 @@ Item {
     onExitRequested: layer.exitRequested()
   }
 
-  // A lost key must not leave the view turning: focus loss clears every axis.
-  // Item.activeFocus is not enough: a child taking focus (the drag handler
-  // calls forceActiveFocus) clears it and it never comes back, so the guard
-  // reads the window's focus item and counts anything inside the view.
+  // Focus loss must clear every axis. Item.activeFocus is unreliable here: a
+  // child taking focus (the drag handler calls forceActiveFocus) steals it
+  // permanently. Walk the activeFocusItem parent chain.
   function viewHasFocus() {
     const target = layer.targetRoot;
-    if (target === null || target === undefined) {
+    if (target == null)
       return true;
-    }
-    let item = layer.Window.window !== null && layer.Window.window !== undefined ? layer.Window.window.activeFocusItem : null;
-    while (item !== null && item !== undefined) {
-      if (item === target) {
+    let item = layer.Window.window?.activeFocusItem ?? null;
+    while (item != null) {
+      if (item === target)
         return true;
-      }
       item = item.parent;
     }
     return false;
@@ -82,7 +79,7 @@ Item {
   Connections {
     target: layer.Window.window
     function onActiveFocusItemChanged() {
-      if (!layer.viewHasFocus() && layer.cameraController !== null && layer.cameraController !== undefined) {
+      if (!layer.viewHasFocus() && layer.cameraController != null) {
         layer.cameraController.releaseKeys();
       }
     }

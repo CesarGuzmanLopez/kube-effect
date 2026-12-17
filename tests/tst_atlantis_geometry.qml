@@ -7,14 +7,12 @@ import "../package/contents/ui/domain/common/geometry/hullGeometry.js" as Hull
 TestCase {
   name: "AtlantisGeometry"
 
-
   function test_face_normals_square() {
     const n = Hull.faceNormals(4, 0);
     compare(n.length, 4);
     compare(Math.abs(n[0].x - 0) < 1e-9 && Math.abs(n[0].z - 1) < 1e-9, true);
     compare(Math.abs(n[1].x - 1) < 1e-9 && Math.abs(n[1].z - 0) < 1e-9, true);
   }
-
 
   function test_polygon_corners_square() {
     const c = Hull.polygonCorners(4, 100, 0, false, 0);

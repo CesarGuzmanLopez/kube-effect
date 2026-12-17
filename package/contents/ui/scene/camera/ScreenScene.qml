@@ -171,8 +171,8 @@ View3D {
     cameraYaw: scene.debugEuler.y
     // Screen identity for DesktopView, explicit to avoid dynamic scope
     // through the Repeater3D.
-    screenName: scene.targetScreen !== null && scene.targetScreen !== undefined ? scene.targetScreen.name : ""
-    screenGeometry: scene.targetScreen !== null && scene.targetScreen !== undefined ? scene.targetScreen.geometry : Qt.rect(0, 0, 0, 0)
+    screenName: scene.targetScreen?.name ?? ""
+    screenGeometry: scene.targetScreen?.geometry ?? Qt.rect(0, 0, 0, 0)
   }
 
   // States, turn range, zoom limits, arrows and resync live in

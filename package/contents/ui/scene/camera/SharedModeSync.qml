@@ -5,12 +5,10 @@
 
 import QtQuick
 
-// qmllint: screenView/scaleView/sharedState are runtime owners passed by
-// ScreenView; their members are resolved dynamically.
+// qmllint: screenView/scaleView/sharedState are runtime owners passed by ScreenView; members resolve dynamically.
 // qmllint disable unqualified missing-property
 
-// MultiScreen mode/desktop/selection bridge: applies sharedState changes to
-// this ScreenView/ScaleView and publishes the overview selection back.
+// MultiScreen mode/desktop/selection bridge.
 Item {
   id: bridge
 
@@ -22,7 +20,7 @@ Item {
 
   Connections {
     target: bridge.sharedState
-    enabled: bridge.multiScreen && bridge.sharedState !== null && bridge.sharedState !== undefined && bridge.screenView !== null && bridge.screenView !== undefined
+    enabled: bridge.multiScreen && bridge.sharedState != null && bridge.screenView != null
 
     function onDesktopRevisionChanged() {
       bridge.screenView.handleSharedDesktop();
@@ -34,7 +32,7 @@ Item {
       bridge.screenView.applySharedScale(bridge.sharedState.scaleActive);
     }
     function onScaleSelectedIndexChanged() {
-      if (bridge.screenView.scaleActive && bridge.scaleView !== null && bridge.scaleView !== undefined && bridge.scaleView.selectedIndex !== bridge.sharedState.scaleSelectedIndex) {
+      if (bridge.screenView.scaleActive && bridge.scaleView != null && bridge.scaleView.selectedIndex !== bridge.sharedState.scaleSelectedIndex) {
         bridge.scaleView.selectedIndex = bridge.sharedState.scaleSelectedIndex;
       }
     }
@@ -42,7 +40,7 @@ Item {
 
   Connections {
     target: bridge.scaleView
-    enabled: bridge.multiScreen && bridge.sharedState !== null && bridge.sharedState !== undefined && bridge.scaleView !== null && bridge.scaleView !== undefined
+    enabled: bridge.multiScreen && bridge.sharedState != null && bridge.scaleView != null
 
     function onSelectedIndexChanged() {
       if (!bridge.scaleView.active) {

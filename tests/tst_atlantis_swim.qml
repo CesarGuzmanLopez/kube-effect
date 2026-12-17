@@ -131,9 +131,7 @@ TestCase {
     compare(apex < 50 + 300 * 1.01, true);
     compare(Math.abs(tUp - tDown) < 0.05, true);
     compare(f.breach, null);
-    // Re-entry: a shallow diagonal on the heading it came in with (a third of
-    // the cruise down), never the fall's own speed, plus the keep-your-line
-    // window.
+    // Re-entry aligns y-velocity to the heading approach (−0.35× cruise), not free-fall; x/z and speed conserved.
     const drop = cruiseBefore * 0.35;
     compare(Math.abs(f.velocity.y + drop) < 1e-6, true);
     compare(Math.abs(f.speed - Math.sqrt(cruiseBefore * cruiseBefore + drop * drop)) < 1e-6, true);

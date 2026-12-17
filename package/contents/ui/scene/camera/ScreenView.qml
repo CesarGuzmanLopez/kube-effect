@@ -116,7 +116,7 @@ Item {
     mode.toggleScale();
   }
   function activateScaleWindow(win) {
-    if (win === null || win === undefined) {
+    if (win == null) {
       return;
     }
     try {
@@ -159,7 +159,7 @@ Item {
   // --- per-screen gating (one SceneView per output) ---
   readonly property string sceneScreenName: {
     const screen = KWinComponents.SceneView.screen; // qmllint disable missing-property
-    if (screen === null || screen === undefined) {
+    if (screen == null) {
       return "";
     }
     const name = screen.name;

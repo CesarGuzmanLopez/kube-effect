@@ -6,13 +6,10 @@
 import QtQuick
 import QtQuick3D
 
-// qmllint: cameraController/wallController are runtime owners passed by the
-// hosting CubeCameraController; their members are resolved dynamically.
+// qmllint: cameraController/wallController are runtime owners passed by CubeCameraController; members resolve dynamically.
 // qmllint disable unqualified missing-property
 
-// Programmatic MultiScreen pose/wall writes extracted from
-// CubeCameraController: applied without Behavior easing and without echoing
-// the values back into sharedState.
+// Programmatic MultiScreen pose/wall writes. No Behavior easing; no echo to sharedState.
 QtObject {
   id: applier
 
@@ -21,9 +18,8 @@ QtObject {
 
   function applyPose(yawDeg, pitchDeg, radiusValue, panXValue, panYValue) {
     const camera = applier.cameraController;
-    if (camera === null || camera === undefined) {
+    if (camera == null)
       return;
-    }
     const euler = camera.rotation.toEulerAngles();
     const yaw = Number.isFinite(Number(yawDeg)) ? Number(yawDeg) : euler.y;
     const pitch = Number.isFinite(Number(pitchDeg)) ? Number(pitchDeg) : euler.x;
@@ -32,7 +28,7 @@ QtObject {
     const panY = Number(panYValue);
     camera.applyingShared = true;
     if (Number.isFinite(radius)) {
-      if (camera.wallMode && !camera.expoActive && applier.wallController !== null && applier.wallController !== undefined) {
+      if (camera.wallMode && !camera.expoActive && applier.wallController != null) {
         camera.radius = applier.wallController.clampRadius(radius);
       } else {
         camera.radius = Math.min(camera.maxRadius, Math.max(camera.minRadius, radius));
@@ -56,11 +52,10 @@ QtObject {
 
   function applyWall(index, x, y) {
     const camera = applier.cameraController;
-    if (camera === null || camera === undefined) {
+    if (camera == null)
       return;
-    }
     camera.applyingShared = true;
-    if (applier.wallController !== null && applier.wallController !== undefined) {
+    if (applier.wallController != null) {
       applier.wallController.applySharedState(index, x, y);
     }
     camera.applyingShared = false;

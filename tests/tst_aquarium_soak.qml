@@ -51,12 +51,7 @@ TestCase {
     }
   }
 
-  // The school must SWIM, not hover: over a minute every quadrant of the tank
-  // has to be visited and no fish may sit inside a 16 px disc for more than
-  // 10 s. A fish pressed against the containment circle used to keep its
-  // outward heading (the clamp cancelled its motion while the wall term read
-  // the per-face distance, which is far looser at the diagonals than the
-  // inscribed circle), so it read as frozen against the glass.
+  // School must visit every quadrant and never park >10 s inside a 16 px disc.
   function test_school_explores_the_whole_tank() {
     Swim.setSeed(20261207);
     const faceSize = { width: 1600, height: 900 };
@@ -130,12 +125,7 @@ TestCase {
            "a fish stayed inside a " + PIN_RADIUS + " px disc for " + worstRun + " samples");
   }
 
-  // PER FISH, not per school: every fish must cross the whole tank on its own.
-  // A personal wander target redrawn on the far side every few seconds makes
-  // each fish visit all four quadrants, swim well past three tank radii and
-  // never park. A school that shares one orbit passes the aggregate checks
-  // above while individual fish stay in their own sector, which is what this
-  // case rules out.
+  // Every fish must traverse the whole tank individually (not just the school).
   function test_every_fish_traverses_the_whole_tank() {
     Swim.setSeed(20261207);
     const faceSize = { width: 1600, height: 900 };
@@ -227,11 +217,7 @@ TestCase {
     }
   }
 
-  // Synchronisation gate: a school must not turn as one body. Per tick, the
-  // share of fish whose yaw moved more than 2 degrees in the SAME direction
-  // must stay below 70 % for at least 98 % of the ticks, and no tick may end
-  // with every fish sharing the exact heading (the Vicsek noise and the
-  // per-fish turn traits make that impossible by construction).
+  // School turns must not synchronise: >70 % same-direction yaw <2 % of ticks; no identical headings.
   function test_school_does_not_turn_in_lockstep() {
     Swim.setSeed(20261207);
     const faceSize = { width: 1600, height: 900 };
@@ -301,5 +287,3 @@ TestCase {
     compare(identicalTicks, 0, "every fish shared one heading on " + identicalTicks + " ticks");
   }
 }
-
-

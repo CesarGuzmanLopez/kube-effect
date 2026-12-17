@@ -50,9 +50,8 @@ Item {
   property bool warned: false
 
   function pick(x, y) {
-    if (dragRoot.view === null || dragRoot.view === undefined) {
+    if (dragRoot.view == null)
       return null;
-    }
     return dragRoot.view.pick(x, y);
   }
 
@@ -63,7 +62,7 @@ Item {
     const count = Math.max(0, windowRepeater.count);
     for (let i = 0; i < count; ++i) {
       const row = windowRepeater.itemAt(i);
-      if (row !== null && row !== undefined && row.win !== null && row.win !== undefined) {
+      if (row != null && row.win != null) {
         out.push(row.win);
       }
     }
@@ -86,15 +85,14 @@ Item {
     const hit = dragRoot.pick(x, y);
     const target = WindowDrag.dropTarget(hit, dragRoot.sourceDesktop);
     dragRoot.targetDesktop = target;
-    dragRoot.targetNumber = target !== null ? WindowDrag.desktopNumber(target) : -1;
+    dragRoot.targetNumber = target != null ? WindowDrag.desktopNumber(target) : -1;
   }
 
   function beginAt(x, y) {
     const hit = dragRoot.pick(x, y);
     const source = dragRoot.resolveSource(hit);
-    if (source === null || source.win === null || source.win === undefined) {
+    if (source == null || source.win == null)
       return;
-    }
     dragRoot.canceled = false;
     dragRoot.active = true;
     dragRoot.dragWindow = source.win;
@@ -105,7 +103,7 @@ Item {
   function applyDrop() {
     const win = dragRoot.dragWindow;
     const target = dragRoot.targetDesktop;
-    if (dragRoot.canceled || win === null || win === undefined || target === null || target === undefined) {
+    if (dragRoot.canceled || win == null || target == null) {
       return;
     }
     if (!WindowDrag.canMoveWindow(dragRoot.sourceDesktop, target)) {

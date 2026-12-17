@@ -6,9 +6,8 @@
 import QtQuick
 
 // MultiScreen bridge between one output's camera controller and the shared
-// state owned by main.qml. Publishes this output's pose/wall selection into
-// sharedState and applies changes coming from other outputs. The applying
-// flags stop the echo: programmatic writes never publish back.
+// state owned by main.qml. Publishes pose/wall to sharedState; applies changes
+// from other outputs. The applying flags stop the echo.
 Item {
   id: sync
 
@@ -25,7 +24,7 @@ Item {
   }
 
   function publishPose() {
-    if (!sync.multiScreen || !sync.active || sync.followShared || sync.sharedState === null || sync.sharedState === undefined || sync.cameraController === null || sync.cameraController === undefined || sync.applying || sync.cameraController.applyingShared) {
+    if (!sync.multiScreen || !sync.active || sync.followShared || sync.sharedState == null || sync.cameraController == null || sync.applying || sync.cameraController.applyingShared) {
       return;
     }
     const shared = sync.sharedState;
@@ -54,7 +53,7 @@ Item {
   }
 
   function applyFromShared() {
-    if (!sync.multiScreen || !sync.active || sync.sharedState === null || sync.sharedState === undefined || sync.cameraController === null || sync.cameraController === undefined || sync.applying || sync.cameraController.applyingShared) {
+    if (!sync.multiScreen || !sync.active || sync.sharedState == null || sync.cameraController == null || sync.applying || sync.cameraController.applyingShared) {
       return;
     }
     const shared = sync.sharedState;
@@ -72,7 +71,7 @@ Item {
   }
 
   function publishWall() {
-    if (!sync.multiScreen || !sync.active || sync.followShared || sync.sharedState === null || sync.sharedState === undefined || sync.cameraController === null || sync.cameraController === undefined || sync.applying || sync.cameraController.applyingShared) {
+    if (!sync.multiScreen || !sync.active || sync.followShared || sync.sharedState == null || sync.cameraController == null || sync.applying || sync.cameraController.applyingShared) {
       return;
     }
     const camera = sync.cameraController;
@@ -94,7 +93,7 @@ Item {
   }
 
   function applyWallFromShared() {
-    if (!sync.multiScreen || !sync.active || sync.sharedState === null || sync.sharedState === undefined || sync.cameraController === null || sync.cameraController === undefined || sync.applying || sync.cameraController.applyingShared) {
+    if (!sync.multiScreen || !sync.active || sync.sharedState == null || sync.cameraController == null || sync.applying || sync.cameraController.applyingShared) {
       return;
     }
     const shared = sync.sharedState;
@@ -127,7 +126,7 @@ Item {
 
   Connections {
     target: sync.cameraController
-    enabled: sync.multiScreen && sync.active && sync.sharedState !== null && sync.sharedState !== undefined && sync.cameraController !== null && sync.cameraController !== undefined
+    enabled: sync.multiScreen && sync.active && sync.sharedState != null && sync.cameraController != null
 
     function onRotationChanged() {
       sync.publishPose();
@@ -154,7 +153,7 @@ Item {
 
   Connections {
     target: sync.sharedState
-    enabled: sync.multiScreen && sync.active && sync.sharedState !== null && sync.sharedState !== undefined && sync.cameraController !== null && sync.cameraController !== undefined
+    enabled: sync.multiScreen && sync.active && sync.sharedState != null && sync.cameraController != null
 
     function onHasPoseChanged() {
       sync.applyFromShared();

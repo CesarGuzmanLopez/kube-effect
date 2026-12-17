@@ -19,7 +19,7 @@ QtObject {
   signal jumpRequested(int index)
 
   function handlePress(key, shift, autoRepeat) {
-    if (input.cameraController === null || input.cameraController === undefined) {
+    if (input.cameraController == null) {
       return false;
     }
     const action = ViewKeys.wallActionFor(key, shift, autoRepeat);
@@ -81,7 +81,7 @@ QtObject {
   }
 
   function handleRelease(key) {
-    if (input.cameraController === null || input.cameraController === undefined) {
+    if (input.cameraController == null) {
       return false;
     }
     const action = ViewKeys.wallActionFor(key, false, false);
