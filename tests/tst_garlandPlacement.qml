@@ -10,10 +10,13 @@ TestCase {
     compare(ring.length, 8);
     verify(Math.abs(ring[0].x - 90) < 1e-9);
     verify(Math.abs(ring[0].z) < 1e-9);
-    const bulb = Garland.helixPos(0, 40, 200, -100);
-    verify(Math.abs(bulb.x - 60) < 1e-9);
+    // The helix stays outside the tree half width at every step.
+    const bulb = Garland.helixPos(0, 40, 200, -100, 90);
+    verify(Math.abs(bulb.x - 94) < 1e-9);
     verify(Math.abs(bulb.y - (-100 + 20)) < 1e-9);
     verify(Math.abs(bulb.z) < 1e-9);
+    const tip = Garland.helixPos(39, 40, 200, -100, 90);
+    verify(Math.hypot(tip.x, tip.z) > 90);
   }
 
   function test_garland_row_frame_and_cable() {

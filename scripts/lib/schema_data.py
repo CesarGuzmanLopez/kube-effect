@@ -23,7 +23,6 @@ CONSTANT_MODULES = tuple(
         "interior",
         "floor",
         "input",
-        "presets",
         "sources",
         "transitions",
     )

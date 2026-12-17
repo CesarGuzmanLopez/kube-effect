@@ -22,9 +22,8 @@
 # Meta+Shift+C (KUBE_NESTED_SHORTCUT=... para cambiarlo).
 #
 # LOGS EN VIVO: al terminar de arrancar, el script sigue lo que escriben
-# kwin_wayland y, si se pidieron, plasmashell y el KCM del anidado. Ctrl+C para
-# TODO: deja de seguir y para el anidado entero. --no-follow imprime el resumen
-# y sale.
+# kwin_wayland y, si se pidió, plasmashell. Ctrl+C deja de seguir y para el
+# anidado entero; --no-follow imprime el resumen y sale.
 #
 # NO saca capturas: las pruebas las hace el usuario DIRECTAMENTE en la ventana
 # anidada, dándole foco y pulsando el atajo del cubo.
@@ -180,7 +179,10 @@ if [ -f "$PIDFILE" ]; then
   if is_nested_pid "$PREVIOUS_PID"; then
     SAY "deteniendo el anidado anterior (pid $PREVIOUS_PID)"
     kill "$PREVIOUS_PID" 2>/dev/null || true
-    sleep 1
+    for _ in $(seq 1 20); do
+      is_nested_pid "$PREVIOUS_PID" || break
+      sleep 0.2
+    done
   else
     SAY "aviso: $PIDFILE no apunta a un kwin_wayland vivo; no mato nada"
   fi

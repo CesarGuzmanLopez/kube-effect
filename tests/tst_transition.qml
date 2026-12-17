@@ -39,7 +39,7 @@ TestCase {
     // Garbage viewport keeps finite numbers; garbage progress falls back to 0.
     const bad = TransitionMath.glidePose(NaN, "x", null);
     verify(Number.isFinite(bad.x) && Number.isFinite(bad.y) && Number.isFinite(bad.scale));
-    verify(Number.isFinite(bad.opacity));
+    compare(bad.opacity, 0);
   }
 
   function test_slide_is_identity_at_one_and_hidden_at_zero() {
@@ -105,7 +105,8 @@ TestCase {
 
   function test_transition_opacity_and_prop_visibility() {
     const T = TransitionEnum.Transition;
-    // Only Glide fades the whole solid; the other modes keep props opaque.
+    // Glide, Slide and Zoom fade the whole solid; Fold, Burn and None keep it
+    // opaque.
     compare(TransitionMath.transitionOpacityFor(T.Glide, 0), 0);
     compare(TransitionMath.transitionOpacityFor(T.Glide, 1), 1);
     const midOpacity = TransitionMath.transitionOpacityFor(T.Glide, 0.5);
@@ -122,7 +123,8 @@ TestCase {
     compare(TransitionMath.transitionOpacityFor(T.Burn, 0), 1);
     compare(TransitionMath.transitionOpacityFor(T.None, 0), 1);
 
-    // None/Glide keep caps/floor/mirror/interior; Fold/Burn hide them until 1.
+    // None/Glide/Slide/Zoom keep caps/floor/mirror/interior; Fold/Burn hide
+    // them below progress 0.999.
     compare(TransitionMath.propsHidden(T.None, 0, 0, 0, false), false);
     compare(TransitionMath.propsHidden(T.Glide, 0, 0, 0, false), false);
     compare(TransitionMath.propsHidden(T.Slide, 0, 0, 0, false), false);

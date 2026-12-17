@@ -11,6 +11,7 @@ import QtQuick
 import QtQuick3D
 
 import "../../domain/common/constants/core.js" as Constants
+import "../../domain/common/geometry/layerGeometry.js" as LayerGeometry
 import "../camera"
 import "../windowlayers"
 
@@ -55,9 +56,9 @@ Node {
   // ReflectHull: faint environment sheen from the scene light probe; off
   // keeps the exact NoLighting material.
   property bool reflectHull: false
-  // Shared arc/globe mesh or null = flat rectangle; Qt wants an empty
-  // source with custom geometry.
-  property Geometry cylinderMesh: null
+  // Shared curved mesh (drum arc, globe patch or star panel) or null = flat
+  // rectangle; Qt wants an empty source with custom geometry.
+  property Geometry curvedMesh: null
   // Window slab depth in px (resolved in Cube): forwarded to the window
   // layers only; the face itself stays flat at z=0.
   property real windowLayerThickness: 0
@@ -73,7 +74,7 @@ Node {
   // Window layers, resolved in Cube (LOD, gap, plate alpha; depth budget
   // in layerGeometry.js). layersActive false = zero nodes.
   property bool layersActive: false
-  property real layerGap: 30
+  property real layerGap: LayerGeometry.GAP_DEFAULT
   property real layerPlateOpacity: 0
   // Calibration seam: null at runtime; a test stub injects a contentRect.
   property var layerBboxProbe: null
@@ -169,13 +170,13 @@ Node {
 
     scale: faceRoot.faceScale
     pickable: true
-    source: faceRoot.cylinderMesh === null ? "#Rectangle" : ""
-    geometry: faceRoot.cylinderMesh
+    source: faceRoot.curvedMesh === null ? "#Rectangle" : ""
+    geometry: faceRoot.curvedMesh
     materials: [faceRoot.burnActive && faceRoot.burnMaterialReady ? faceRoot.burnMat : faceRoot.faceMat]
   }
 
-  // Normal face material: untouched when Burn is not running (ReflectHull,
-  // opacity Mask/Blend and alphaCutoff pinned exactly as before).
+  // Normal face material: used whenever Burn is not running (ReflectHull,
+  // opacity Mask/Blend and alphaCutoff pinned).
   property PrincipledMaterial faceMat: PrincipledMaterial {
     cullMode: faceRoot.cullMode
     // ReflectHull on: fake environment reflection (no RTT) through the
@@ -219,7 +220,7 @@ Node {
       materialOpacity: faceRoot.faceOpacity
       masked: faceRoot.faceOpacity < 0.99 ? 0 : 1
       alphaCutoff: 0.5
-      onFailure: reason => faceRoot.noteBurnFailure(reason)
+      faceCullMode: faceRoot.cullMode
     }
   }
 

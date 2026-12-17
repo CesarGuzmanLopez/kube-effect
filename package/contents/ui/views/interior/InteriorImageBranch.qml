@@ -59,7 +59,7 @@ Node {
     }
   }
 
-  // Aspect probe: decodes the source at 64 px wide; the controller reads the
+  // Aspect probe: decodes the source at 64 px wide; placement reads the
   // ratio only. Probe and Texture load while the source is active.
   Image {
     id: imageReader

@@ -5,7 +5,7 @@
 
 // Interior source selection and warning gates: exactly one source paints
 // (InteriorSource) and Off paints nothing. Raw kcfg values arrive from
-// Interior.qml; resolvers stay in domain/common/constants/core.js.
+// Interior.qml; resolvers stay in domain/.
 
 import QtQuick
 
@@ -26,7 +26,6 @@ QtObject {
   property var modelExampleRaw: null
   property var image: null
   property var objectRaw: null
-  property real spinCopyAngle: -1
 
   // --- Resolved: source selection (exactly one paints) ---
   // Indexes match the KCM combo order; inactive sources keep their values
@@ -48,16 +47,18 @@ QtObject {
   // paint: Atlantis source, closed solid, visible screen.
   readonly property bool atlantisWarm: src.sourceResolved === Constants.InteriorSource.Atlantis && Atlantis.atlantisVolumeOk(src.volume.volumeClosed) && src.screenVisible
   readonly property string imageSource: Constants.interiorImageSource(src.image)
-  readonly property bool imageActive: src.sourceResolved === Constants.InteriorSource.Image && !src.modelActive && src.imageSource.length > 0
+  readonly property bool imageActive: src.sourceResolved === Constants.InteriorSource.Image && src.imageSource.length > 0
   readonly property int preset: src.sourceResolved === Constants.InteriorSource.Shape ? Constants.interiorObject(src.objectRaw) : Constants.InteriorObject.Off
   readonly property bool presetActive: src.preset !== Constants.InteriorObject.Off
   readonly property bool interiorActive: src.modelActive || src.imageActive || src.presetActive || src.atlantisActive || src.christmasActive
-  readonly property bool isMirrorCopy: src.spinCopyAngle >= 0
+  // Passed in by Interior (single owner of the derivation): the mirror
+  // copy stays silent in the volume warn.
+  property bool isMirrorCopy: false
   // Heavy children gate on the visible screen too (mirror copies inherit it).
   property bool screenVisible: true
 
   // Model source with nothing to paint: warn once per holder; the flag resets
-  // when a source comes back.
+  // when modelSource becomes non-empty.
   property bool emptyModelWarned: false
   function checkEmptyModelSource() {
     if (src.modelSource.length > 0) {

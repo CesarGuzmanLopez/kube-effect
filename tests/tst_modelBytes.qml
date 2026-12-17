@@ -1,6 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Cesar Guzman
 // SPDX-License-Identifier: GPL-3.0-or-later
-import QtQuick
 import QtTest 1.0
 import "../package/contents/ui/modelBytes.js" as ModelBytes
 import "../package/contents/ui/domain/interior/gltfAnimation.js" as Gltf
@@ -8,10 +7,8 @@ import "../package/contents/ui/domain/interior/gltfAnimation.js" as Gltf
 TestCase {
   name: "ModelBytes"
 
-  // The embedded blob must still BUILD a clip: every channel targets a node
+  // The embedded blob must still build a clip: every channel targets a node
   // index and is mapped by node name, so the generator has to keep "nodes".
-  // Stripping them shipped the clips and never played one (fish frozen in the
-  // rest pose) while the suite stayed green.
   function test_embedded_blob_builds_a_clip() {
     const urls = [
       "../package/contents/models/clownfish.glb",

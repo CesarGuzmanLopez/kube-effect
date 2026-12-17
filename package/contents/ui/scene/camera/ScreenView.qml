@@ -9,7 +9,6 @@ import QtQuick
 import org.kde.kwin as KWinComponents
 
 import "../../domain/common/constants/core.js" as Constants
-import "../../domain/common/lod.js" as Lod
 import "../overlay"
 
 // qmllint: effect.* and effect.configuration.* are KWin context properties
@@ -37,7 +36,6 @@ Item {
 
   // Mode state/progress aliases owned by ScreenModeController.
   property alias transitionFallback: mode.transitionFallback
-  property alias transitionWarned: mode.transitionWarned
   property alias transitionProgress: mode.transitionProgress
   property alias unfoldProgress: mode.unfoldProgress
   property alias expoActive: mode.expoActive
@@ -357,10 +355,8 @@ Item {
     }
   }
 
-  // Wiring lives in the composition root: these bridges have no state or
-  // policy of their own (ScreenWiring.qml was an artificial glue file).
-  // ScreenView is slightly over 400 lines because it composes the per-output
-  // tree as one unit; the logic stays in the components below.
+  // Per-output bridges: no state or policy of their own; the logic lives in
+  // the components above.
   SharedPoseSync {
     sharedState: root.sharedState
     cameraController: root.cameraController
@@ -395,8 +391,5 @@ Item {
     screenCube: root.screenCube
     cameraController: root.cameraController
     pointer: pointerLayer.pointer
-  }
-  function viewHasFocus() {
-    return pointerLayer.viewHasFocus();
   }
 }

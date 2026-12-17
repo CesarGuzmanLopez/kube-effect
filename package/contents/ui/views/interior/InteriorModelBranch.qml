@@ -23,6 +23,7 @@ Node {
   // --- inputs (resolved; bound by Interior.qml) -------------------------
   property bool modelActive: false
   property bool screenVisible: true
+  property bool sceneActive: false
   property Node sceneParent: null
   property string modelSource: ""
   property int modelClip: 0
@@ -53,7 +54,7 @@ Node {
     modelBranch.modelWarned = true;
     const text = String(reason);
     if (text.indexOf("Unsupported") >= 0) {
-      console.warn("kube-effect: no .glb can be read: install assimp (optional dependency of qt6-quick3d): Arch \"sudo pacman -S assimp\", Fedora \"sudo dnf install assimp\", Debian/Ubuntu \"sudo apt install libassimp5\", openSUSE \"sudo zypper install libassimp5\"; otherwise use LowQuality or a sprite source.");
+      console.warn("kube-effect: no .glb can be read: install assimp (optional dependency of qt6-quick3d): Arch \"sudo pacman -S assimp\", Fedora \"sudo dnf install assimp\", Debian/Ubuntu \"sudo apt install libassimp5\", openSUSE \"sudo zypper install libassimp6\"; otherwise use LowQuality or a sprite source.");
     } else {
       console.warn("kube-effect: interior model failed (" + text + "); the interior stays empty");
     }
@@ -64,8 +65,8 @@ Node {
   // valid.
   Loader {
     id: modelLoader
-    // Hidden outputs load no model (screenVisible gate).
-    active: modelBranch.modelActive && modelBranch.screenVisible
+    // Hidden outputs and a closed cube load no model.
+    active: modelBranch.modelActive && modelBranch.screenVisible && modelBranch.sceneActive
     source: "../../scene/model/InteriorModel.qml"
     onLoaded: {
       item.sceneParent = Qt.binding(() => modelBranch.sceneParent);
@@ -97,7 +98,6 @@ Node {
     readonly property var torusGeometry: torusLoader.status === Loader.Ready && torusLoader.item !== null ? torusLoader.item.mesh : null
     property bool torusWarned: false
     // Loaders load Items only, so the holder lives outside the SpinNode.
-    // Without Helpers the torus falls back to #Cube with one warn.
     Loader {
       id: torusLoader
       // Hidden outputs load no Helpers geometry either.

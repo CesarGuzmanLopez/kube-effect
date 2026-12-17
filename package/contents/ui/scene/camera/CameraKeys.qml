@@ -12,9 +12,8 @@ import "../../domain/common/constants/core.js" as Constants
 // effect context. Their members are resolved dynamically.
 // qmllint disable unqualified missing-property
 
-// Held camera keys (h/l/j/k, Up/Down) and their tap/hold step math, extracted
-// from CubeCameraController. One clock drives every held axis so combinations
-// land in a single quaternion.
+// Held camera keys (h/l/j/k, Up/Down) and their tap/hold step math. One clock
+// drives every held axis so combinations land in a single quaternion.
 Item {
   id: keys
   width: 0
@@ -23,10 +22,8 @@ Item {
   property var controller: null
 
   // --- held keys --------------------------------------------------------
-  // h/l/k/j and Up/Down are held state, never discrete presses: the tick
-  // below drives every held axis from one clock, so a held key moves smoothly
-  // and the axes combine (turn and tilt in the same frame, h+l cancelling,
-  // a turn plus a zoom).
+  // h/l/k/j and Up/Down are held state, never discrete presses: one clock
+  // drives every axis, so a held key moves smoothly and the axes combine.
   QtObject {
     id: keyState
 
@@ -42,7 +39,7 @@ Item {
   // Effect closed, key lost, controller torn down: no axis may stay held.
   function releaseKeys() {
     const c = keys.controller;
-    if (c === null || c === undefined) {
+    if (c == null) {
       return;
     }
     keyState.left = false;
@@ -61,7 +58,7 @@ Item {
   // a zoom land in a single quaternion.
   function keyApply(stepDeg, zoomFactor) {
     const c = keys.controller;
-    if (c === null || c === undefined || c.expoActive || c.scaleActive) {
+    if (c == null || c.expoActive || c.scaleActive) {
       return;
     }
     const zoom = (keyState.zoomIn ? 1 : 0) - (keyState.zoomOut ? 1 : 0);
@@ -88,10 +85,10 @@ Item {
 
   // Per frame: CAMERA_KEY_HOLD_HZ steps per second, dt clamped by holdSteps so
   // a stalled frame cannot jump. The zoom shares that count as a fractional
-  // exponent (0.85^0.128), which is what lets both axes run at once.
+  // exponent (0.85^0.128).
   function keyTick() {
     const c = keys.controller;
-    if (c === null || c === undefined) {
+    if (c == null) {
       return;
     }
     // A drag owns the pose: keys resume when it ends, from a fresh clock so a
@@ -133,7 +130,7 @@ Item {
   // step) and no animation; holding then continues at CAMERA_KEY_HOLD_HZ.
   function setKeyHeld(keyCode, down) {
     const c = keys.controller;
-    if (c === null || c === undefined || c.scaleActive) {
+    if (c == null || c.scaleActive) {
       return;
     }
     const held = down === true;
@@ -184,7 +181,7 @@ Item {
   // Held keys: runs only while an axis is down and the effect is open. The
   // tick, not the key repeat rate, decides both speed and smoothness.
   FrameAnimation {
-    running: keyState.any && effect.visible === true && effect.activated === true && keys.controller !== null && keys.controller !== undefined && keys.controller.drawOnThisScreen && !keys.controller.expoActive && !keys.controller.scaleActive
+    running: keyState.any && effect.visible === true && effect.activated === true && keys.controller != null && keys.controller.drawOnThisScreen && !keys.controller.expoActive && !keys.controller.scaleActive
     onTriggered: keys.keyTick()
   }
 }

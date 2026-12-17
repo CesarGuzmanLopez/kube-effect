@@ -47,24 +47,6 @@ TestCase {
   }
 
 
-  function glbJsonOnly(json) {
-    var jsonBytes = utf8Bytes(JSON.stringify(json));
-    while (jsonBytes.length % 4 !== 0)
-      jsonBytes.push(0x20);
-    var total = 12 + 8 + jsonBytes.length;
-    var buf = new ArrayBuffer(total);
-    var dv = new DataView(buf);
-    dv.setUint32(0, 0x46546c67, true);
-    dv.setUint32(4, 2, true);
-    dv.setUint32(8, total, true);
-    dv.setUint32(12, jsonBytes.length, true);
-    dv.setUint32(16, 0x4e4f534a, true);
-    var u8 = new Uint8Array(buf);
-    for (var i = 0; i < jsonBytes.length; ++i)
-      u8[20 + i] = jsonBytes[i];
-    return buf;
-  }
-
   function baseJson() {
     return {
       asset: {
@@ -138,17 +120,6 @@ TestCase {
     return glbBytes(baseJson(), baseFloats());
   }
 
-  function mutatedGlb(mutate) {
-    var json = baseJson();
-    mutate(json);
-    return glbBytes(json, baseFloats());
-  }
-
-  function u32(buf, offset, value) {
-    new DataView(buf).setUint32(offset, value, true);
-    return buf;
-  }
-
 
   function test_parseGlb_valid_and_clip_access() {
     var json = baseJson();
@@ -220,21 +191,6 @@ TestCase {
     fuzzyCompare(mid3[1], Math.sin(a / 2), 1e-6);
   }
 
-
-  function threeKeyJson(interp) {
-    var json = baseJson();
-    json.animations[0].samplers[0].interpolation = interp;
-    json.accessors[0].count = 3;
-    json.accessors[1].count = 3;
-    json.bufferViews[0].byteLength = 12;
-    json.bufferViews[1].byteOffset = 12;
-    json.bufferViews[1].byteLength = 36;
-    return json;
-  }
-
-  function threeKeyFloats() {
-    return [0, 0.5, 1, 0, 0, 0, 10, 10, 10, 20, 40, 60];
-  }
 
   function test_resolve_swim_clip_chain() {
     function names(list) {

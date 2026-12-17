@@ -3,9 +3,9 @@ import QtTest 1.3
 import "../package/contents/ui/domain/interior/capGeometry.js" as Cap
 import "../package/contents/ui/domain/interior/starGeometry.js" as Star
 
-// Folded-star lid: a fan that walks the folded WALL (crease, panel corner,
-// ring corner, next corner) so it stays flush with the glass and still closes
-// the gap between panels; glued panels collapse to the 2N gear. Flat at y = 0.
+// Folded-star lid: a fan that walks the folded wall (crease, panel corner,
+// ring corner, next corner), flush with the glass and closing the gap between
+// panels; glued panels collapse to the 2N gear. Flat at y = 0.
 TestCase {
   name: "CapGear"
 
@@ -24,7 +24,7 @@ TestCase {
     return a;
   }
 
-  // The three radii the wall and the ring give the lid, for one layout.
+  // The radii and corner angle the wall and the ring give the lid, for one layout.
   function gearFor(n, tent, gap) {
     return {
       outer: Star.starOuterRadius(faceWidth, n, tent, gap),
@@ -171,9 +171,8 @@ TestCase {
   }
 
   function test_lid_is_mirror_symmetric_for_the_south_side() {
-    // The bottom cap is the SAME mesh turned 180 deg about Z, i.e. azimuth
-    // phi -> -phi on the y = 0 lid. The vertex set must be invariant under
-    // that or the south lid would not line up with the south wall.
+    // The bottom cap is the same mesh turned 180 deg about Z: azimuth
+    // phi -> -phi on the y = 0 lid. The vertex set must be invariant under it.
     for (const n of [3, 5, 6, 8]) {
       const tent = Star.starTentDegrees(faceWidth, n, 20);
       for (const gap of [0, 80, 200]) {

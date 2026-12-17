@@ -112,6 +112,7 @@ TestCase {
     // The ragged last row is centered as a whole: its outer centers average
     // to the viewport center x=800.
     const cols = layout.cols;
+    compare(cols, 3);
     const lastRow = Math.floor(4 / cols);
     const firstIndex = lastRow * cols;
     const lastIndex = 4;

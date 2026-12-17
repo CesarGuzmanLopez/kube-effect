@@ -32,8 +32,9 @@ Item {
 
   // ScreenView uses this item as Texture.sourceItem for the 360 SkyBox.
   readonly property Item videoOutput: output
-  // hasVideo once loaded; until then the colour fallback shows.
-  readonly property bool frameAvailable: player.hasVideo
+  // True once the decoder has a video stream; the colour fallback shows
+  // until then.
+  readonly property bool hasVideo: player.hasVideo
   readonly property int mediaStatus: player.mediaStatus
   readonly property string errorString: player.errorString
   function applyPlayback() {

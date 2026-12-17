@@ -19,55 +19,6 @@ msgid "General"
 msgstr "常规"
 
 #: package/contents/ui/config.ui
-msgid "Quick presets"
-msgstr "快速预设"
-
-#: package/contents/ui/config.ui
-msgid ""
-"Replaces these keys: shape, face displacement, camera distance, both caps, "
-"background, interior source and floor. Manual values stay stored and return "
-"with None or Custom."
-msgstr ""
-"替换这些键：形状、面间距、相机距离、两个顶盖、背景、内部来源和地板。手动值仍"
-"会保存，选择“无”或“自定义”时恢复。"
-
-#: package/contents/ui/config.ui
-msgid "None (use my settings)"
-msgstr "无（使用我的设置）"
-
-#: package/contents/ui/config.ui
-msgid "Classic (flat cube, 10 px gap, no interior)"
-msgstr "经典（平面立方体，10 px 间距，无内部）"
-
-#: package/contents/ui/config.ui
-msgid "Glued (flat cube, faces touching, aquarium)"
-msgstr "无缝（平面立方体，面贴合，水族箱）"
-
-#: package/contents/ui/config.ui
-msgid "Cylinder (isometric drum, aquarium)"
-msgstr "圆柱（等距转鼓，水族箱）"
-
-#: package/contents/ui/config.ui
-msgid "Atlantis (open drum, no caps, aquarium)"
-msgstr "亚特兰蒂斯（开放转鼓，无顶盖，水族箱）"
-
-#: package/contents/ui/config.ui
-msgid "Snow (globe, caps are the sphere, snow globe)"
-msgstr "雪景（球形顶盖的球体，雪花球）"
-
-#: package/contents/ui/config.ui
-msgid "Custom (use my settings)"
-msgstr "自定义（使用我的设置）"
-
-#: package/contents/ui/config.ui
-msgid "Name of a user preset JSON file in ${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/. It holds the core eight overlay keys Shape, CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, Background, InteriorSource and Floor, plus optional extended keys (Transition, Fisheye, BackgroundSpin, DesktopLabels, DesktopLabelPosition, DesktopLabelSize, DesktopLabelOpacity, UnfoldOnOpen, SnowOverlay, SnowOverlayAmount, ReflectHull, WindowWobble, WindowDragMove, WallMode, DragInertia, WheelRotate, MultiScreen). It wins over the factory preset; a missing or broken file falls back to it and logs one warning. Reading it needs QML_XHR_ALLOW_FILE_READ=1 in the session environment, the same as user .glb models. scripts/kube-preset.sh lists, saves, loads and deletes these files."
-msgstr "${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/ 中用户预设 JSON 的名称。它包含八个核心叠加键 Shape、CubeFaceDisplacement、DistanceFactor、CapTop、CapBottom、Background、InteriorSource 和 Floor，以及可选扩展键（Transition、Fisheye、BackgroundSpin、DesktopLabels、DesktopLabelPosition、DesktopLabelSize、DesktopLabelOpacity、UnfoldOnOpen、SnowOverlay、SnowOverlayAmount、ReflectHull、WindowWobble、WindowDragMove、WallMode、DragInertia、WheelRotate、MultiScreen）。它优先于出厂预设；文件缺失或损坏时回退到出厂预设并记录一次警告。读取它需要会话环境中的 QML_XHR_ALLOW_FILE_READ=1，与用户的 .glb 模型相同。scripts/kube-preset.sh 可列出、保存、加载和删除这些文件。"
-
-#: package/contents/ui/config.ui
-msgid "User preset file name (empty = none)"
-msgstr "用户预设文件名（空 = 无）"
-
-#: package/contents/ui/config.ui
 msgid "Shape:"
 msgstr "形状："
 
@@ -179,8 +130,16 @@ msgid "Open/close transition:"
 msgstr "打开/关闭过渡："
 
 #: package/contents/ui/config.ui
-msgid "How the cube appears and disappears. None: previous behavior. Glide: slide, scale and fade. Fold: faces fold progressively outward. Burn: procedural shader dissolve; falls back to Glide if the shader cannot load. Slide: the whole solid slides in from the side. Zoom: the whole solid scales in from the center."
-msgstr "立方体出现和消失的方式。无：保持原行为。滑动：平移、缩放并淡入淡出。折叠：各面逐渐向外折叠。燃烧：过程式着色器溶解；着色器加载失败时回退到滑动。Slide：整个实体从侧面滑入。Zoom：整个实体从中心缩放进入。"
+msgid ""
+"How the cube appears and disappears. None: previous behavior. Glide: slide, "
+"scale and fade. Fold: faces fold progressively outward. Burn: procedural "
+"shader dissolve; falls back to Glide if the shader cannot load. Slide: the "
+"whole solid slides in from the side. Zoom: the whole solid scales in from "
+"the center."
+msgstr ""
+"立方体出现和消失的方式。无：保持原行为。滑动：平移、缩放并淡入淡出。折叠：各"
+"面逐渐向外折叠。燃烧：过程式着色器溶解；着色器加载失败时回退到滑动。Slide：整"
+"个实体从侧面滑入。Zoom：整个实体从中心缩放进入。"
 
 #: package/contents/ui/config.ui
 msgid "None (previous behavior)"
@@ -211,7 +170,9 @@ msgid "Fisheye wide-angle lens"
 msgstr "鱼眼广角镜头"
 
 #: package/contents/ui/config.ui
-msgid "Fisheye wide-angle lens distortion over the rendered desktop view (off = normal)"
+msgid ""
+"Fisheye wide-angle lens distortion over the rendered desktop view (off = "
+"normal)"
 msgstr "对所渲染桌面视图应用鱼眼广角镜头畸变（关闭 = 正常）"
 
 #: package/contents/ui/config.ui
@@ -227,7 +188,9 @@ msgid ""
 "Off draws the cube on every output; on keeps it on the output under the "
 "pointer when activated. Ignored while \"Show on every screen and keep "
 "navigation in sync\" is on."
-msgstr "关闭时在所有输出上绘制立方体；开启时激活后仅保留在指针所在的输出上。启用「在所有屏幕上显示并同步导航」时忽略此项。"
+msgstr ""
+"关闭时在所有输出上绘制立方体；开启时激活后仅保留在指针所在的输出上。启用「在"
+"所有屏幕上显示并同步导航」时忽略此项。"
 
 #: package/contents/ui/config.ui
 msgid "Show on every screen and keep navigation in sync"
@@ -238,7 +201,9 @@ msgid ""
 "Show the cube/overview on every output and keep navigation, camera pose and "
 "mode changes in sync. Takes priority over \"Only on the screen with the "
 "pointer\"."
-msgstr "在所有输出上显示立方体/窗口总览，并同步导航、相机姿态和模式切换。优先于「仅在指针所在的屏幕上」。"
+msgstr ""
+"在所有输出上显示立方体/窗口总览，并同步导航、相机姿态和模式切换。优先于「仅在"
+"指针所在的屏幕上」。"
 
 #: package/contents/ui/config.ui
 msgid "Camera motion"
@@ -294,7 +259,13 @@ msgid ""
 "face in the cube and plain drag moves it in the expo grid. In the 2D wall "
 "layout, left drag pans the grid, arrows or H/J/K/L move the selection, Tab "
 "cycles, Home/End focus the first/last cell, W/S zoom and Enter switches."
-msgstr "左键拖动环绕，中键拖动平移，滚轮缩放，E 切换平铺总览网格，O 打开窗口总览，方向键或 A/D 切换桌面，回车选择，Esc 关闭。在窗口总览中，方向键或 H/J/K/L 移动选择，Tab 循环切换，Home/End 聚焦第一个/最后一个窗口，回车激活，O/Esc 关闭。启用移动窗口后，在立方体中按 Ctrl 拖动可将窗口移动到另一面，在平铺总览网格中直接拖动即可。在 2D 网格/墙布局中，左键拖动平移网格，方向键或 H/J/K/L 移动选择，Tab 循环切换，Home/End 聚焦第一个/最后一个单元格，W/S 缩放，回车切换。"
+msgstr ""
+"左键拖动环绕，中键拖动平移，滚轮缩放，E 切换平铺总览网格，O 打开窗口总览，方"
+"向键或 A/D 切换桌面，回车选择，Esc 关闭。在窗口总览中，方向键或 H/J/K/L 移动"
+"选择，Tab 循环切换，Home/End 聚焦第一个/最后一个窗口，回车激活，O/Esc 关闭。"
+"启用移动窗口后，在立方体中按 Ctrl 拖动可将窗口移动到另一面，在平铺总览网格中"
+"直接拖动即可。在 2D 网格/墙布局中，左键拖动平移网格，方向键或 H/J/K/L 移动选"
+"择，Tab 循环切换，Home/End 聚焦第一个/最后一个单元格，W/S 缩放，回车切换。"
 
 #: package/contents/ui/config.ui
 msgid "Invert mouse X axis"
@@ -1506,121 +1477,3 @@ msgstr "第三方资源：CC0-1.0 或 CC BY 4.0；见 docs/ATTRIBUTIONS.md。"
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"
 msgstr "切换 Kube 效果"
-
-#~ msgid ""
-#~ "Off draws the cube on every output; on keeps it on the output under the "
-#~ "pointer when activated."
-#~ msgstr ""
-#~ "关闭时在所有输出上绘制立方体；开启时仅在激活时指针所在的输出上绘制。"
-
-#~ msgid ""
-#~ "Left drag orbits, middle drag pans, wheel zooms, E toggles the expo grid, "
-#~ "arrows or A/D switch desktops, Enter selects, Esc closes. With move "
-#~ "windows enabled, Ctrl+drag moves a window to another face in the cube and "
-#~ "plain drag moves it in the expo grid. In the 2D wall layout, left drag "
-#~ "pans the grid, arrows or H/J/K/L move the selection, Tab cycles, Home/End "
-#~ "focus the first/last cell, W/S zoom and Enter switches."
-#~ msgstr ""
-#~ "左键拖动环绕，中键拖动平移，滚轮缩放，E 切换平铺总览网格，方向键或 A/D 切"
-#~ "换桌面，回车选择，Esc 关闭。启用移动窗口后，在立方体中按 Ctrl 拖动可将窗口"
-#~ "移动到另一面，在平铺总览网格中直接拖动即可。在 2D 网格/墙布局中，左键拖动"
-#~ "平移网格，方向键或 H/J/K/L 移动选择，Tab 循环切换，Home/End 聚焦第一个/最"
-#~ "后一个单元格，W/S 缩放，回车切换。"
-
-#~ msgid ""
-#~ "Polygon (3+): separates the faces; negative overlaps them, and with 1-2 "
-#~ "desktops it does not apply. Cylinder, Globe and Star: real space between "
-#~ "desktops along the surface (the drum with its 3-position 1-2 layout, the "
-#~ "desktop bands and both star layouts); negative = 0. The caps still close "
-#~ "over the gap."
-#~ msgstr ""
-#~ "多边形 (3+)：分隔各个面；负值会使其重叠，在只有 1-2 个桌面时不适用。圆柱、"
-#~ "球体和星形：沿表面在桌面之间留出真实空间（三位置的 1-2 圆柱、桌面环带以及"
-#~ "两种星形布局）；负值 = 0。封盖仍会盖住间隙。"
-
-#~ msgid ""
-#~ "Left drag orbits, middle drag pans, wheel zooms, E toggles the expo grid, "
-#~ "arrows or A/D switch desktops, Enter selects, Esc closes. With move "
-#~ "windows enabled, Ctrl+drag moves a window to another face in the cube and "
-#~ "plain drag moves it in the expo grid."
-#~ msgstr ""
-#~ "左键拖动环绕，中键拖动平移，滚轮缩放，E 切换平铺总览网格，方向键或 A/D 切"
-#~ "换桌面，回车选择，Esc 关闭。启用移动窗口后，在立方体中按 Ctrl 拖动可将窗口"
-#~ "移到另一面，在平铺总览中直接拖动即可。"
-
-#~ msgid ""
-#~ "On: each wheel notch rotates to the next or previous face. Off (factory): "
-#~ "the wheel zooms."
-#~ msgstr "开启：每格滚轮转到下一个或上一个面。关闭（默认）：滚轮缩放。"
-
-#~ msgid ""
-#~ "Left drag orbits, middle drag pans, wheel zooms, E toggles the expo grid, "
-#~ "arrows or A/D switch desktops, Enter selects, Esc closes. With window "
-#~ "layers and Ctrl-drag move enabled, Ctrl+drag moves a layered window to "
-#~ "another face."
-#~ msgstr ""
-#~ "左键拖动环绕，中键拖动平移，滚轮缩放，E 切换平铺总览网格，方向键或 A/D 切"
-#~ "换桌面，回车选择，Esc 关闭。启用窗口分层和 Ctrl 拖动移动后，Ctrl+拖动可将"
-#~ "分层窗口移到另一面。"
-
-#~ msgid "Ctrl+drag a layered window to another face"
-#~ msgstr "Ctrl+拖动分层窗口到另一面"
-
-#~ msgid ""
-#~ "Requires window layers. Hold Ctrl and drag a layered window onto another "
-#~ "face to move it to that desktop; the target face glows while hovered. "
-#~ "Plain drag still orbits the camera and clicks still select faces."
-#~ msgstr ""
-#~ "需要窗口分层。按住 Ctrl 将分层窗口拖到另一面即可移动到该桌面；悬停时目标面"
-#~ "会高亮。普通拖动仍然环绕相机，点击仍然选择面。"
-
-#~ msgid "Show desktop labels"
-#~ msgstr "显示桌面标签"
-
-#~ msgid "Preset"
-#~ msgstr "预设"
-
-#~ msgid "Geometry"
-#~ msgstr "几何"
-
-#~ msgid "Motion"
-#~ msgstr "动态"
-
-#~ msgid "Quality"
-#~ msgstr "画质"
-
-#~ msgid "Activation"
-#~ msgstr "激活"
-
-#~ msgid "Open by unfolding the faces into a flat wall."
-#~ msgstr "打开时把各个面展开成平面墙。"
-
-#~ msgid "Background spin (turns per 10 s):"
-#~ msgstr "背景旋转（每 10 秒圈数）："
-
-#~ msgid "Background rotation in turns per 10 s; 0 disables it."
-#~ msgstr "背景每 10 秒旋转的圈数；0 表示禁用。"
-
-#~ msgid "Reflect the HDRI on the floor"
-#~ msgstr "在地面上反射 HDRI"
-
-#~ msgid ""
-#~ "Fake exterior environment reflection on the floor, faces and caps (no "
-#~ "render-to-texture); uses the background light probe, so it needs an image "
-#~ "background."
-#~ msgstr ""
-#~ "在地面、面和封盖上添加假的外部环境反射（无渲染到纹理）；使用背景光照探针，"
-#~ "因此需要图像背景。"
-
-#~ msgid ""
-#~ "Draws falling snow over the cube and background for any interior source; "
-#~ "the amount is reduced at low quality."
-#~ msgstr "对任意内部来源在立方体和背景上绘制飘雪；低质量时会减少数量。"
-
-#~ msgid "Snow overlay amount:"
-#~ msgstr "雪花数量："
-
-#~ msgid ""
-#~ "Number of snowflakes on screen (16-400), reduced for small screens and "
-#~ "low quality."
-#~ msgstr "屏幕上雪花数量（16-400），小屏幕和低质量时会减少。"

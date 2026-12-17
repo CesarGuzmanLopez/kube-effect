@@ -15,13 +15,16 @@ Item {
   width: 0
   height: 0
 
-  // QML camera controller via property var so qmllint keeps its live members.
+  // QML camera controller from ScreenView; var because its members resolve
+  // at runtime.
   property var cameraController: null
   property bool running: false
   property real disturbance: 0
+  // Decay time (s) of the disturbance once the spin stops.
+  readonly property real settleDecaySeconds: 0.9
 
-  // Previous quaternion sample and wall time (ms): the delta is an angular
-  // speed (components, see spinSpeedDeg).
+  // Previous quaternion sample and wall time (ms); spinSpeedDeg turns the
+  // delta into deg/s.
   property real spinPrevScalar: 1
   property real spinPrevX: 0
   property real spinPrevY: 0
@@ -83,7 +86,7 @@ Item {
     }
     const target = sampler.cameraController.turning && !sampler.cameraController.idleDriving ? Atlantis.spinDisturbance(speed) : 0;
     // Only the target is gated, so the decay always runs.
-    sampler.disturbance = Math.max(sampler.disturbance * Math.exp(-elapsed / 0.9), target);
+    sampler.disturbance = Math.max(sampler.disturbance * Math.exp(-elapsed / sampler.settleDecaySeconds), target);
   }
 
   Timer {

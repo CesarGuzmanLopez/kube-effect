@@ -9,20 +9,17 @@ import "../../domain/common/windowDrag.js" as WindowDrag
 // qmllint: effect is the KWin effect context; owners resolve dynamically.
 // qmllint disable unqualified missing-property
 
-// WallMode live desktop navigation. One signal covers every input.
+// WallMode live desktop navigation: a selected-cell change switches this
+// output's desktop without closing the effect.
 Item {
   id: sync
 
   visible: false
-  width: 0
-  height: 0
 
   property var cameraController: null
   property var screenCube: null
   property var workspace: null
   property bool followShared: false
-  // Root-object id is not visible inside Connections handlers on this Qt.
-  property var self: sync
 
   function syncSelectedDesktop() {
     const camera = sync.cameraController;

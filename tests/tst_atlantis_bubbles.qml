@@ -83,8 +83,8 @@ TestCase {
       for (let z = -globe.radius; z <= globe.radius; z += 9)
         verify(Water.wallDistance(x, z, globe) <= globe.radius + 1e-9);
 
-    // At the shipped default level (80 %: surface = 0.6R) the footprint
-    // narrows to the sphere at the surface, so a top bubble stays in the ball.
+    // With a ceiling argument (60 = 0.6R) the footprint narrows to the sphere
+    // at that height, so a top bubble stays in the ball.
     const detailed = Bubbles.footprintWalls({
       globeActive: true,
       globeRadius: 100

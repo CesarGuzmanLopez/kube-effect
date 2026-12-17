@@ -101,8 +101,8 @@ function capPolygonGeometry(apothem, faceWidth, sides, halfHeight) {
   return capFanGeometry(rho, alphas, rho);
 }
 
-// Gear lid of the folded star ring (3-4 desktops): the cross-section walks
-// the WALL, not just the ring. Per panel it visits the crease (innerRadius, at
+// Gear lid of the folded star ring (3-4 desktops and every odd count): the
+// cross-section walks the WALL, not just the ring. Per panel it visits the crease (innerRadius, at
 // the panel-centre azimuth), the panel corner (cornerRadius, cornerAngle from
 // the centre), the ring corner (outerRadius, joint azimuth) and the next
 // panel's near corner, so the lid stays flush with every panel edge and still

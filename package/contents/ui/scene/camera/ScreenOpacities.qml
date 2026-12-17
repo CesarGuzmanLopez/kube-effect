@@ -8,9 +8,9 @@ import QtQuick
 import "../../domain/common/constants/core.js" as Constants
 import "../../domain/common/geometry/layerGeometry.js" as LayerGeometry
 
-// Animated opacities of one output (faces, window layers, sky dim), extracted
-// from ScreenView. Raw config values arrive as properties so ScreenView stays
-// the single effect.configuration reader.
+// Animated opacities of one output (faces, window layers, sky dim). Raw config
+// values arrive as properties; ScreenView is the single effect.configuration
+// reader.
 Item {
   id: opacities
   width: 0
@@ -27,10 +27,10 @@ Item {
   property var dimWhileRotatingAmount: Constants.DEFAULT_DIM_AMOUNT
 
   // Rest key, or rotation key while the cube moves (wheel zoom is not a turn).
-  // Star panels overlap only in projection, but a transparent fade would still
-  // make QtQuick3D sort per object and pop while turning: the star feeds 100
-  // regardless of RotationTransparency.
-  readonly property real faceRotationOpacity: opacities.shape === Constants.Shape.Star ? 100 : opacities.rotationTransparency ? opacities.faceRotationOpacityValue : opacities.faceOpacityValue
+  // Star panels overlap only in projection, but a transparent fade would make
+  // QtQuick3D sort per object and pop while turning: the star stays at full
+  // opacity regardless of RotationTransparency.
+  readonly property real faceRotationOpacity: opacities.shape === Constants.Shape.Star ? 1 : opacities.rotationTransparency ? opacities.faceRotationOpacityValue : opacities.faceOpacityValue
   property real faceOpacity: Constants.faceOpacity(opacities.faceOpacityValue, opacities.faceRotationOpacity, opacities.cubeMoving)
   Behavior on faceOpacity {
     NumberAnimation {

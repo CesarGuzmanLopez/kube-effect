@@ -44,8 +44,8 @@ Node {
   // Grab LOD (1, 0.5 or 0.25) by camera distance: only the grab texture
   // shrinks; face, quads and caps keep faceSize.
   property real grabScale: 1
-  // Resolved upstream by Constants.shape: >= 3 desktops pick drum vs
-  // polygon; below 3, three-slot drum vs flat sheet.
+  // Shape enum (Constants.shape clamps it). The layout below resolves from it
+  // plus the mounted meshes: sheet, drum, star or globe.
   property int shape: Constants.Shape.Polygon
   // Resolved in ScreenCube: animated background speed (turns per 10 s),
   // per-face desktop labels and the unfold-on-open flag/progress.
@@ -84,13 +84,8 @@ Node {
   readonly property bool layersHidden: cube.wallMode || TransitionMath.layersHidden(cube.transitionEffectiveMode, cube.transitionProgress, cube.unfoldProgress, cube.expoProgress, cube.expoActive)
   readonly property bool flatGridActive: cube.wallMode || TransitionMath.gridFlat(cube.unfoldProgress, cube.expoProgress, cube.expoActive)
   readonly property bool foldTransitionActive: cube.transitionEffectiveMode === Constants.Transition.Fold && cube.transitionProgress < 0.999
-  signal transitionUnavailable(string reason)
-  function noteTransitionUnavailable(reason) {
-    if (cube.transitionFailed) {
-      return;
-    }
+  function noteTransitionUnavailable() {
     cube.transitionFailed = true;
-    cube.transitionUnavailable(reason);
   }
   onTransitionModeChanged: cube.transitionFailed = false
   // SnowOverlay / SnowOverlayAmount resolved upstream in ScreenCube.
@@ -132,13 +127,14 @@ Node {
   // decomposition is paid otherwise.
   property real cameraYaw: 0
   // Slot floor: the drum below 3 desktops keeps three slots (empty ones
-  // show the hull); tick, R and the HUD read this, never the raw count.
+  // show the hull); the ring tick, the drum radius and the HUD read this,
+  // never the raw count.
   readonly property int geometryCount: Math.max(3, cube.faceCount)
   // Live delegate count, bound by Cube; 0..2 mid-sync.
   property int faceCount: 0
   // Face index of the current desktop, bound by Cube; -1 mid-sync.
   property int currentFaceIndex: -1
-  // Desktop object shown on this output (ScreenView binds it; the face deck
+  // Desktop object shown on this output (ScreenScene binds it; the face deck
   // reads it to pick the aimed face).
   property var currentDesktop: null
   // Mesh-active inputs resolved by CubeLayer from the live Loader items.
@@ -164,17 +160,15 @@ Node {
   // Sphere lunes: one per desktop (no 3-slot floor), so 1 desktop wraps
   // the whole ball and 2 split it into hemispheres.
   readonly property int globeCount: Math.max(1, cube.faceCount)
-  // Slot tick: polygon 360/N, drum 120, sphere 360/desktops, fixed sheet;
-  // the divisors are floored at 1 and never yield Infinity/NaN mid-sync.
+  // Slot tick: ring 360/max(3,N) (polygon and drum), sphere 360/desktops,
+  // sheet fixed at 180 (2 faces) or 360.
   readonly property real angleTick: isSheet ? (cube.faceCount === 2 ? 180 : 360) : globeActive ? 360 / globeCount : 360 / geometryCount
   // Distant/zoom radius: drum/sphere R, the star's outer points (fold ring
   // corners or star points), sheet half a face, polygon apothem. Branch
-  // order is the contract: cylinderActive/globeActive FIRST, or faceDistance
-  // and sheetGap form a binding loop when isSheet flips mid-evaluation.
+  // order: cylinder/globe first, then star, sheet, polygon.
   readonly property real viewRadius: cylinderActive || globeActive ? solidRadius : isStar ? starOuterRadius : isSheet ? 0.5 * faceSize.width : faceDistance
-  // Half-separation of the sheet quads: 0.5 % of half a face, floor 1 (a
-  // fixed 1 px Z-fights at 4K depth). Computed from faceSize, NOT from
-  // viewRadius: that breaks the sheetGap/viewRadius/faceDistance cycle.
+  // Half-separation of the sheet quads: 0.5 % of half a face, floor 1 px.
+  // Computed from faceSize, never from viewRadius.
   readonly property real sheetGap: Math.max(1, 0.5 * faceSize.width * 0.005)
   // Real space g between desktops on every ring solid (the empty drum wedges
   // too). Negatives clamp to 0: an arc or a lune must measure exactly W or the
@@ -187,15 +181,13 @@ Node {
   // Single grid layout source (gridLayout.js): UnfoldOnOpen, Expo and WallMode
   // share the same cells, KWin hints, cube.faceGap gap, ragged rows and
   // bounding size. Faces stay frontal (z 0, rotations zero); the camera
-  // controller frames unfoldWidth/Height and expoWidth/Height (identical).
+  // controller frames unfoldWidth/Height.
   readonly property var gridLayoutData: GridLayout.gridLayout(cube.faceCount, cube.gridColsHint, cube.gridRowsHint, cube.faceSize, cube.faceGap)
   readonly property var wallLayoutData: cube.gridLayoutData
   readonly property var unfoldLayoutData: cube.gridLayoutData
   readonly property var expoLayoutData: cube.gridLayoutData
   readonly property real unfoldWidth: cube.gridLayoutData.width
   readonly property real unfoldHeight: cube.gridLayoutData.height
-  readonly property real expoWidth: cube.gridLayoutData.width
-  readonly property real expoHeight: cube.gridLayoutData.height
   readonly property int expoColumns: cube.gridLayoutData.cols
   readonly property int expoRows: cube.gridLayoutData.rows
   // R = N*(W + g)/2pi with N = geometryCount and the user gap included.

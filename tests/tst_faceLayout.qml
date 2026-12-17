@@ -125,7 +125,7 @@ TestCase {
       foldActive: true,
       transitionProgress: 0
     }), 0);
-    // foldFacePose at progress 0 gives +55 deg on even index 0.
+    // Fold at progress 0 pitches index 0 by +55 deg.
     fuzzyCompare(folded.x, 55, 1e-6);
     fuzzyCompare(folded.y, 0, 1e-9);
     const foldedPos = FaceLayout.facePosition(baseConfig({

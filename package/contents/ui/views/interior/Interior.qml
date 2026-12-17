@@ -3,9 +3,9 @@
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 
-// Interior decorative object: exactly one source paints (InteriorSource) and
-// Off paints nothing. Raw kwinrc values resolve here; AssetUtils and Helpers
-// stay behind Loaders. The solid geometry arrives through VolumePort.
+// Interior decorative object: raw kwinrc values resolve here and the solid
+// geometry arrives through VolumePort. AssetUtils and Helpers stay behind
+// Loaders.
 
 import QtQuick
 import QtQuick3D
@@ -55,7 +55,8 @@ Node {
   property bool sceneActive: false
   // Opening gate (openSettled): the aquarium builds on the settled cube.
   property bool openSettled: true
-  // Expo/Unfold/Fold/Burn hide the whole interior subtree (faces only).
+  // Props gate (propsHidden): expo, unfold, fold, burn and wall mode hide
+  // the whole interior subtree, leaving only the faces.
   property bool expoHidden: false
   // Glide transition opacity for the whole solid (1 at rest, 0..1 fading).
   property real transitionOpacity: 1
@@ -106,7 +107,7 @@ Node {
   property var christmasSeedRaw: null
   property var christmasLightModeRaw: null
 
-  // --- Resolved helpers: source, placement, island, clock ---
+  // --- Resolved helpers: source, placement, clock ---
   InteriorSource {
     id: source
     volume: interior.volume
@@ -115,12 +116,12 @@ Node {
     modelExampleRaw: interior.modelExampleRaw
     image: interior.image
     objectRaw: interior.objectRaw
-    spinCopyAngle: interior.spinCopyAngle
+    isMirrorCopy: interior.isMirrorCopy
     screenVisible: interior.screenVisible
   }
-  // The desktop model settles after the source (faceCount 0 -> N): re-run
-  // the volume warn. A Connections child needs a default-property parent, so
-  // it lives here instead of inside the QtObject InteriorSource.
+  // faceCount 0 means the desktop model is still syncing: re-run the volume
+  // warn when it settles. A Connections child needs a default-property
+  // parent, so it lives here instead of inside the QtObject InteriorSource.
   Connections {
     target: interior.volume
     function onFaceCountChanged() {
@@ -165,13 +166,9 @@ Node {
   readonly property bool fixedFrame: frameResolved === Constants.InteriorFrame.Fixed
   // Atlantis and Christmas own the inner volume: anchors, offsets, frame and
   // side never move them, so the sheets, school and snow globe share one
-  // identity frame. The port does not know about this override.
+  // identity frame.
   readonly property bool ownsVolume: source.atlantisActive || source.christmasActive
   readonly property real halfX: interior.volume.halfX
-  readonly property real halfY: interior.volume.halfY
-  // Interior half height: the port already resolved the globe band height
-  // (globeGeometry.js owns it), every other shape sits between its caps.
-  readonly property real interiorHalfHeight: interior.volume.halfY
 
   InteriorPlacement {
     id: placed
@@ -205,8 +202,8 @@ Node {
   readonly property vector3d placement: placed.placement
   readonly property size imageFitSize: placed.imageFitSize
   position: placed.nodePosition
-  // Source Off, Expo/Unfold/Fold/Burn or a fully transparent Glide hides the
-  // whole subtree, light included.
+  // Source Off, hidden props or a fully transparent Glide hides the whole
+  // subtree, light included.
   visible: source.interiorActive && !interior.expoHidden && interior.transitionOpacity > 0.001
 
   // Debug HUD field: source + the view-frame flag.
@@ -233,7 +230,7 @@ Node {
   readonly property real lightYaw: Constants.interiorLightAngle(lightYawRaw, 20, -180, 180)
   readonly property real lightPitch: Constants.interiorLightAngle(lightPitchRaw, -35, -90, 90)
   DirectionalLight {
-    visible: source.interiorActive && !interior.isMirrorCopy && interior.transitionOpacity > 0.001
+    visible: source.interiorActive && !interior.expoHidden && !interior.isMirrorCopy && interior.transitionOpacity > 0.001
     eulerRotation: Qt.vector3d(interior.lightPitch, interior.lightYaw, 0)
     color: "#ffffff"
     brightness: 0.9 * interior.transitionOpacity
@@ -245,6 +242,7 @@ Node {
     id: modelBranch
     modelActive: source.modelActive
     screenVisible: interior.screenVisible
+    sceneActive: interior.sceneActive
     sceneParent: interior
     modelSource: source.modelSource
     modelClip: Constants.modelClip(interior.modelClipRaw)

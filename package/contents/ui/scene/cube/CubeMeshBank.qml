@@ -14,7 +14,7 @@ import QtQuick3D
 
 // Procedural mesh Loaders for the solid shapes (arc, globe patch, folded star
 // panel, point star panel). Helpers stays behind Loaders so a missing module
-// degrades to flat faces and logs once per Loader. Extracted from Cube.
+// degrades to flat faces and logs once per Loader.
 Node {
   id: meshBank
 

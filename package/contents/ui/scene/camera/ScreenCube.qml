@@ -14,7 +14,7 @@ import "../../domain/common/constants/core.js" as Constants
 // qmllint disable unqualified
 
 // Cube instance for one output: static effect wiring (RAW kcfg + Constants
-// resolvers). ScreenView feeds the live bindings at the call site.
+// resolvers). ScreenScene feeds the live bindings at the call site.
 Cube {
   id: cube
 
@@ -27,14 +27,12 @@ Cube {
   diagnosticFrame: Constants.flag(effect.configuration.DiagnosticFrame, false)
 
   // --- solid (RAW kcfg; resolved in Cube.qml) ---
-  // resolvePreset layers the user's JSON file over the factory Preset, then
-  // the manual KCM value (None/Custom leave the factory layer empty).
-  faceDisplacement: Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "CubeFaceDisplacement", effect.configuration.CubeFaceDisplacement)
+  faceDisplacement: effect.configuration.CubeFaceDisplacement
   // DistanceFactor (Double 0.5..5, factory 1.75): distant-state zoom factor,
-  // resolved through the preset chain and validated by its module resolver.
-  readonly property real distanceFactor: Constants.distanceFactor(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "DistanceFactor", effect.configuration.DistanceFactor))
+  // validated by its module resolver.
+  readonly property real distanceFactor: Constants.distanceFactor(effect.configuration.DistanceFactor)
   // WindowLayerThickness: slab edge depth of each window layer; manual
-  // only (never a preset key). Cube clamps it through
+  // only. Cube clamps it through
   // LayerGeometry.windowLayerThickness.
   windowLayerThicknessRaw: effect.configuration.WindowLayerThickness
   // WindowLayerEdgeColorOn/Color: flat edge tint of each window slab
@@ -49,8 +47,8 @@ Cube {
   windowLayerEdgeSolidRaw: effect.configuration.WindowLayerEdgeSolid
   // Coerced to Polygon on a hand-edited value; Cube picks sheet vs drum below
   // 3 desktops.
-  shape: Constants.shape(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "Shape", effect.configuration.Shape))
-  // GlobeCapShare: share of the sphere area, no preset overlay; Cube resolves
+  shape: Constants.shape(effect.configuration.Shape)
+  // GlobeCapShare: share of the sphere area; Cube resolves
   // it and gates the cap pair.
   globeCapShare: effect.configuration.GlobeCapShare
   // StarPointDepth: star outline depth; Cube clamps it, only the
@@ -60,25 +58,26 @@ Cube {
   // --- background: the hull's source, reused by the Cap Background content ---
   // An empty SkyBox in Image mode paints the bundled panorama
   // (DEFAULT_PANORAMA_PATH).
-  // BackgroundSpin (Double 0..5, factory 0.15): turns per 10 s; ScreenView
-  // animates the 360 probe, the flat image and the video dome with it.
-  // Every optional preset key resolves through resolvePreset first, then the
-  // module resolver validates the winning value (never raw kcfg downstream).
-  backgroundSpin: Constants.backgroundSpin(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "BackgroundSpin", effect.configuration.BackgroundSpin))
+  // BackgroundSpin (Double 0..5, factory 0.15): turns per 10 s; the
+  // ScreenBackground clock drives the 360 probe, the flat image and the video
+  // dome with it.
+  // Every optional key goes through its module resolver, which validates the
+  // value (never raw kcfg downstream).
+  backgroundSpin: Constants.backgroundSpin(effect.configuration.BackgroundSpin)
   // DesktopLabels (Bool, factory on) and UnfoldOnOpen (Bool, factory off):
   // resolved once here like every other Bool (Constants.flag).
-  desktopLabels: Constants.flag(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "DesktopLabels", effect.configuration.DesktopLabels), Constants.DEFAULT_DESKTOP_LABELS)
-  desktopLabelPosition: Constants.desktopLabelPosition(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "DesktopLabelPosition", effect.configuration.DesktopLabelPosition))
-  desktopLabelSize: Constants.desktopLabelSize(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "DesktopLabelSize", effect.configuration.DesktopLabelSize))
-  desktopLabelOpacity: Constants.desktopLabelOpacity(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "DesktopLabelOpacity", effect.configuration.DesktopLabelOpacity))
-  unfoldOnOpen: Constants.flag(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "UnfoldOnOpen", effect.configuration.UnfoldOnOpen), Constants.DEFAULT_UNFOLD_ON_OPEN)
+  desktopLabels: Constants.flag(effect.configuration.DesktopLabels, Constants.DEFAULT_DESKTOP_LABELS)
+  desktopLabelPosition: Constants.desktopLabelPosition(effect.configuration.DesktopLabelPosition)
+  desktopLabelSize: Constants.desktopLabelSize(effect.configuration.DesktopLabelSize)
+  desktopLabelOpacity: Constants.desktopLabelOpacity(effect.configuration.DesktopLabelOpacity)
+  unfoldOnOpen: Constants.flag(effect.configuration.UnfoldOnOpen, Constants.DEFAULT_UNFOLD_ON_OPEN)
   // SnowOverlay / SnowOverlayAmount / ReflectHull: resolved once here like
   // every other kcfg key (Bool through Constants.flag, Int through its range
   // resolver). Cube/Floor/faces read the resulting properties.
-  snowOverlay: Constants.flag(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "SnowOverlay", effect.configuration.SnowOverlay), Constants.DEFAULT_SNOW_OVERLAY)
-  snowOverlayAmount: Constants.snowOverlayAmount(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "SnowOverlayAmount", effect.configuration.SnowOverlayAmount))
-  reflectHull: Constants.flag(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "ReflectHull", effect.configuration.ReflectHull), Constants.DEFAULT_REFLECT_HULL)
-  backgroundMode: Constants.backgroundMode(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "Background", effect.configuration.Background))
+  snowOverlay: Constants.flag(effect.configuration.SnowOverlay, Constants.DEFAULT_SNOW_OVERLAY)
+  snowOverlayAmount: Constants.snowOverlayAmount(effect.configuration.SnowOverlayAmount)
+  reflectHull: Constants.flag(effect.configuration.ReflectHull, Constants.DEFAULT_REFLECT_HULL)
+  backgroundMode: Constants.backgroundMode(effect.configuration.Background)
   backgroundImageSource: {
     const source = Constants.backgroundImageSource(effect.configuration.SkyBox);
     if (source.length > 0 || backgroundMode !== Constants.Background.Image) {
@@ -96,8 +95,8 @@ Cube {
   // --- caps: RAW per-side kwinrc (resolved per cap in CapsPair) ---
   // RAW config; Cube resolves every enum and range, so a hand-edited kwinrc
   // cannot reach the paint with a broken index.
-  capTop: Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "CapTop", effect.configuration.CapTop)
-  capBottom: Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "CapBottom", effect.configuration.CapBottom)
+  capTop: effect.configuration.CapTop
+  capBottom: effect.configuration.CapBottom
   capTopContent: effect.configuration.CapTopContent
   capBottomContent: effect.configuration.CapBottomContent
   capTopColor: effect.configuration.CapTopColor
@@ -115,7 +114,7 @@ Cube {
   capTopColor2: effect.configuration.CapTopColor2
   capBottomColor2: effect.configuration.CapBottomColor2
 
-  // --- window layers: RAW keys (resolved in WindowLayers) ---
+  // --- window layers: Bool flags resolved here; the rest RAW in WindowLayers ---
   windowLayering: Constants.flag(effect.configuration.WindowLayering, false)
   windowLayerGap: effect.configuration.WindowLayerGap
   windowLayerLodFaces: effect.configuration.WindowLayerLodFaces
@@ -123,23 +122,23 @@ Cube {
   windowLayerDeform: effect.configuration.WindowLayerDeform
   // WindowWobble / WindowDragMove (Bool, factory off): resolved once here
   // through Constants.flag like every other Bool key.
-  windowWobble: Constants.flag(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "WindowWobble", effect.configuration.WindowWobble), Constants.DEFAULT_WINDOW_WOBBLE)
-  windowDragMove: Constants.flag(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "WindowDragMove", effect.configuration.WindowDragMove), Constants.DEFAULT_WINDOW_DRAG_MOVE)
+  windowWobble: Constants.flag(effect.configuration.WindowWobble, Constants.DEFAULT_WINDOW_WOBBLE)
+  windowDragMove: Constants.flag(effect.configuration.WindowDragMove, Constants.DEFAULT_WINDOW_DRAG_MOVE)
   // DragInertia / WheelRotate (Bool, factory on/off): camera input modes,
   // resolved once here and passed to CubeCameraController.
-  readonly property bool dragInertia: Constants.flag(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "DragInertia", effect.configuration.DragInertia), Constants.DEFAULT_DRAG_INERTIA)
-  readonly property bool wheelRotate: Constants.flag(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "WheelRotate", effect.configuration.WheelRotate), Constants.DEFAULT_WHEEL_ROTATE)
+  readonly property bool dragInertia: Constants.flag(effect.configuration.DragInertia, Constants.DEFAULT_DRAG_INERTIA)
+  readonly property bool wheelRotate: Constants.flag(effect.configuration.WheelRotate, Constants.DEFAULT_WHEEL_ROTATE)
   // Open/close transition (enum, append-last; default Glide): Cube applies
   // Glide/Slide/Zoom pose math (whole solid), CubeFace applies Burn material.
-  transitionMode: Constants.transition(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "Transition", effect.configuration.Transition))
+  transitionMode: Constants.transition(effect.configuration.Transition)
   // WallMode (Bool, factory off): 2D grid/wall layout; Cube/ScreenView read
   // this resolved property and the cell gap reuses CubeFaceDisplacement.
-  wallMode: Constants.flag(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "WallMode", effect.configuration.WallMode), Constants.DEFAULT_WALL_MODE)
-  // Fisheye (Bool, factory off): wide-angle camera lens (Plan B: FOV widen +
-  // radius compensation in CubeCameraController; ScreenView passes it down).
-  readonly property bool fisheye: Constants.flag(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "Fisheye", effect.configuration.Fisheye), Constants.DEFAULT_FISHEYE)
-  // --- interior: image, model and spin (RAW; resolved in Interior.qml) ---
-  interiorSource: Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "InteriorSource", effect.configuration.InteriorSource)
+  wallMode: Constants.flag(effect.configuration.WallMode, Constants.DEFAULT_WALL_MODE)
+  // Fisheye (Bool, factory off): wide-angle camera lens (ScreenScene passes it
+  // to CubeCameraController, which widens the FOV and compensates the radius).
+  readonly property bool fisheye: Constants.flag(effect.configuration.Fisheye, Constants.DEFAULT_FISHEYE)
+  // --- interior: image and model RAW (Interior.qml); spin resolved here ---
+  interiorSource: effect.configuration.InteriorSource
   interiorModelFile: effect.configuration.ModelFile
   interiorModelExample: effect.configuration.ModelExample
   interiorModelScale: effect.configuration.ModelScale
@@ -189,8 +188,8 @@ Cube {
   interiorChristmasSeed: effect.configuration.ChristmasSeed
   interiorChristmasLightMode: effect.configuration.ChristmasLightMode
 
-  // --- floor + mirror: RAW keys (resolved in Floor/FloorMirror) ---
-  floorEnabled: Constants.floorEnabled(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "Floor", effect.configuration.Floor))
+  // --- floor + mirror: the Bool gates resolved here; the rest RAW in Floor ---
+  floorEnabled: Constants.floorEnabled(effect.configuration.Floor)
   floorDistance: effect.configuration.FloorDistance
   floorSize: effect.configuration.FloorSize
   floorColor: effect.configuration.FloorColor

@@ -45,7 +45,7 @@ CubeLayer {
 
   // Interior raw config values arrive via aliases and Interior.qml
   // resolves them; the block only reads the geometry, never feeds it.
-  // This quaternion is the live camera rotation (ScreenView binds it).
+  // This quaternion is the live camera rotation (ScreenScene binds it).
   property quaternion interiorCameraRotation: Qt.quaternion(1, 0, 0, 0)
   // Live camera height (px), bound by ScreenView: the floor hides itself
   // while the orbit dips below its plane.
@@ -146,8 +146,8 @@ CubeLayer {
     expoHidden: cube.propsHidden
     transitionOpacity: cube.transitionOpacity
   }
-  // Floor: raw values via aliases; Floor.qml resolves them on first
-  // contact and only reads faceSize. The reflection lives in FloorMirror.
+  // Floor: raw values via aliases; Floor.qml resolves them and reads only
+  // faceSize. The reflection lives in FloorMirror.
   property alias floorEnabled: floorBlock.floorOn
   property alias floorDistance: floorBlock.distanceRaw
   property alias floorSize: floorBlock.sizeRaw
@@ -211,9 +211,6 @@ CubeLayer {
   // Face deck API: the Repeater3D and live face accessors live there.
   function burnMaterialReady() {
     return faceDeck.burnMaterialReady();
-  }
-  function faceRepeaterCount() {
-    return faceDeck.faceRepeaterCount();
   }
   function faceNodeAt(index) {
     return faceDeck.faceNodeAt(index);

@@ -19,7 +19,7 @@ metadata_version() {
 # MD5, so a later update falls back to the source; a missing tool or a failed
 # file only loses the optimization, never the effect.
 precompile_qml() {
-  local dest=$1 ui="$1/contents/ui" cache_script="$src_dir/scripts/qml-cache.sh"
+  local ui="$1/contents/ui" cache_script="$src_dir/scripts/qml-cache.sh"
   if [ ! -f "$cache_script" ]; then
     warn "scripts/qml-cache.sh missing from the source tree; skipping the local QML cache"
     return 0
@@ -145,23 +145,22 @@ reconfigure_kwin() {
 }
 
 configure_env_xhr() {
-  # User .glb models and preset JSON are read over XHR, which Qt gates behind
+  # User .glb models are read over XHR, which Qt gates behind
   # QML_XHR_ALLOW_FILE_READ. systemd 256+ and Plasma source environment.d at
   # login, so the installer drops its own file there. Only this file is ever
   # managed: anything else in the directory is left alone.
-  local conf dir tmp rc line='QML_XHR_ALLOW_FILE_READ=1'
+  local conf tmp rc line='QML_XHR_ALLOW_FILE_READ=1'
   if [ "$system_install" -eq 1 ]; then
     conf=/etc/xdg/environment.d/kube-effect.conf
   else
     conf=${XDG_CONFIG_HOME:-$HOME/.config}/environment.d/kube-effect.conf
   fi
-  dir=$(dirname -- "$conf")
   if [ -f "$conf" ]; then
     if grep -qxF "$line" "$conf" 2>/dev/null; then
       note "environment: $conf already sets $line"
       return 0
     fi
-    warn "$conf exists with other content; leaving it alone (add '$line' by hand for user models and presets)"
+    warn "$conf exists with other content; leaving it alone (add '$line' by hand for user models)"
     return 0
   fi
   if [ "$dry_run" -eq 1 ]; then

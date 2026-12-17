@@ -34,6 +34,9 @@ const BANK_LIMIT = 18;
 // 1/s blend of the velocity toward the desired direction.
 const STEER_RATE = 2.6;
 
+// 1/s blend of the pitch toward its desired angle.
+const PITCH_RATE = 2.0;
+
 // Behaviour weights (unit directions, so these are the only magnitudes).
 const SEP_WEIGHT = 1.6;
 

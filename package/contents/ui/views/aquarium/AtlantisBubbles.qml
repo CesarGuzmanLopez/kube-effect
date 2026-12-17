@@ -25,6 +25,7 @@ import QtQuick3D
 import "../../domain/common/geometry/hullGeometry.js" as Hull
 import "../../scene/cube"
 import "../../domain/aquarium/atlantisBubbles.js" as Bubbles
+import "../../domain/aquarium/atlantisVolume.js" as Volume
 import "../../domain/aquarium/atlantisSwimWorld.js" as SwimWorld
 import "../../domain/interior/globeGeometry.js" as GlobeGeo
 
@@ -39,18 +40,23 @@ Node {
   // Seed for deterministic emission / stagger; a new seed re-rolls the pool.
   property int seed: 0
   // Water level 0..100 % of the interior height: bubbles rise to this surface.
-  property real waterLevel: 60
-  // Fish size knob: the sprite diameter stays proportional to the budget.
-  property int fishSize: 14
+  property real waterLevel: 80
+  // Fish size knob: the sprite diameter is a small share of the fish budget.
+  property int fishSize: 9
 
   // Rise state, one entry per bubble: { x, y, z, speed, phase, amp, delay }.
   property var bubbleState: []
-  // Live bubble nodes indexed by pool slot.
+  // Live bubble nodes indexed by pool slot: one per fixed pool slot while the
+  // Repeater3D is active, so the length is the pool size, not how many bubbles
+  // are rising (delay and visibility live in bubbleState).
   property var nodes: []
+  // Fixed pool: the Repeater3D creates one delegate per slot and never more.
   readonly property int poolSize: 12
-  // Sprite scale of the shared quad: a fishSize change rescales the pool live
-  // through this binding, no re-init.
-  readonly property real spriteScale: Math.max(0.06, Math.min(0.25, atlantisBubbles.fishSize / 100 * 1.15))
+  // Sprite scale of the shared quad: the diameter follows the fish budget
+  // (interior height x fish size), so the pool scales with the tank instead of
+  // assuming a 100 px quad. A tank or fishSize change rescales it live through
+  // this binding, no re-init.
+  readonly property real spriteScale: Math.max(0.06, Math.min(0.25, Volume.budget(atlantisBubbles.halfY * 2, atlantisBubbles.fishSize) * 0.13 / 100))
   // Half-diagonal of the sprite quad (px): the containment margin.
   readonly property real halfDiag: atlantisBubbles.spriteScale * 100 * Math.SQRT2 / 2
   // Block-local LCG: emission draws never touch the swim placement sequence.
@@ -160,7 +166,7 @@ Node {
 
   // Billboard pose: the quad normal rides the camera quaternion; a round
   // sprite makes the in-plane spin irrelevant, so yaw/pitch suffice (mirror
-  // Y-flip included). Computed once; delegates bind this value.
+  // Y-flip included). Delegates bind this value.
   readonly property vector3d billboardEuler: {
     if (!atlantisBubbles.bubblesOn) {
       return Qt.vector3d(0, 0, 0);

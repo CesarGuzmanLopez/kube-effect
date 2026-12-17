@@ -32,7 +32,7 @@ CubeBase {
   // vertex, so all 2N sides carry a panel and no desktop can cross a
   // neighbour (each panel owns its sector; the face gap opens g/2 at each
   // end of its side and the full lid still closes over the slit).
-  readonly property int starSlots: Math.max(3, cube.faceCount)
+  readonly property int starSlots: StarGeo.starSlots(cube.faceCount)
   readonly property bool starPointPanels: isStar && StarGeo.starPointPanels(starSlots)
   readonly property bool starFolded: isStar && !starPointPanels
   // Fold branch: the angle shrinks with few desktops so the ring closes and
@@ -83,7 +83,7 @@ CubeBase {
   // and the mirrored caps. floorGeometry.js owns the mapping. The point star
   // passes its 2N outline and the SAME polygon the lid draws, so the plate
   // follows the walls; every other shape draws a disc (the drum and the ball
-  // their radius, the folded star its gear lid, the polygon the cap corner
+  // their radius, the folded star its gear outer radius, the polygon the cap
   // radius, the sheet half a face) and a globe without its mesh returns the
   // polygon plate.
   readonly property var floorShape: FloorGeo.shapeFootprint({
@@ -129,8 +129,8 @@ CubeBase {
   readonly property real polygonDistance: 0.5 * faceSize.width / Math.tan(angleTick * Math.PI / 360) + polygonGap
   // Distance to the face plane: sheet = sheetGap, drum/sphere = R, point
   // star = the crease (its panel is folded off the ring), else the polygon
-  // apothem. The folded star keeps the apothem so its close pose does not
-  // move. Without a mesh the flat values match the fallback faces.
+  // apothem. The folded star keeps the apothem (its panel radius is
+  // separate). Without a mesh the flat values match the fallback faces.
   readonly property real faceDistance: isSheet ? sheetGap : cylinderActive || globeActive ? solidRadius : isStar && starPointPanels ? starPanelRadius : polygonDistance
   // viewRadius pinned positive: a displacement below -apothem turns the
   // polygon apothem negative and would put the camera inside the solid.

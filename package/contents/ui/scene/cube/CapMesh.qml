@@ -14,9 +14,9 @@
 // corners + crease), the point-star outline (outer points + notches) or the
 // N-gon with gap chords.
 
-// Only cap file importing QtQuick3D.Helpers, reached by CapsPair through a
-// Loader (isolation). Zero-size Item root: a Loader only loads Item-based
-// components.
+// Only cap file importing QtQuick3D.Helpers; CapsPair and Floor reach it
+// through a Loader (isolation). Zero-size Item root: a Loader only loads
+// Item-based components.
 
 import QtQuick
 import QtQuick3D.Helpers

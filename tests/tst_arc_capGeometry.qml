@@ -84,7 +84,7 @@ TestCase {
             verify(best < 0.01, "seam N=" + n + " g=" + gap + " k=" + k + " i=" + i + " d=" + best);
           }
         }
-        // Drum rim: verify radius, y≈0, normal Y, UVs ∈ [0,1] (float32 tolerance).
+        // Drum rim: radius, y = 0, normal Y, UVs in [0,1] (float32 tolerance).
         for (let v = 1; v <= rim; ++v) {
           const p = cap.positions[v];
           verify(Math.abs(Math.hypot(p.x, p.z) - radius) < 1e-3, "rim radius v=" + v);
@@ -110,9 +110,8 @@ TestCase {
   }
 
   function test_drum_lid_winding_and_degenerate_input() {
-    // Every triangle of a gapped and a glued ring faces +Y (CCW from above):
-    // the winding must hold across the slit chords too, not just on the first
-    // fan slice.
+    // Every triangle of a gapped and a glued ring faces +Y (CCW from above),
+    // including the slit chords.
     for (const gap of [0, 80]) {
       const radius = Constants.cylinderRadius(3, 1600, gap);
       const cap = Cap.capDrumGeometry(radius, 1600, 3, 8, 50);
@@ -126,7 +125,7 @@ TestCase {
         verify(cross.y > 0, "winding g=" + gap + " t=" + t);
       }
     }
-    // Degenerate input → empty arrays; other fields still unset mid-sync.
+    // Degenerate input answers empty arrays.
     compare(Cap.capDrumGeometry(0, 160, 3, 8, 50).positions.length, 0);
     compare(Cap.capDrumGeometry(100, 0, 3, 8, 50).positions.length, 0);
     compare(Cap.capDrumGeometry(100, 160, 0, 8, 50).positions.length, 0);
@@ -135,19 +134,20 @@ TestCase {
     compare(Cap.capRingAlphas(3, 0, 100, 8).length, 0);
     compare(Cap.capRingAlphas(3, 160, 100, 0).length, 0);
     compare(Cap.capRingAlphas(3, 160, 100, NaN).length, 0);
-    // Span > slot → empty (prevents folding).
+    // Span > slot answers empty (the ring would fold).
     compare(Cap.capRingAlphas(3, 5000, 100, 8).length, 0);
   }
 
   function test_drum_lid_ring_edges() {
     const lone = Cap.capRingAlphas(1, 628.3185307179587, 100, 8);
     compare(lone.length, 8);
-    // Wide gap: arc columns + join segments; no degenerate segments.
+    // Wide gap: 9 rim points per face (8 arc spans plus the join to the next face).
     const wide = Cap.capRingAlphas(3, 1600, Constants.cylinderRadius(3, 1600, 1600), 8);
     compare(wide.length, 3 * 9);
     const glued = Cap.capRingAlphas(3, 1600, 3 * 1600 / (2 * Math.PI), 8);
     compare(glued.length, 3 * 8);
-    // Within glue tolerance: shared boundary emitted once; span past slot → empty.
+    // Within glue tolerance the boundary column is shared; span past the slot
+    // answers empty.
     const slotRadius = 3 * 1600 / (2 * Math.PI);
     compare(Cap.capRingAlphas(3, 1600, slotRadius * (1 + 1e-12), 8).length, 3 * 8);
     compare(Cap.capRingAlphas(3, 1600, slotRadius * (1 - 1e-6), 8).length, 0);

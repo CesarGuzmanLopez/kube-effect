@@ -8,10 +8,9 @@ import "../package/contents/ui/domain/interior/capGeometry.js" as Cap
 import "../package/contents/ui/domain/interior/globeGeometry.js" as Globe
 import "../package/contents/ui/domain/interior/starGeometry.js" as Star
 
-// Cap plan contract: the shape -> closing-mesh mapping is pure JS (capPlan.js)
-// and every branch is asserted against the REAL generator the holder draws, so
-// a wrong mapping in CapsPair/FloorMirror cannot stay green. The mirrored cap
-// never overhangs the plate Floor.qml draws under it.
+// Cap plan contract: every shape -> closing-mesh branch is asserted against
+// the real generator the holder draws, and the mirrored cap never overhangs
+// the plate Floor.qml draws under it.
 TestCase {
   name: "CapPlan"
 
@@ -104,9 +103,8 @@ TestCase {
       compare(plan.useDisc, item.kind === "disc", item.name);
       compare(plan.useGear, item.kind === "gear", item.name);
       compare(plan.useStar, item.kind === "star", item.name);
-      fuzzyCompare(plan.y, item.y, 1e-9, item.name);
       // The side sits on the sphere centre or the +/-H/2 cap plane.
-      fuzzyCompare(Math.abs(plan.y), Math.abs(item.y), 1e-9, item.name);
+      fuzzyCompare(plan.y, item.y, 1e-9, item.name);
       // The mesh this plan names is the real generator's, and the plate under
       // the mirror covers it.
       const mesh = item.mesh(plan);
@@ -149,9 +147,7 @@ TestCase {
       halfHeight: ball
     });
     compare(noCap.rows, 2);
-    // The factory share keeps the measured 16 rows; the schema maximum asks
-    // for more (the ring is coarser per degree there, not per pixel). These
-    // two pins document the current tuning of GLOBE_CAP_ROW_DEG: retune them
+    // Row counts pinned to the current GLOBE_CAP_ROW_DEG tuning: retune both
     // together with it (the facet bounds above are the real gate).
     const factory = CapPlan.capPlan({
       globeActive: true,

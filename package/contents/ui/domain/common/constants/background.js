@@ -53,7 +53,7 @@ const BackgroundGradientRotation = {
 };
 
 // Included 360 HDRI (contents/backgrounds/default-360.exr), relative to
-// the installed ui directory: Image mode with an empty SkyBox paints it.
+// contents/: Image mode with an empty SkyBox paints it.
 const DEFAULT_PANORAMA_PATH = "backgrounds/default-360.exr";
 
 // BackgroundSpin (Double 0..5, factory 0.15): turns per 10 s; 0 = static.

@@ -15,9 +15,8 @@ import "../debug"
 // ScreenView; effect is the KWin effect context.
 // qmllint disable unqualified missing-property
 
-// 2D hull background, its sky-spin clock and the debug HUD, extracted from
-// ScreenView. Config-derived values arrive as properties so ScreenView stays
-// the only file reading effect.configuration.
+// 2D hull background, its sky-spin clock and the debug HUD. Config-derived
+// values arrive as properties.
 Item {
   id: background
 
@@ -30,7 +29,7 @@ Item {
   property real skyBoxExposure: 1
   property real faceOpacity: 1
   property string sceneScreenName: ""
-  property var azimuthRange: null
+  property var azimuthRange: [null, null]
 
   // Config-derived inputs passed by ScreenView (never read here).
   property int backgroundMode: Constants.Background.Image

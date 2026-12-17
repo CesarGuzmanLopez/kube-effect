@@ -33,8 +33,7 @@ function christmasPlan(seed, inradius, floorY, interiorHeight, trees, gifts, sno
     z: 0,
     y: floor + centralHeight / 2,
     height: centralHeight,
-    az: draw() * 360,
-    hue: 0.5
+    az: draw() * 360
   };
   // Snowy pines on a ring, one per slot: seeded jitter plus minimum angular
   // separation so they never merge into one mass.
@@ -52,8 +51,7 @@ function christmasPlan(seed, inradius, floorY, interiorHeight, trees, gifts, sno
       z: Math.sin(rad) * radius,
       y: floor + height / 2,
       height: height,
-      az: draw() * 360,
-      hue: 0.5 + 0.5 * draw()
+      az: draw() * 360
     });
   }
 
@@ -69,8 +67,7 @@ function christmasPlan(seed, inradius, floorY, interiorHeight, trees, gifts, sno
       z: Math.sin(az) * radius,
       y: floor + height / 2,
       height: height,
-      az: draw() * 360,
-      hue: 0.5 + 0.5 * draw()
+      az: draw() * 360
     });
   }
 
@@ -84,8 +81,7 @@ function christmasPlan(seed, inradius, floorY, interiorHeight, trees, gifts, sno
       z: Math.sin(az) * radius,
       y: floor + height / 2,
       height: height,
-      az: draw() * 360,
-      hue: 0.5 + 0.5 * draw()
+      az: draw() * 360
     };
   }
 
@@ -100,7 +96,6 @@ function christmasPlan(seed, inradius, floorY, interiorHeight, trees, gifts, sno
     snowman: snowmanPiece,
     santa: santaPiece,
     floorY: floor,
-    halfHeight: full / 2,
     inradius: r
   };
 }

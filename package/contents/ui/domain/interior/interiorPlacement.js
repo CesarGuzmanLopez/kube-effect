@@ -9,9 +9,9 @@
 // Contain in the fit height with the native aspect, never wider than the
 // volume span (2*halfX). A degenerate decoded size answers a square.
 function imageFitSize(fit, halfX, imgW, imgH) {
-  let w = imgW;
-  let h = imgH;
-  if (w <= 0 || h <= 0) {
+  let w = Number(imgW);
+  let h = Number(imgH);
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) {
     w = 1;
     h = 1;
   }

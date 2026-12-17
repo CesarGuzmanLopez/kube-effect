@@ -4,8 +4,7 @@
 */
 
 // Low-quality Christmas scene: the seeded plan positions filled with Qt's own
-// #Cylinder/#Cone/#Cube/#Sphere meshes and the shared fade palette. Active
-// when the snow globe is on and the simple variant is selected.
+// #Cylinder/#Cone/#Cube/#Sphere meshes and the shared fade palette.
 
 pragma ComponentBehavior: Bound
 

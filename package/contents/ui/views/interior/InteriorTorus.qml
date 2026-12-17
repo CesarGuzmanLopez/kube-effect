@@ -7,8 +7,8 @@
 // loads behind a Loader; without the module the caller falls back to the
 // #Cube built-in.
 
-// Authored around its own origin in the 100-unit space (radius 40 + tube 10
-// spans 100) and lying on XZ; the caller stands it up with a 90 deg X
+// The ring is centered on its origin in the 100-unit space (radius 40 + tube
+// 10 spans 100) and lies on XZ; the caller stands it up with a 90 deg X
 // rotation. Zero-size Item root: a Loader loads Item-based components only.
 
 import QtQuick

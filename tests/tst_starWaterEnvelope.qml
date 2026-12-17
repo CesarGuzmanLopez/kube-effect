@@ -70,9 +70,8 @@ TestCase {
         const radii = outline(solid);
         const tag = label(count, depth);
         compare(radii.length, 2 * count);
-        // Production wiring: AtlantisWater binds its walls to this helper.
-        // Losing the point-star disc here rebuilds the old N-gon envelope, so
-        // this test fails at the notch azimuths.
+        // AtlantisWater binds its walls to this helper: the sheet boundary
+        // must stay inside the 2N star at every azimuth.
         const walls = Water.sheetWalls(solid, 0);
         const disc = walls.cylinder === true;
         const sides = disc ? count : walls.sides;
@@ -105,7 +104,7 @@ TestCase {
         const bubbles = Bubbles.footprintWalls(solid, 0);
         const volume = Volume.volumeWalls(solid, 60, 4);
         // Every azimuth of the wall the bubbles and the school use, notches
-        // included: on the old N-gon walls this leaves the star here.
+        // included.
         for (let j = 0; j < azimuthSteps; ++j) {
           const theta = j * 2 * Math.PI / azimuthSteps;
           const sx = Math.sin(theta);
@@ -124,8 +123,8 @@ TestCase {
     }
   }
 
-  // The disc is the point layout's fix only: Polygon and the folded star keep
-  // their N-gon half-planes (which already sit inside the solid).
+  // The disc is the point layout's footprint: Polygon and the folded star
+  // keep their N-gon half-planes (which already sit inside the solid).
   function test_folded_star_and_polygon_keep_the_ngon() {
     compare(WallGeo.footprintDisc({}), false);
     compare(WallGeo.footprintDisc({ cylinderActive: true }), true);

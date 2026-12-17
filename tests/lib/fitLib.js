@@ -29,7 +29,7 @@ function closeTo(t, actual, expected, tag) {
   t.verify(Math.abs(actual - expected) <= 1e-9, tag + ": got " + actual + ", want " + expected);
 }
 
-// Qt.vector3d/Matrix4x4 are float32; the port keeps double precision.
+// Qt.vector3d/Matrix4x4 are float32: compare with a 1e-3 tolerance.
 function closeToQt(t, actual, expected, tag) {
   t.verify(Number.isFinite(actual), tag + ": not finite (" + actual + ")");
   t.verify(Math.abs(actual - expected) <= 1e-3, tag + ": got " + actual + ", want " + expected);
@@ -66,8 +66,9 @@ function checkExpected(t, result, expected, tag) {
   closeTo(t, result.unitScale, expected.unit, tag + " unitScale");
 }
 
-// Pre-port Interior.qml path + containFitScale + imageFitSize
-// (phase 1 parity oracle). Camera rotation is identity (render transform).
+// Reference fit math: the Interior.qml path, containFitScale and
+// imageFitSize. Park rotation is modeled; the view-frame camera rotation is
+// left to the caller as a render transform.
 function legacy(bounds, volume, options) {
   const fit = Constants.INTERIOR_FIT * volume.halfY * 2 * Constants.modelScale(options.scaleMult);
   const unitScale = fit / 100;

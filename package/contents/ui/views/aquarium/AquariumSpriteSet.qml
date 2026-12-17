@@ -21,26 +21,24 @@ Node {
   required property VolumePort volume
   property real mirrorStrength: 1
 
-  // Fallback fish: camera-facing quad with the sprite; three colour variants
-  // share three materials (one set for both schools).
-  readonly property var fishSpriteEuler: {
+  // Billboard pose of one sprite quad, in the quad's own space: the sprite
+  // inherits the fish node rotation, so the camera normal is pulled back
+  // through its inverse (a unit quaternion, so the conjugate is the inverse).
+  // mirrored flips the normal for the (1,-1,1) reflection. Returns the YXZ
+  // euler the quad needs.
+  function spriteEuler(parentRotation, mirrored) {
     const n = sprites.volume.interiorCameraRotation.times(Qt.vector3d(0, 0, 1));
-    const yaw = Math.atan2(n.x, n.z) * 180 / Math.PI;
-    const pitch = -Math.asin(Math.max(-1, Math.min(1, n.y))) * 180 / Math.PI;
-    return Qt.vector3d(pitch, yaw, 0);
-  }
-  // Under the mirror's (1,-1,1) a leader billboard faces the wrong way: the
-  // quad normal is the parent flip times the local +Z, so the pitch becomes
-  // asin(n.y) (the leader uses -asin(n.y)); yaw is unchanged.
-  readonly property var mirrorSpriteEuler: {
-    const n = sprites.volume.interiorCameraRotation.times(Qt.vector3d(0, 0, 1));
-    const yaw = Math.atan2(n.x, n.z) * 180 / Math.PI;
-    const pitch = Math.asin(Math.max(-1, Math.min(1, n.y))) * 180 / Math.PI;
+    const v = mirrored ? Qt.vector3d(n.x, -n.y, n.z) : n;
+    const q = parentRotation !== null && parentRotation !== undefined ? parentRotation : Qt.quaternion(1, 0, 0, 0);
+    const local = Qt.quaternion(q.scalar, -q.x, -q.y, -q.z).times(v);
+    const yaw = Math.atan2(local.x, local.z) * 180 / Math.PI;
+    const pitch = -Math.asin(Math.max(-1, Math.min(1, local.y))) * 180 / Math.PI;
     return Qt.vector3d(pitch, yaw, 0);
   }
   // One material set for both schools: opacity is the shared mirrorStrength
-  // (1 leader, floor fade for the reflection); Mask keeps the sprite a
-  // depth-written cutout.
+  // (1 leader, floor fade for the reflection). Mask keeps the sprite a
+  // depth-written cutout at full opacity; a fading sprite must blend, because
+  // Qt sorts any Mask material below opacity 1 as translucent.
   readonly property var fishSpriteMaterials: [fishSpriteMat0, fishSpriteMat1, fishSpriteMat2]
   function materialAt(index) {
     return sprites.fishSpriteMaterials[Math.abs(Math.floor(Number(index) || 0)) % 3];
@@ -73,7 +71,7 @@ Node {
     id: fishSpriteMat0
     lighting: PrincipledMaterial.NoLighting
     cullMode: Material.NoCulling
-    alphaMode: PrincipledMaterial.Mask
+    alphaMode: sprites.mirrorStrength < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Mask
     alphaCutoff: 0.1
     opacity: sprites.mirrorStrength
     baseColorMap: fishSpriteTex0
@@ -82,7 +80,7 @@ Node {
     id: fishSpriteMat1
     lighting: PrincipledMaterial.NoLighting
     cullMode: Material.NoCulling
-    alphaMode: PrincipledMaterial.Mask
+    alphaMode: sprites.mirrorStrength < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Mask
     alphaCutoff: 0.1
     opacity: sprites.mirrorStrength
     baseColorMap: fishSpriteTex1
@@ -91,7 +89,7 @@ Node {
     id: fishSpriteMat2
     lighting: PrincipledMaterial.NoLighting
     cullMode: Material.NoCulling
-    alphaMode: PrincipledMaterial.Mask
+    alphaMode: sprites.mirrorStrength < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Mask
     alphaCutoff: 0.1
     opacity: sprites.mirrorStrength
     baseColorMap: fishSpriteTex2

@@ -10,5 +10,8 @@ TestCase {
     compare(Placement.imageFitSize(100, 1000, 100, 200), {width: 50, height: 100});
     compare(Placement.imageFitSize(60, 1000, 0, 0), {width: 60, height: 60});
     compare(Placement.imageFitSize(0, 40, 100, 100), {width: 0, height: 0});
+    // A non-finite decoded size is degenerate too: square, never NaN.
+    compare(Placement.imageFitSize(100, 40, NaN, 100), {width: 80, height: 80});
+    compare(Placement.imageFitSize(100, 40, 100, undefined), {width: 80, height: 80});
   }
 }

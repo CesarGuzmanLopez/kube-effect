@@ -3,10 +3,10 @@
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 
-// Workspace, screen and edge helpers for main.qml. All KWin calls guard their
-// optional APIs (per-screen KWin 6.7+ methods fall back to the global
-// desktop). The hosting SceneEffect is passed as a runtime owner so this file
-// never reads effect.configuration.
+// Workspace, screen and edge helpers for main.qml. Every KWin call guards its
+// optional API (per-screen methods are KWin 6.7+ and fall back to the global
+// desktop). The SceneEffect arrives as the runtime owner; this file reads no
+// config.
 import QtQuick
 import org.kde.kwin as KWinComponents
 

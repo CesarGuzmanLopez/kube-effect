@@ -23,22 +23,9 @@ Node {
   property var solid: null
 
   readonly property int delegateCount: faceRepeater.count
-  // Face index of the current desktop; -1 mid-sync (LOD keeps all flat).
-  readonly property int computedCurrentFaceIndex: {
-    const current = deck.solid !== null && deck.solid !== undefined ? deck.solid.currentDesktop : null;
-    const count = faceRepeater.count;
-    if (current === null || current === undefined) {
-      return -1;
-    }
-    const number = current.x11DesktopNumber;
-    for (let i = 0; i < count; ++i) {
-      const node = faceRepeater.objectAt(i);
-      if (node !== null && node !== undefined && node.desktop !== null && node.desktop !== undefined && node.desktop.x11DesktopNumber === number) {
-        return i;
-      }
-    }
-    return -1;
-  }
+  // Face index of the current desktop through the same matcher as every
+  // other lookup; -1 mid-sync.
+  readonly property int computedCurrentFaceIndex: deck.faceIndexForDesktop(deck.solid !== null && deck.solid !== undefined ? deck.solid.currentDesktop : null)
 
   function faceRepeaterCount() {
     return faceRepeater.count;
@@ -119,8 +106,8 @@ Node {
     return -1;
   }
 
-  // Any Burn face material ready to draw? ScreenView asks this when the open
-  // transition starts so a missing shader falls back before freezing.
+  // Any Burn face material ready to draw? The open transition asks before it
+  // starts, so a missing material falls back to Glide.
   function burnMaterialReady() {
     if (deck.faceRepeaterCount() === 0) {
       return false;
@@ -166,7 +153,7 @@ Node {
       screenGeometry: deck.solid.screenGeometry
       windowModel: deck.solid.windowModel
       // Arc/patch/star mesh while that layout is active; null = flat rectangle.
-      cylinderMesh: deck.solid.faceMesh
+      curvedMesh: deck.solid.faceMesh
       // NoCulling always: overlap is paint-order, not culling.
       cullMode: deck.solid.faceCullMode
       // Every face always renders: the inner wall shows through the gaps.
@@ -194,7 +181,7 @@ Node {
       // Open/close transition state for the Burn material.
       transitionMode: deck.solid.transitionEffectiveMode
       transitionProgress: deck.solid.transitionProgress
-      onBurnUnavailable: reason => deck.solid.noteTransitionUnavailable(reason)
+      onBurnUnavailable: deck.solid.noteTransitionUnavailable()
       // Drag-and-drop target highlight (WindowDragMove).
       dropHighlight: deck.solid.dropTargetNumber >= 0 && desktop !== null && desktop !== undefined && desktop.x11DesktopNumber === deck.solid.dropTargetNumber
       // Expo keyboard/pointer focus highlight (distinct warm tint; DnD target

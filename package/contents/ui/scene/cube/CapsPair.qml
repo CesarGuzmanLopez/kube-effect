@@ -144,7 +144,6 @@ Node {
       item.starInner = Qt.binding(() => pair.plan.starInner);
       item.starPoints = Qt.binding(() => pair.plan.starPoints);
       item.radius = Qt.binding(() => pair.plan.radius);
-      item.segments = Qt.binding(() => Constants.CYLINDER_SEGMENTS);
       item.halfHeight = Qt.binding(() => pair.plan.halfHeight);
       item.useDisc = Qt.binding(() => pair.plan.useDisc);
       // Drum lid: rim on the wall's arc columns (watertight face/cap seam).
@@ -182,9 +181,8 @@ Node {
   // south one, on every shape (on the globe an off side stays a hole).
   readonly property bool capTopVisible: !pair.hidden && pair.opacityFactor > 0.001 && Constants.capSideVisible(capTop, pair.capsPossible, pair.activeCapMesh !== null)
   readonly property bool capBottomVisible: !pair.hidden && pair.opacityFactor > 0.001 && Constants.capSideVisible(capBottom, pair.capsPossible, pair.activeCapMesh !== null)
-  // Caps sit at y = +/- wallHalfHeight; the bottom is the SAME mesh
-  // rotated 180 deg about Z, not X (X breaks the ring symmetry and pierces
-  // the faces). Distinct Y centroids keep caps behind the front faces.
+  // Caps sit at y = +/- plan.y; the bottom is the SAME mesh rotated 180 deg
+  // about Z. Distinct Y centroids keep caps behind the front faces.
   Repeater3D {
     model: 2
     Cap {

@@ -23,7 +23,6 @@ TestCase {
     compare(Wobble.wobbleOffset(0.5, 0.5, 1, 0), 0);
     // At t = 0, u = v = 0 the phase is 0: sin(0) = 0.
     compare(Wobble.wobbleOffset(0, 0, 0, 4), 0);
-    verify(Wobble.wobbleOffset(0, 0, 0, 4) === 0);
   }
 
   function test_garbage_stays_finite() {

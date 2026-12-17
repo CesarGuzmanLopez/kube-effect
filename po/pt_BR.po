@@ -19,56 +19,6 @@ msgid "General"
 msgstr "Geral"
 
 #: package/contents/ui/config.ui
-msgid "Quick presets"
-msgstr "Predefinições rápidas"
-
-#: package/contents/ui/config.ui
-msgid ""
-"Replaces these keys: shape, face displacement, camera distance, both caps, "
-"background, interior source and floor. Manual values stay stored and return "
-"with None or Custom."
-msgstr ""
-"Substitui estas chaves: forma, afastamento das faces, distância da câmera, "
-"ambas as tampas, fundo, fonte interna e piso. Os valores manuais continuam "
-"guardados e voltam com Nenhum ou Personalizado."
-
-#: package/contents/ui/config.ui
-msgid "None (use my settings)"
-msgstr "Nenhum (usar minhas configurações)"
-
-#: package/contents/ui/config.ui
-msgid "Classic (flat cube, 10 px gap, no interior)"
-msgstr "Clássico (cubo plano, 10 px de espaçamento, sem interior)"
-
-#: package/contents/ui/config.ui
-msgid "Glued (flat cube, faces touching, aquarium)"
-msgstr "Colado (cubo plano, faces encostadas, aquário)"
-
-#: package/contents/ui/config.ui
-msgid "Cylinder (isometric drum, aquarium)"
-msgstr "Cilindro (tambor isométrico, aquário)"
-
-#: package/contents/ui/config.ui
-msgid "Atlantis (open drum, no caps, aquarium)"
-msgstr "Atlantis (tambor aberto, sem tampas, aquário)"
-
-#: package/contents/ui/config.ui
-msgid "Snow (globe, caps are the sphere, snow globe)"
-msgstr "Neve (globo com calotas esféricas, globo de neve)"
-
-#: package/contents/ui/config.ui
-msgid "Custom (use my settings)"
-msgstr "Personalizado (usar minhas configurações)"
-
-#: package/contents/ui/config.ui
-msgid "Name of a user preset JSON file in ${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/. It holds the core eight overlay keys Shape, CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, Background, InteriorSource and Floor, plus optional extended keys (Transition, Fisheye, BackgroundSpin, DesktopLabels, DesktopLabelPosition, DesktopLabelSize, DesktopLabelOpacity, UnfoldOnOpen, SnowOverlay, SnowOverlayAmount, ReflectHull, WindowWobble, WindowDragMove, WallMode, DragInertia, WheelRotate, MultiScreen). It wins over the factory preset; a missing or broken file falls back to it and logs one warning. Reading it needs QML_XHR_ALLOW_FILE_READ=1 in the session environment, the same as user .glb models. scripts/kube-preset.sh lists, saves, loads and deletes these files."
-msgstr "Nome de um arquivo JSON de predefinição do usuário em ${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/. Ele contém as oito chaves principais de sobreposição Shape, CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, Background, InteriorSource e Floor, além de chaves estendidas opcionais (Transition, Fisheye, BackgroundSpin, DesktopLabels, DesktopLabelPosition, DesktopLabelSize, DesktopLabelOpacity, UnfoldOnOpen, SnowOverlay, SnowOverlayAmount, ReflectHull, WindowWobble, WindowDragMove, WallMode, DragInertia, WheelRotate, MultiScreen). Ele vence a predefinição de fábrica; um arquivo ausente ou quebrado cai nela e registra um aviso. A leitura exige QML_XHR_ALLOW_FILE_READ=1 no ambiente da sessão, igual aos modelos .glb do usuário. scripts/kube-preset.sh lista, salva, carrega e apaga esses arquivos."
-
-#: package/contents/ui/config.ui
-msgid "User preset file name (empty = none)"
-msgstr "Nome do arquivo de predefinição do usuário (vazio = nenhum)"
-
-#: package/contents/ui/config.ui
 msgid "Shape:"
 msgstr "Forma:"
 
@@ -193,8 +143,18 @@ msgid "Open/close transition:"
 msgstr "Transição de abrir/fechar:"
 
 #: package/contents/ui/config.ui
-msgid "How the cube appears and disappears. None: previous behavior. Glide: slide, scale and fade. Fold: faces fold progressively outward. Burn: procedural shader dissolve; falls back to Glide if the shader cannot load. Slide: the whole solid slides in from the side. Zoom: the whole solid scales in from the center."
-msgstr "Como o cubo aparece e desaparece. Nenhuma: comportamento anterior. Deslizar: desliza, escala e esmaece. Dobrar: as faces se dobram progressivamente para fora. Queimar: dissolução procedural por shader; volta para Deslizar se o shader não carregar. Slide: o sólido inteiro desliza lateralmente. Zoom: o sólido inteiro escala a partir do centro."
+msgid ""
+"How the cube appears and disappears. None: previous behavior. Glide: slide, "
+"scale and fade. Fold: faces fold progressively outward. Burn: procedural "
+"shader dissolve; falls back to Glide if the shader cannot load. Slide: the "
+"whole solid slides in from the side. Zoom: the whole solid scales in from "
+"the center."
+msgstr ""
+"Como o cubo aparece e desaparece. Nenhuma: comportamento anterior. Deslizar: "
+"desliza, escala e esmaece. Dobrar: as faces se dobram progressivamente para "
+"fora. Queimar: dissolução procedural por shader; volta para Deslizar se o "
+"shader não carregar. Slide: o sólido inteiro desliza lateralmente. Zoom: o "
+"sólido inteiro escala a partir do centro."
 
 #: package/contents/ui/config.ui
 msgid "None (previous behavior)"
@@ -225,8 +185,12 @@ msgid "Fisheye wide-angle lens"
 msgstr "Lente grande angular olho de peixe"
 
 #: package/contents/ui/config.ui
-msgid "Fisheye wide-angle lens distortion over the rendered desktop view (off = normal)"
-msgstr "Distorção de lente grande angular olho de peixe sobre a vista renderizada da área de trabalho (desligado = normal)"
+msgid ""
+"Fisheye wide-angle lens distortion over the rendered desktop view (off = "
+"normal)"
+msgstr ""
+"Distorção de lente grande angular olho de peixe sobre a vista renderizada da "
+"área de trabalho (desligado = normal)"
 
 #: package/contents/ui/config.ui
 msgid "Screen"
@@ -241,7 +205,10 @@ msgid ""
 "Off draws the cube on every output; on keeps it on the output under the "
 "pointer when activated. Ignored while \"Show on every screen and keep "
 "navigation in sync\" is on."
-msgstr "Desativado desenha o cubo em todas as saídas; ativado o mantém na saída sob o ponteiro ao ativar. Ignorado enquanto «Mostrar em todas as telas e sincronizar a navegação» estiver ativado."
+msgstr ""
+"Desativado desenha o cubo em todas as saídas; ativado o mantém na saída sob "
+"o ponteiro ao ativar. Ignorado enquanto «Mostrar em todas as telas e "
+"sincronizar a navegação» estiver ativado."
 
 #: package/contents/ui/config.ui
 msgid "Show on every screen and keep navigation in sync"
@@ -252,7 +219,10 @@ msgid ""
 "Show the cube/overview on every output and keep navigation, camera pose and "
 "mode changes in sync. Takes priority over \"Only on the screen with the "
 "pointer\"."
-msgstr "Mostra o cubo/visão geral em todas as saídas e mantém a navegação, a pose da câmera e as mudanças de modo sincronizadas. Tem prioridade sobre «Somente na tela com o ponteiro»."
+msgstr ""
+"Mostra o cubo/visão geral em todas as saídas e mantém a navegação, a pose da "
+"câmera e as mudanças de modo sincronizadas. Tem prioridade sobre «Somente na "
+"tela com o ponteiro»."
 
 #: package/contents/ui/config.ui
 msgid "Camera motion"
@@ -310,7 +280,16 @@ msgid ""
 "face in the cube and plain drag moves it in the expo grid. In the 2D wall "
 "layout, left drag pans the grid, arrows or H/J/K/L move the selection, Tab "
 "cycles, Home/End focus the first/last cell, W/S zoom and Enter switches."
-msgstr "Arrastar com o botão esquerdo orbita, botão do meio desloca, a roda dá zoom, E alterna a grade expo, O abre a visão geral das janelas, setas ou A/D trocam de área de trabalho, Enter seleciona, Esc fecha. Na visão geral das janelas, setas ou H/J/K/L movem a seleção, Tab alterna, Home/End focam a primeira/última janela, Enter ativa e O/Esc a fecham. Com mover janelas ativado, Ctrl+arrastar move uma janela para outra face no cubo e arrastar simples a move na grade expo. No layout em grade/parede 2D, arrastar com o botão esquerdo desloca a grade, setas ou H/J/K/L movem a seleção, Tab alterna, Home/End focam a primeira/última célula, W/S dão zoom e Enter troca."
+msgstr ""
+"Arrastar com o botão esquerdo orbita, botão do meio desloca, a roda dá zoom, "
+"E alterna a grade expo, O abre a visão geral das janelas, setas ou A/D "
+"trocam de área de trabalho, Enter seleciona, Esc fecha. Na visão geral das "
+"janelas, setas ou H/J/K/L movem a seleção, Tab alterna, Home/End focam a "
+"primeira/última janela, Enter ativa e O/Esc a fecham. Com mover janelas "
+"ativado, Ctrl+arrastar move uma janela para outra face no cubo e arrastar "
+"simples a move na grade expo. No layout em grade/parede 2D, arrastar com o "
+"botão esquerdo desloca a grade, setas ou H/J/K/L movem a seleção, Tab "
+"alterna, Home/End focam a primeira/última célula, W/S dão zoom e Enter troca."
 
 #: package/contents/ui/config.ui
 msgid "Invert mouse X axis"
@@ -1590,137 +1569,3 @@ msgstr "Assets de terceiros: CC0-1.0 ou CC BY 4.0; veja docs/ATTRIBUTIONS.md."
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"
 msgstr "Alternar o efeito Kube"
-
-#~ msgid ""
-#~ "Off draws the cube on every output; on keeps it on the output under the "
-#~ "pointer when activated."
-#~ msgstr ""
-#~ "Desligado desenha o cubo em todas as saídas; ligado o mantém na saída sob "
-#~ "o ponteiro ao ativar."
-
-#~ msgid ""
-#~ "Left drag orbits, middle drag pans, wheel zooms, E toggles the expo grid, "
-#~ "arrows or A/D switch desktops, Enter selects, Esc closes. With move "
-#~ "windows enabled, Ctrl+drag moves a window to another face in the cube and "
-#~ "plain drag moves it in the expo grid. In the 2D wall layout, left drag "
-#~ "pans the grid, arrows or H/J/K/L move the selection, Tab cycles, Home/End "
-#~ "focus the first/last cell, W/S zoom and Enter switches."
-#~ msgstr ""
-#~ "Arrastar com o botão esquerdo orbita, botão do meio desloca, a roda dá "
-#~ "zoom, E alterna a grade expo, setas ou A/D trocam de área de trabalho, "
-#~ "Enter seleciona, Esc fecha. Com mover janelas ativado, Ctrl+arrastar move "
-#~ "uma janela para outra face no cubo e arrastar simples a move na grade "
-#~ "expo. No layout em grade/parede 2D, arrastar com o botão esquerdo desloca "
-#~ "a grade, setas ou H/J/K/L movem a seleção, Tab alterna, Home/End focam a "
-#~ "primeira/última célula, W/S dão zoom e Enter troca."
-
-#~ msgid ""
-#~ "Polygon (3+): separates the faces; negative overlaps them, and with 1-2 "
-#~ "desktops it does not apply. Cylinder, Globe and Star: real space between "
-#~ "desktops along the surface (the drum with its 3-position 1-2 layout, the "
-#~ "desktop bands and both star layouts); negative = 0. The caps still close "
-#~ "over the gap."
-#~ msgstr ""
-#~ "Polígono (3+): separa as faces; um valor negativo as sobrepõe, e com 1-2 "
-#~ "áreas de trabalho não se aplica. Cilindro, Globo e Estrela: espaço real "
-#~ "entre as áreas de trabalho ao longo da superfície (o tambor com seu "
-#~ "layout 1-2 de 3 posições, as faixas de área de trabalho e os dois layouts "
-#~ "de estrela); negativo = 0. As tampas continuam fechando sobre a folga."
-
-#~ msgid ""
-#~ "Left drag orbits, middle drag pans, wheel zooms, E toggles the expo grid, "
-#~ "arrows or A/D switch desktops, Enter selects, Esc closes. With move "
-#~ "windows enabled, Ctrl+drag moves a window to another face in the cube and "
-#~ "plain drag moves it in the expo grid."
-#~ msgstr ""
-#~ "Arrastar com o botão esquerdo orbita, botão do meio desloca, a roda dá "
-#~ "zoom, E alterna a grade expo, setas ou A/D trocam de desktop, Enter "
-#~ "seleciona, Esc fecha. Com mover janelas ativado, Ctrl+arrastar move uma "
-#~ "janela para outra face no cubo e arrastar faz isso na grade expo."
-
-#~ msgid ""
-#~ "On: each wheel notch rotates to the next or previous face. Off (factory): "
-#~ "the wheel zooms."
-#~ msgstr ""
-#~ "Ligado: cada entalhe da roda gira para a face seguinte ou anterior. "
-#~ "Desligado (padrão): a roda aplica zoom."
-
-#~ msgid ""
-#~ "Left drag orbits, middle drag pans, wheel zooms, E toggles the expo grid, "
-#~ "arrows or A/D switch desktops, Enter selects, Esc closes. With window "
-#~ "layers and Ctrl-drag move enabled, Ctrl+drag moves a layered window to "
-#~ "another face."
-#~ msgstr ""
-#~ "Arrastar com o botão esquerdo orbita, botão do meio desloca, a roda dá "
-#~ "zoom, E alterna a grade expo, setas ou A/D trocam de desktop, Enter "
-#~ "seleciona, Esc fecha. Com camadas de janela e mover com Ctrl ativados, "
-#~ "Ctrl+arrastar move uma janela em camada para outra face."
-
-#~ msgid "Ctrl+drag a layered window to another face"
-#~ msgstr "Ctrl+arrastar uma janela em camada para outra face"
-
-#~ msgid ""
-#~ "Requires window layers. Hold Ctrl and drag a layered window onto another "
-#~ "face to move it to that desktop; the target face glows while hovered. "
-#~ "Plain drag still orbits the camera and clicks still select faces."
-#~ msgstr ""
-#~ "Requer camadas de janela. Segure Ctrl e arraste uma janela em camada "
-#~ "sobre outra face para movê-la para aquele desktop; a face de destino "
-#~ "brilha ao passar o cursor. O arrasto normal continua orbitando a câmera e "
-#~ "os cliques continuam selecionando faces."
-
-#~ msgid "Show desktop labels"
-#~ msgstr "Mostrar rótulos das áreas de trabalho"
-
-#~ msgid "Preset"
-#~ msgstr "Predefinição"
-
-#~ msgid "Geometry"
-#~ msgstr "Geometria"
-
-#~ msgid "Motion"
-#~ msgstr "Movimento"
-
-#~ msgid "Quality"
-#~ msgstr "Qualidade"
-
-#~ msgid "Activation"
-#~ msgstr "Ativação"
-
-#~ msgid "Open by unfolding the faces into a flat wall."
-#~ msgstr "Abre desdobrando as faces em uma parede plana."
-
-#~ msgid "Background spin (turns per 10 s):"
-#~ msgstr "Rotação do fundo (voltas por 10 s):"
-
-#~ msgid "Background rotation in turns per 10 s; 0 disables it."
-#~ msgstr "Rotação do fundo em voltas por 10 s; 0 desativa."
-
-#~ msgid "Reflect the HDRI on the floor"
-#~ msgstr "Refletir o HDRI no chão"
-
-#~ msgid ""
-#~ "Fake exterior environment reflection on the floor, faces and caps (no "
-#~ "render-to-texture); uses the background light probe, so it needs an image "
-#~ "background."
-#~ msgstr ""
-#~ "Reflexo falso do ambiente externo no chão, nas faces e nas tampas (sem "
-#~ "render-to-texture); usa a sonda de luz do fundo, então precisa de um "
-#~ "fundo de imagem."
-
-#~ msgid ""
-#~ "Draws falling snow over the cube and background for any interior source; "
-#~ "the amount is reduced at low quality."
-#~ msgstr ""
-#~ "Desenha neve caindo sobre o cubo e o fundo para qualquer fonte interna; a "
-#~ "quantidade é reduzida em baixa qualidade."
-
-#~ msgid "Snow overlay amount:"
-#~ msgstr "Quantidade de neve:"
-
-#~ msgid ""
-#~ "Number of snowflakes on screen (16-400), reduced for small screens and "
-#~ "low quality."
-#~ msgstr ""
-#~ "Número de flocos na tela (16-400), reduzido em telas pequenas e baixa "
-#~ "qualidade."

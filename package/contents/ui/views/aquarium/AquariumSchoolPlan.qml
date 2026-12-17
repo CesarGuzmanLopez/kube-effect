@@ -101,8 +101,8 @@ QtObject {
     return (entry === undefined || entry.jump !== false) && !f.breach && !f.rest && f.position.y < walls.surfaceY - 10;
   }
 
-  // Start one jump and record its log entry (scheduled event or spin panic).
-  function startJump(index, walls, nowMs) {
+  // Start one jump (scheduled event or spin panic).
+  function startJump(index, walls) {
     const f = plan.school.fishState[index];
     if (!f) {
       return false;
@@ -116,15 +116,7 @@ QtObject {
     const headroom = Math.max(10, walls.topY - walls.surfaceY - half);
     const usable = Math.max(10, Math.min(walls.surfaceY - walls.yMin, headroom));
     // walls carries the envelope: the lid and, on a live globe, the ball.
-    const b = Swim.startBreach(f, walls.surfaceY, usable, Swim.frandom, walls);
-    b.t0 = nowMs / 1000;
-    // Keep the entry, not an index: trimming the log would shift it.
-    b.logEntry = {
-      fish: index,
-      t: b.t0,
-      apex: 0,
-      dur: 0
-    };
+    Swim.startBreach(f, walls.surfaceY, usable, Swim.frandom, walls);
     f.bankReset = true;
     return true;
   }
@@ -135,22 +127,17 @@ QtObject {
     plan.school.simClock = 0;
     plan.school.dtLast = 0.016;
     plan.school.dtMax = 0;
-    if (plan.school.following) {
-      plan.school.fishState = [];
-      plan.school.clipNames = [];
-      plan.school.fishGains = [];
-      return;
-    }
-    if (plan.school.fishPool.length === 0 || !plan.school.active) {
-      plan.school.fishState = [];
-      plan.school.clipNames = [];
-      plan.school.fishGains = [];
+    if (plan.school.following || plan.school.fishPool.length === 0 || !plan.school.active) {
+      plan.clearFish();
       return;
     }
     const walls = plan.school.volumeWalls();
     const n = Math.max(1, Math.min(plan.school.fishCount, Swim.MAX_FISH));
     Swim.setSeed(plan.school.seed);
     const size = plan.school.budget();
+    // One walls object for the whole spawn: volumeWalls() per fish would
+    // rebuild it.
+    const r = plan.school.inradiusFrom(walls);
     let rs = (plan.school.seed * 7919 + 1) & 0x7fffffff;
     function draw() {
       rs = (rs * 1103515245 + 12345) & 0x7fffffff;
@@ -163,14 +150,11 @@ QtObject {
     for (let i = 0; i < n; i++) {
       const entry = plan.school.fishPool[i % plan.school.fishPool.length];
       const variant = Swim.fishProportions(i, plan.school.seed);
-      const r = plan.school.inradius();
       const fish = new Swim.Fish(i, plan.school.seed + i, r, r, (walls.yMin + walls.yMax) / 2, plan.school.waterLevel, entry.size);
       fish.variant = variant;
       // Seeded clip rotation / attack cooldown: data only (no QML objects).
       fish.behavior = Behavior.init(plan.school.seed, i, entry.clips, 0);
       fish.clipName = fish.behavior.current;
-      fish.clipChanges = 0;
-      fish.attackCount = 0;
       fish.rest = null;
       // Surge multiplier (1 = cruise) and the bank yaw history (null resets).
       fish.surge = 1;

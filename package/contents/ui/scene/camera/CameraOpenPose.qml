@@ -10,8 +10,7 @@ import QtQuick3D
 // effect is the KWin effect context.
 // qmllint disable unqualified missing-property
 
-// Close-pose and opening move extracted from CubeCameraController (the camera
-// open/close animation math).
+// Close pose and opening move of the camera.
 QtObject {
   id: openPose
 
@@ -19,16 +18,15 @@ QtObject {
 
   function holdClosePose() {
     const camera = openPose.cameraController;
-    if (camera === null || camera === undefined) {
+    if (camera == null) {
       return;
     }
-    // Set by hand: no state change fires at construction and a spin would
-    // shake the aquarium.
+    // Set by hand: no state change fires at construction.
     camera.inhibitTransition();
     camera.instantSnap = true;
     camera.radius = camera.closeRadius();
     if (camera.wallMode) {
-      if (camera.wallController !== null && camera.wallController !== undefined) {
+      if (camera.wallController != null) {
         camera.wallController.syncFromDesktop(false);
       }
       camera.rotation = Quaternion.fromEulerAngles(0, 0, 0);
@@ -39,7 +37,7 @@ QtObject {
 
   function holdFollowerClose() {
     const camera = openPose.cameraController;
-    if (camera === null || camera === undefined) {
+    if (camera == null) {
       return;
     }
     camera.applyingShared = true;
@@ -52,11 +50,18 @@ QtObject {
       return;
     }
     const camera = openPose.cameraController;
-    if (camera === null || camera === undefined) {
+    if (camera == null) {
       return;
     }
     if (camera.followShared) {
-      openPose.holdFollowerClose();
+      const shared = effect.sharedState;
+      if (shared == null || !shared.hasPose) {
+        openPose.holdFollowerClose();
+      }
+      // A follower has no opening move of its own (the leader's pose drives
+      // it): clear the snap flag so its Behaviors re-arm. A shared pose is
+      // already final, so the close pose is not forced over it.
+      camera.instantSnap = false;
       return;
     }
     openPose.holdClosePose();

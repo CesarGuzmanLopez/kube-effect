@@ -12,7 +12,7 @@ import "../overlay"
 // qmllint disable unqualified missing-property
 
 // Fullscreen 2D overlays of one ScreenView: the snow clock/layer and the
-// diagnostic screen-edge rectangle. Extracted from ScreenView.
+// diagnostic screen-edge rectangle.
 Item {
   id: overlays
 
@@ -60,7 +60,7 @@ Item {
   // WindowWobble clock: one FrameAnimation advances the shared shader time
   // only while active, on-screen, not in expo and allowed by LOD.
   FrameAnimation {
-    running: overlays.screenCube !== null && overlays.screenCube !== undefined && overlays.screenCube.windowWobble === true && overlays.screenCube.wobbleActive === true && effect.visible === true && effect.activated === true && overlays.drawOnThisScreen && !overlays.expoActive && !overlays.scaleActive
+    running: overlays.screenCube !== null && overlays.screenCube !== undefined && overlays.screenCube.wobbleActive === true && effect.visible === true && effect.activated === true && overlays.drawOnThisScreen && !overlays.expoActive && !overlays.scaleActive
     onTriggered: {
       const now = Date.now();
       if (overlays.wobbleLastMs <= 0) {

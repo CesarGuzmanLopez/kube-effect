@@ -34,7 +34,6 @@ DEFAULT_ROOT = ROOT / "package/contents/ui"
 OWNER = "ScreenCube.qml"
 
 # file name -> the exact keys it may still read raw.
-#   main.qml        the preset file name, resolved by UserPreset
 #   ScreenView      live per-output bindings (opacities, camera, dim amount)
 #   HullBackground  the 2D hull's own colours/gradient/fit, plus the dim key
 EXCEPTIONS = {
@@ -44,8 +43,6 @@ EXCEPTIONS = {
             "EdgeSide",  # global screen edge side
             "GesturesOn",  # global gesture registration
             "MultiScreen",  # global multi-output draw/sync switch
-            "Preset",  # reads the user preset layer for MultiScreen
-            "PresetName",
         }
     ),
     "ScreenView.qml": frozenset(
@@ -287,7 +284,7 @@ def self_test():
     """Prove .js reads and template expressions are caught before the tree."""
     cases = [
         ("effect.configuration.Shape", [("Shape", 1)]),
-        ("const v = effect.configuration.Preset;", [("Preset", 1)]),
+        ("const v = effect.configuration.Shape;", [("Shape", 1)]),
         ("const t = `${effect.configuration.Background}`;", [("Background", 1)]),
         ("const t = `effect.configuration.NotCode`;", []),
         ("// effect.configuration.Comment\n/* configuration.Block */", []),

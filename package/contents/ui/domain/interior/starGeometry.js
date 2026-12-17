@@ -173,8 +173,8 @@ function starPointPanels(count) {
   return !starFolded(count);
 }
 
-// Short form: "folded" | "point". The parity tests are its only caller;
-// kept as the parity source of truth.
+// Short form: "folded" | "point". Only the parity tests call it; Cube reads
+// starFolded/starPointPanels.
 function starLayout(count) {
   return starFolded(count) ? "folded" : "point";
 }

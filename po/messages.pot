@@ -15,52 +15,6 @@ msgid "General"
 msgstr ""
 
 #: package/contents/ui/config.ui
-msgid "Quick presets"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"Replaces these keys: shape, face displacement, camera distance, both caps, background, interior source and floor. Manual values stay stored and return with None or Custom."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "None (use my settings)"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Classic (flat cube, 10 px gap, no interior)"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Glued (flat cube, faces touching, aquarium)"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Cylinder (isometric drum, aquarium)"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Atlantis (open drum, no caps, aquarium)"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Snow (globe, caps are the sphere, snow globe)"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "Custom (use my settings)"
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid ""
-"Name of a user preset JSON file in ${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/. It holds the core eight overlay keys Shape, CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, Background, InteriorSource and Floor, plus optional extended keys (Transition, Fisheye, BackgroundSpin, DesktopLabels, DesktopLabelPosition, DesktopLabelSize, DesktopLabelOpacity, UnfoldOnOpen, SnowOverlay, SnowOverlayAmount, ReflectHull, WindowWobble, WindowDragMove, WallMode, DragInertia, WheelRotate, MultiScreen). It wins over the factory preset; a missing or broken file falls back to it and logs one warning. Reading it needs QML_XHR_ALLOW_FILE_READ=1 in the session environment, the same as user .glb models. scripts/kube-preset.sh lists, saves, loads and deletes these files."
-msgstr ""
-
-#: package/contents/ui/config.ui
-msgid "User preset file name (empty = none)"
-msgstr ""
-
-#: package/contents/ui/config.ui
 msgid "Shape:"
 msgstr ""
 

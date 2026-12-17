@@ -12,9 +12,8 @@ import "../../domain/common/constants/core.js" as Constants
 // effect context. Their members are resolved dynamically.
 // qmllint disable unqualified missing-property
 
-// Pointer orbit, middle-drag pan, wheel zoom/rotate and the drag input clock,
-// extracted from CubeCameraController. The DragHandlers/pan/wheel/tap cover
-// the same viewport as the WallController sibling.
+// Pointer orbit, middle-drag pan, wheel zoom/rotate and the drag input clock.
+// The handlers cover the same viewport as the WallController sibling.
 Item {
   id: pointer
 
@@ -22,13 +21,13 @@ Item {
 
   function processInput(dt) {
     const c = pointer.controller;
-    if (c === null || c === undefined) {
+    if (c == null) {
       return;
     }
     const s = c.status;
     if (s.useMouse && !c.expoActive) {
-      // Every drag frame retouches the idle clock, so a long drag never
-      // leaves the orbit armed after release.
+      // Every drag frame retouches the idle clock, so the orbit restarts its
+      // delay after release.
       c.touchIdle();
       const eulerRotation = c.rotation.toEulerAngles();
       const pixelDelta = Qt.vector2d(s.lastPos.x - s.currentPos.x, s.lastPos.y - s.currentPos.y);
@@ -72,7 +71,7 @@ Item {
   // Any new input cancels a running inertia; the pose stays where it is.
   function cancelInertia() {
     const c = pointer.controller;
-    if (c === null || c === undefined) {
+    if (c == null) {
       return;
     }
     const s = c.status;
@@ -85,7 +84,7 @@ Item {
 
   function mousePressed(newPos) {
     const c = pointer.controller;
-    if (c === null || c === undefined || c.expoActive || c.scaleActive) {
+    if (c == null || c.expoActive || c.scaleActive) {
       return;
     }
     pointer.cancelInertia();
@@ -98,7 +97,7 @@ Item {
 
   function mouseReleased() {
     const c = pointer.controller;
-    if (c === null || c === undefined) {
+    if (c == null) {
       return;
     }
     const s = c.status;
@@ -112,7 +111,7 @@ Item {
       s.dragMoved = false;
       return;
     }
-    // A click (no movement) keeps the click selection path untouched.
+    // A click (no movement) starts no inertia.
     if (!s.dragMoved) {
       s.lastAngularVelocity = 0;
       return;
@@ -132,7 +131,7 @@ Item {
 
   function mouseMoved(newPos) {
     const c = pointer.controller;
-    if (c !== null && c !== undefined) {
+    if (c != null) {
       c.status.currentPos = newPos;
     }
   }
@@ -140,7 +139,7 @@ Item {
   // Pinch gesture zoom: multiplicative factor clamped to the wheel bounds.
   function zoomBy(factor) {
     const c = pointer.controller;
-    if (c === null || c === undefined) {
+    if (c == null) {
       return;
     }
     c.touchIdle();
@@ -161,7 +160,7 @@ Item {
   // opposite way), clamped by Constants.panOffset to +/-0.5 * radius.
   function applyPanDelta(dxPixels, dyPixels) {
     const c = pointer.controller;
-    if (c === null || c === undefined || c.expoActive || c.scaleActive) {
+    if (c == null || c.expoActive || c.scaleActive) {
       return;
     }
     const scale = c.panScale();
@@ -173,7 +172,7 @@ Item {
 
   function resetPan() {
     const c = pointer.controller;
-    if (c === null || c === undefined) {
+    if (c == null) {
       return;
     }
     c.panX = 0;
@@ -191,14 +190,14 @@ Item {
     acceptedModifiers: Qt.NoModifier
     // Expo and WallMode own the frontal grid: the left orbit gesture does
     // nothing there (no busy, no face/background fade).
-    enabled: pointer.controller !== null && pointer.controller !== undefined && !pointer.controller.expoActive && !pointer.controller.wallMode && !pointer.controller.scaleActive && !pointer.controller.followShared
+    enabled: pointer.controller != null && !pointer.controller.expoActive && !pointer.controller.wallMode && !pointer.controller.scaleActive && !pointer.controller.followShared
     onCentroidChanged: {
-      if (pointer.controller !== null && pointer.controller !== undefined && !pointer.controller.expoActive) {
+      if (pointer.controller != null && !pointer.controller.expoActive) {
         pointer.mouseMoved(Qt.vector2d(centroid.position.x, centroid.position.y));
       }
     }
     onActiveChanged: {
-      if (pointer.controller === null || pointer.controller === undefined) {
+      if (pointer.controller == null) {
         return;
       }
       if (dragHandler.active) {
@@ -217,10 +216,10 @@ Item {
     target: null
     acceptedButtons: Qt.MiddleButton
     acceptedModifiers: Qt.NoModifier
-    enabled: pointer.controller !== null && pointer.controller !== undefined && !pointer.controller.wallMode && !pointer.controller.scaleActive && !pointer.controller.followShared
+    enabled: pointer.controller != null && !pointer.controller.expoActive && !pointer.controller.wallMode && !pointer.controller.scaleActive && !pointer.controller.followShared
     property vector2d lastPanPos: Qt.vector2d(0, 0)
     onActiveChanged: {
-      if (pointer.controller === null || pointer.controller === undefined) {
+      if (pointer.controller == null) {
         return;
       }
       if (panHandler.active) {
@@ -232,7 +231,7 @@ Item {
       }
     }
     onCentroidChanged: {
-      if (!panHandler.active || pointer.controller === null || pointer.controller === undefined) {
+      if (!panHandler.active || pointer.controller == null) {
         return;
       }
       const current = Qt.vector2d(centroid.position.x, centroid.position.y);
@@ -246,10 +245,10 @@ Item {
 
     orientation: Qt.Vertical
     target: null
-    enabled: pointer.controller !== null && pointer.controller !== undefined && !pointer.controller.wallMode && !pointer.controller.scaleActive && !pointer.controller.followShared
+    enabled: pointer.controller != null && !pointer.controller.expoActive && !pointer.controller.wallMode && !pointer.controller.scaleActive && !pointer.controller.followShared
     onWheel: event => {
       const c = pointer.controller;
-      if (c === null || c === undefined) {
+      if (c == null) {
         return;
       }
       c.touchIdle();
@@ -279,13 +278,13 @@ Item {
   }
 
   TapHandler {
-    enabled: pointer.controller !== null && pointer.controller !== undefined && !pointer.controller.scaleActive
+    enabled: pointer.controller != null && !pointer.controller.scaleActive
     onTapped: pointer.controller.forceActiveFocus()
   }
 
   FrameAnimation {
     id: inputAnimation
-    running: pointer.controller !== null && pointer.controller !== undefined && pointer.controller.busy && effect.visible === true && effect.activated === true && pointer.controller.drawOnThisScreen && !pointer.controller.expoActive && !pointer.controller.scaleActive
+    running: pointer.controller != null && pointer.controller.busy && effect.visible === true && effect.activated === true && pointer.controller.drawOnThisScreen && !pointer.controller.expoActive && !pointer.controller.scaleActive
     onTriggered: pointer.processInput(inputAnimation.frameTime)
   }
 }

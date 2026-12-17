@@ -45,9 +45,8 @@ verify_check_files() {
   python3 scripts/check-shaders.py || bad "check-shaders"
 
   # 5g. propagación de config: toda entrada de main.xml se referencia en
-  # package/contents/ui (sin config.ui/modelBytes), las props raw de Interior
-  # se propagan por Cube/ScreenCube/FloorMirrorInterior y los USER_PRESET_* de
-  # presets.js coinciden con CORE_KEYS/OPTIONAL_KEYS del helper y con main.xml.
+  # package/contents/ui (sin config.ui/modelBytes) y las props raw de Interior
+  # se propagan por Cube/ScreenCube/FloorMirrorInterior.
   python3 scripts/check-config-flow.py || bad "check-config-flow"
 
   # 5f. Tamaño de archivo: >400 líneas permitido solo si la responsabilidad lo
@@ -65,7 +64,6 @@ verify_check_files() {
 
   # 6. el arnés debe seguir siendo bash válido
   bash -n scripts/kwin-nested-test.sh && note "kwin-nested-test.sh: sintaxis OK" || bad "kwin-nested-test.sh"
-  bash -n scripts/kube-preset.sh && note "kube-preset.sh: sintaxis OK" || bad "kube-preset.sh"
   bash -n scripts/install.sh && note "install.sh: sintaxis OK" || bad "install.sh"
   bash -n scripts/qml-cache.sh && note "qml-cache.sh: sintaxis OK" || bad "qml-cache.sh"
   for lib in scripts/lib/*.sh; do

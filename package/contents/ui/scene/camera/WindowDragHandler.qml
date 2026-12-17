@@ -41,8 +41,7 @@ Item {
   // Hovered target desktop number, -1 when none; Cube tints that face.
   property int targetNumber: -1
   property bool active: false
-  // Set by DragHandler.canceled: a canceled gesture never drops, even when the
-  // cancel signal arrives before activeChanged(false).
+  // Set on DragHandler.canceled: a canceled gesture never drops.
   property bool canceled: false
   property var dragWindow: null
   property QtObject sourceDesktop: null
@@ -177,6 +176,10 @@ Item {
         const pos = centroid.position;
         dragRoot.beginAt(pos.x, pos.y);
       } else {
+        // Resolve the target at the release point: a release outside the last
+        // hovered face must not drop on stale hover.
+        const pos = centroid.position;
+        dragRoot.updateAt(pos.x, pos.y);
         if (WindowDrag.shouldApplyDrop(dragRoot.active, dragRoot.canceled)) {
           dragRoot.applyDrop();
         }

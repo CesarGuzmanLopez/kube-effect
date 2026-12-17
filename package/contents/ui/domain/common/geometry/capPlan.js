@@ -3,12 +3,11 @@
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 
-// Per-side cap plan of the solid (pure JS): WHICH mesh closes each side, the
+// Per-side cap plan of the solid (pure JS): which mesh closes each side, the
 // numbers that mesh needs and where the side sits (the sphere's centre or the
-// +/-H/2 cap plane). Resolved from the ACTIVE meshes, never the shape intent:
-// a globe whose lune mesh failed keeps the flat polygon lids. CapsPair binds
-// this and capGeometry.js/globeGeometry.js build the meshes from it, so one
-// wrong mapping cannot hide in the QML layer.
+// +/-H/2 cap plane). It reads the active meshes: a globe whose lune mesh
+// failed keeps the flat polygon lids. CapsPair binds this and
+// capGeometry.js/globeGeometry.js build the meshes from it.
 
 .import "../scalars.js" as Scalars
 .import "../constants/cylinder.js" as CylinderConstants

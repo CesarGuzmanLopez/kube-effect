@@ -6,10 +6,10 @@ import "../package/contents/ui/domain/common/geometry/labelLayout.js" as LabelLa
 TestCase {
   name: "LabelLayout"
 
-  function test_default_top_is_identical_to_legacy() {
+  function test_default_top_layout() {
     const out = LabelLayout.labelLayout({ width: 1920, height: 1080 }, 100, 0);
-    // Legacy formula: height clamp(108, 18, 72) = 72; width
-    // max(144, min(1056, 576)) = 576; y = 540 - 36 - 37.8 = 466.2.
+    // height clamp(108, 18, 72) = 72; width max(144, min(1056, 576)) = 576;
+    // y = 540 - 36 - 37.8 = 466.2.
     compare(out.height, 72);
     compare(out.width, 576);
     fuzzyCompare(out.y, 466.2, 1e-9);

@@ -35,7 +35,7 @@ TestCase {
     // A base FOV already wider than the target keeps the base.
     compare(FisheyeMath.fisheyeFov(true, 90), 90);
     compare(FisheyeMath.fisheyeRadiusScale(true, 90, 78), 1);
-    // Garbage inputs fall back to 60 / finite values.
+    // Garbage inputs fall back to the 60 deg base and stay finite.
     const fov = FisheyeMath.fisheyeFov(true, "garbage");
     compare(fov, CameraConstants.FISHEYE_FOV_DEG);
     const badScale = FisheyeMath.fisheyeRadiusScale(true, NaN, undefined);

@@ -193,7 +193,11 @@ Item {
   function clampRadius(value) {
     const numeric = Number(value);
     if (!Number.isFinite(numeric)) {
-      return wall.cameraRoot != null ? Number(wall.cameraRoot.radius) || 0 : 0;
+      return wall.cameraRoot != null ? Number(wall.cameraRoot.radius) || 1 : 1;
+    }
+    if (wall.cameraRoot == null) {
+      // No camera to bound against: keep the finite radius instead of 0.
+      return numeric;
     }
     return Math.min(wall.zoomMax(), Math.max(wall.zoomMin(), numeric));
   }
@@ -236,8 +240,7 @@ Item {
       wall.wheelAccum = 0;
     }
   }
-  // Selected cell survives Expo: enter focuses wallSelectedIndex and leaving
-  // restores the wall camera pose while keeping this selection.
+  // Expo cancels a live pan and keeps the selected cell.
   onExpoActiveChanged: {
     if (wall.expoActive) {
       wall.panning = false;
@@ -253,7 +256,7 @@ Item {
     target: null
     acceptedButtons: Qt.LeftButton
     acceptedModifiers: Qt.NoModifier
-    enabled: wall.active && !wall.expoActive && wall.cameraRoot != null
+    enabled: wall.active && !wall.expoActive && wall.cameraRoot != null && !wall.cameraRoot.followShared
     property vector2d lastPos: Qt.vector2d(0, 0)
     onActiveChanged: {
       if (wallPanDrag.active) {
@@ -284,7 +287,7 @@ Item {
     target: null
     acceptedButtons: Qt.MiddleButton
     acceptedModifiers: Qt.NoModifier
-    enabled: wall.active && !wall.expoActive && wall.cameraRoot != null
+    enabled: wall.active && !wall.expoActive && wall.cameraRoot != null && !wall.cameraRoot.followShared
     property vector2d lastPos: Qt.vector2d(0, 0)
     onActiveChanged: {
       if (wallMiddlePan.active) {
@@ -309,11 +312,9 @@ Item {
 
   // Wheel: WheelRotate moves the selected cell horizontally; otherwise zoom.
   WheelHandler {
-    id: wallWheel
-
     orientation: Qt.Vertical
     target: null
-    enabled: wall.active && !wall.expoActive && wall.cameraRoot != null
+    enabled: wall.active && !wall.expoActive && wall.cameraRoot != null && !wall.cameraRoot.followShared
     onWheel: event => {
       wall.cameraRoot.cancelInertia();
       wall.cameraRoot.forceActiveFocus();

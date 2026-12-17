@@ -27,8 +27,8 @@ Node {
   required property VolumePort volume
 
   // ---------------------------------------------------------- properties ---
-  property int fishCount: 10
-  property int fishSize: 14
+  property int fishCount: 7
+  property int fishSize: 9
   property real fishSpeed: 1.0
   // Fast-spin disturbance 0..1 (ScreenView -> Cube -> Interior): boosts
   // cruise, starts panic jumps, grows the water swell.
@@ -55,7 +55,7 @@ Node {
   property real mirrorStrength: 1
   property real waveAmpBound: 0
   property bool breachOn: false
-  property int breachRate: 30
+  property int breachRate: 70
   property var breachState: ({
       in: 4
     })
@@ -65,7 +65,7 @@ Node {
   // Any pool species ships an attack clip (recomputed on pool changes);
   // gates the O(n^2) proximity pass.
   property bool poolAttacks: false
-  // Warning gate: one journal line per activation, not per fish.
+  // Warning gate: one journal line per view lifetime, not per fish.
   property bool modelWarned: false
   // One-way failure gate (sticky until KWin rebuilds the view): a .glb that
   // cannot load switches the school to the sprites. noteModelFailure sets it
@@ -79,8 +79,8 @@ Node {
   // at all) OR a load that already failed (assimp missing, undecodable file).
   readonly property bool lowQualityEffective: Quality.lowQualityEffective(aquarium.lowQuality, aquarium.modelFailed)
   // Journal/gate owner: the reflection reports through its leader, so the
-  // same missing library logs one line per activation, not one per school.
-  readonly property var failureSink: aquarium.followAquarium !== null && aquarium.followAquarium !== undefined ? aquarium.followAquarium.failureSink : aquarium
+  // same missing library logs one line in total, not one per school.
+  readonly property var failureSink: aquarium.following ? aquarium.followAquarium.failureSink : aquarium
   readonly property bool simulating: active && !following && fishState.length > 0
 
   onActiveChanged: active ? fishPlan.initFish() : fishPlan.clearFish()
@@ -117,7 +117,7 @@ Node {
 
   // A fish Loader that never produced an item asks for the sprite school:
   // deferred, because the caller sits inside the Loader the gate would
-  // deactivate. One line per activation for the whole school.
+  // deactivate. One line per view lifetime for the whole school.
   function noteModelUnavailable() {
     if (aquarium.modelWarned) {
       return;
@@ -127,7 +127,7 @@ Node {
     console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils or assimp missing?); the school switches to sprite fish");
   }
 
-  // One failure message per activation for every fish holder.
+  // One failure message per view lifetime for every fish holder.
   function noteModelFailure(reason) {
     if (aquarium.modelWarned) {
       return;
@@ -163,10 +163,6 @@ Node {
   // per tick).
   function inradiusFrom(walls) {
     return Volume.inradiusFrom(walls, aquarium.volume.wallRadius);
-  }
-
-  function inradius() {
-    return aquarium.inradiusFrom(volumeWalls());
   }
 
   // Interior column: the band edge on the sphere (same height the volume and
@@ -240,9 +236,9 @@ Node {
     volume: aquarium.volume
     mirrorStrength: aquarium.mirrorStrength
   }
-  readonly property var fishSpriteEuler: sprites.fishSpriteEuler
-  readonly property var mirrorSpriteEuler: sprites.mirrorSpriteEuler
-  readonly property var fishSpriteMaterials: sprites.fishSpriteMaterials
+  function spriteEuler(parentRotation, mirrored) {
+    return sprites.spriteEuler(parentRotation, mirrored);
+  }
   function fishSpriteMaterial(index) {
     return sprites.materialAt(index);
   }

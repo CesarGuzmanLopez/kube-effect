@@ -130,7 +130,7 @@ function startBreach(fish, surfaceY, usableHeight, draw, walls) {
   const H = Math.max(20, apex - fish.position.y);
 // cruise: the pre-jump speed. The fall inflates fish.speed and velocity.y;
 // the re-entry restores both.
-  fish.breach = { vy: 4 * H / T, g: 8 * H / (T * T), out: false, maxY: fish.position.y, t0: 0, cruise: fish.speed };
+  fish.breach = { vy: 4 * H / T, g: 8 * H / (T * T), out: false, cruise: fish.speed };
   return fish.breach;
 }
 
@@ -171,7 +171,6 @@ function breachStep(fish, dt, surfaceY, topY, walls, body, radius, halfHeight) {
       }
     }
   }
-  b.maxY = Math.max(b.maxY, fish.position.y);
   const sp = Math.sqrt(fish.velocity.x * fish.velocity.x + fish.velocity.z * fish.velocity.z) * 62.5 || 1;
   fish.pitch = -Math.asin(clamp(b.vy / Math.sqrt(sp * sp + b.vy * b.vy), -1, 1));
   fish.yaw = Math.atan2(fish.velocity.z, fish.velocity.x);

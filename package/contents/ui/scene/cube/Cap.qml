@@ -12,9 +12,9 @@ import "../background"
 // qmllint disable unqualified
 
 // One closing cap: the Caps-tab definition of ONE side painted on the shared
-// mesh — colour, gradient (HullGradient), that side's own local image or the
-// hull background (opt-in continuity) — and deformed by that mesh's own UVs
-// (planar on the flat lids, equirectangular on the globe). The content is a
+// mesh (colour, gradient through HullGradient, that side's local image or the
+// hull background as opt-in continuity), deformed by the mesh's own UVs:
+// planar on the flat lids, equirectangular on the globe. The content is a
 // plain 2D Item grabbed as Texture.sourceItem (no shaders).
 
 // Material contract: NoLighting (flat UI surface); NoCulling (the bottom
@@ -72,10 +72,9 @@ Model {
   }
   // Edge of the grabbed texture. The cap MESH owns the mapping: planar on the
   // flat lids (u = 0.5 + x/(2r), centred) and equirectangular on the globe
-  // (u = longitude/2pi, v = ring -> pole). The grab MATCHES that surface: a
-  // square on the flat lids, and a longitude x polar-band strip on the sphere
-  // (a square squeezed 360 deg of longitude into the polar span and twisted
-  // the picture). Grabbed once per change; 512 stays readable close-up.
+  // (u = longitude/2pi, v = ring -> pole). The grab matches that surface: a
+  // square on the flat lids, a longitude x polar-band strip on the sphere.
+  // Grabbed once per change; 512 stays readable close-up.
   property int surfaceSize: 512
   readonly property int surfaceWidth: cap.surfaceSize
   readonly property int surfaceHeight: cap.spherical ? Math.max(2, Math.round(cap.surfaceSize * cap.capHalf / (2 * Math.PI))) : cap.surfaceSize

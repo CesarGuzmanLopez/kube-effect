@@ -6,7 +6,8 @@ TestCase {
   name: "WallGeometry"
 
   function test_wall_radius_and_half_height() {
-    // Polygon and Star share the apothem wall (Star passes its crease radius).
+    // Polygon and Star share the face-distance wall (the star passes its
+    // tank radius).
     compare(Wall.wallRadius(false, false, 300, 400, 500), 500);
     compare(Wall.wallRadius(false, true, 300, 400, 500), 400);
     compare(Wall.wallRadius(true, true, 300, 400, 500), 300);
@@ -18,17 +19,13 @@ TestCase {
   }
 
   function test_volume_closed_truth_table() {
-    // Polygon: the 1-2 desktop sheet is open, 3+ faces enclose.
-    for (let n = 0; n <= 2; ++n)
-      compare(Wall.volumeClosed(false, false, n), false, "polygon " + n);
-    for (let n = 3; n <= 8; ++n)
-      compare(Wall.volumeClosed(false, false, n), true, "polygon " + n);
-    // Star shares the count rule: 1-2 desktop star (part of the three-slot
-    // ring) is open, 3+ closes. Folded (3,4,5,7,9...) needs 3 faces; the
-    // point branch (6,8,10...) closes on its 2N lid.
-    compare(Wall.volumeClosed(false, false, 2), false);
+    // Count rule, shape-independent: the 1-2 desktop sheet is open, 3+ faces
+    // enclose (Polygon and the folded Star). The point star (6, 8, 10)
+    // closes on its 2N lid.
+    for (const n of [0, 1, 2])
+      compare(Wall.volumeClosed(false, false, n), false, "faces " + n);
     for (const n of [3, 4, 5, 6, 7, 8, 10])
-      compare(Wall.volumeClosed(false, false, n), true, "star " + n);
+      compare(Wall.volumeClosed(false, false, n), true, "faces " + n);
     // A mounted drum or sphere encloses at any desktop count.
     compare(Wall.volumeClosed(true, false, 0), true);
     compare(Wall.volumeClosed(true, false, 2), true);
@@ -99,10 +96,7 @@ TestCase {
     compare(Wall.starTankRadius(100), 98);
     compare(Wall.starTankRadius(1), 0);
     compare(Wall.starTankRadius(NaN), 0);
-    // Star feeds its core through the same wall function as Polygon.
-    compare(Wall.wallRadius(false, false, 0, 0, Wall.starTankRadius(73)), 71);
-    // Globe: the ball is both the radius and the half height.
+    // Globe: the ball is the radius.
     compare(Wall.wallRadius(true, false, 250, 400, 500), 250);
-    compare(Wall.wallHalfHeight(true, 250, 900), 250);
   }
 }

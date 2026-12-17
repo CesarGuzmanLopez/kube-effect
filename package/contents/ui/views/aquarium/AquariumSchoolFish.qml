@@ -83,17 +83,17 @@ Node {
   readonly property bool fallback: fishRoot.school.lowQualityEffective || fishModelLoader.status === Loader.Error || (fishModelLoader.item !== null && fishModelLoader.item.modelFailed === true)
   readonly property real fbLength: fishRoot.school.budget() * Atlantis.FISH_BODY_ASPECT * fishRoot.variant.height
   Node {
-    id: fallbackFish
     visible: fishRoot.fallback && fishRoot.shown
-    scale: Qt.vector3d(1 / Math.max(0.01, Math.abs(fishRoot.scale.x)), 1, 1 / Math.max(0.01, Math.abs(fishRoot.scale.z)))
-    // Always camera-facing: the fish keeps its size and never turns edge-on;
-    // the reflection draws the same quad with mirrorSpriteEuler.
+    scale: Qt.vector3d(1 / Math.max(0.01, Math.abs(fishRoot.scale.x)), 1 / Math.max(0.01, Math.abs(fishRoot.scale.y)), 1 / Math.max(0.01, Math.abs(fishRoot.scale.z)))
+    // Always camera-facing: the quad cancels the fish rotation and keeps its
+    // size, never turning edge-on; the reflection draws the same quad with
+    // the mirrored normal.
     Model {
       source: "#Rectangle"
       pickable: false
       castsShadows: false
       receivesShadows: false
-      eulerRotation: fishRoot.school.fishSpriteEuler
+      eulerRotation: fishRoot.school.spriteEuler(fishRoot.rotation, false)
       scale: Qt.vector3d(fishRoot.fbLength / 100, fishRoot.fbLength / 100, 1)
       materials: fishRoot.school.fishSpriteMaterial(fishRoot.index)
     }

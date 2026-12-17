@@ -4,9 +4,9 @@
 */
 
 // Pure desktop-label layout for one face (no QML imports, all answers
-// finite). Defaults (Top, 100 %, 100 %) reproduce the original geometry
-// exactly: height clamp(0.1 * faceHeight, 18, 72), width 2..8 heights capped
-// at 55 % of the face width, top margin 3.5 % of the face height.
+// finite). At the defaults (Top, 100 %, 100 %): height clamp(0.1 *
+// faceHeight, 18, 72), width 2..8 heights capped at 55 % of the face width,
+// top margin 3.5 % of the face height.
 
 .import "../scalars.js" as Scalars
 .import "../constants/camera.js" as CameraMod
@@ -36,8 +36,8 @@ function labelLayout(faceSize, sizePercent, position) {
   const height = Math.max(0, Scalars.finiteOrDef(source.height, 0));
   const scale = clampSizePercent(sizePercent) / 100;
   const baseHeight = Math.max(18, Math.min(72, height * 0.1));
-  // Scale never shrinks below half the base; growth stops at half the face
-  // height (never below the base itself, so 100 % is always unchanged).
+  // Scale clamps to half the base at the low end and half the face height
+  // at the high end (never below the base).
   const minHeight = baseHeight * 0.5;
   const maxHeight = Math.max(baseHeight, height * 0.5);
   const labelHeight = Scalars.clamp(baseHeight * scale, minHeight, maxHeight);

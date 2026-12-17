@@ -3,10 +3,10 @@
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 
-// One WindowThumbnail capture per window layer, shared by the front material,
-// the slab walls and the optional wobble material. The crop transform follows
-// the calibrated visible-body box (texUv) and the diagnostic border/X ride
-// inside the source item so they bend with the quad.
+// One WindowThumbnail capture per window layer: the front material, the slab
+// walls and the optional wobble material share it. The crop follows the
+// calibrated visible-body box (texUv); the diagnostic border and X live inside
+// the source item so they bend with the quad.
 
 import QtQuick
 import QtQuick3D
@@ -36,7 +36,6 @@ Texture {
   readonly property size implicitSize: Qt.size(thumbItem.implicitWidth, thumbItem.implicitHeight)
 
   sourceItem: Item {
-    id: thumbWrap
     width: capture.win !== null && capture.win.width > 0 ? capture.win.width : 1
     height: capture.win !== null && capture.win.height > 0 ? capture.win.height : 1
 

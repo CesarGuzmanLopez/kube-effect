@@ -97,7 +97,7 @@ CubeGeometry {
   property int windowLayerGap: LayerGeometry.GAP_DEFAULT
   property int windowLayerLodFaces: LayerGeometry.LOD_FACES_DEFAULT
   property real windowLayerPlateOpacity: LayerGeometry.PLATE_OPACITY_DEFAULT
-  // WindowLayerDeform (Bool, factory ON): the window becomes the surface — a
+  // WindowLayerDeform (Bool, factory ON): the window becomes the surface, a
   // subdivided patch on the sphere and the drum (radial normals) and two
   // flat halves on the star; OFF keeps every quad on the plane tangent to the
   // face centre (the classic look).

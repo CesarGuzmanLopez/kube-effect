@@ -39,8 +39,12 @@ verify_check_qmllint() {
 verify_check_qmlformat() {
   # 2. qmlformat: el árbol debe estar formateado (IndentWidth=2 via .qmlformat.ini)
   if [ "${1:-}" = "--fix" ]; then
-    [ "${#files[@]}" -gt 0 ] && "$QMLFORMAT" -i "${files[@]}"
-    note "qmlformat: aplicado"
+    [ "${#files[@]}" -gt 0 ] || return 0
+    if "$QMLFORMAT" -i "${files[@]}"; then
+      note "qmlformat: aplicado"
+    else
+      bad "qmlformat: --fix falló"
+    fi
   else
     tmp=$(mktemp -d "${TMPDIR:-/tmp}/kube-qmlfmt.XXXXXX")
     dirty=0
@@ -56,6 +60,10 @@ verify_check_qmlformat() {
       fi
     done
     rm -rf "$tmp"
-    [ "$dirty" -eq 0 ] && note "qmlformat: OK" || bad "qmlformat: ejecuta scripts/verify.sh --fix"
+    if [ "$dirty" -eq 0 ]; then
+      note "qmlformat: OK"
+    else
+      bad "qmlformat: ejecuta scripts/verify.sh --fix"
+    fi
   fi
 }

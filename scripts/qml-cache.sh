@@ -27,7 +27,7 @@ note() { printf 'qml-cache: %s\n' "$*"; }
 warn() { printf 'qml-cache: warning: %s\n' "$*" >&2; }
 
 usage() {
-  printf 'usage: %s [--clean] [--dry-run] <ui-dir>\n' "$0" >&2
+  printf 'usage: %s [--clean] [--dry-run] <ui-dir>\n' "$0"
 }
 
 clean=0
@@ -43,13 +43,13 @@ while [ "$#" -gt 0 ]; do
     ;;
   -*)
     warn "unknown option: $1"
-    usage
+    usage >&2
     exit 2
     ;;
   *)
     if [ -n "$ui_dir" ]; then
       warn "only one ui-dir is accepted"
-      usage
+      usage >&2
       exit 2
     fi
     ui_dir=$1
@@ -58,7 +58,7 @@ while [ "$#" -gt 0 ]; do
   shift
 done
 if [ -z "$ui_dir" ]; then
-  usage
+  usage >&2
   exit 2
 fi
 if [ ! -d "$ui_dir" ]; then

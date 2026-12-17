@@ -1,21 +1,22 @@
+/* SPDX-FileCopyrightText: 2026 Cesar Guzman
+   SPDX-License-Identifier: GPL-3.0-or-later */
 import QtTest 1.3
 import "../package/contents/ui/domain/interior/interiorGeometry.js" as G
 
 // Contain-fit scale behind InteriorModel.fitScale: the largest uniform scale
-// keeping a file model inside the inner volume on ALL three axes. Pure logic
-// (no scene, no RuntimeLoader): a fox-like long model is width-capped, while
-// a tall-narrow model still fits by height.
+// keeping a file model inside the inner volume on all three axes. Pure logic
+// (no scene, no RuntimeLoader): a fox-like long model is width-capped, a
+// tall-narrow one is height-capped.
 TestCase {
   name: "InteriorGeometry"
 
-
   function test_containFitScale_data() {
     return [
-      // Height-only legacy path: width/depth limits 0 leave those axes free.
+      // Height-only limits: width and depth 0 leave those axes free.
       { tag: "heightOnly", sx: 100, sy: 40, sz: 30, fw: 0, fh: 60, fd: 0, expected: 1.5 },
-      // The reported bug: a model ~2.5x longer than tall, width-capped.
+      // A model ~2.5x longer than tall is width-capped.
       { tag: "foxLike_widthCaps", sx: 100, sy: 40, sz: 30, fw: 80, fh: 60, fd: 80, expected: 0.8 },
-      // Tall and narrow: height still governs (melatonin-like).
+      // Tall and narrow: height governs.
       { tag: "tallNarrow_heightCaps", sx: 10, sy: 100, sz: 10, fw: 80, fh: 60, fd: 80, expected: 0.6 },
       // Depth is the tightest axis.
       { tag: "depthCaps", sx: 30, sy: 40, sz: 100, fw: 80, fh: 60, fd: 80, expected: 0.8 },
@@ -27,8 +28,8 @@ TestCase {
       { tag: "flatModel_zeroX", sx: 0, sy: 40, sz: 30, fw: 80, fh: 60, fd: 80, expected: 1.5 },
       // Flat model (zero Z span): the Z axis drops, width governs.
       { tag: "flatModel_zeroZ", sx: 100, sy: 40, sz: 0, fw: 80, fh: 60, fd: 80, expected: 0.8 },
-      // ModelScale doubles every limit -> the scale doubles (foxLike x2).
-      { tag: "modelScaleDoubled", sx: 100, sy: 40, sz: 30, fw: 160, fh: 120, fd: 160, expected: 1.6 },
+      // Every limit doubled: the scale doubles.
+      { tag: "limitsDoubled", sx: 100, sy: 40, sz: 30, fw: 160, fh: 120, fd: 160, expected: 1.6 },
       // Degenerate height answers 0 (the holder keeps the node invisible).
       { tag: "zeroHeightSize", sx: 100, sy: 0, sz: 30, fw: 80, fh: 60, fd: 80, expected: 0 },
       { tag: "zeroFitHeight", sx: 100, sy: 40, sz: 30, fw: 80, fh: 0, fd: 80, expected: 0 },
@@ -39,8 +40,7 @@ TestCase {
       { tag: "negativeWidthLimit", sx: 100, sy: 40, sz: 30, fw: -10, fh: 60, fd: 0, expected: 1.5 },
       // A non-finite X size drops the axis instead of collapsing the model.
       { tag: "nanWidthSize", sx: NaN, sy: 40, sz: 30, fw: 80, fh: 60, fd: 80, expected: 1.5 },
-      // Non-finite sizes drop their axis: Infinity/-Infinity never collapse
-      // the model (the finiteOr discard rule), height still governs.
+      // Non-finite sizes drop their axis; height governs.
       { tag: "infiniteSizes_dropped", sx: Infinity, sy: 40, sz: -Infinity, fw: 80, fh: 60, fd: 80, expected: 1.5 },
       // Depth-only limit: width 0 leaves X unconstrained, the Z cap governs.
       { tag: "depthOnly_widthFree", sx: 100, sy: 40, sz: 100, fw: 0, fh: 60, fd: 80, expected: 0.8 }
@@ -50,5 +50,4 @@ TestCase {
   function test_containFitScale(data) {
     compare(G.containFitScale(data.sx, data.sy, data.sz, data.fw, data.fh, data.fd), data.expected, data.tag);
   }
-
 }

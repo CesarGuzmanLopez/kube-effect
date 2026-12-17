@@ -5,8 +5,7 @@
 
 // Materials of one window layer: the unlit capture front, the optional
 // WindowWobble CustomMaterial (created only while active), the flat edge tint
-// and the bent rim material. Extracted from LayerQuad so the quad keeps only
-// placement and wiring.
+// and the bent rim material. LayerQuad keeps placement and wiring.
 
 pragma ComponentBehavior: Bound
 

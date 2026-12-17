@@ -12,9 +12,8 @@ import "../../domain/common/constants/core.js" as Constants
 // effect context. Their members are resolved dynamically.
 // qmllint disable unqualified missing-property
 
-// Idle orbit and post-drag inertia, extracted from CubeCameraController. Both
-// write the pose frame by frame and keep their own FrameAnimation so a
-// disabled feature runs no clock.
+// Idle orbit and post-drag inertia. Both write the pose frame by frame and
+// keep their own FrameAnimation, so a disabled feature runs no clock.
 Item {
   id: motion
   width: 0
@@ -26,7 +25,7 @@ Item {
   // so the orbit waits Delay after the opening move.
   function touchIdle() {
     const c = motion.controller;
-    if (c === null || c === undefined) {
+    if (c == null) {
       return;
     }
     c.lastInteractMs = Date.now();
@@ -39,7 +38,7 @@ Item {
   // a jump) and clamped to the turn range.
   function idleTick() {
     const c = motion.controller;
-    if (c === null || c === undefined) {
+    if (c == null) {
       return;
     }
     const now = Date.now();
@@ -69,12 +68,11 @@ Item {
     c.rotation = Quaternion.fromEulerAngles(euler.x, next, euler.z);
   }
 
-  // Soft snap to the nearest face azimuth; elevation is preserved (the same
-  // convention as resyncToState). After an inertia frame the Behavior needs a
-  // later tick to re-arm (same pattern as openTransition).
+  // Soft snap to the nearest face azimuth; elevation is preserved (same
+  // convention as resyncToState).
   function snapToNearestFace() {
     const c = motion.controller;
-    if (c === null || c === undefined || c.expoActive || c.wallMode || c.scaleActive) {
+    if (c == null || c.expoActive || c.wallMode || c.scaleActive) {
       return;
     }
     const euler = c.rotation.toEulerAngles();
@@ -83,7 +81,7 @@ Item {
     c.inertiaDriving = false;
     // Defer one tick so the Behavior re-arms after inertiaDriving cleared.
     Qt.callLater(() => {
-      if (!effect.activated || c.expoActive || c.busy || c.inertiaDriving) {
+      if (!effect.activated || c.expoActive || c.wallMode || c.scaleActive || c.busy || c.inertiaDriving) {
         return;
       }
       c.rotation = Quaternion.fromEulerAngles(elevation, target, 0);
@@ -94,7 +92,7 @@ Item {
   // turn range; below the threshold it snaps to the nearest face.
   function inertiaTick(dt) {
     const c = motion.controller;
-    if (c === null || c === undefined) {
+    if (c == null) {
       return;
     }
     if (c.expoActive || c.scaleActive || !c.dragInertia) {
@@ -120,10 +118,10 @@ Item {
     }
   }
 
-  // Frame-paced idle orbit: a 200 ms timer stepped the rotation at 5 Hz and
-  // the drift looked stuck. One write per rendered frame keeps it smooth.
+  // Frame-paced idle orbit: one write per rendered frame keeps the drift
+  // smooth.
   FrameAnimation {
-    running: motion.controller !== null && motion.controller !== undefined && motion.controller.autoRotate === true && effect.visible === true && effect.activated === true && motion.controller.drawOnThisScreen && !motion.controller.expoActive && !motion.controller.wallMode && !motion.controller.scaleActive && !motion.controller.followShared
+    running: motion.controller != null && motion.controller.autoRotate === true && effect.visible === true && effect.activated === true && motion.controller.drawOnThisScreen && !motion.controller.expoActive && !motion.controller.wallMode && !motion.controller.scaleActive && !motion.controller.followShared
     onTriggered: motion.idleTick()
   }
 
@@ -131,7 +129,7 @@ Item {
   // threshold; the last frame snaps to the nearest face.
   FrameAnimation {
     id: inertiaAnimation
-    running: motion.controller !== null && motion.controller !== undefined && motion.controller.inertiaDriving && effect.visible === true && effect.activated === true && motion.controller.drawOnThisScreen && !motion.controller.expoActive && !motion.controller.scaleActive
+    running: motion.controller != null && motion.controller.inertiaDriving && effect.visible === true && effect.activated === true && motion.controller.drawOnThisScreen && !motion.controller.expoActive && !motion.controller.scaleActive
     onTriggered: motion.inertiaTick(inertiaAnimation.frameTime)
   }
 }

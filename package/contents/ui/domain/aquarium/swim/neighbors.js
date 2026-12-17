@@ -31,6 +31,7 @@ let tickCaptured = false;
 
 function beginTick(pool) {
   const n = pool ? pool.length : 0;
+  tickOrder.length = n;
   tickSnap.count = n;
   tickSnap.x.length = n;
   tickSnap.y.length = n;
@@ -55,7 +56,7 @@ function beginTick(pool) {
     tickOrder[i] = i;
   }
   for (let i = n - 1; i > 0; i--) {
-    const j = Math.floor(State.frandom() * (i + 1)) % (i + 1);
+    const j = Math.floor(State.frandom() * (i + 1));
     const tmp = tickOrder[i];
     tickOrder[i] = tickOrder[j];
     tickOrder[j] = tmp;

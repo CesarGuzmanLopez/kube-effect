@@ -26,6 +26,9 @@ Item {
 
   property real faceWidth: 1
   property real faceHeight: 1
+  // Fold angle (deg) at the outer point between the two flat halves.
+  // CubeMeshBank rebinds it to Cube.starPointAngle once the mesh loads; 150
+  // keeps a valid panel (0 < angle < 180) while unbound.
   property real pointDegrees: 150
 
   readonly property var panelGeometry: StarGeo.starPointPanelGeometry(faceWidth, faceHeight, pointDegrees)

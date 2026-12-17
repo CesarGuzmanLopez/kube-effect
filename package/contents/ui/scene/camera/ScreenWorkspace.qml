@@ -13,7 +13,7 @@ import "../../domain/common/geometry/gridLayout.js" as GridLayout
 // ScreenView; effect is the KWin effect context.
 // qmllint disable unqualified missing-property
 
-// Per-output workspace state and desktop actions extracted from ScreenView.
+// Per-output workspace state and desktop actions.
 QtObject {
   id: workspace
 
@@ -40,7 +40,8 @@ QtObject {
     }
   }
 
-  // WallMode live navigation: when desktop change lands on already selected wall cell it's our own switch; skip resync to avoid resetting pan/selection.
+  // WallMode live navigation: a desktop change that lands on the selected wall
+  // cell is our own switch; skip the resync so pan and selection survive.
   function wallSkipsResync() {
     const cube = workspace.screenCube;
     const camera = workspace.cameraController;

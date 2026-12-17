@@ -143,12 +143,13 @@ TestCase {
     compare(zero.width, 0);
     compare(zero.height, 0);
     compare(zero.positions.length, 0);
-    const overlap = Unfold.unfoldLayout(0, 2, {
+    // A negative gap collapses to 0: the cells touch, never overlap.
+    const touching = Unfold.unfoldLayout(0, 2, {
       width: 100,
       height: 100
     }, -50);
-    fuzzyCompare(overlap.positions[0].x, -50, 1e-9);
-    fuzzyCompare(overlap.positions[1].x, 50, 1e-9);
-    compare(overlap.width, 200);
+    fuzzyCompare(touching.positions[0].x, -50, 1e-9);
+    fuzzyCompare(touching.positions[1].x, 50, 1e-9);
+    compare(touching.width, 200);
   }
 }

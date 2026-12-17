@@ -19,7 +19,7 @@ TestCase {
     compare(Constants.nudgeAzimuth(78, 1, 5, -80, 80), 80);
     compare(Constants.nudgeAzimuth(-78, -1, 5, -80, 80), -80);
     // Garbage never answers NaN: a bad azimuth starts at the front, a bad
-    // direction keeps the pose, a bad step falls back to the key constant and
+    // direction adds no step, a bad step falls back to the key constant and
     // a garbage bound reads as an open range.
     compare(Constants.nudgeAzimuth(NaN, 1, 5, null, null), 5);
     compare(Constants.nudgeAzimuth(100, NaN, 5, -80, 80), 80);

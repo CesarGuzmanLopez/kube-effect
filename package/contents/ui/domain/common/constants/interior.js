@@ -112,7 +112,7 @@ const DEFAULT_INTERIOR_SOURCE = InteriorSource.Atlantis;
 const DEFAULT_MODEL_EXAMPLE = ModelExample.Fox;
 
 // Included model paths relative to contents/, indexes matching
-// ModelExample (None -> ""); the ui/ caller resolves "../" + path.
+// ModelExample (None -> ""); the QML caller resolves them against contents/.
 const EXAMPLE_PATHS = ["", "models/melatonin.glb", "models/clownfish.glb", "models/fox.glb"];
 
 const DEFAULT_INTERIOR_OBJECT = InteriorObject.Off;

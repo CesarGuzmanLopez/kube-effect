@@ -41,16 +41,16 @@ Item {
   // Grab-space placement: one factor for every thumbnail, so nothing drifts
   // at a reduced resolution. Null rows guard x/y/size.
   function grabX(win) {
-    return win !== null && win !== undefined ? (win.x - desktopView.screenGeometry.x) * desktopView.grabScale : 0;
+    return win != null ? (win.x - desktopView.screenGeometry.x) * desktopView.grabScale : 0;
   }
   function grabY(win) {
-    return win !== null && win !== undefined ? (win.y - desktopView.screenGeometry.y) * desktopView.grabScale : 0;
+    return win != null ? (win.y - desktopView.screenGeometry.y) * desktopView.grabScale : 0;
   }
   function grabWidth(win) {
-    return win !== null && win !== undefined ? win.width * desktopView.grabScale : 0;
+    return win != null ? win.width * desktopView.grabScale : 0;
   }
   function grabHeight(win) {
-    return win !== null && win !== undefined ? win.height * desktopView.grabScale : 0;
+    return win != null ? win.height * desktopView.grabScale : 0;
   }
 
   Repeater {
@@ -60,6 +60,7 @@ Item {
       activity: KWinComponents.Workspace.currentActivity // qmllint disable missing-property
       desktop: desktopView.desktop
       screenName: desktopView.screenName
+      minimizedWindows: false
       windowModel: desktopView.windowModel
     }
 
@@ -68,13 +69,13 @@ Item {
       // A layered window is released from the grab TWICE: wId "" detaches
       // the capture, visible false removes the row; detaching alone would
       // keep the last painted frame frozen inside the face texture.
-      readonly property bool layered: model.window !== null && model.window !== undefined && desktopView.layeredIds[model.window.internalId] === true
+      readonly property bool layered: model.window != null && desktopView.layeredIds[model.window.internalId] === true
       x: desktopView.grabX(srcWindow)
       y: desktopView.grabY(srcWindow)
       width: desktopView.grabWidth(srcWindow)
       height: desktopView.grabHeight(srcWindow)
-      z: model.window !== null && model.window !== undefined ? model.window.stackingOrder : 0
-      visible: model.window !== null && model.window !== undefined ? !model.window.minimized && !layered : false
+      z: model.window != null ? model.window.stackingOrder : 0
+      visible: model.window != null ? !model.window.minimized && !layered : false
 
       KWinComponents.WindowThumbnail {
         anchors.fill: parent
@@ -83,7 +84,7 @@ Item {
         // ids are released too: the quad behind carries the capture.
         wId: {
           const win = model.window;
-          if (win === null || win === undefined) {
+          if (win == null) {
             return "";
           }
           const id = win.internalId;

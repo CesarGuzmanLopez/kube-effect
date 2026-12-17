@@ -101,7 +101,7 @@ Node {
 
   function clearOrder() {
     // Empty maps are new identities: the grab binding re-filters every window
-    // in the SAME frame, so no hole survives when layering turns off or expo
+    // in the same frame, so no hole survives when layering turns off or expo
     // flattens the faces into the grid.
     root.orderById = {};
     root.layeredIds = {};

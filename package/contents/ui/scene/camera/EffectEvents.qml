@@ -9,8 +9,7 @@ import QtQuick
 // passed by ScreenView; effect is the KWin effect context.
 // qmllint disable unqualified missing-property
 
-// Global gesture forwarding and effect activation/deactivation bookkeeping
-// extracted from ScreenView.
+// Global gesture forwarding and effect activation/deactivation bookkeeping.
 Connections {
   id: ev
 
@@ -70,7 +69,7 @@ Connections {
       self.screenView.resetExpo();
       self.screenView.scaleActive = false;
       const shared = self.screenView.sharedState;
-      if (effect.multiScreen && shared !== null && shared !== undefined) {
+      if (effect.multiScreen && shared != null) {
         shared.hasPose = false;
         shared.scaleActive = false;
         shared.scaleSelectedIndex = 0;

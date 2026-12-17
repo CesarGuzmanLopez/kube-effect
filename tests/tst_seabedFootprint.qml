@@ -194,9 +194,9 @@ TestCase {
       fuzzyCompare(p.x, pointOutline[i].x, 0.01, "cap star x " + i);
       fuzzyCompare(p.z, pointOutline[i].z, 0.01, "cap star z " + i);
     }
-    // Folded star gear: the crease (inner radius) on the panel azimuth.
-    // Glued ring: the panel corner IS the ring vertex, so the lid is the 2N
-    // gear the tank polygon follows (with a gap the lid adds the corner).
+    // Folded star gear: the crease (inner radius) on the panel azimuth. With
+    // the corner on the ring vertex the lid is the plain 2N gear the tank
+    // polygon follows.
     const capGear = CapGeo.capGearGeometry(inner, outer, outer, Math.PI / N, N, 450);
     const gearOutline = Sub.starOutline({ points: N, outer: outer, inner: inner, phase: 1 });
     compare(gearOutline.length, 2 * N);
@@ -247,24 +247,25 @@ TestCase {
       verify(tank.radius < circle, tag + " footprint inset below its floor circle");
       fuzzyCompare(tank.radius, circle * FloorGeo.GLOBE_TANK_INSET, 1e-9, tag + " inset radius");
       verify(tank.radius > 0.95 * circle, tag + " still fills the band");
+      // The cap share only decides which sphere patch closes the glass ABOVE
+      // the floor; the floor circle, and so this disc, is the same.
+      for (const share of shares) {
+        verify(Globe.globeBandHalfHeight(ball, share) > 0, tag + " band height share " + share);
+      }
+      // The flat rim stays strictly inside the ball at the floor plane.
+      for (let a = 0; a < 72; ++a) {
+        const angle = a * Math.PI / 36;
+        const x = Math.sin(angle) * tank.radius;
+        const z = Math.cos(angle) * tank.radius;
+        verify(Math.hypot(x, planeY, z) < ball, tag + " rim crosses the ball");
+      }
       // The mesh the sand/snow drawings build on that footprint.
       const g = Sub.substrateGeometry(tank.radius, 16, circle, 11, 4, 0, true, null);
-      for (const share of shares) {
-        // The cap share only decides which sphere patch closes the glass ABOVE
-        // the floor; the floor circle, and so this disc, is the same.
-        verify(Globe.globeBandHalfHeight(ball, share) > 0, tag + " band height share " + share);
-        for (let a = 0; a < 72; ++a) {
-          const angle = a * Math.PI / 36;
-          const x = Math.sin(angle) * tank.radius;
-          const z = Math.cos(angle) * tank.radius;
-          verify(Math.hypot(x, planeY, z) < ball, tag + " rim crosses the ball, share " + share);
-        }
-        for (const p of g.positions) {
-          const rho = Math.hypot(p.x, p.z);
-          // Qt.vector3d is float32: allow its ~1e-4 px rounding.
-          verify(rho <= tank.radius + 0.01, tag + " sand leaves the footprint, share " + share);
-          verify(Math.hypot(p.x, planeY + p.y, p.z) < ball, tag + " sand crosses the ball, share " + share);
-        }
+      for (const p of g.positions) {
+        const rho = Math.hypot(p.x, p.z);
+        // Qt.vector3d is float32: allow its ~1e-4 px rounding.
+        verify(rho <= tank.radius + 0.01, tag + " sand leaves the footprint");
+        verify(Math.hypot(p.x, planeY + p.y, p.z) < ball, tag + " sand crosses the ball");
       }
       // The relief still reaches the inset rim instead of hiding inside it.
       let reached = 0;

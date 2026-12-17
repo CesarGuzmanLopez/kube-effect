@@ -34,7 +34,7 @@ TestCase {
     compare(Constants.capContent(null), Constants.CapTopContent.Color);
     compare(Constants.capContent(99), Constants.CapTopContent.Color);
     compare(Constants.capContent("2"), Constants.CapTopContent.Color);
-    // The explicit choices keep working.
+    // The explicit choices pass through.
     compare(Constants.capContent(0), Constants.CapTopContent.Color);
     compare(Constants.capContent(1), Constants.CapTopContent.Gradient);
     compare(Constants.capContent(2), Constants.CapTopContent.Image);
@@ -69,11 +69,7 @@ TestCase {
     verify(!Constants.capSideVisible(true, false, true), "open solid draws no cap");
     verify(!Constants.capSideVisible(true, true, false), "no mesh draws no cap");
     verify(!Constants.capSideVisible("true", true, true), "garbage switch is off");
-    // The Caps-tab material is the same through the deformed path (globe
-    // equirect, lids planar) and on both sides: no shape/side override.
-    compare(Constants.capContent(3), Constants.CapTopContent.Background);
-    compare(Constants.capContent(3), Constants.CapBottomContent.Background);
-    compare(Constants.capContent(2), Constants.CapTopContent.Image);
+    // Shared tables across sides: opacity percent, gradient type and fit.
     compare(Constants.capOpacity(60), 0.6);
     compare(Constants.capGradientType(1), Constants.CapTopGradientType.LinearHorizontal);
     compare(Constants.capImageFit(2), Constants.CapTopImageFit.Stretch);
@@ -101,9 +97,9 @@ TestCase {
     plan = Constants.capPaint(Constants.CapTopContent.Gradient, false, false, false);
     verify(plan.gradient);
     verify(!plan.color && !plan.image);
-    // Background (opt-in continuity) is the only content that paints the hull
-    // picture; its Video mode has no cap decoder and falls back to the
-    // background colour.
+    // Background (opt-in continuity): the hull picture has its own layer, so
+    // capPaint answers no cap layer; without a picture or gradient it paints
+    // the background colour (Video has no cap decoder).
     plan = Constants.capPaint(Constants.CapTopContent.Background, false, true, false);
     verify(!plan.color && !plan.gradient && !plan.image);
     plan = Constants.capPaint(Constants.CapTopContent.Background, false, false, true);
@@ -118,13 +114,9 @@ TestCase {
   }
 
   function test_cap_image_and_slice_are_per_side() {
-    // Each side resolves ONLY its own key: different keys give different
-    // sources and neither can read the other's.
-    const top = Constants.capImageSource("file:///images/top.png");
-    const bottom = Constants.capImageSource("file:///images/bottom.png");
-    compare(top, "file:///images/top.png");
-    compare(bottom, "file:///images/bottom.png");
-    verify(top !== bottom);
+    // Cap image source: local file: paths pass through unchanged.
+    compare(Constants.capImageSource("file:///images/top.png"), "file:///images/top.png");
+    compare(Constants.capImageSource("file:///images/bottom.png"), "file:///images/bottom.png");
     // Remote or traversal values never reach a cap: that side keeps its own
     // colour through capPaint.
     compare(Constants.capImageSource("https://example.com/a.png"), "");
@@ -143,7 +135,7 @@ TestCase {
     compare(bottomSlice.width, 2000);
     fuzzyCompare(bottomSlice.height, 1000 * capHalf / Math.PI, 1e-6);
     fuzzyCompare(bottomSlice.y, 1000 - 1000 * capHalf / Math.PI, 1e-6);
-    // Flat lids map the whole picture through the planar cap UVs: no clip.
+    // Flat lids ask for no slice: they map the whole picture through the planar UVs.
     const flat = Constants.capImageSlice(400, 300, 0, true, false);
     compare(flat.x, 0);
     compare(flat.y, 0);

@@ -3,8 +3,8 @@ import QtTest 1.0
 import "../package/contents/ui/domain/aquarium/atlantisSwim.js" as Swim
 import "../package/contents/ui/domain/aquarium/atlantisVolume.js" as Volume
 
-// Classic Boids (the original feel): px/tick at 62.5 Hz, weighted behaviours,
-// continuous wall repulsion, smooth turn limit. Pure JS, offscreen.
+// Classic Boids: px/tick at 62.5 Hz, weighted behaviours, continuous wall
+// repulsion, smooth turn limit. Pure JS, offscreen.
 TestCase {
   name: "AtlantisSwim"
 
@@ -131,7 +131,8 @@ TestCase {
     compare(apex < 50 + 300 * 1.01, true);
     compare(Math.abs(tUp - tDown) < 0.05, true);
     compare(f.breach, null);
-    // Re-entry aligns y-velocity to the heading approach (−0.35× cruise), not free-fall; x/z and speed conserved.
+    // Re-entry keeps the horizontal cruise and sets y-velocity to -0.35x
+    // cruise; speed is the combined magnitude.
     const drop = cruiseBefore * 0.35;
     compare(Math.abs(f.velocity.y + drop) < 1e-6, true);
     compare(Math.abs(f.speed - Math.sqrt(cruiseBefore * cruiseBefore + drop * drop)) < 1e-6, true);
@@ -212,7 +213,7 @@ TestCase {
       }
     }
     verify(ended, "breach never re-entered");
-    // It really jumped out of the water (surface = 0.8R - R + R*... = 120).
+    // The jump clears the surface and stays under the ball.
     verify(apex > walls.surfaceY + 10, "apex=" + apex.toFixed(2));
     verify(apex < R, "apex below the ball");
     compare(f.breach, null);
