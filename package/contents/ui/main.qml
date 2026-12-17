@@ -5,7 +5,6 @@
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 
-import QtCore
 import QtQuick
 import org.kde.kwin as KWinComponents
 
@@ -29,8 +28,7 @@ KWinComponents.SceneEffect {
   signal gestureRotate(int delta)
   signal gestureZoom(real factor)
 
-  // Edge flip and gesture switches, resolved once here (main.qml is in the
-  // raw-config allowlist for these three keys only).
+  // Edge flip and gesture switches, resolved once here.
   readonly property int edgeAction: Constants.edgeAction(effect.configuration.EdgeAction)
   readonly property int edgeSide: Constants.edgeSide(effect.configuration.EdgeSide)
   readonly property bool gesturesOn: Constants.flag(effect.configuration.GesturesOn, Constants.DEFAULT_GESTURES_ON)
@@ -58,13 +56,8 @@ KWinComponents.SceneEffect {
 
   // MultiScreen: draw and sync the cube/overview on every output; takes
   // priority over CursorScreenOnly (drawOnThisScreen in ScreenView). Resolved
-  // through the same user/factory/manual preset chain as ScreenCube because
-  // the global shared state is built before any ScreenView exists.
-  readonly property bool multiScreen: Constants.flag(Constants.resolvePreset(effect.userPresetValues, effect.configuration.Preset, "MultiScreen", effect.configuration.MultiScreen), Constants.DEFAULT_MULTI_SCREEN)
-
-  // User preset overlay: ScreenCube resolves it ahead of the factory Preset.
-  // One read for every output; null while no user file applies.
-  readonly property var userPresetValues: userPreset.values
+  // here because the global shared state is built before any ScreenView exists.
+  readonly property bool multiScreen: Constants.flag(effect.configuration.MultiScreen, Constants.DEFAULT_MULTI_SCREEN)
 
   // SceneEffect resolves its delegate once, so one delegate covers every
   // desktop count: Cube switches to the flat sheet below 3.
@@ -75,15 +68,6 @@ KWinComponents.SceneEffect {
     ScreenView {
       sharedState: effect.sharedState
     }
-  }
-
-  // ${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/
-  // <PresetName>.json; a missing or broken file logs once and falls back to
-  // the factory Preset.
-  UserPreset {
-    id: userPreset
-    presetName: effect.configuration.PresetName
-    folder: StandardPaths.writableLocation(StandardPaths.GenericDataLocation) + "/kwin/effects/kube-effect/presets"
   }
 
   KWinComponents.ShortcutHandler {
@@ -110,8 +94,8 @@ KWinComponents.SceneEffect {
     gesturesOn: effect.gesturesOn
   }
 
-  // One frame between the state flip and the show: the camera is already at
-  // the close radius when the window appears.
+  // Short delay between the state flip and the show: the camera is already
+  // at the close radius when the window appears.
   Timer {
     id: showTimer
     interval: 40
@@ -224,7 +208,7 @@ KWinComponents.SceneEffect {
     if (activated) {
       return;
     }
-    // Reopening during the closing animation must not strand the cube.
+    // Stop a pending hide before reopening.
     if (deactivateTimer.running) {
       deactivateTimer.stop();
     }
@@ -238,8 +222,6 @@ KWinComponents.SceneEffect {
       shared.scaleSelectedIndex = 0;
       shared.wallSelectedIndex = -1;
     }
-    // Re-read the preset file: an edit needs no compositor restart.
-    userPreset.reload();
     // State first, window second: showing the view in the same frame would
     // expose one frame of bare hull.
     activated = true;

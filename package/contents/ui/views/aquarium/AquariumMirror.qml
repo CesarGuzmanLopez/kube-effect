@@ -33,23 +33,24 @@ Node {
       id: mirrorRoot
       required property int index
       readonly property var leaderNode: mirror.leader !== null && mirror.leader !== undefined && mirror.leader.sceneNodes[index] !== undefined ? mirror.leader.sceneNodes[index] : null
+      // Copies the leader delegate's own state, never the quality knobs: the
+      // sprite shows only where the leader shows AND falls back.
       readonly property var leaderModel: mirror.leader !== null && mirror.leader !== undefined && mirror.leader.fishModels[index] !== undefined ? mirror.leader.fishModels[index] : null
       position: leaderNode !== null ? leaderNode.position : Qt.vector3d(0, 0, 0)
       rotation: leaderNode !== null ? leaderNode.rotation : Qt.quaternion(1, 0, 0, 0)
       // FloorMirror's node (scale 1,-1,1 at 2*planeY) is the reflection
-      // itself: copy the leader's scale verbatim, a second Y flip here would
-      // cancel it and the reflected school would swim upright.
+      // itself: copy the leader's scale verbatim, never a second Y flip.
       scale: leaderNode !== null ? leaderNode.scale : Qt.vector3d(1, 1, 1)
       // One Loader per reflected fish, parsed only while the leader draws
       // a real model: a copy never loads behind a leader fallback.
       Loader {
         id: mirrorModelLoader
         source: "../../scene/model/InteriorModel.qml"
-        active: !mirror.school.lowQualityEffective && !mirrorRoot.fallback && mirrorRoot.leaderModelNow !== null
+        active: !mirror.school.lowQualityEffective && !mirrorRoot.fallback && mirrorRoot.leaderModel !== null
         onLoaded: {
           item.sceneParent = Qt.binding(() => mirrorRoot);
-          // One journal line per activation: the reflection reports through
-          // the leader's gate (failureSink), never twice for one library.
+          // One journal line in total: the reflection reports through the
+          // leader's gate (failureSink), never twice for one library.
           item.warningSink = Qt.binding(() => mirror.school.failureSink);
           item.modelFile = Qt.binding(() => mirrorRoot.leaderModel !== null && mirrorRoot.leaderModel !== undefined ? mirrorRoot.leaderModel.modelFile : "");
           item.playback = Qt.binding(() => false);
@@ -71,23 +72,20 @@ Node {
           width: 1,
           length: 1
         })
-      // Copies the leader delegate's own state, never the quality knobs: the
-      // sprite shows only where the leader shows AND falls back.
-      readonly property var leaderModelNow: mirror.leader !== null && mirror.leader !== undefined && mirror.leader.fishModels[index] !== undefined ? mirror.leader.fishModels[index] : null
       readonly property bool fallback: leaderNode !== null && leaderNode.fallback === true && leaderNode.shown === true
       // Same size as the leader quad (the contain-fit box is the body).
       readonly property real fbLength: mirror.school.budget() * Atlantis.FISH_BODY_ASPECT * variant.height
       Node {
         visible: mirrorRoot.fallback
-        scale: Qt.vector3d(1 / Math.max(0.01, Math.abs(mirrorRoot.scale.x)), 1, 1 / Math.max(0.01, Math.abs(mirrorRoot.scale.z)))
-        // Billboarded for the flipped frame (mirrorSpriteEuler), faded
+        scale: Qt.vector3d(1 / Math.max(0.01, Math.abs(mirrorRoot.scale.x)), 1 / Math.max(0.01, Math.abs(mirrorRoot.scale.y)), 1 / Math.max(0.01, Math.abs(mirrorRoot.scale.z)))
+        // Billboarded for the flipped frame (mirrored normal), faded
         // through the shared sprite materials (mirrorStrength).
         Model {
           source: "#Rectangle"
           pickable: false
           castsShadows: false
           receivesShadows: false
-          eulerRotation: mirror.school.mirrorSpriteEuler
+          eulerRotation: mirror.school.spriteEuler(mirrorRoot.rotation, true)
           scale: Qt.vector3d(mirrorRoot.fbLength / 100, mirrorRoot.fbLength / 100, 1)
           materials: mirror.school.fishSpriteMaterial(mirrorRoot.index)
         }

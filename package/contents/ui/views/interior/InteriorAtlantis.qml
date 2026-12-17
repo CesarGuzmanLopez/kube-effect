@@ -146,8 +146,8 @@ Node {
     mirrorStrength: atlantisBlock.mirrorOpacity
   }
 
-  // Rising edge over the shake gate: a bubble burst from the sand; the mirror
-  // copy shows the leader's burst.
+  // Shake gate (0.4): on the rising edge, relaunch idle bubbles from the
+  // sand. The mirror copy bursts its own pool too.
   readonly property bool disturbed: atlantisBlock.disturbance > 0.4
   onDisturbedChanged: {
     if (atlantisBlock.disturbed) {
@@ -160,9 +160,10 @@ Node {
   readonly property bool simulating: aquarium.simulating
   readonly property bool bubblesOn: atlantisBubbles.bubblesOn
   readonly property bool waterOn: atlantisWater.waterOn
-  readonly property int bubbleCount: atlantisBubbles.nodes.length
+  // Bubble pool size (one node per fixed slot), not a rising count.
+  readonly property int bubblePoolSize: atlantisBubbles.nodes.length
   readonly property bool waterMeshReady: atlantisWater.mesh !== null
-  readonly property bool seabedVisible: atlantisSeabed.visible
+  readonly property bool seabedVisible: atlantisSeabed.seabedOn && atlantisSeabed.mesh !== null
   function tickBubbles(dt) {
     atlantisBubbles.tick(dt);
   }

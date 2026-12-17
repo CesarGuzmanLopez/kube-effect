@@ -96,6 +96,7 @@ QtObject {
   readonly property real unitScale: placed.fitResult.unitScale
   readonly property real fitScale: placed.fitResult.scale
   readonly property var halfExtents: placed.fitResult.halfExtents
+  // Reported only: the front-park turn is already baked into the position.
   readonly property real rotationY: placed.ownsVolume ? 0 : placed.fitResult.rotationY
   readonly property vector3d placement: {
     const p = Fit.positionFor(placed.fitResult, placed.ownsVolume);

@@ -27,14 +27,14 @@ Item {
   property var rootNode: null
   property var parsed: null
   property color tintColor: "#ffffff"
-  // Mirror fade: a mirror copy MULTIPLIES every material's authored opacity
+  // Mirror fade: a mirror copy multiplies every material's authored opacity
   // by mirrorStrength; the original's materials stay untouched.
   property bool mirrorCopy: false
   property real mirrorStrength: 1
   // Authored baseColor per material (first touch), so tint re-applies never
   // compound and the glb factor stays the source of truth.
   property var colorEntries: []
-  // Authored opacity recorded per faded material: the fade multiplies THIS
+  // Authored opacity recorded per faded material: the fade multiplies this
   // value (never compounds). Pairs {mat, opacity}: materials are QObjects,
   // so no string-keyed map.
   property var fadedMaterials: []
@@ -47,7 +47,7 @@ Item {
     fadeTimer.stop();
   }
 
-  // RuntimeLoader leaves baseColor white with a BLANK texture when the glb
+  // RuntimeLoader leaves baseColor white with a blank texture when the glb
   // carries no image: re-apply the authored baseColorFactor (linear -> sRGB)
   // + roughness/metalness, only on texture-less materials.
   function applyMaterialFactors() {
@@ -100,7 +100,7 @@ Item {
   }
 
   // Authored colour record (first touch wins; factors overwrite it because
-  // they ARE the authored colour).
+  // they are the authored colour).
   function setColorEntry(mat, c) {
     for (const e of mats.colorEntries) {
       if (e.mat === mat) {
@@ -129,15 +129,26 @@ Item {
     return e;
   }
 
-  // Walk the loaded subtree and MULTIPLY every Model material's baseColor by
+  // Walk the loaded subtree and multiply every Model material's baseColor by
   // the group tint (flora); the authored factor survives as a hue shift.
   function applyTint() {
     // A QML color is an object: Qt.colorEqual, not a string compare, so
     // white tints skip the full material walk.
     if (Qt.colorEqual(mats.tintColor, "#ffffff")) {
+      mats.restoreTint();
       return;
     }
     mats.tintMaterials(mats.rootNode, [mats.tintColor.r, mats.tintColor.g, mats.tintColor.b]);
+  }
+
+  // Undo the tint: the recorded authored colour returns to every material
+  // (alpha stays the material's current one).
+  function restoreTint() {
+    for (const e of mats.colorEntries) {
+      if (e.mat && e.mat.baseColor !== undefined) {
+        e.mat.baseColor = Qt.rgba(e.color[0], e.color[1], e.color[2], e.mat.baseColor.a);
+      }
+    }
   }
 
   function tintMaterials(object, tint) {
@@ -166,29 +177,35 @@ Item {
     }
   }
 
-  // Scale every material's AUTHORED opacity by mirror strength (mirror
+  // Scale every material's authored opacity by mirror strength (mirror
   // copies only). opacity < 1 blends regardless of alphaMode, so cutout
-  // semantics survive. True once at least one material faded.
+  // semantics survive. Returns the number of faded materials.
   function applyMirrorFade() {
     if (!mats.mirrorCopy) {
-      return false;
+      return 0;
     }
-    return mats.fadeMaterials(mats.rootNode, mats.mirrorStrength) > 0;
+    // Re-target every recorded material: a strength change reaches the ones
+    // a later subtree walk no longer visits.
+    for (const entry of mats.fadedMaterials) {
+      if (entry.mat) {
+        entry.mat.opacity = entry.opacity * mats.mirrorStrength;
+      }
+    }
+    return mats.fadeMaterials(mats.rootNode, mats.mirrorStrength);
   }
 
-  // Fade now if the subtree is ready, else retry on a short timer:
-  // RuntimeLoader populates materials asynchronously after Success.
-  // Stopping mirror-copy restores the authored opacity and stops the timer.
+  // Fade now and retry on a short timer: RuntimeLoader populates materials
+  // asynchronously after Success. Stopping mirror-copy restores the authored
+  // opacity and stops the timer.
   function scheduleFade() {
     if (!mats.mirrorCopy) {
       fadeTimer.stop();
       mats.restoreFade();
       return;
     }
-    if (mats.applyMirrorFade()) {
-      return;
-    }
+    mats.applyMirrorFade();
     fadeTimer.tries = 0;
+    fadeTimer.seen = mats.fadedMaterials.length;
     fadeTimer.restart();
   }
 
@@ -278,19 +295,23 @@ Item {
     return null;
   }
 
-  // Bounded retry for the mirror fade: stops as soon as a material is faded
-  // (normally the first tick after the subtree exists), or after a cap so a
-  // material-less model never spins forever.
+  // Bounded retry for the mirror fade: a pass that discovers no new material
+  // ends it (every material the subtree exposes is faded, not only the
+  // first), or the cap so a material-less model never spins forever.
   Timer {
     id: fadeTimer
     interval: 16
     repeat: true
     property int tries: 0
+    property int seen: 0
     onTriggered: {
       fadeTimer.tries++;
-      if (mats.applyMirrorFade() || fadeTimer.tries >= 200) {
+      mats.applyMirrorFade();
+      const count = mats.fadedMaterials.length;
+      if ((count === fadeTimer.seen && count > 0) || fadeTimer.tries >= 200) {
         fadeTimer.stop();
       }
+      fadeTimer.seen = count;
     }
   }
 }

@@ -33,7 +33,7 @@ function readAccessor(parsed, bin, index, type) {
   }
   // Interleaved views declare byteStride and compressed (meshopt) views carry
   // extensions: read as tightly packed they yield finite garbage (an exploded
-  // mesh) instead of an honest drop, so the channel is refused.
+  // mesh), so the channel is refused.
   if (bv.byteStride !== undefined && bv.byteStride !== components * 4) {
     return null;
   }

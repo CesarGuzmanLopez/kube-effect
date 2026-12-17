@@ -37,7 +37,6 @@ Node {
   // while hidden so no label capture stays alive when DesktopLabels is off,
   // LOD hides it or the face is not drawn.
   property Item labelSource: Rectangle {
-    id: labelRect
     width: Math.max(1, Math.round(labelRoot.labelWidth))
     height: Math.max(1, Math.round(labelRoot.labelHeight))
     radius: height * 0.25
@@ -63,8 +62,6 @@ Node {
   readonly property real depthOffset: labelLayout.depthOffset
 
   Model {
-    id: labelQuad
-
     visible: labelRoot.labelShown
     source: "#Rectangle"
     pickable: false

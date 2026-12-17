@@ -19,7 +19,7 @@ QtObject {
 
   function resyncToState() {
     const camera = resync.cameraController;
-    if (camera === null || camera === undefined) {
+    if (camera == null) {
       return;
     }
     // Unarmed, a resync would jump to the distant radius unseen.
@@ -34,7 +34,7 @@ QtObject {
     }
     if (camera.wallMode) {
       camera.rotation = Quaternion.fromEulerAngles(0, 0, 0);
-      if (camera.wallController !== null && camera.wallController !== undefined) {
+      if (camera.wallController != null) {
         camera.wallController.syncFromDesktop(false);
       }
       camera.radius = camera.closeRadius();

@@ -62,10 +62,10 @@ Item {
   readonly property bool skyBoxImageReady: hull.skyBoxBackground && skyBoxProbe.status === Image.Ready
   readonly property bool videoWanted: hull.backgroundVideo && hull.backgroundVideoSet
   readonly property bool videoReady: videoLoader.status === Loader.Ready
-  // Single source for the loaded item: Loader.Ready survives a transient
-  // null item for one frame, so every reader null-checks videoItem.
+  // Single source for the loaded item: Loader.Ready can still hand a
+  // transient null item, so every reader null-checks videoItem.
   readonly property var videoItem: hull.videoReady && videoLoader.item !== null && videoLoader.item !== undefined ? videoLoader.item : null
-  readonly property bool videoPainted: hull.videoItem !== null && hull.videoItem.frameAvailable === true
+  readonly property bool videoPainted: hull.videoItem !== null && hull.videoItem.hasVideo === true
   readonly property bool videoDomePainted: hull.videoSkyBox && hull.videoPainted
   // Texture.sourceItem takes a QQuickItem; VideoOutput is one, so the dome
   // samples the same output (QtQuick3D refuses it as a light probe).
@@ -77,10 +77,9 @@ Item {
   // Equirect + rotate = 360: the clip reuses the image mapping keys.
   readonly property bool videoSkyBox: hull.videoWanted && hull.equirectMapping && hull.backgroundImageRotate
   // In 360 mode the same VideoOutput feeds the 3D dome through
-  // Texture.sourceItem. Keep it visible/playing in the scene graph (hiding it
-  // with visible:false can stop its paint-node/frame updates and freeze the
-  // dome) but make the 2D copy fully transparent so it never double-paints
-  // behind the View3D. Flip to false to paint the flat layer again.
+  // Texture.sourceItem: keep the item in the scene graph and the 2D copy
+  // transparent, so nothing double-paints behind the View3D. False paints the
+  // flat layer again.
   readonly property bool hideVideo2DInSkybox: true
   // Decoding starts on the first activation; the item stays loaded (paused)
   // once shown, so re-activating resumes the clip instead of rebuilding it.
@@ -227,7 +226,7 @@ Item {
       if (item === null || item === undefined) {
         return;
       }
-      if (item.frameAvailable) { // qmllint disable missing-property
+      if (item.hasVideo) { // qmllint disable missing-property
         return;
       }
       hull.videoWarningShown = true;

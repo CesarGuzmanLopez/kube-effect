@@ -16,7 +16,7 @@ TestCase {
     compare(ViewKeys.actionFor(Qt.Key_Escape, false, false), ViewKeys.Action.Escape);
     compare(ViewKeys.actionFor(Qt.Key_E, false, false), ViewKeys.Action.Expo);
     compare(ViewKeys.actionFor(Qt.Key_E, false, true), ViewKeys.Action.Expo);
-    // Dedicated pre-table keys still work with Ctrl/Alt/Meta modifiers.
+    // Keys with dedicated handlers stay active with Ctrl/Alt/Meta pressed.
     verify(ViewKeys.allowsModifiedKey(Qt.Key_Escape));
     verify(ViewKeys.allowsModifiedKey(Qt.Key_Left));
     verify(ViewKeys.allowsModifiedKey(Qt.Key_Right));

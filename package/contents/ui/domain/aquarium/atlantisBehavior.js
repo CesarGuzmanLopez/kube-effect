@@ -14,7 +14,7 @@ const ATTACK_GAP_MIN = 15;
 const ATTACK_GAP_MAX = 20;
 const ATTACK_DURATION_MIN = 0.6;
 const ATTACK_DURATION_MAX = 1;
-const ATTACK_RANGE_BODIES = 1.2;
+const ATTACK_RANGE_BODIES = 1.5;
 const ATTACK_CHANCE = 0.5;
 // Rest: every 18-40 s a fish may drop to the sand for 4-8 s. The gap re-arms
 // on every attempt, accepted or not, so attempts never pile up.
@@ -169,8 +169,8 @@ function isAttacking(state, now) {
 }
 
 // Attack proximity uses the fish's full length (nose to tail), not the
-// cross-section radius of the no-overlap pass: the 1.2-body window must stay
-// wider than the collision minimum, else a strike never fires.
+// cross-section radius of the no-overlap pass: the window must stay wider
+// than the 1.4-body collision minimum, else a strike never fires.
 function inAttackRange(distance, lengthA, lengthB) {
   const a = Number.isFinite(lengthA) ? lengthA : 0;
   const b = Number.isFinite(lengthB) ? lengthB : 0;
@@ -234,6 +234,8 @@ function tryAttack(state, attackClip, now) {
     return "";
   }
   if (state.rng.next() >= ATTACK_CHANCE) {
+    // Re-arm on a lost flip too, so an attempt never retries every tick.
+    state.nextAttack = now + ATTACK_GAP_MIN + (ATTACK_GAP_MAX - ATTACK_GAP_MIN) * state.rng.next();
     return "";
   }
   state.attackUntil = now + ATTACK_DURATION_MIN + (ATTACK_DURATION_MAX - ATTACK_DURATION_MIN) * state.rng.next();

@@ -52,16 +52,15 @@ import "../../domain/common/geometry/layerGeometry.js" as LayerGeometry
 // window. Front and rear covers keep their own Mask/Blend with alphaCutoff;
 // materialAlphaCutoff is inert here because no caller passes Mask.
 //
-// Depth rule (WindowLayerEdgeSolid, factory on): a blended wall writes no
-// depth by itself, so the background and the far side of the slab showed
-// through and the layer read as a hollow box. depthWrite makes the wall
-// write depth (Material.AlwaysDepthDraw) and it reads as a solid block; off
-// only stops that depth write, so the edge still blends over what is behind
-// it (it does NOT become fully translucent). With the write on, an alpha-0
-// fragment still writes depth, so it can occlude content behind during the
-// rotation. Caveat: depth on a blended surface can reorder quads stacked very
-// close and can hide floor-mirror content, which is why it is a switch and
-// not unconditional.
+// Depth rule (WindowLayerEdgeSolid, factory on): depthWrite makes the wall
+// write depth (Material.AlwaysDepthDraw), so it reads as a solid block and
+// hides the background and the far side of the slab. Off stops only that
+// depth write: the edge still blends over what is behind it and does NOT
+// become fully translucent. With the write on, an alpha-0 fragment still
+// writes depth, so it can occlude content behind during the rotation.
+// Caveat: depth on a blended surface can reorder quads stacked very close
+// and can hide floor-mirror content, which is why it is a switch and not
+// unconditional.
 Model {
   id: wall
 

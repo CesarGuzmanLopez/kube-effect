@@ -1,9 +1,8 @@
-import QtQuick
 import QtTest 1.0
 import "../package/contents/ui/domain/common/geometry/hullGeometry.js" as Hull
 
-// Atlantis footprint geometry: containment predicates, uniform-area sampler
-// and emission corners. Pure JS, no KWin, no scene.
+// Atlantis footprint geometry: face normals, polygon corners, containment and
+// the uniform-area sampler. Pure JS, no KWin, no scene.
 TestCase {
   name: "AtlantisGeometry"
 

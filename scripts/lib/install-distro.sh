@@ -11,7 +11,7 @@ detect_distro() {
   arch | archarm | manjaro | endeavouros | garuda | artix | cachyos) pm=pacman ;;
   debian | ubuntu | linuxmint | pop | neon | kde-neon | kali | zorin | elementary | mx) pm=apt ;;
   fedora | nobara | rhel | rocky | almalinux | centos) pm=dnf ;;
-  opensuse* | suse | sles | tumbleweed | opensuse-slowroll) pm=zypper ;;
+  opensuse* | suse | sles | tumbleweed) pm=zypper ;;
   esac
   if [ -z "$pm" ]; then
     local token

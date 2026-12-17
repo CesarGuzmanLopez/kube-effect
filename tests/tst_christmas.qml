@@ -10,7 +10,8 @@ TestCase {
   name: "Christmas"
 
   function test_plan_counts_floor_and_footprint() {
-    // (seed, inradius, floorY, interiorHeight, trees, gifts, snowman, santa)
+    // (seed, inradius, floorY, interiorHeight, trees, gifts, snowman, santa);
+    // trees includes the central decorated one.
     const plan = Plan.christmasPlan(5, 200, -150, 300, 3, 2, true, false);
     compare(plan.pines.length, 2);
     compare(plan.gifts.length, 2);
@@ -28,12 +29,12 @@ TestCase {
   }
 
   function test_globe_plan_stands_on_the_band() {
-    // The globe caller passes the equatorial band (globeBandY/-Radius), so
-    // the props start half a radius down, not on the south pole.
+    // The globe caller passes the equatorial band and its height: the props
+    // start half a radius down.
     const radius = 200;
-    const floor = -radius / 2;
-    const inradius = Math.sqrt(radius * radius - floor * floor);
-    const plan = Plan.christmasPlan(7, inradius, floor, 2 * radius, 4, 2, true, true);
+    const floor = Globe.globeBandY(radius);
+    const inradius = Globe.globeBandRadius(radius);
+    const plan = Plan.christmasPlan(7, inradius, floor, 2 * Globe.globeBandHalfHeight(radius, 35), 4, 2, true, true);
     compare(plan.floorY, floor);
     verify(plan.central.height > 0 && plan.central.y > floor);
     for (const piece of [plan.central].concat(plan.pines).concat(plan.gifts).concat([plan.snowman, plan.santa])) {
@@ -44,11 +45,10 @@ TestCase {
   }
 
   function test_globe_scene_stays_inside_the_band() {
-    // Interior height on the sphere = the band height, never the ball radius:
-    // the tree (68 % of the column) and the snow ground must stay under the
-    // band edge and inside the ball at the band floor. The ball-sized column
-    // (the bug) leaves the glass at every share. A face wide enough that the
-    // plan's 20 px interior floor never kicks in.
+    // Interior height on the sphere is the band height: the tree (68 % of the
+    // column) and the snow ground stay under the band edge and inside the ball
+    // at the band floor. A face wide enough that the plan's 20 px interior
+    // floor never kicks in.
     const width = 800;
     const shares = [0, 35, 50, 90];
     for (let n = 2; n <= 10; ++n) {
@@ -59,7 +59,7 @@ TestCase {
         const inradius = Globe.globeBandRadius(radius);
         const groundY = floor + 2;
         const plan = Plan.christmasPlan(3, inradius, floor, 2 * halfY, 6, 4, true, true);
-        // Same 68 % budget the plan and ChristmasLights read.
+        // The 68 % budget shared by the plan and ChristmasLights.
         fuzzyCompare(plan.central.height, 0.68 * 2 * halfY, 1e-9);
         const top = plan.central.y + plan.central.height / 2;
         verify(top <= halfY + 1e-6, "tree under the band n=" + n + " share=" + share);
@@ -74,7 +74,7 @@ TestCase {
         }
         // Snow ground disc: rim on the sphere circle at the band floor.
         verify(Math.hypot(inradius, groundY) <= radius + 1e-6, "ground inside the ball n=" + n);
-        // The ball-sized fit this fix removes: 68 % of 2R leaves the band.
+        // A ball-sized column (68 % of 2R) exceeds the band.
         verify(0.68 * 2 * radius > halfY + 1e-6);
       }
     }
@@ -90,7 +90,7 @@ TestCase {
     for (let i = 0; i < 20; ++i) {
       const palette = Lights.bulbPalette(i);
       verify(palette >= 0 && palette < Lights.PALETTE_SIZE);
-      compare(palette, Lights.bulbPalette(i));
+      compare(Lights.bulbPalette(i + Lights.PALETTE_SIZE), palette);
     }
   }
 

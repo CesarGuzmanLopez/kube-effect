@@ -29,7 +29,6 @@ QtObject {
   property var scratchLengths: []
   property var scratchRadii: []
   property var scratchHalfHeights: []
-  property var scratchLiveLengths: []
   property var scratchEligible: []
   property var scratchPoses: []
 
@@ -41,8 +40,7 @@ QtObject {
         position: null,
         velocity: null,
         yaw: 0,
-        pitch: 0,
-        speed: 0
+        pitch: 0
       };
       step.scratchPoses[index] = pose;
     }
@@ -73,13 +71,12 @@ QtObject {
     const fishPool = step.school.fishPool;
     const walls = step.school.volumeWalls();
     const levelY = (walls.yMin + walls.yMax) / 2;
-    const now = Date.now();
-    const dt = Math.min(0.2, Math.max(0.001, Number.isFinite(dtIn) ? dtIn : 1 / 62.5));
+    const dt = Math.min(Swim.SIM_DT_MAX, Math.max(0.001, Number.isFinite(dtIn) ? dtIn : 1 / 62.5));
     step.school.dtLast = dt;
     step.school.dtMax = Math.max(step.school.dtMax, dt);
     step.school.simClock += dt;
     const simNow = step.school.simClock;
-    // Hoisted per step: budget()/inradius() would re-read the walls.
+    // Hoisted per step: budget() would re-read the walls.
     const budget = step.school.budget();
     const inradius = step.school.inradiusFrom(walls);
     const boost = 1 + 1.6 * step.school.disturbance;
@@ -138,7 +135,7 @@ QtObject {
       }
       const pick = Behavior.pickEligible(step.school.breachState, eligible, step.school.breachRate, dt, Swim.frandom);
       if (pick >= 0) {
-        step.schoolPlan.startJump(pick, walls, now);
+        step.schoolPlan.startJump(pick, walls);
       }
     }
     // Fast spin: panic jumps at disturbance * 0.35 per second (dt-scaled),
@@ -149,7 +146,7 @@ QtObject {
       for (let k = 0; k < n; k++) {
         const idx = (start + k) % n;
         if (step.schoolPlan.breachEligible(idx, walls)) {
-          step.schoolPlan.startJump(idx, walls, now);
+          step.schoolPlan.startJump(idx, walls);
           break;
         }
       }
@@ -198,7 +195,6 @@ QtObject {
           restPose.velocity = rv;
           restPose.yaw = fish.yaw;
           restPose.pitch = fish.pitch;
-          restPose.speed = fish.rest.phase === "hold" ? 0 : Math.sqrt(rv.x * rv.x + rv.y * rv.y + rv.z * rv.z);
           continue;
         }
         step.schoolPlan.endRest(fish);
@@ -208,9 +204,6 @@ QtObject {
       // Pre-step snapshot: breachStep flips b.out, so the old value is what
       // tells the Aquarium the crossing happened this tick.
       const breachWasOut = wasBreaching ? fish.breach.out === true : true;
-      const breachMaxY = wasBreaching ? fish.breach.maxY : 0;
-      const breachT0 = wasBreaching ? fish.breach.t0 : 0;
-      const breachEntry = wasBreaching ? fish.breach.logEntry : undefined;
       // Cruise breathing: a slow per-fish sine (period 6-15 s). Speed is
       // never keyed to the clip clock, which wraps into repeated surges.
       const phaseMod = 1 + 0.22 * Math.sin(2 * Math.PI * (simNow / Math.max(4, fish.speedPeriod)) + fish.speedPhase);
@@ -219,10 +212,6 @@ QtObject {
       Swim.step(fish, fishState, walls, levelY, step.school.waterLevel, step.school.fishSpeed * phaseMod * boost * fish.surge, bodies[i], grid, dt, radii[i], halfHeights[i], step.poseFor(i), true);
       if (wasBreaching && !fish.breach) {
         step.splash(fish.position.x, fish.position.z, walls.surfaceY);
-        if (breachEntry !== undefined && breachEntry !== null && breachEntry.dur === 0) {
-          breachEntry.apex = breachMaxY - walls.surfaceY;
-          breachEntry.dur = now / 1000 - breachT0;
-        }
       }
       // A jump resets the yaw history: the landing must not bank on the arc.
       if (wasBreaching || (fish.breach !== null && fish.breach !== undefined)) {
@@ -237,13 +226,8 @@ QtObject {
     // same space (the soft separation alone can be overruled by cohesion).
     Swim.resolveOverlaps(fishState, walls, bodies, radii, halfHeights);
     // Clip rotation + proximity attack (data only, seeded): runs after
-    // integration, so a clip event never touches trajectories. Live lengths
-    // fall back to the budget until model bounds are valid.
-    const liveLengths = step.scratchLiveLengths;
-    liveLengths.length = count;
-    for (let i = 0; i < count; i++) {
-      liveLengths[i] = lengths[i] > 0 ? lengths[i] : budget * 2;
-    }
+    // integration, so a clip event never touches trajectories. lengths holds
+    // the post-fit extents (the sprite estimate before the first bounds).
     for (let i = 0; i < fishState.length; i++) {
       const fish = fishState[i];
       const entry = fishPool[i % fishPool.length];
@@ -252,13 +236,11 @@ QtObject {
       }
       if (Behavior.tickAttackEnd(fish.behavior, simNow)) {
         fish.clipName = fish.behavior.current;
-        fish.clipChanges++;
         clipChanged = true;
       }
       const next = Behavior.tick(fish.behavior, entry.clips, dt, simNow);
       if (next !== "") {
         fish.clipName = next;
-        fish.clipChanges++;
         clipChanged = true;
       }
     }
@@ -279,7 +261,7 @@ QtObject {
           const dy = a.position.y - b.position.y;
           const dz = a.position.z - b.position.z;
           const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-          if (!Behavior.inAttackRange(distance, liveLengths[i], liveLengths[j])) {
+          if (!Behavior.inAttackRange(distance, lengths[i], lengths[j])) {
             continue;
           }
           // Only the faster fish may strike.
@@ -288,7 +270,6 @@ QtObject {
           const attack = Behavior.tryAttack(faster.behavior, pairEntry.attack, simNow);
           if (attack !== "") {
             faster.clipName = attack;
-            faster.attackCount++;
             clipChanged = true;
           }
         }

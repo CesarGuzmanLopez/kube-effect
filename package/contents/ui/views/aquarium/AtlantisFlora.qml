@@ -9,7 +9,7 @@
 
 // A Repeater3D model change recreates every delegate, so the plan stays
 // stable per (solid, seed); a per-delegate Timer spreads the .glb reads. The
-// mirror rebuilds the same plan, no follower.
+// mirror rebuilds the same plan from the seed.
 
 // qmllint: volume is the solid port; the declared base hides its
 // geometry members (the flora pattern).
@@ -37,10 +37,10 @@ Node {
   // Mirror copy inputs: the reflection fades with the floor strength.
   property bool mirrorCopy: false
   property real mirrorStrength: 1
-  // One warning per activation when the model module is missing.
+  // One warning per view lifetime when the model module is missing.
   property bool modelWarned: false
 
-  // Shared failure sink of every flora holder: one message per activation.
+  // Shared failure sink of every flora holder: one message per view lifetime.
   function noteModelFailure(reason) {
     if (atlantisFlora.modelWarned) {
       return;
@@ -48,7 +48,7 @@ Node {
     atlantisFlora.modelWarned = true;
     const text = String(reason);
     if (text.indexOf("Unsupported") >= 0) {
-      console.warn("kube-effect: flora models unavailable: install assimp (optional dependency of qt6-quick3d). Arch \"sudo pacman -S assimp\", Fedora \"sudo dnf install assimp\", Debian/Ubuntu \"sudo apt install libassimp5\", openSUSE \"sudo zypper install libassimp5\". Log in again afterwards; the flora stays hidden until then.");
+      console.warn("kube-effect: flora models unavailable: install assimp (optional dependency of qt6-quick3d). Arch \"sudo pacman -S assimp\", Fedora \"sudo dnf install assimp\", Debian/Ubuntu \"sudo apt install libassimp5\", openSUSE \"sudo zypper install libassimp6\". Log in again afterwards; the flora stays hidden until then.");
     } else {
       console.warn("kube-effect: interior model failed (" + text + "); the flora stays hidden");
     }

@@ -9,9 +9,9 @@ import QtQuick
 // runtime owners passed by ScreenView.
 // qmllint disable unqualified missing-property
 
-// Pointer interaction and focus-loss key release extracted from ScreenView.
-// ScenePointer handles selection/expo/drag semantics; signals forward actions
-// owned by ScreenView.
+// Pointer interaction and focus-loss key release. ScenePointer handles
+// selection/expo/drag semantics; the signals forward actions owned by
+// ScreenView.
 Item {
   id: layer
 

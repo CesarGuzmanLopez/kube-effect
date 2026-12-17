@@ -5,8 +5,9 @@
 */
 
 // Atlantis substrate: relief grid displaced once with seeded value noise
-// (dunes + ripples), edge-smoothed so it never pokes the caps. Flora rests on
-// the sampled local height. Pure JS.
+// (dunes + ripples), edge-smoothed so it never pokes the caps. The flora does
+// not sample this relief: it stands on the flat seabed plane of the interior
+// (AtlantisFlora.qml), so the dunes are a visual layer only. Pure JS.
 
 .import "../common/geometry/layerGeometry.js" as LayerGeometry
 .import "../common/geometry/hullGeometry.js" as Hull

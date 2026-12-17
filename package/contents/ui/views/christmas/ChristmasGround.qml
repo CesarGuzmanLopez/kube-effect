@@ -3,9 +3,8 @@
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 
-// Christmas snow ground: the solid's tank floor mesh (AtlantisWaterMesh.qml)
-// with the CC0 snow texture. The bindings stay live because globeActive
-// arrives after this Loader loads.
+// Christmas snow ground: the tank floor mesh (AtlantisWaterMesh.qml) with the
+// CC0 snow texture.
 
 import QtQuick
 import QtQuick3D
@@ -43,11 +42,9 @@ Node {
     onLoaded: {
       item.bindSolid(ground.volume);
       item.footprint = Qt.binding(() => ground.volume.tankShape);
-      // Must stay bound: globeActive arrives AFTER this Loader loads, and a
-      // one-shot check here leaves the snow ground clipped to the N-gon.
+      // Bound, not set once: globeActive can settle after this Loader loads.
       item.useDisc = Qt.binding(() => ground.volume.globeActive === true || ground.volume.cylinderActive === true);
-      // Same reason: the relief height rides the band radius on the ball and
-      // wallHalfHeight everywhere else.
+      // Same late binding: the band radius on the ball, wallHalfHeight elsewhere.
       item.halfHeight = Qt.binding(() => ground.volume.globeActive === true ? GlobeGeo.globeBandRadius(ground.volume.globeRadius) : ground.volume.wallHalfHeight);
       item.relief = true;
       item.reliefSeed = Qt.binding(() => ground.seed);
@@ -64,9 +61,10 @@ Node {
     materials: PrincipledMaterial {
       lighting: PrincipledMaterial.NoLighting
       cullMode: Material.NoCulling
-      // Opaque snow in the globe; a faint sheet in the reflection.
+      // Opaque snow in the globe; the reflection fades linearly to nothing,
+      // like the seabed.
       alphaMode: ground.fade < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
-      opacity: ground.fade < 1 ? 0.25 + 0.45 * ground.fade : 1
+      opacity: ground.fade
       baseColorMap: Texture {
         source: ground.active && ground.groundOn && ground.groundMesh !== null ? Qt.resolvedUrl("../../../" + Christmas.CHRISTMAS_PROPS.groundTexture) : ""
         scaleU: 2.5

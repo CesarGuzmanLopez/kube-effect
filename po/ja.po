@@ -19,55 +19,6 @@ msgid "General"
 msgstr "一般"
 
 #: package/contents/ui/config.ui
-msgid "Quick presets"
-msgstr "クイックプリセット"
-
-#: package/contents/ui/config.ui
-msgid ""
-"Replaces these keys: shape, face displacement, camera distance, both caps, "
-"background, interior source and floor. Manual values stay stored and return "
-"with None or Custom."
-msgstr ""
-"次のキーを置き換えます: 形状、面の間隔、カメラ距離、両方のキャップ、背景、内"
-"部ソース、床。手動の値は保存されたままで、なしまたはカスタムで戻ります。"
-
-#: package/contents/ui/config.ui
-msgid "None (use my settings)"
-msgstr "なし(自分の設定を使う)"
-
-#: package/contents/ui/config.ui
-msgid "Classic (flat cube, 10 px gap, no interior)"
-msgstr "クラシック(平面キューブ、10 px 間隔、内部なし)"
-
-#: package/contents/ui/config.ui
-msgid "Glued (flat cube, faces touching, aquarium)"
-msgstr "密着(平面キューブ、面を接触、水槽)"
-
-#: package/contents/ui/config.ui
-msgid "Cylinder (isometric drum, aquarium)"
-msgstr "シリンダー(等尺ドラム、水槽)"
-
-#: package/contents/ui/config.ui
-msgid "Atlantis (open drum, no caps, aquarium)"
-msgstr "アトランティス(開放ドラム、キャップなし、水槽)"
-
-#: package/contents/ui/config.ui
-msgid "Snow (globe, caps are the sphere, snow globe)"
-msgstr "雪景(球面キャップの球体、スノードーム)"
-
-#: package/contents/ui/config.ui
-msgid "Custom (use my settings)"
-msgstr "カスタム(自分の設定を使う)"
-
-#: package/contents/ui/config.ui
-msgid "Name of a user preset JSON file in ${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/. It holds the core eight overlay keys Shape, CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, Background, InteriorSource and Floor, plus optional extended keys (Transition, Fisheye, BackgroundSpin, DesktopLabels, DesktopLabelPosition, DesktopLabelSize, DesktopLabelOpacity, UnfoldOnOpen, SnowOverlay, SnowOverlayAmount, ReflectHull, WindowWobble, WindowDragMove, WallMode, DragInertia, WheelRotate, MultiScreen). It wins over the factory preset; a missing or broken file falls back to it and logs one warning. Reading it needs QML_XHR_ALLOW_FILE_READ=1 in the session environment, the same as user .glb models. scripts/kube-preset.sh lists, saves, loads and deletes these files."
-msgstr "${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/ にあるユーザープリセット JSON の名前。8 つのコアオーバーレイキー Shape、CubeFaceDisplacement、DistanceFactor、CapTop、CapBottom、Background、InteriorSource、Floor に加え、任意の拡張キー (Transition、Fisheye、BackgroundSpin、DesktopLabels、DesktopLabelPosition、DesktopLabelSize、DesktopLabelOpacity、UnfoldOnOpen、SnowOverlay、SnowOverlayAmount、ReflectHull、WindowWobble、WindowDragMove、WallMode、DragInertia、WheelRotate、MultiScreen) を含みます。工場プリセットより優先され、ファイルが無いか壊れている場合は工場プリセットに戻り、警告を 1 回記録します。読み込みにはセッション環境の QML_XHR_ALLOW_FILE_READ=1 が必要です (ユーザーの .glb モデルと同じ)。scripts/kube-preset.sh で一覧・保存・読み込み・削除ができます。"
-
-#: package/contents/ui/config.ui
-msgid "User preset file name (empty = none)"
-msgstr "ユーザープリセットのファイル名（空 = なし）"
-
-#: package/contents/ui/config.ui
 msgid "Shape:"
 msgstr "形状:"
 
@@ -187,8 +138,18 @@ msgid "Open/close transition:"
 msgstr "開閉トランジション："
 
 #: package/contents/ui/config.ui
-msgid "How the cube appears and disappears. None: previous behavior. Glide: slide, scale and fade. Fold: faces fold progressively outward. Burn: procedural shader dissolve; falls back to Glide if the shader cannot load. Slide: the whole solid slides in from the side. Zoom: the whole solid scales in from the center."
-msgstr "キューブの表示・非表示方法。なし：従来どおり。スライド：移動・拡大縮小・フェード。折り畳み：各面が外側へ段階的に折れます。バーン：プロシージャルシェーダーで溶解し、シェーダーを読み込めない場合はスライドに戻ります。Slide：ソリッド全体が横からスライドして入ります。Zoom：ソリッド全体が中央から拡大して入ります。"
+msgid ""
+"How the cube appears and disappears. None: previous behavior. Glide: slide, "
+"scale and fade. Fold: faces fold progressively outward. Burn: procedural "
+"shader dissolve; falls back to Glide if the shader cannot load. Slide: the "
+"whole solid slides in from the side. Zoom: the whole solid scales in from "
+"the center."
+msgstr ""
+"キューブの表示・非表示方法。なし：従来どおり。スライド：移動・拡大縮小・"
+"フェード。折り畳み：各面が外側へ段階的に折れます。バーン：プロシージャル"
+"シェーダーで溶解し、シェーダーを読み込めない場合はスライドに戻ります。Slide："
+"ソリッド全体が横からスライドして入ります。Zoom：ソリッド全体が中央から拡大し"
+"て入ります。"
 
 #: package/contents/ui/config.ui
 msgid "None (previous behavior)"
@@ -219,7 +180,9 @@ msgid "Fisheye wide-angle lens"
 msgstr "魚眼広角レンズ"
 
 #: package/contents/ui/config.ui
-msgid "Fisheye wide-angle lens distortion over the rendered desktop view (off = normal)"
+msgid ""
+"Fisheye wide-angle lens distortion over the rendered desktop view (off = "
+"normal)"
 msgstr "描画されたデスクトップビューへの魚眼広角レンズ歪み（オフ = 通常）"
 
 #: package/contents/ui/config.ui
@@ -235,7 +198,10 @@ msgid ""
 "Off draws the cube on every output; on keeps it on the output under the "
 "pointer when activated. Ignored while \"Show on every screen and keep "
 "navigation in sync\" is on."
-msgstr "オフではすべての出力にキューブを描画し、オンでは有効化時にポインターのある出力だけに表示します。「すべての画面に表示してナビゲーションを同期」がオンの間は無視されます。"
+msgstr ""
+"オフではすべての出力にキューブを描画し、オンでは有効化時にポインターのある出"
+"力だけに表示します。「すべての画面に表示してナビゲーションを同期」がオンの間"
+"は無視されます。"
 
 #: package/contents/ui/config.ui
 msgid "Show on every screen and keep navigation in sync"
@@ -246,7 +212,9 @@ msgid ""
 "Show the cube/overview on every output and keep navigation, camera pose and "
 "mode changes in sync. Takes priority over \"Only on the screen with the "
 "pointer\"."
-msgstr "すべての出力にキューブ/ウィンドウ一覧を表示し、ナビゲーション、カメラ姿勢、モード変更を同期します。「ポインターのある画面のみ」より優先されます。"
+msgstr ""
+"すべての出力にキューブ/ウィンドウ一覧を表示し、ナビゲーション、カメラ姿勢、"
+"モード変更を同期します。「ポインターのある画面のみ」より優先されます。"
 
 #: package/contents/ui/config.ui
 msgid "Camera motion"
@@ -304,7 +272,16 @@ msgid ""
 "face in the cube and plain drag moves it in the expo grid. In the 2D wall "
 "layout, left drag pans the grid, arrows or H/J/K/L move the selection, Tab "
 "cycles, Home/End focus the first/last cell, W/S zoom and Enter switches."
-msgstr "左ドラッグで回転、中ドラッグでパン、ホイールでズーム、E でエキスポグリッドを切り替え、O でウィンドウ一覧を開き、矢印または A/D でデスクトップを切り替え、Enter で選択、Esc で閉じます。ウィンドウ一覧では、矢印または H/J/K/L で選択を移動、Tab で循環、Home/End で最初/最後のウィンドウへ、Enter でアクティブ化、O/Esc で閉じます。ウィンドウ移動が有効な場合、立方体では Ctrl+ドラッグでウィンドウを別の面へ、エキスポグリッドでは通常のドラッグで移動します。2D グリッド/壁レイアウトでは左ドラッグでグリッドをパンし、矢印または H/J/K/L で選択を移動、Tab で循環、Home/End で最初/最後のセルへ、W/S でズーム、Enter で切り替えます。"
+msgstr ""
+"左ドラッグで回転、中ドラッグでパン、ホイールでズーム、E でエキスポグリッドを"
+"切り替え、O でウィンドウ一覧を開き、矢印または A/D でデスクトップを切り替え、"
+"Enter で選択、Esc で閉じます。ウィンドウ一覧では、矢印または H/J/K/L で選択を"
+"移動、Tab で循環、Home/End で最初/最後のウィンドウへ、Enter でアクティブ化、"
+"O/Esc で閉じます。ウィンドウ移動が有効な場合、立方体では Ctrl+ドラッグでウィ"
+"ンドウを別の面へ、エキスポグリッドでは通常のドラッグで移動します。2D グリッ"
+"ド/壁レイアウトでは左ドラッグでグリッドをパンし、矢印または H/J/K/L で選択を"
+"移動、Tab で循環、Home/End で最初/最後のセルへ、W/S でズーム、Enter で切り替"
+"えます。"
 
 #: package/contents/ui/config.ui
 msgid "Invert mouse X axis"
@@ -1561,132 +1538,3 @@ msgstr ""
 #: package/contents/ui/main.qml
 msgid "Toggle Kube Effect"
 msgstr "Kube エフェクトの切り替え"
-
-#~ msgid ""
-#~ "Off draws the cube on every output; on keeps it on the output under the "
-#~ "pointer when activated."
-#~ msgstr ""
-#~ "オフではすべての出力にキューブを描画し、オンでは有効化時にポインタのある出"
-#~ "力だけに表示します。"
-
-#~ msgid ""
-#~ "Left drag orbits, middle drag pans, wheel zooms, E toggles the expo grid, "
-#~ "arrows or A/D switch desktops, Enter selects, Esc closes. With move "
-#~ "windows enabled, Ctrl+drag moves a window to another face in the cube and "
-#~ "plain drag moves it in the expo grid. In the 2D wall layout, left drag "
-#~ "pans the grid, arrows or H/J/K/L move the selection, Tab cycles, Home/End "
-#~ "focus the first/last cell, W/S zoom and Enter switches."
-#~ msgstr ""
-#~ "左ドラッグで回転、中ドラッグでパン、ホイールでズーム、E でエキスポグリッド"
-#~ "を切り替え、矢印または A/D でデスクトップを切り替え、Enter で選択、Esc で"
-#~ "閉じます。ウィンドウ移動が有効な場合、立方体では Ctrl+ドラッグでウィンドウ"
-#~ "を別の面へ、エキスポグリッドでは通常のドラッグで移動します。2D グリッド/壁"
-#~ "レイアウトでは左ドラッグでグリッドをパンし、矢印または H/J/K/L で選択を移"
-#~ "動、Tab で循環、Home/End で最初/最後のセルへ、W/S でズーム、Enter で切り替"
-#~ "えます。"
-
-#~ msgid ""
-#~ "Polygon (3+): separates the faces; negative overlaps them, and with 1-2 "
-#~ "desktops it does not apply. Cylinder, Globe and Star: real space between "
-#~ "desktops along the surface (the drum with its 3-position 1-2 layout, the "
-#~ "desktop bands and both star layouts); negative = 0. The caps still close "
-#~ "over the gap."
-#~ msgstr ""
-#~ "ポリゴン (3+) : 面を分離します。負の値は面を重ね、デスクトップが 1〜2 個の"
-#~ "ときは適用されません。シリンダー、グローブ、スター : 表面に沿ったデスク"
-#~ "トップ間の実際の間隔 (3 ポジションの 1〜2 ドラム、デスクトップの帯、スター"
-#~ "の両レイアウト) です。負の値 = 0。キャップは間隔の上を引き続き塞ぎます。"
-
-#~ msgid ""
-#~ "Left drag orbits, middle drag pans, wheel zooms, E toggles the expo grid, "
-#~ "arrows or A/D switch desktops, Enter selects, Esc closes. With move "
-#~ "windows enabled, Ctrl+drag moves a window to another face in the cube and "
-#~ "plain drag moves it in the expo grid."
-#~ msgstr ""
-#~ "左ドラッグで回転、中ドラッグでパン、ホイールでズーム、E でエキスポグリッド"
-#~ "を切り替え、矢印または A/D でデスクトップを切り替え、Enter で選択、Esc で"
-#~ "閉じます。ウィンドウ移動が有効なとき、立方体では Ctrl+ドラッグでウィンドウ"
-#~ "を別の面へ、エキスポでは通常のドラッグで移動できます。"
-
-#~ msgid ""
-#~ "On: each wheel notch rotates to the next or previous face. Off (factory): "
-#~ "the wheel zooms."
-#~ msgstr ""
-#~ "有効：ホイールの1ノッチごとに次または前の面へ回転します。無効（既定）：ホ"
-#~ "イールでズームします。"
-
-#~ msgid ""
-#~ "Left drag orbits, middle drag pans, wheel zooms, E toggles the expo grid, "
-#~ "arrows or A/D switch desktops, Enter selects, Esc closes. With window "
-#~ "layers and Ctrl-drag move enabled, Ctrl+drag moves a layered window to "
-#~ "another face."
-#~ msgstr ""
-#~ "左ドラッグで回転、中ドラッグでパン、ホイールでズーム、E でエキスポグリッド"
-#~ "を切り替え、矢印または A/D でデスクトップを切り替え、Enter で選択、Esc で"
-#~ "閉じます。ウィンドウレイヤーと Ctrl ドラッグ移動が有効なとき、Ctrl ドラッ"
-#~ "グでレイヤー化されたウィンドウを別の面へ移動できます。"
-
-#~ msgid "Ctrl+drag a layered window to another face"
-#~ msgstr "Ctrl+ドラッグでレイヤーウィンドウを別の面へ"
-
-#~ msgid ""
-#~ "Requires window layers. Hold Ctrl and drag a layered window onto another "
-#~ "face to move it to that desktop; the target face glows while hovered. "
-#~ "Plain drag still orbits the camera and clicks still select faces."
-#~ msgstr ""
-#~ "ウィンドウレイヤーが必要です。Ctrl を押したままレイヤーウィンドウを別の面"
-#~ "へドラッグすると、そのデスクトップへ移動します。ホバー中の対象面は光りま"
-#~ "す。通常のドラッグはカメラ回転、クリックは面選択のままです。"
-
-#~ msgid "Show desktop labels"
-#~ msgstr "デスクトップラベルを表示"
-
-#~ msgid "Preset"
-#~ msgstr "プリセット"
-
-#~ msgid "Geometry"
-#~ msgstr "ジオメトリ"
-
-#~ msgid "Motion"
-#~ msgstr "モーション"
-
-#~ msgid "Quality"
-#~ msgstr "品質"
-
-#~ msgid "Activation"
-#~ msgstr "起動"
-
-#~ msgid "Open by unfolding the faces into a flat wall."
-#~ msgstr "開くときに面を平らな壁のよう展開します。"
-
-#~ msgid "Background spin (turns per 10 s):"
-#~ msgstr "背景の回転（10 秒あたりの回転数）："
-
-#~ msgid "Background rotation in turns per 10 s; 0 disables it."
-#~ msgstr "背景を 10 秒あたり何回転させるか。0 で無効。"
-
-#~ msgid "Reflect the HDRI on the floor"
-#~ msgstr "床に HDRI を反射"
-
-#~ msgid ""
-#~ "Fake exterior environment reflection on the floor, faces and caps (no "
-#~ "render-to-texture); uses the background light probe, so it needs an image "
-#~ "background."
-#~ msgstr ""
-#~ "床・面・キャップに偽の外部環境反射を追加（レンダー・トゥ・テクスチャな"
-#~ "し）。背景のライトプローブを使うため、画像背景が必要です。"
-
-#~ msgid ""
-#~ "Draws falling snow over the cube and background for any interior source; "
-#~ "the amount is reduced at low quality."
-#~ msgstr ""
-#~ "任意のインテリアソースでキューブと背景の上に降雪を描画します。低品質では量"
-#~ "が減ります。"
-
-#~ msgid "Snow overlay amount:"
-#~ msgstr "雪のオーバーレイ量："
-
-#~ msgid ""
-#~ "Number of snowflakes on screen (16-400), reduced for small screens and "
-#~ "low quality."
-#~ msgstr "画面上の雪片の数（16-400）。小さい画面や低品質では減ります。"

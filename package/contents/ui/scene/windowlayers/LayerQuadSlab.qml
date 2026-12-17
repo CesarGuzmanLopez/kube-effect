@@ -4,8 +4,8 @@
 */
 
 // Window slab geometry of one LayerQuad: the flat front cover, the bent
-// patch front cover and rim, and the four folded SlabWall edges. Extracted so
-// LayerQuad keeps only placement, capture state and material selection.
+// patch front cover and rim, and the four folded SlabWall edges. LayerQuad
+// keeps placement, capture state and material selection.
 
 import QtQuick
 import QtQuick3D

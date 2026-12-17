@@ -7,8 +7,8 @@
 // Cube.faceMesh, with source "" because custom geometry needs it. Zero-sized
 // Item root: a Loader only loads Item-based components.
 
-// Helpers imported ONLY here: Cube loads this through a Loader, so a missing
-// module fails the Loader alone and the faces keep the flat #Rectangle.
+// Helpers imported ONLY here: CubeMeshBank loads this through a Loader, so a
+// missing module fails the Loader alone and the faces keep the flat #Rectangle.
 
 // arcGeometry.js contract: arc length exactly W or the texture compresses;
 // UVs u = s/W, v = t/H from the bottom-left, radial normals, CCW from
@@ -28,7 +28,7 @@ Item {
   width: 0
   height: 0
 
-  // Bound by Cube.qml through the Loader.
+  // Bound by CubeMeshBank through the Loader.
   property real faceWidth: 1
   property real faceHeight: 1
   property real radius: 0

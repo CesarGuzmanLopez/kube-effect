@@ -13,10 +13,9 @@ import "../../domain/common/constants/core.js" as Constants
 // qmllint: effect.* and the required solid's members resolve dynamically.
 // qmllint disable missing-property unqualified
 
-// Camera orbit: properties/formulas live in CameraControllerCore; this file
-// wires the input/key/idle/inertia helpers, wall controller, open-pose/resync
-// helpers, state machine and Behaviors. Each extracted helper keeps its own
-// clock and calls back into this controller's public wrappers.
+// Camera orbit: properties and formulas live in CameraControllerCore; this
+// file wires the input helpers, wall controller, open-pose/resync helpers,
+// state machine and Behaviors. Each helper keeps its own clock.
 CameraControllerCore {
   id: root
 
@@ -109,7 +108,7 @@ CameraControllerCore {
   Component.onCompleted: {
     // Capture the stock camera FOV before applying Fisheye so off is an exact
     // identity even if a future Qt changes PerspectiveCamera's default.
-    const stockFov = Number(root.viewCamera !== null && root.viewCamera !== undefined ? root.viewCamera.fieldOfView : NaN);
+    const stockFov = Number(root.viewCamera != null ? root.viewCamera.fieldOfView : NaN);
     if (Number.isFinite(stockFov) && stockFov > 1 && stockFov < 179) {
       root.baseFieldOfView = stockFov;
     }
@@ -273,7 +272,7 @@ CameraControllerCore {
     }
   ]
 
-  // The drift writes a target every 200 ms and would restart the easing: it
+  // The drift writes a target every frame and would restart the easing: it
   // snaps while idleDriving, every other move keeps the Behavior.
   Behavior on rotation {
     enabled: !root.busy && !root.instantSnap && !root.idleDriving && !root.keyDriving && !root.inertiaDriving && !root.applyingShared

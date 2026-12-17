@@ -58,8 +58,8 @@ Item {
   }
 
   // Read model bytes async. file:// needs QML_XHR_ALLOW_FILE_READ=1 in the
-  // PROCESS environment (KWin does not set it, QML cannot). A blocked send()
-  // never leaves OPENED (no DONE, no error), so readWatchdog catches it.
+  // process environment: KWin does not set it and QML cannot. A blocked
+  // send() never leaves OPENED (no DONE, no error), so readWatchdog catches it.
   function startRead() {
     // Static-pose holders never read bytes (mirror copies, static decor).
     if (!reader.playback) {
@@ -115,7 +115,10 @@ Item {
     reader.activeRequest = null;
     const buffer = request.response;
     if (!buffer || typeof buffer.byteLength !== "number" || buffer.byteLength === 0) {
-      reader.warnGate();
+      // DONE with no bytes is a file or HTTP problem, not the env gate: a
+      // blocked read never leaves OPENED (readWatchdog catches it).
+      const status = request.status;
+      reader.warnStatic(status > 0 ? "glTF read failed with HTTP " + status + "; the model stays static" : "glTF read returned no data (missing file or unreadable path); the model stays static");
       return;
     }
     // Size cap: an oversized .glb never reaches the parser (the model
@@ -153,9 +156,8 @@ Item {
     }
   }
 
-  // Static-model warn, once per file (the warned flag, shared with the
-  // loader-error warn): about the FILE, distinct from the gate warn about
-  // the environment.
+  // Static-model warn about the file, once per file: the warned flag is
+  // shared with the loader-error warn and distinct from the environment gate.
   function warnStatic(message) {
     if (!reader.warned) {
       reader.warned = true;
@@ -178,7 +180,7 @@ Item {
     } else if (text.indexOf("Unsupported") >= 0) {
       // "Unsupported" on every .glb is the assimp case: qt6-quick3d
       // lists assimp as optional and Qt rejects all models without it.
-      console.warn("kube-effect: interior model failed (Unsupported): Qt cannot read any .glb. Install the assimp library (optional dependency of qt6-quick3d): Arch \"sudo pacman -S assimp\", Fedora \"sudo dnf install assimp\", Debian/Ubuntu \"sudo apt install libassimp5\", openSUSE \"sudo zypper install libassimp5\". Then log in again; the interior stays empty until then.");
+      console.warn("kube-effect: interior model failed (Unsupported): Qt cannot read any .glb. Install the assimp library (optional dependency of qt6-quick3d): Arch \"sudo pacman -S assimp\", Fedora \"sudo dnf install assimp\", Debian/Ubuntu \"sudo apt install libassimp5\", openSUSE \"sudo zypper install libassimp6\". Then log in again; the interior stays empty until then.");
     } else {
       console.warn("kube-effect: interior model failed (" + text + "); the interior stays empty");
     }

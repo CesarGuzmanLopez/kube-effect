@@ -9,11 +9,11 @@ import QtQuick
 import "../../domain/common/expoNav.js" as ExpoNav
 import "../../domain/common/keys.js" as ViewKeys
 
-// Expo focus and keyboard navigation extracted from ScreenView. focusIndex is
-// the face index highlighted in the grid (-1 outside expo); navigation uses
-// the face count and the expo grid columns/rows exposed by Cube. Switching
-// desktops and leaving expo are emitted so ScreenView keeps the effect/workspace
-// ownership (no effect.configuration read here).
+// Expo focus and keyboard navigation for one ScreenView. focusIndex is the
+// face index highlighted in the grid (-1 outside expo); navigation uses the
+// face count and the expo grid columns/rows exposed by Cube. Switching
+// desktops and leaving expo are emitted so ScreenView keeps the
+// effect/workspace ownership (no effect.configuration read here).
 QtObject {
   id: controller
 

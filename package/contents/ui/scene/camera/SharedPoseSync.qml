@@ -31,9 +31,6 @@ Item {
     const camera = sync.cameraController;
     const euler = camera.rotation.toEulerAngles();
     sync.applying = true;
-    if (!shared.hasPose) {
-      shared.hasPose = true;
-    }
     if (!sync.near(shared.yaw, euler.y)) {
       shared.yaw = euler.y;
     }
@@ -48,6 +45,10 @@ Item {
     }
     if (!sync.near(shared.panY, camera.panY)) {
       shared.panY = camera.panY;
+    }
+    // hasPose last: listeners read the pose when it flips.
+    if (!shared.hasPose) {
+      shared.hasPose = true;
     }
     sync.applying = false;
   }
@@ -101,11 +102,16 @@ Item {
     if (!camera.wallMode || shared.wallSelectedIndex < 0) {
       return;
     }
-    if (shared.wallSelectedIndex === camera.wallSelectedIndex && sync.near(shared.wallTargetX, camera.wallTargetX) && sync.near(shared.wallTargetY, camera.wallTargetY)) {
+    // The shared target is world px measured on the leader's output: resolve
+    // the cell centre on this output so different face sizes agree.
+    const point = camera.wallController != null ? camera.wallController.positionOf(shared.wallSelectedIndex) : null;
+    const x = point != null ? point.x : shared.wallTargetX;
+    const y = point != null ? point.y : shared.wallTargetY;
+    if (shared.wallSelectedIndex === camera.wallSelectedIndex && sync.near(x, camera.wallTargetX) && sync.near(y, camera.wallTargetY)) {
       return;
     }
     sync.applying = true;
-    camera.sharedPoseApplierRef.applyWall(shared.wallSelectedIndex, shared.wallTargetX, shared.wallTargetY);
+    camera.sharedPoseApplierRef.applyWall(shared.wallSelectedIndex, x, y);
     sync.applying = false;
   }
 

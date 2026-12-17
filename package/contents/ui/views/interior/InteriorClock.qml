@@ -4,8 +4,7 @@
 */
 
 // Interior clock and debug dump: one clock drives swim, glTF clips, bubbles,
-// water and snow; hidden screens and distant LOD freeze or stride it. The
-// overlay sample resets the HUD text only while debug is on.
+// water and snow; hidden screens and distant LOD freeze or stride it.
 
 import QtQuick
 import QtQuick3D
@@ -81,12 +80,16 @@ Node {
     const stride = level >= 2 ? 2 : 1;
     const aquarium = clock.aquarium;
     const atlantis = clock.atlantis;
+    // Same guard as animatedWork: a clock without its scene blocks idles.
+    if (aquarium === null || aquarium === undefined || atlantis === null || atlantis === undefined) {
+      return;
+    }
     const swimEvery = (aquarium.fishCount > 12 ? 2 : 1) * stride;
     if (p % swimEvery === 0 && aquarium.simulating) {
       aquarium.step(rdt * swimEvery);
     }
-    // A stride-skip tick skips the clip loop too: no joint write on a skipped
-    // swim pass.
+    // A stride-skip pass skips the clip loop too: no joint write on a
+    // skipped LOD pass.
     const skipClips = stride > 1 && p % stride !== 0;
     if (!skipClips) {
       const models = aquarium.fishModels;
@@ -96,10 +99,11 @@ Node {
           m.tick(rdt * stride);
         }
       }
-    }
-    const branch = clock.branch;
-    if (branch !== null && branch !== undefined && branch.loaderItem !== null && branch.loaderItem.playback) {
-      branch.loaderItem.tick(rdt);
+      // The model clip rides the same stride gate as the fish clips.
+      const branch = clock.branch;
+      if (branch !== null && branch !== undefined && branch.loaderItem !== null && branch.loaderItem.playback) {
+        branch.loaderItem.tick(rdt * stride);
+      }
     }
     const bubbleEvery = level >= 1 ? 4 : 3;
     const waterEvery = level >= 1 ? 4 : 2;
@@ -141,7 +145,7 @@ Node {
           parked++;
         }
       }
-      clock.debugAquariumText = "fish=" + aq.fishState.length + " parked=" + parked + " spread=" + (Math.sqrt((vx + vz) / (2 * n)) / Math.max(1, clock.wallRadius)).toFixed(2) + " dt=" + aq.dtLast.toFixed(3) + "/" + aq.dtMax.toFixed(3) + " water=" + (atlantis.waterOn ? 1 : 0) + " mesh=" + (atlantis.waterMeshReady ? 1 : 0) + " sand=" + (atlantis.seabedVisible ? 1 : 0) + " bub=" + atlantis.bubbleCount + "/" + aq.fishModels.length + " d=" + clock.disturbance.toFixed(2);
+      clock.debugAquariumText = "fish=" + aq.fishState.length + " parked=" + parked + " spread=" + (Math.sqrt((vx + vz) / (2 * n)) / Math.max(1, clock.wallRadius)).toFixed(2) + " dt=" + aq.dtLast.toFixed(3) + "/" + aq.dtMax.toFixed(3) + " water=" + (atlantis.waterOn ? 1 : 0) + " mesh=" + (atlantis.waterMeshReady ? 1 : 0) + " sand=" + (atlantis.seabedVisible ? 1 : 0) + " bub=" + atlantis.bubblePoolSize + "/" + aq.fishModels.length + " d=" + clock.disturbance.toFixed(2);
     }
   }
   Timer {

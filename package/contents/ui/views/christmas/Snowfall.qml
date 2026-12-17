@@ -19,7 +19,6 @@ import QtQuick3D
 import "../../domain/christmas/snowfall.js" as Snow
 import "../../domain/common/lod.js" as Lod
 import "../../scene/cube"
-import "../../domain/interior/globeGeometry.js" as GlobeGeo
 
 Node {
   id: snow
@@ -33,18 +32,19 @@ Node {
   // the exact Snow.flakeCount(density) count.
   property bool lowQuality: false
 
-  // On the globe snow falls in the equatorial band (globeGeometry.js owns its
-  // floor and radius); other shapes keep the whole interior column.
-  readonly property bool sphere: snow.volume.globeActive === true
-  // Interior half height: the band edge on the sphere. Only the flat shapes
-  // read it (the sphere uses the band floor and its mirror for topY), but it
-  // stays one notion of the interior column for every shape.
-  readonly property real halfY: snow.sphere ? GlobeGeo.globeBandHalfHeight(snow.volume.globeRadius, snow.volume.globeCapShare) : snow.volume.wallHalfHeight
-  // Horizontal extent: the tank footprint (Cube.tankShape), so flakes spawn on
-  // the same inset disc as the snow ground instead of on the band mesh.
+  // Interior geometry, owned by ChristmasScene: the equatorial band on the
+  // ball, the cap plane on every other solid (one computation for the globe).
+  required property bool sphere
+  required property real halfY
+  required property real floorY
+  // Horizontal extent: the tank footprint on the ball, the interior wall
+  // elsewhere. Not the scene's band radius: the tank disc is inset a hair.
   readonly property real inradius: snow.sphere ? snow.volume.tankShape.radius : snow.volume.wallRadius
-  readonly property real floorY: snow.sphere ? GlobeGeo.globeBandY(snow.volume.globeRadius) + 6 : -snow.halfY + 6
-  readonly property real topY: snow.sphere ? -GlobeGeo.globeBandY(snow.volume.globeRadius) - 10 : snow.halfY - 10
+  // Snow rests a hair above the floor plane; the column tops out under the
+  // band edge on the ball (the band is symmetric about the equator) and under
+  // the cap elsewhere.
+  readonly property real snowFloorY: snow.floorY + 6
+  readonly property real topY: snow.sphere ? -snow.floorY - 10 : snow.halfY - 10
   readonly property int flakeCount: Lod.snowCountFor(Snow.flakeCount(snow.density), snow.volume.faceSize.width, snow.volume.faceSize.height, snow.lowQuality)
 
   // Flake data (plain numbers) and the live nodes.
@@ -53,14 +53,17 @@ Node {
   property var draw: null
   // Settled cap, 0..1: grows with landing flakes, melts slowly.
   property real settled: 0
+  // The cap is a square: its corners sit at side/sqrt(2) from the middle, so
+  // the side stops at sqrt(2) times the tank radius and never pierces the
+  // glass (cheap bound; the glass at the band floor is a hair wider).
+  readonly property real capSide: Math.SQRT2 * snow.inradius
   // Mirror fade: the reflection is a faint copy, not a second opaque globe.
   property real mirrorStrength: 1
   readonly property real fade: Math.max(0, Math.min(1, snow.mirrorStrength))
 
   onActiveChanged: snow.rebuild()
   onSeedChanged: snow.rebuild()
-  onDensityChanged: snow.rebuild()
-  onLowQualityChanged: snow.rebuild()
+  // flakeCount already folds density, LowQuality and the face size.
   onFlakeCountChanged: snow.rebuild()
   Component.onCompleted: snow.rebuild()
 
@@ -73,7 +76,7 @@ Node {
       return;
     }
     snow.draw = Snow.lcg(snow.seed);
-    snow.flakeState = Snow.makeState(snow.seed, snow.flakeCount, snow.inradius, snow.topY, snow.floorY);
+    snow.flakeState = Snow.makeState(snow.seed, snow.flakeCount, snow.inradius, snow.topY, snow.snowFloorY);
     snow.settled = 0;
   }
 
@@ -101,7 +104,7 @@ Node {
     if (state.length === 0) {
       return;
     }
-    const r = Snow.step(state, dt, snow.disturbance, snow.inradius, snow.topY, snow.floorY, snow.draw);
+    const r = Snow.step(state, dt, snow.disturbance, snow.inradius, snow.topY, snow.snowFloorY, snow.draw);
     // Cap share = resting flakes of the pool.
     snow.settled = state.length > 0 ? r.resting / state.length : 0;
     for (let i = 0; i < state.length; ++i) {
@@ -167,8 +170,8 @@ Node {
     source: "#Rectangle"
     eulerRotation: Qt.vector3d(-90, 0, 0)
     // The cap rises by the settled share, building a pile.
-    position: Qt.vector3d(0, snow.floorY + 1 + 8 * snow.settled, 0)
-    scale: Qt.vector3d(snow.inradius * 1.9 / 100, snow.inradius * 1.9 / 100, 1)
+    position: Qt.vector3d(0, snow.snowFloorY + 1 + 8 * snow.settled, 0)
+    scale: Qt.vector3d(snow.capSide / 100, snow.capSide / 100, 1)
     pickable: false
     materials: PrincipledMaterial {
       lighting: PrincipledMaterial.NoLighting

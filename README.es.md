@@ -18,7 +18,7 @@ escritorios usan el fondo de KDE `fondo-1.jpg`.
 | ![Casco cilíndrico](docs/screenshots/03-cylinder-aquarium-hd.jpg)<br>Forma cilindro | ![Baja calidad](docs/screenshots/04-polygon-aquarium-low.jpg)<br>LowQuality: peces sprite, sin .glb |
 | ![Bola de nieve](docs/screenshots/05-christmas-hd.jpg)<br>Escena navideña en alta calidad | ![Bola de nieve baja calidad](docs/screenshots/06-christmas-low.jpg)<br>Atrezo procedural |
 | ![Tapas](docs/screenshots/07-christmas-hd-caps.jpg)<br>Tapas con degradado | ![Tapas y tapete](docs/screenshots/08-solid-caps.jpg)<br>Sin interior, tapete de suelo |
-| ![Toro](docs/screenshots/09-torus.jpg)<br>Preset toro | ![Zorro](docs/screenshots/10-fox-model.jpg)<br>Modelo de zorro incluido |
+| ![Toro](docs/screenshots/09-torus.jpg)<br>Interior toro | ![Zorro](docs/screenshots/10-fox-model.jpg)<br>Modelo de zorro incluido |
 | ![Pez payaso](docs/screenshots/11-clownfish-model.jpg)<br>Pez payaso incluido | ![Melatonina](docs/screenshots/12-melatonin-model.jpg)<br>Melatonina incluida |
 | ![Imagen 2D](docs/screenshots/13-image-2d.jpg)<br>Billboard de imagen | ![Imagen en tapa](docs/screenshots/14-caps-image.jpg)<br>Imagen en la tapa superior |
 | ![Sin suelo](docs/screenshots/15-no-floor.jpg)<br>Reflejo apagado | ![Sin agua](docs/screenshots/16-no-water.jpg)<br>Agua y burbujas apagadas |
@@ -133,7 +133,7 @@ lo activaste, y un clic en otra lo cierra.
 ## Ajustes
 
 *Preferencias del sistema → Efectos del escritorio → Kube Effect*: 6 pestañas,
-113 ajustes, 6 idiomas.
+131 ajustes, 6 idiomas.
 
 | Pestaña | Qué ajustas |
 |---|---|
@@ -161,13 +161,6 @@ gira (semitransparencia al girar activa).
   .glb/.gltf/.obj. Solo .glb anima (elige el índice del clip). Los archivos
   del usuario necesitan `QML_XHR_ALLOW_FILE_READ=1`; el KCM muestra el
   comando en *Avanzado*.
-- **Tus presets**: un archivo JSON con las ocho claves de overlay (forma, gap,
-  zoom, tapas, fondo, interior, suelo) en
-  `~/.local/share/kwin/effects/kube-effect/presets/`. Pon su nombre en
-  *General → Preset*: gana sobre los presets de fábrica y tus valores
-  manuales, y si falta o está roto registra un aviso y usa el de fábrica.
-  Para leerlo hace falta `QML_XHR_ALLOW_FILE_READ=1` (igual que los modelos
-  propios); `scripts/kube-preset.sh` guarda, carga y borra estos archivos.
 - **Imagen 2D en el interior**: Billboard mira a la cámara; Rigid queda fija
   en el marco.
 - **Tapas**: cada lado tiene su propio fondo (color, degradado o su propia

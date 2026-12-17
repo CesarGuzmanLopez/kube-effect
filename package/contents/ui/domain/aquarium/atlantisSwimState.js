@@ -16,6 +16,11 @@ const MIN_SPEED = 1.15;
 
 const MAX_SPEED = 2.0;
 
+// Shared dt cap (s) of the swim, rest and breach integrators: stride ticks
+// reach 66-132 ms and a tighter clamp would stretch the motion; the cap only
+// guards a suspended compositor.
+const SIM_DT_MAX = 0.2;
+
 const PERCEPTION_RADIUS = 140;
 
 const MIN_DISTANCE = 30;
@@ -33,6 +38,9 @@ const BANK_LIMIT = 18;
 
 // 1/s blend of the velocity toward the desired direction.
 const STEER_RATE = 2.6;
+
+// 1/s blend of the pitch toward its desired angle.
+const PITCH_RATE = 2.0;
 
 // Behaviour weights (unit directions, so these are the only magnitudes).
 const SEP_WEIGHT = 1.6;

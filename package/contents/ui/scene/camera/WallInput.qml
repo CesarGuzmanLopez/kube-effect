@@ -18,6 +18,26 @@ QtObject {
   signal switchRequested
   signal jumpRequested(int index)
 
+  // A MultiScreen follower mirrors the leader: wall navigation keys must not
+  // move its selection, target or zoom locally.
+  function changesWallLocally(action) {
+    switch (action) {
+    case ViewKeys.WallAction.Left:
+    case ViewKeys.WallAction.Right:
+    case ViewKeys.WallAction.Up:
+    case ViewKeys.WallAction.Down:
+    case ViewKeys.WallAction.ZoomIn:
+    case ViewKeys.WallAction.ZoomOut:
+    case ViewKeys.WallAction.Next:
+    case ViewKeys.WallAction.Prev:
+    case ViewKeys.WallAction.First:
+    case ViewKeys.WallAction.Last:
+      return true;
+    default:
+      return false;
+    }
+  }
+
   function handlePress(key, shift, autoRepeat) {
     if (input.cameraController == null) {
       return false;
@@ -25,6 +45,9 @@ QtObject {
     const action = ViewKeys.wallActionFor(key, shift, autoRepeat);
     if (action === ViewKeys.WallAction.None) {
       return false;
+    }
+    if (input.cameraController.followShared && input.changesWallLocally(action)) {
+      return true;
     }
     switch (action) {
     case ViewKeys.WallAction.Escape:

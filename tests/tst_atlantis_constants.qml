@@ -16,8 +16,7 @@ TestCase {
   }
 
   function test_volume_gate_and_resolvers() {
-    // Cube.volumeClosed is the single source: the sheet and the 1-2 desktop
-    // star answer false, every closed solid true.
+    // Volume gate: only a strict true passes.
     compare(Atlantis.atlantisVolumeOk(true), true);
     compare(Atlantis.atlantisVolumeOk(false), false);
     compare(Atlantis.atlantisVolumeOk(undefined), false);
@@ -31,7 +30,7 @@ TestCase {
   }
 
   function test_wave_knob_defaults() {
-    // Factory defaults mirror main.xml (wave amplitude 15, wave speed 0.65).
+    // Factory defaults: wave amplitude 15, wave speed 0.65.
     compare(Atlantis.DEFAULT_ATLANTIS_WAVE_AMPLITUDE, 15);
     compare(Atlantis.atlantisWaveAmplitude(undefined), 15);
     compare(Atlantis.atlantisWaveAmplitude(null), 15);

@@ -29,7 +29,7 @@ Node {
   required property VolumePort volume
 
   property bool waterOn: false
-  property int waterLevel: 60
+  property int waterLevel: 80
   property int waterOpacity: 45
   property real mirrorStrength: 1
 
@@ -110,8 +110,16 @@ Node {
 
   // Driven by the aquarium's single clock (30 Hz phase): advances the vertex
   // shader clock and the two scrolling tile layers only; vertices and normals
-  // are never rebuilt per tick. The sheet stays level (no slosh).
+  // are never rebuilt per tick. The sheet stays level (no slosh). A missing or
+  // garbage dt is ignored, and a poisoned clock restarts from 0, so a NaN
+  // never reaches the shader uniforms.
   function tickWater(dt) {
+    if (!Number.isFinite(dt) || dt <= 0) {
+      return;
+    }
+    if (!Number.isFinite(atlantisWater.waveTime)) {
+      atlantisWater.waveTime = 0;
+    }
     const h = Math.min(0.10, Math.max(0.001, dt));
     atlantisWater.waveTime += h;
     waterTexture.positionU = (waterTexture.positionU + h * 0.010) % 1;
@@ -184,7 +192,6 @@ Node {
 
   // Fine specular layer: same geometry, finer scale, opposite scroll.
   Model {
-    id: sparkleSheet
     visible: waterSheet.visible
     geometry: atlantisWater.mesh
     position: Qt.vector3d(0, atlantisWater.sheetY + 0.6, 0)
@@ -193,7 +200,7 @@ Node {
       colorMap: TextureInput {
         texture: Texture {
           id: sparkleTexture
-          source: Qt.resolvedUrl("../../../backgrounds/water-sparkle.png")
+          source: atlantisWater.waterOn ? Qt.resolvedUrl("../../../backgrounds/water-sparkle.png") : ""
           scaleU: 2.3
           scaleV: 2.3
           minFilter: Texture.Linear

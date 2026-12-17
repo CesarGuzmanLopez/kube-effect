@@ -14,7 +14,6 @@
 import QtQuick
 import QtQuick3D
 
-import "../../domain/common/constants/core.js" as Constants
 import "../../scene/cube"
 import "../../domain/interior/globeGeometry.js" as GlobeGeo
 
@@ -61,7 +60,6 @@ Node {
       item.halfHeight = Qt.binding(() => atlantisSeabed.volume.globeActive === true ? GlobeGeo.globeBandRadius(atlantisSeabed.volume.globeRadius) : atlantisSeabed.volume.wallHalfHeight);
       item.relief = true;
       item.reliefSeed = Qt.binding(() => atlantisSeabed.reliefSeed);
-      item.segments = Qt.binding(() => Constants.CYLINDER_SEGMENTS);
     }
     onStatusChanged: {
       if (status === Loader.Error && !atlantisSeabed.meshWarned) {
@@ -75,13 +73,11 @@ Node {
   // The footprint sheet: just above the bottom plane (band floor on the
   // globe) so it never z-fights with the cap.
   Model {
-    id: seabedSheet
     visible: atlantisSeabed.seabedOn && atlantisSeabed.mesh !== null
     geometry: atlantisSeabed.mesh
     position: Qt.vector3d(0, atlantisSeabed.planeY, 0)
     pickable: false
     materials: PrincipledMaterial {
-      id: seabedMaterial
       lighting: PrincipledMaterial.NoLighting
       cullMode: Material.NoCulling
       // Tileable sand (CC0, Poly Haven); scaled 2.5x per footprint so the
@@ -96,11 +92,11 @@ Node {
         generateMipmaps: true
       }
       roughness: 0.9
-      // Blend only while fading (the leader stays Opaque): the mirrored ground
-      // keeps a floor at the mirror's own strength instead of reading as
-      // floating plants.
+      // Blend only while fading (the leader stays Opaque): the mirrored
+      // ground follows the mirror strength down to 0 instead of keeping a
+      // floor, so it never reads as floating plants.
       alphaMode: atlantisSeabed.mirrorStrength < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
-      opacity: atlantisSeabed.mirrorStrength < 1 ? Math.min(1, 0.45 + 0.55 * atlantisSeabed.mirrorStrength) : 1.0
+      opacity: atlantisSeabed.mirrorStrength < 1 ? atlantisSeabed.mirrorStrength : 1.0
     }
   }
 }

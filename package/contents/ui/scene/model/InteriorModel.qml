@@ -3,7 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 
-// User-file model holder: the ONLY QtQuick3D.AssetUtils import, behind
+// User-file model holder: the only QtQuick3D.AssetUtils import, behind
 // Interior.qml's Loader (a missing module degrades just this holder). Root
 // is a zero-size Item; the pivot joins the scene via Object3D.parent.
 
@@ -21,13 +21,13 @@ Item {
   width: 0
   height: 0
 
-  // Scene node this model decorates (the Interior block).
+  // Scene node this model decorates (the Interior block). Object3D.parent is
+  // a scene-graph link, not ownership: the RuntimeLoader stays a QObject child
+  // of this holder, so holder destruction tears the subtree down.
   // === Inputs: scene, file, fit, pose, spin, tint, mirror ===
   property Node sceneParent: null
   // Shared failure sink: one message per activation, not per holder.
   property var warningSink: null
-  // Qt owns the loaded subtree: the loader is a QObject child, so holder
-  // destruction tears it down (Object3D.parent is a scene-graph link).
   // Filtered local file (Constants.modelSource output).
   property url modelFile: ""
   // Target post-fit height in px: 60 % of the inner height times ModelScale.
@@ -58,11 +58,11 @@ Item {
       reader.startRead();
     }
   }
-  // Submarine group tint (flora): MULTIPLIES the loaded materials' baseColor
+  // Submarine group tint (flora): multiplies the loaded materials' baseColor
   // (authored factor included); white leaves the colours untouched.
   property color tintColor: "#ffffff"
   onTintColorChanged: materials.applyTint()
-  // Mirror fade: a mirror copy MULTIPLIES every material's authored
+  // Mirror fade: a mirror copy multiplies every material's authored
   // opacity by mirrorStrength (FloorMirror feeds the live strength); the
   // original's materials stay untouched.
   property bool mirrorCopy: false
@@ -89,55 +89,40 @@ Item {
   // Start the clip at this fraction of its duration (0..1): a school of the
   // same species must not flap in lockstep.
   property real phaseOffset: 0
-  // --- Parse/playback state (helpers) ---
-  property alias parsed: reader.parsed
-  property alias pairs: anim.pairs
-  property alias slerpScratch: anim.slerpScratch
-  property alias duration: anim.duration
-  property alias clock: anim.clock
-  property alias restPoses: anim.restPoses
-  property alias activeRequest: reader.activeRequest
-  property alias gateWarned: reader.gateWarned
-  property alias warned: reader.warned
-  property alias colorEntries: materials.colorEntries
-  property alias fadedMaterials: materials.fadedMaterials
-  property alias clipResolved: anim.clipResolved
-  property alias clipWarned: anim.clipWarned
-  // Live pair count, for diagnostics.
+  // Live pair count: InteriorClock ticks the playback while it is positive.
   readonly property int pairCount: anim.pairCount
   // One-line clip/pose summary for the DebugOverlay HUD.
   readonly property string debugSummary: "clip=" + (holder.clipName.length > 0 ? holder.clipName : "-") + " idx=" + anim.clipResolved + " pairs=" + anim.pairs.length + " gain=" + holder.motionGain.toFixed(2) + " play=" + (holder.playback ? 1 : 0) + " file=" + String(holder.modelFile).split("/").pop()
 
-  // RuntimeLoader bounds exist only after the first render: an invalid
-  // size keeps the node invisible (no half-scaled model flashing).
-  // QQuick3DBounds3 exposes minimum/maximum; size and center derive from them.
+  // RuntimeLoader bounds exist only after the first render: an invalid size
+  // keeps the node hidden. QQuick3DBounds3 exposes minimum/maximum; size and
+  // center derive from them.
   // --- Bounds + contain-fit (read-only geometry) ---
   readonly property vector3d boundsSize: Qt.vector3d(loader.bounds.maximum.x - loader.bounds.minimum.x, loader.bounds.maximum.y - loader.bounds.minimum.y, loader.bounds.maximum.z - loader.bounds.minimum.z)
   readonly property vector3d boundsCenter: Qt.vector3d((loader.bounds.maximum.x + loader.bounds.minimum.x) * 0.5, (loader.bounds.maximum.y + loader.bounds.minimum.y) * 0.5, (loader.bounds.maximum.z + loader.bounds.minimum.z) * 0.5)
   readonly property bool boundsValid: loader.status === RuntimeLoader.Success && boundsSize.y > 0 && holder.fitHeight > 0
-  // The holder failed INSIDE (assimp missing, undecodable file): the outer
-  // QML Loader reached Ready long before, so callers read THIS flag to
-  // paint their stand-in (the failure handler owns the journal line).
+  // The holder failed inside (missing assimp, undecodable file): the outer
+  // Loader is already Ready, so callers read this flag to paint their
+  // stand-in. The failure handler logs the journal line.
   readonly property bool modelFailed: loader.status === RuntimeLoader.Error
-  // Contain-fit on ALL three axes (interiorGeometry.js): the largest uniform
-  // scale keeping the bounds inside the height budget AND the width/depth
-  // limits, so a long model never overflows the inner volume.
+  // Contain-fit on all three axes (interiorGeometry.js): the largest uniform
+  // scale keeping the bounds inside the height budget and the width/depth
+  // limits, so a long model stays inside the inner volume.
   readonly property real fitScale: boundsValid ? InteriorGeometry.containFitScale(boundsSize.x, boundsSize.y, boundsSize.z, holder.fitWidth, holder.fitHeight, holder.fitDepth) : 0
-  // Bounds need a non-degenerate render to exist: a zero scale collapses the
-  // geometry and bounds stay empty forever, so the pre-fit scale is 1.
+  // A zero scale collapses the geometry and bounds stay empty: the pre-fit
+  // scale is 1.
   readonly property real renderScale: boundsValid ? fitScale : 1
   // Post-fit extents (px): Interior subtracts them from the anchor inset.
-  // yExtent is the SCALED height, not fitHeight: a width/depth-capped model
-  // is shorter than the height budget.
+  // yExtent is the scaled height, not fitHeight: a width/depth-capped model is
+  // shorter than the height budget.
   readonly property real xExtent: boundsValid ? fitScale * boundsSize.x : 0
   readonly property real yExtent: boundsValid ? fitScale * boundsSize.y : 0
   readonly property real zExtent: boundsValid ? fitScale * boundsSize.z : 0
 
   // Live floor strength (KCM FloorIOR): reapply the fade on the loaded
-  // subtree; strength 1 restores the authored opacity exactly.
+  // subtree; strength 1 restores the authored opacity.
   onMirrorStrengthChanged: materials.scheduleFade()
-  // A holder that turns mirror copy mid-life (binding re-evaluation) fades
-  // too; turning it OFF restores the authored opacity and stops the retry.
+  // Turning mirror copy off restores the authored opacity and stops the retry.
   onMirrorCopyChanged: materials.scheduleFade()
 
   // --- Helpers: async read/parse, clip playback, materials ---
@@ -185,9 +170,9 @@ Item {
     if (materials.fadedMaterials.length > 0) {
       materials.restoreFade();
     }
-    // A fresh holder (nothing parsed, no pairs, no faded material) has
-    // nothing to undo: skipping the reset keeps its declared bindings intact
-    // and silences the "Overwriting binding" warnings at creation.
+    // A fresh holder has nothing to undo: skipping the reset keeps its
+    // declared bindings and avoids the "Overwriting binding" warnings at
+    // creation.
     if (reader.parsed !== null || anim.pairs.length > 0) {
       anim.stopPlayback();
       reader.clearParse();
@@ -200,9 +185,9 @@ Item {
     reader.discardRequest();
     materials.clearEntries();
   }
-  // RuntimeLoader can reach Success before the Connections below is wired:
-  // without this fallback the bytes are never read. runReady is idempotent
-  // (a duplicate startRead aborts and the cache answers).
+  // RuntimeLoader may reach Success before the Connections below is wired:
+  // runReady covers both paths and is idempotent (a duplicate startRead
+  // aborts and the cache answers).
   function runReady() {
     reader.startRead();
     materials.scheduleFade();
@@ -235,7 +220,6 @@ Item {
 
   // --- Scene nodes: pivot, spin, loader ---
   Node {
-    id: pivot
     // Object3D.parent: scene parent, independent of the QObject parent.
     parent: holder.sceneParent
     visible: holder.boundsValid

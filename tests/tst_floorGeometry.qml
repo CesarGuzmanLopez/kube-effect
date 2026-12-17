@@ -16,11 +16,11 @@ TestCase {
   name: "FloorGeometry"
 
   readonly property real faceWidth: 1600
-  readonly property real faceHeight: 900
   readonly property real halfHeight: 450
   readonly property var sizes: [100, 150, 300, 600]
   readonly property var distances: [0, 1, 120, 500]
 
+  // Radius of the 6-face drum, also the 6-desktop globe.
   function drumRadius(width) {
     return 6 * width / (2 * Math.PI);
   }
@@ -73,7 +73,7 @@ TestCase {
       footprint: { wallRadius: drum, faceWidth: faceWidth, cylinderActive: true, globeActive: false, starFolded: false, sheet: false },
       expected: drum,
       wallHalfHeight: halfHeight,
-      cap: Cap.capDrumGeometry(drum, faceWidth, 3, Constants.CYLINDER_SEGMENTS, halfHeight),
+      cap: Cap.capDrumGeometry(drum, faceWidth, 6, Constants.CYLINDER_SEGMENTS, halfHeight),
       star: null
     });
     // Globe: disc on the ball, whose equator is the cap ring radius; the real
@@ -83,7 +83,7 @@ TestCase {
       footprint: { wallRadius: drum, faceWidth: faceWidth, cylinderActive: false, globeActive: true, starFolded: false, sheet: false },
       expected: drum,
       wallHalfHeight: drum,
-      cap: Globe.globeCapGeometry(drum, globeCapHalf, faceWidth, 4, Globe.globeSegU(4), 4, true),
+      cap: Globe.globeCapGeometry(drum, globeCapHalf, faceWidth, 6, Globe.globeSegU(6), 4, true),
       star: null
     });
     // Folded star: the gear lid spans the fold ring outer radius.

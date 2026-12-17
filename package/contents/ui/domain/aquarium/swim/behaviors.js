@@ -27,7 +27,7 @@ function wallRepulsion(fish, walls, body, out, radius, weight) {
     const hx = finiteOr(walls.halfX) === null ? 100 : walls.halfX;
     const hz = finiteOr(walls.halfZ) === null ? 100 : walls.halfZ;
     // Per-axis band: a fish hugging one wall turns off that axis only, never
-    // both (the min of the slacks used to fire the side walls too).
+    // both.
     const slackX = 1 - Math.abs(x) / hx;
     const slackZ = 1 - Math.abs(z) / hz;
     if (slackX <= 0.15) {
@@ -63,10 +63,14 @@ function wallRepulsion(fish, walls, body, out, radius, weight) {
 // Returns module scratch: the caller must CONSUME it before the next fish.
 const tangentScratch = Qt.vector3d(0, 0, 0);
 
+// Weight of the last tangentialSteer result (the ramp inside the wall band).
+let tangentStrength = 0;
+
 function tangentialSteer(fish, walls) {
   tangentScratch.x = 0;
   tangentScratch.y = 0;
   tangentScratch.z = 0;
+  tangentStrength = 0;
   if (walls.halfX !== undefined || walls.cylinder === true) {
     return tangentScratch;
   }
@@ -100,13 +104,14 @@ function tangentialSteer(fish, walls) {
   const sp = Math.sqrt(fish.velocity.x * fish.velocity.x + fish.velocity.z * fish.velocity.z) || 1;
   tangentScratch.x = tx / tl * sp * k;
   tangentScratch.z = tz / tl * sp * k;
+  tangentStrength = k;
   return tangentScratch;
 }
 
 function tangentBehaviour(fish, walls, out, weight) {
   const t = tangentialSteer(fish, walls);
   const w = finiteOr(weight) === null ? State.TANGENT_WEIGHT : weight;
-  Helpers.addNormalized(out, t.x, 0, t.z, w);
+  Helpers.addNormalized(out, t.x, 0, t.z, w * tangentStrength);
 }
 
 // Vertical envelope: soft repulsion off the surface and the floor, plus a mild
@@ -134,11 +139,10 @@ function verticalEnvelope(fish, walls, body, out) {
 
 // Fill a caller-owned pose object: Aquarium.step reuses one per fish and reads
 // it in the same tick.
-function poseInto(pose, fish, speed) {
+function poseInto(pose, fish) {
   pose.position = fish.position;
   pose.velocity = fish.velocity;
   pose.yaw = fish.yaw;
   pose.pitch = fish.pitch;
-  pose.speed = speed;
   return pose;
 }

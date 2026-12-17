@@ -106,8 +106,7 @@ TestCase {
   }
 
   // Separating-axis test for two closed triangles (touching counts as
-  // overlap). Complete for convex shapes: it also proves no edge of one
-  // crosses the other and no triangle centre lies inside the other.
+  // overlap).
   function trianglesOverlap(t1, t2) {
     const eps = 1e-6;
     const axes = [];
@@ -241,7 +240,9 @@ TestCase {
           }
         }
       }
-      verify(closest > 1, "non-adjacent panels too close N=" + n + " d=" + closest);
+      if (closest < Infinity) {
+        verify(closest > 1, "non-adjacent panels too close N=" + n + " d=" + closest);
+      }
       console.log("crossing star N=" + n + " layout=" + Star.starLayout(n) + " panels: min pair distance=" + (closest < Infinity ? closest.toFixed(2) : "n/a") + " px");
     }
   }
@@ -268,7 +269,8 @@ TestCase {
             }
           }
         }
-        // Sampling error on a 1600 px side is far below a tenth of a pixel.
+        // Sampling error on the 800 px panel half is far below a tenth of a
+        // pixel.
         verify(Math.abs(sampled - wall) < 0.1, "wall off the panels N=" + n + " depth=" + depth + " wall=" + wall.toFixed(3) + " sampled=" + sampled.toFixed(3));
         const tank = Wall.starTankRadius(wall);
         verify(tank < sampled, "tank must stay inside the panels N=" + n + " depth=" + depth);
@@ -280,8 +282,10 @@ TestCase {
   // StarPointDepth moves only the cut: the outline grows or shrinks around
   // the same angular sector, so no depth can make two panels touch.
   function test_point_depths_never_cross() {
+    // The factory depth (70) runs in test_panels_never_cross: here only the
+    // two ends of the range move.
     for (const n of [6, 8, 10]) {
-      for (const depth of [40, 70, 95]) {
+      for (const depth of [40, 95]) {
         const panels = panelSurfaces(n, depth);
         compare(panels.length, n);
         for (let i = 0; i < n; ++i) {

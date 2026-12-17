@@ -4,9 +4,7 @@
 */
 
 // Mirror copy of the interior: same volume port, raw inputs and live spin
-// angle as the real Interior, under the floor's mirror strength. Extracted
-// from FloorMirror so the floor reflection stays small and the leader/mirror
-// wiring is explicit.
+// angle as the real Interior, under the floor's mirror strength.
 
 import QtQuick
 
@@ -52,13 +50,11 @@ Interior {
   // The copy's aquarium follows the original's transforms (one Boids
   // simulation, no second .glb read).
   atlantisSwimSource: mirrorOn ? interiorSource.aquariumBlock : null
-  // Hidden outputs run no swim clock here either.
+  // Hidden outputs run no swim clock.
   screenVisible: mirrorOn && screenOn
-  // Own bubbles/water clock (the leader's gate would freeze it), stopped in
-  // far states; one LOD step coarser than the leader because the mat fades it.
-  // Gate on the LEADER's level: detailLevel above includes lodBias, so
-  // testing interiorMirror.detailLevel < 2 would stop the copy at the
-  // leader's medium state (the default distant view) and kill the mirror.
+  // Own bubbles/water clock, stopped in far states; one LOD step coarser than
+  // the leader because the mat fades it. The sceneActive gate below reads the
+  // leader's detailLevel: the copy's own level already includes lodBias.
   lodBias: 1
   sceneActive: mirrorOn && interiorSource.sceneActive && interiorSource.detailLevel < 2
   openSettled: interiorSource.openSettled
@@ -70,7 +66,8 @@ Interior {
   colorRaw: interiorSource.colorRaw
   lightYawRaw: interiorSource.lightYawRaw
   lightPitchRaw: interiorSource.lightPitchRaw
-  // Quality is a leader decision; the copy never answers the schema default.
+  // Quality comes from the leader; the copy never falls back to the schema
+  // default.
   lowQualityRaw: interiorSource.lowQualityRaw
   atlantisFishOnRaw: interiorSource.atlantisFishOnRaw
   atlantisFishCountRaw: interiorSource.atlantisFishCountRaw

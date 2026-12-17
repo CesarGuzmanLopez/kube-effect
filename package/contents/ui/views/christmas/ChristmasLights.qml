@@ -19,7 +19,6 @@ import QtQuick3D
 import "../../domain/christmas/lights.js" as Lights
 import "../../scene/cube"
 import "../../domain/christmas/garlandPlan.js" as Garland
-import "../../domain/interior/globeGeometry.js" as GlobeGeo
 
 Node {
   id: garland
@@ -35,25 +34,28 @@ Node {
   readonly property int garlandBulbs: 24
   readonly property int cableSegments: 12
   readonly property int bulbCount: garland.helixBulbs + garland.garlandBulbs
-  // Globe: the string hangs in the equatorial band (globeGeometry.js owns its
-  // floor and radius); every other shape uses the interior wall.
-  readonly property bool sphere: garland.volume.globeActive === true
-  // Interior half height: the band edge on the sphere (the tree budget must
-  // stay under the glass), the cap plane everywhere else.
-  readonly property real halfY: garland.sphere ? GlobeGeo.globeBandHalfHeight(garland.volume.globeRadius, garland.volume.globeCapShare) : garland.volume.wallHalfHeight
-  readonly property real floorY: garland.sphere ? GlobeGeo.globeBandY(garland.volume.globeRadius) : -garland.halfY
-  // Rim radius: the tank footprint (Cube.tankShape), the SAME inset disc the
-  // snow ground draws, so the garland never crosses the band mesh.
+  // Interior geometry, owned by ChristmasScene: the equatorial band on the
+  // ball, the cap plane on every other solid (one computation for the globe).
+  required property bool sphere
+  required property real halfY
+  required property real floorY
+  // Rim radius: the tank disc on the ball (a hair inside the band radius),
+  // the interior wall elsewhere.
   readonly property real floorRadius: garland.sphere ? garland.volume.tankShape.radius : garland.volume.wallRadius
   // Tree height budget: matches christmasPlan.js (68 % of the interior).
   readonly property real treeHeight: 2 * garland.halfY * 0.68
+  // Widest tree half width: the central model is fitted to 90 % of its
+  // height in width (ChristmasScene), so the string stays outside 45 %.
+  readonly property real treeHalfWidth: garland.treeHeight * 0.45
   readonly property real poleHeight: garland.halfY * 0.62
   readonly property real sag: garland.halfY * 0.12
+  // Bulb hang under the cable; the cable keeps this much above the floor.
+  readonly property real bulbDrop: 0.6
   // Rim corners: the tank footprint's 2N outline on both star layouts (the
   // SAME polygon the snow ground draws), a polygon's vertices, or a fine ring
   // on the drum and the ball (no corners, and a coarse chord crosses the tree).
   readonly property var rimCorners: Garland.rimCorners(garland.volume.cylinderActive === true || garland.sphere, garland.floorRadius, garland.rimInset, garland.volume.geometryCount, garland.volume.wallRadius, garland.volume.faceAzimuth(0), garland.volume.tankShape.star)
-  // Two garlands on a 3+ desktop polygon (opposite rims), one on a drum.
+  // Two garlands on a rim with 4+ corners (opposite rims), one with 2-3.
   readonly property int rowCount: garland.rimCorners.length >= 4 ? 2 : garland.rimCorners.length >= 2 ? 1 : 0
   // Pulled in from the wall so the poles stand inside the volume.
   readonly property real rimInset: 0.90
@@ -102,10 +104,10 @@ Node {
     return Lights.bulbPalette(index);
   }
 
-  // Helix bulb in scene coordinates: the radius follows the cone, widest at
-  // the base and narrowing to the tip.
+  // Helix bulb in scene coordinates: the radius follows the cone but stays
+  // outside the tree's fitted half width.
   function helixPos(index) {
-    const p = Garland.helixPos(index, garland.helixBulbs, garland.treeHeight, garland.floorY);
+    const p = Garland.helixPos(index, garland.helixBulbs, garland.treeHeight, garland.floorY, garland.treeHalfWidth);
     return Qt.vector3d(p.x, p.y, p.z);
   }
 
@@ -122,11 +124,12 @@ Node {
   function rowYaw(row) {
     return Garland.rowYaw(row, garland.rimCorners, garland.rowCount, garland.rimInset);
   }
-  function rowTop(row) {
+  function rowTop() {
     return Garland.rowTop(garland.floorY, garland.poleHeight);
   }
+  // The cable never dips below the floor, so the hanging bulbs stay above it.
   function cableY(tt) {
-    return Garland.cableY(tt, garland.rowTop(0), garland.sag);
+    return Math.max(garland.floorY + garland.bulbDrop, Garland.cableY(tt, garland.rowTop(), garland.sag));
   }
 
   // The helix around the tree.
@@ -203,7 +206,7 @@ Node {
           receivesShadows: false
           readonly property real tt: garland.bulbsPerRow <= 1 ? 0.5 : index / (garland.bulbsPerRow - 1)
           readonly property int slot: garland.helixBulbs + rowRoot.index * garland.bulbsPerRow + index
-          position: Qt.vector3d(-rowRoot.half + 2 * rowRoot.half * tt, garland.cableY(tt) - 0.6, 0)
+          position: Qt.vector3d(-rowRoot.half + 2 * rowRoot.half * tt, garland.cableY(tt) - garland.bulbDrop, 0)
           scale: Qt.vector3d(0.20, 0.20, 0.20)
           readonly property int paletteSlot: garland.bulbPalette(slot)
           materials: garland.bulbOn(slot) ? garland.litMats[paletteSlot] : garland.dimMats[paletteSlot]

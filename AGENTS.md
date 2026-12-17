@@ -93,11 +93,9 @@ Dos trampas que cuestan una hora:
 5f. límite de líneas: tope duro 790 por fichero; >400 pasa como aviso y debe
    justificarse (responsabilidad única).
 5g. `check-config-flow.py`: toda entry de `main.xml` se referencia en
-   `package/contents/ui` (sin `config.ui`/`modelBytes`), los 45 inputs raw de
-   `Interior.qml` se propagan por `Cube`/`ScreenCube`/`FloorMirrorInterior` y
-   los `USER_PRESET_*` de `presets.js` casan con `CORE_KEYS`/`OPTIONAL_KEYS`
-   del helper y con `main.xml`.
-6. `bash -n` de `install.sh`, `qml-cache.sh`, `kube-preset.sh`,
+   `package/contents/ui` (sin `config.ui`/`modelBytes`) y los 45 inputs raw de
+   `Interior.qml` se propagan por `Cube`/`ScreenCube`/`FloorMirrorInterior`.
+6. `bash -n` de `install.sh`, `qml-cache.sh`,
    `kwin-nested-test.sh` y de TODOS los `.sh` de `scripts/lib/`.
 7. store-only: `package/` solo QML/JS/XML/UI/JSON + `.mo` + assets
    binarios declarados + shaders `.vert`/`.frag` solo bajo cualquier carpeta
@@ -280,8 +278,8 @@ token.
 | `package/contents/assets/christmas/` | props de la bola de nieve (`XMAS_DIR`/`CHRISTMAS_PROPS` en `christmasConstants.js`) |
 | `package/contents/assets/README.js` | el contrato del layout de assets (qué carpeta lee cada consumidor); `scripts/gen-model-bytes.py` vuelca los clips a `modelBytes.js` (fachada) + `modelBytes/chunk_NN.js` |
 | `package/contents/locale/<lang>/LC_MESSAGES/*.mo` | catálogos generados, 6 idiomas |
-| `scripts/` | `install.sh` (con bootstrap pipeado), `verify.sh`, `qml-cache.sh`, `kube-preset.sh`, arnés, visor, generadores y gates python (`check-*.py`, `hunt-free-vars.py`) |
-| `scripts/lib/` | librerías de install (`install-*.sh`), verify (`verify-*.sh`), arnés (`kwin-nested-*.sh`), preset (`kube-preset-helper.py`) y helpers de gates (`schema_*.py`, `free_vars_*.py`, `modelbytes_emit.py`) |
+| `scripts/` | `install.sh` (con bootstrap pipeado), `verify.sh`, `qml-cache.sh`, arnés, visor, generadores y gates python (`check-*.py`, `hunt-free-vars.py`) |
+| `scripts/lib/` | librerías de install (`install-*.sh`), verify (`verify-*.sh`), arnés (`kwin-nested-*.sh`) y helpers de gates (`schema_*.py`, `free_vars_*.py`, `modelbytes_emit.py`) |
 | `tests/` | `qmltestrunner` (lógica pura) |
 | `tools/kwin-stub/` | stub de lint de `org.kde.kwin` (no viaja en `package/`) |
 | `po/` | fuentes de traducción |
@@ -329,7 +327,6 @@ existentes nunca se mueven):
 | `BackgroundGradientRotation` | Fixed=0, FollowCube=1, FollowCubeInverse=2 | Fixed |
 | `InteriorSource` | Off=0, Model=1, Image=2, Shape=3, Atlantis=4, Christmas=5 | Atlantis |
 | `ModelExample` | None=0, Melatonin=1, Clownfish=2, Fox=3 | Fox |
-| `Preset` | None=0, Classic=1, Glued=2, Cylinder=3, Atlantis=4, Snow=5, Custom=6 | None |
 | `InteriorObject` | Off=0, Torus=1 | Off |
 | `InteriorImageFacing` | Billboard=0, Rigid=1 | Billboard |
 | `InteriorFrame` | Solid=0, View=1, Fixed=2 | Solid |
@@ -402,8 +399,7 @@ nombres/orden/índices y un solo juego de resolvers alimenta ambos lados.
   quad copia la losa completa (frontal, trasera, paredes y rim), rim y
   paredes con el mismo interruptor y compartiendo la misma captura; el rim
   bent del espejo no lleva tinte (la pared plana sí conserva el 0.55). No
-  entra en presets ni en el JSON de usuario; el escritorio (CubeFace) no
-  lleva losa.
+  es configurable; el escritorio (CubeFace) no lleva losa.
 - **Globo**: radio R = N(W+g)/2π (con 1 escritorio el gap se ignora, R =
   W/2π); una banda por escritorio; el anillo polar es continuo y cierra sobre
   las rendijas; la ALTURA del interior es la de la banda
@@ -451,19 +447,6 @@ nombres/orden/índices y un solo juego de resolvers alimenta ambos lados.
   interior lo reciben como `volume`); `domain/interior/fit.js` (`fitInto`)
   es el único acomodo de fuentes (fit, halfExtents, posición, rotationY y
   imageFitSize).
-- **Presets**: precedencia clave a clave usuario → fábrica → manual.
-  `PresetName` lee un JSON en
-  `${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/<nombre>.json`
-  con las 8 claves núcleo obligatorias del overlay (Shape,
-  CubeFaceDisplacement, DistanceFactor, CapTop, CapBottom, Background,
-  InteriorSource, Floor) y cualquier subconjunto de 17 claves extendidas
-  opcionales (Transition, Fisheye, BackgroundSpin, DesktopLabels,
-  DesktopLabelPosition, DesktopLabelSize, DesktopLabelOpacity, UnfoldOnOpen,
-  SnowOverlay, SnowOverlayAmount, ReflectHull, WindowWobble, WindowDragMove,
-  WallMode, DragInertia, WheelRotate, MultiScreen).
-  `scripts/kube-preset.sh` gestiona estos archivos (list/show/save/load/delete):
-  `save` guarda las 25 claves (8 núcleo + 17 extendidas) y `load` valida que
-  las 8 núcleo estén presentes.
 - **Calidad**: `LowQuality=false` de fábrica; la variante efectiva es
   `lowQualityEffective(requested, modelFailed)`. Un fallo de carga vuelca a
   sprite/simple un turno de bucle después (un Loader no borra su propio
@@ -569,7 +552,7 @@ controlador.
   libassimp6`.
 - **glTF de terceros**: meshopt, KTX2 y rotaciones normalizadas no los lee
   `gltfAnimation.js` (solo float32): re-decodificar antes de incluir.
-- **XHR file://**: modelos de usuario y presets necesitan
+- **XHR file://**: modelos de usuario necesitan
   `QML_XHR_ALLOW_FILE_READ=1`; el instalador ya crea
   `~/.config/environment.d/kube-effect.conf` (solo hace falta re-login si se
   instaló desde Tienda, que no lo crea); los incluidos no lo necesitan (viajan

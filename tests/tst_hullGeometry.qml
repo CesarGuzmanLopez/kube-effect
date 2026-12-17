@@ -17,8 +17,7 @@ TestCase {
 
   function test_sampling_corners_bounds_and_front_angles() {
     const walls = {sides: 4, apothem: 10, azimuth0: 0};
-    let calls = 0;
-    const point = Hull.samplePoint(walls, () => ++calls === 1 ? 0.5 : 0.5, 0);
+    const point = Hull.samplePoint(walls, () => 0.5, 0);
     verify(Hull.insideWalls(point.x, point.z, walls, 0));
     compare(Hull.polygonCorners(2, 10, 0, false, 0), []);
     compare(Hull.polygonCorners(4, 10, 0, false, 0).length, 4);

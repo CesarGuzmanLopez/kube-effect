@@ -54,10 +54,8 @@ TestCase {
   function test_tank_disc_never_leaves_the_wall_of_any_shape() {
     const polygon = Volume.volumeWalls(solid(false), 80, 0);
     compare(polygon.apothem, 350);
-    verify(polygon.apothem <= 350);
     const cylinder = Volume.volumeWalls(solid(true), 80, 0);
     compare(cylinder.radius, 300);
-    verify(cylinder.radius <= 300);
     const globeSolid = {
       globeActive: true,
       globeRadius: 200,
@@ -71,8 +69,7 @@ TestCase {
     for (let level = 10; level <= 100; level += 10) {
       const globe = Volume.volumeWalls(globeSolid, level, 0);
       verify(globe.radius <= 200 + 1e-9, "level " + level);
-      // The band disc is clamped by the sphere at BOTH edges (the ceiling
-      // is the tighter one once the water rises).
+      // The band disc is clamped by the sphere at both edges.
       verify(globe.radius <= Globe.sphereRadiusAt(200, globe.yMax) + 1e-9, "ceiling " + level);
       verify(globe.radius <= Globe.sphereRadiusAt(200, globe.yMin) + 1e-9, "floor " + level);
       for (let x = -globe.radius; x <= globe.radius; x += 41)
@@ -100,8 +97,8 @@ TestCase {
   }
 
   function test_globe_intent_without_mesh_keeps_the_flat_walls() {
-    // A globe whose lune mesh failed is not a sphere: the volume keeps the
-    // flat polygon walls (apothem, H/2, no ball envelope).
+    // globeActive false: flat polygon walls (apothem, half height, no ball
+    // envelope).
     const walls = Volume.volumeWalls({
       globeActive: false,
       globeRadius: 200,
@@ -138,8 +135,8 @@ TestCase {
     compare(globe.globe, true);
     compare(globe.globeRadius, 200);
     fuzzyCompare(globe.yMin, -100, 1e-9);
-    // Shipped default level (80 %): the band disc is clamped by the sphere at
-    // the ceiling, so the whole box (x, yMax, z) stays inside the ball.
+    // Level 80: the disc is the min of the sphere circles at both band edges,
+    // so the box corner at yMax stays inside the ball.
     const ceiling = Math.sqrt(40000 - globe.yMax * globe.yMax);
     fuzzyCompare(globe.radius, Math.min(Math.sqrt(200 * 200 - 100 * 100), ceiling), 1e-9);
     for (let x = -globe.radius; x <= globe.radius; x += 17)
@@ -187,5 +184,13 @@ TestCase {
     compare(star.sides, polygon.sides);
     compare(star.yMin, polygon.yMin);
     compare(star.yMax, polygon.yMax);
+  }
+
+  function test_non_finite_water_level_answers_the_schema_default() {
+    const fallback = Volume.volumeWalls(solid(false), 80, 0);
+    const walls = Volume.volumeWalls(solid(false), NaN, 0);
+    fuzzyCompare(walls.surfaceY, fallback.surfaceY, 1e-9);
+    verify(Number.isFinite(walls.yMax));
+    verify(walls.yMin < walls.yMax);
   }
 }

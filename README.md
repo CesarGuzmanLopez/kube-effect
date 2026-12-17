@@ -18,7 +18,7 @@ wallpaper `fondo-1.jpg`.
 | ![Cylinder shell](docs/screenshots/03-cylinder-aquarium-hd.jpg)<br>Cylinder shape | ![Low quality sprites](docs/screenshots/04-polygon-aquarium-low.jpg)<br>LowQuality: sprite fish, no .glb |
 | ![Snow globe](docs/screenshots/05-christmas-hd.jpg)<br>Christmas scene, high quality | ![Snow globe low quality](docs/screenshots/06-christmas-low.jpg)<br>Procedural props |
 | ![Caps](docs/screenshots/07-christmas-hd-caps.jpg)<br>Gradient caps | ![Solid caps and mat](docs/screenshots/08-solid-caps.jpg)<br>No interior, floor mat |
-| ![Torus](docs/screenshots/09-torus.jpg)<br>Torus preset | ![Fox](docs/screenshots/10-fox-model.jpg)<br>Bundled fox model |
+| ![Torus](docs/screenshots/09-torus.jpg)<br>Torus interior | ![Fox](docs/screenshots/10-fox-model.jpg)<br>Bundled fox model |
 | ![Clownfish](docs/screenshots/11-clownfish-model.jpg)<br>Bundled clownfish | ![Melatonin](docs/screenshots/12-melatonin-model.jpg)<br>Bundled melatonin |
 | ![Image interior](docs/screenshots/13-image-2d.jpg)<br>2D image billboard | ![Cap image](docs/screenshots/14-caps-image.jpg)<br>Image on the top cap |
 | ![No floor](docs/screenshots/15-no-floor.jpg)<br>Reflection off | ![No water](docs/screenshots/16-no-water.jpg)<br>Water and bubbles off |
@@ -59,7 +59,7 @@ sudo zypper install qt6-quick3d qt6-quick3d-imports libassimp6 qt6-imageformats 
 ```
 
 A missing module costs one feature: no multimedia means no 360° video, no
-helpers means no caps or torus preset, no assetutils means no bundled models,
+helpers means no caps or torus, no assetutils means no bundled models,
 no shapes falls back to a linear gradient. The cube itself always works.
 
 ## Install
@@ -129,7 +129,7 @@ click elsewhere closes it.
 
 ## Options
 
-*System Settings → Desktop Effects → Kube Effect*: 6 tabs, 113 settings, 6
+*System Settings → Desktop Effects → Kube Effect*: 6 tabs, 131 settings, 6
 languages.
 
 | Tab | What you set |
@@ -156,13 +156,6 @@ turning (RotationTransparency on).
 - **Your own model**: *Interior → Source → Model*, a .glb/.gltf/.obj file.
   Only .glb animates (pick a clip index). User files need
   `QML_XHR_ALLOW_FILE_READ=1`; the KCM shows the command under *Advanced*.
-- **Your own presets**: a JSON file with the eight overlay keys (shape, gap,
-  zoom, both caps, background, interior, floor) in
-  `~/.local/share/kwin/effects/kube-effect/presets/`. Name it in *General →
-  Preset*: it wins over the factory presets and your manual values, and a
-  missing or broken file logs one warning and falls back. Reading it needs
-  `QML_XHR_ALLOW_FILE_READ=1` (as user models do); `scripts/kube-preset.sh`
-  saves, loads and deletes these files.
 - **2D image interior**: Billboard faces the camera; Rigid stays in the frame.
 - **Caps**: each side has its own background (colour, gradient or its own
   image), fit and opacity under *Appearance*. The globe paints those caps as

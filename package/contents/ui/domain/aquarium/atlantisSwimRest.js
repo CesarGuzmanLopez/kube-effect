@@ -17,10 +17,6 @@ const REST_ARRIVE = 6;
 
 const REST_SPEED_SHARE = 0.35;
 
-// Same dt cap as step(): stride ticks reach 66-132 ms and a tighter clamp
-// would stretch the descent and the hold.
-const REST_DT_MAX = 0.2;
-
 function restStep(fish, rest, walls, halfHeight, dt) {
   if (fish === null || fish === undefined || rest === null || rest === undefined || walls === null || walls === undefined) {
     return false;
@@ -40,7 +36,7 @@ function restStep(fish, rest, walls, halfHeight, dt) {
   if (px === null || py === null || pz === null || gx === null || gy === null || gz === null) {
     return false;
   }
-  const h = clamp(finiteOr(dt) === null ? 1 / 62.5 : dt, 0.001, REST_DT_MAX);
+  const h = clamp(finiteOr(dt) === null ? 1 / 62.5 : dt, 0.001, State.SIM_DT_MAX);
   const ticks = h * 62.5;
   // Aim at the reachable spot: a target outside the solid settles on the face.
   const goal = clampPosition(Qt.vector3d(gx, gy, gz), walls, 0, 0, undefined, halfHeight);

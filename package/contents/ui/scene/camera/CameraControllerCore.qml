@@ -16,17 +16,15 @@ import "../../domain/common/geometry/gridLayout.js" as GridLayout
 // qmllint disable missing-property unqualified
 
 // Camera orbit state, formulas and the live camera pose. CubeCameraController
-// adds the input/key/idle/inertia components, the state machine, Behaviors and
-// the wall/open-pose helpers. All properties keep their original names so
-// ScreenView/ScreenCube and the extracted helpers see the same controller API.
+// adds the input helpers, the state machine, Behaviors and the wall/open-pose
+// helpers.
 Item {
   id: root
 
   required property Camera viewCamera
   // The solid every formula measures.
   required property Node solid
-  // Quaternion override of Item.rotation; nothing renders this item, the states
-  // and handlers drive the camera.
+  // Quaternion override of Item.rotation; nothing renders this item.
   property quaternion rotation: Quaternion.fromEulerAngles(0, 0, 0)
   property real radius: 2000
   property real xSpeed: 10
@@ -55,26 +53,31 @@ Item {
   // Distant-state multiplier of safeViewRadius, already resolved (the
   // controller reads no config).
   property real distanceFactor: Constants.DISTANCE_FACTOR_DEFAULT
-  // Fisheye (resolved in ScreenCube, passed by ScreenView). Plan B chosen in
-  // Qt 6: ShaderEffect.fragmentShader is a QUrl to a precompiled .qsb and
-  // cannot take inline GLSL, so the lens is a wide-angle camera: widen the
-  // vertical FOV to FISHEYE_FOV_DEG and scale the pose radius by
-  // tan(base/2)/tan(wide/2) so the projected framing (expo, wall, labels and
-  // transitions) stays the same while edge perspective widens. Rollback flag:
-  // fisheye=false (or FISHEYE_FOV_DEG=60) restores the stock camera.
+  // Fisheye (resolved in ScreenCube, passed by ScreenView). Qt 6 cannot take
+  // inline GLSL (ShaderEffect.fragmentShader is a QUrl to a .qsb), so the lens
+  // is a wide-angle camera: the vertical FOV widens to FISHEYE_FOV_DEG and the
+  // pose radius scales by tan(base/2)/tan(wide/2), which keeps the projected
+  // framing (expo, wall, labels, transitions) while edge perspective widens.
   property bool fisheye: false
   property real baseFieldOfView: Constants.FISHEYE_BASE_FOV_DEG
   readonly property real effectiveFieldOfView: FisheyeMath.fisheyeFov(root.fisheye, root.baseFieldOfView)
   readonly property real wideAngleScale: FisheyeMath.fisheyeRadiusScale(root.fisheye, root.baseFieldOfView, root.effectiveFieldOfView)
   function applyFieldOfView() {
-    if (root.viewCamera !== null && root.viewCamera !== undefined) {
+    if (root.viewCamera != null) {
       root.viewCamera.fieldOfView = root.effectiveFieldOfView;
     }
   }
   function cameraPoseRadius() {
     return root.radius * root.wideAngleScale;
   }
-  onFisheyeChanged: root.applyFieldOfView()
+  // The pose radius is scaled by wideAngleScale: re-apply both when the lens
+  // flips at runtime. viewCamera may still be unset while bindings settle.
+  onFisheyeChanged: {
+    root.applyFieldOfView();
+    if (root.viewCamera != null) {
+      root.updateCamera();
+    }
+  }
   // UnfoldOnOpen (resolved in ScreenCube): open to a frontal wall framing
   // instead of the solid's distant orbit pose; close keeps the normal pose.
   property bool unfoldOnOpen: false
@@ -150,7 +153,7 @@ Item {
   // inertiaDriving: the post-release drag inertia drives yaw frame by frame.
   // Both count as turning (faces fade and the background dims like a drag)
   // and keep the Behavior from easing their writes.
-  readonly property bool turning: !root.wallMode && (root.busy || root.keyDriving || root.inertiaDriving || (root.rotationAnimating && !root.transitionInhibit && !root.idleDriving && !root.keyDriving && !root.inertiaDriving))
+  readonly property bool turning: !root.wallMode && (root.busy || root.keyDriving || root.inertiaDriving || (root.rotationAnimating && !root.transitionInhibit && !root.idleDriving))
 
   // Target yaw: the desktop azimuth through the range clamp.
   function targetAzimuth() {

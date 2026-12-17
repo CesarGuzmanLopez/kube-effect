@@ -6,6 +6,19 @@ import "../package/contents/ui/domain/common/windowDrag.js" as WindowDrag
 TestCase {
   name: "WindowDrag"
 
+  function screenContext() {
+    return {
+      screenGeometry: {
+        x: 0,
+        y: 0,
+        width: 1000,
+        height: 1000
+      },
+      screenName: "output-a",
+      activity: "act1"
+    };
+  }
+
   function test_enabled_requires_drag_move_gate_and_activation() {
     compare(WindowDrag.isEnabled(true, true, true), true);
     compare(WindowDrag.isEnabled(false, true, true), false);
@@ -291,16 +304,7 @@ TestCase {
         desktop: desk
       }
     };
-    compare(WindowDrag.resolveDragSource(layeredHit, [], {
-      screenGeometry: {
-        x: 0,
-        y: 0,
-        width: 1000,
-        height: 1000
-      },
-      screenName: "output-a",
-      activity: "act1"
-    }), {
+    compare(WindowDrag.resolveDragSource(layeredHit, [], screenContext()), {
       win: win,
       desktop: desk
     });
@@ -315,16 +319,7 @@ TestCase {
         y: 0.5
       }
     };
-    compare(WindowDrag.resolveDragSource(faceHit, [win], {
-      screenGeometry: {
-        x: 0,
-        y: 0,
-        width: 1000,
-        height: 1000
-      },
-      screenName: "output-a",
-      activity: "act1"
-    }), {
+    compare(WindowDrag.resolveDragSource(faceHit, [win], screenContext()), {
       win: win,
       desktop: desk
     });
@@ -337,27 +332,13 @@ TestCase {
         x: 0.01,
         y: 0.99
       }
-    }, [win], {
-      screenGeometry: {
-        x: 0,
-        y: 0,
-        width: 1000,
-        height: 1000
-      },
-      screenName: "output-a",
-      activity: "act1"
-    }), null);
+    }, [win], screenContext()), null);
     compare(WindowDrag.resolveDragSource({
       objectHit: {
         desktop: desk
       }
     }, [win], {
-      screenGeometry: {
-        x: 0,
-        y: 0,
-        width: 1000,
-        height: 1000
-      }
+      screenGeometry: screenContext().screenGeometry
     }), null);
     compare(WindowDrag.resolveDragSource({
       objectHit: {

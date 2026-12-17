@@ -6,8 +6,8 @@
 // Pure interior fit and placement port: resolves source bounds inside a
 // resolved inner volume and anchors/offsets the result in the selected frame.
 // rotationY is in degrees (Cube.faceAzimuth and Qt Matrix4x4.rotate unit).
-// The view-frame camera quaternion is a caller render transform; the port
-// suppresses the front-park turn for View/Fixed as Interior.qml does today.
+// The view-frame camera quaternion is a caller render transform; the
+// front-park turn applies only to the Solid frame.
 
 .import "../common/geometry/layerGeometry.js" as LayerGeometry
 .import "../common/constants/interior.js" as InteriorConstants
@@ -15,9 +15,8 @@
 .import "./interiorPlacement.js" as Placement
 
 // bounds {width, height, depth}: measured source size in source units.
-// volume {halfX, halfY, halfZ, isSheet, facePlaneDistance, sheetGap, shape}:
-// resolved inner box; halfZ defaults to halfX (today's adapter keeps
-// halfZ = halfX for the 2*halfX depth cap).
+// volume {halfX, halfY, halfZ, isSheet, facePlaneDistance, sheetGap}:
+// resolved inner box; halfZ defaults to halfX (the depth cap is 2*halfX).
 // options {heightRatio, scaleMult, mode, anchorX, anchorY, offsetX, offsetY,
 // offsetUnitsX, offsetUnitsY, frame, side, park}: raw or resolved values from
 // Interior.qml; mode is "contain" (default), "image" or "preset"; park is the
@@ -136,7 +135,7 @@ function fitInto(bounds, volume, options) {
 }
 
 // Front-park azimuth of the current face: -1 mid-sync (or garbage/missing
-// data) answers 0, matching Interior.qml's pre-port binding.
+// data) answers 0.
 function frontAzimuth(volume) {
   if (volume === null || volume === undefined) {
     return 0;

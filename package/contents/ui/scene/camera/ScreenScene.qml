@@ -17,9 +17,8 @@ import "../background"
 // qmllint disable unqualified missing-property
 
 // The 3D View3D scene of one ScreenView: environment/light probe, camera,
-// VideoDome, ScreenCube and CubeCameraController. Extracted from ScreenView so
-// the per-output composition stays small; config-derived inputs arrive as
-// properties (ScreenView remains the single raw config reader).
+// VideoDome, ScreenCube and CubeCameraController. Config-derived inputs arrive
+// as properties; ScreenView is the single raw config reader.
 View3D {
   id: scene
 
@@ -78,13 +77,9 @@ View3D {
   // The panorama re-decodes per activation (KWin destroys the SceneView).
   environment: SceneEnvironment {
     backgroundMode: scene.skyBoxImageReady ? SceneEnvironment.SkyBox : SceneEnvironment.Transparent
-    // MSAA at VeryHigh (8 samples, Qt docs) smooths the polygon silhouettes
-    // in motion; ProgressiveAA degrades while turning and
-    // ExtendedSceneEnvironment adds a module and a pass. Measured on a
-    // 1600x900 nested compositor, 3 faces and the cube open: High 4x =
-    // 0.58 ms renderTime / 16.6 ms frameTime, VeryHigh 8x = 0.70 ms /
-    // 16.9 ms (NoAA bracket 0.66 ms), so 8x costs ~0.1 ms of renderTime and
-    // holds 60 fps.
+    // MSAA at VeryHigh (8 samples) smooths the polygon silhouettes in motion.
+    // ProgressiveAA degrades while turning; ExtendedSceneEnvironment adds a
+    // module and a pass.
     antialiasingMode: SceneEnvironment.MSAA
     antialiasingQuality: SceneEnvironment.VeryHigh
     lightProbe: Texture {

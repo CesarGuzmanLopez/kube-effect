@@ -19,7 +19,7 @@ Model {
   // The solid this floor sits under (geometry source).
   required property Node solid
 
-  // RAW config values as var, so an unsaved null reaches the resolvers instead
+  // Raw config values as var, so an unsaved null reaches the resolvers instead
   // of coercing.
   property bool floorOn: false
   property var distanceRaw: null
@@ -98,12 +98,10 @@ Model {
     alphaMode: PrincipledMaterial.Blend
   }
 
-  // ReflectHull fake environment sheen: a second shell over the same plate
-  // sampling the HDRI light probe. No render-to-texture: metalness and
-  // roughness come from FloorIOR (clamped in constants/floor.js). It exists
-  // only while the flag and its probe are on; off creates no extra draw.
+  // ReflectHull fake environment sheen: a second shell over the same plate,
+  // sampling the HDRI light probe (no render-to-texture). Metalness and
+  // roughness come from FloorIOR (clamped in constants/floor.js).
   Model {
-    id: hullReflection
     visible: floor.reflectHull && floor.visible && floor.floorMesh !== null // qmllint disable missing-property
     source: ""
     geometry: floor.floorMesh // qmllint disable missing-property

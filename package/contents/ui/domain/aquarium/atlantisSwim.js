@@ -2,13 +2,10 @@
     SPDX-FileCopyrightText: 2026 Cesar Guzman
     SPDX-License-Identifier: GPL-3.0-or-later
 */
-// Atlantis Boids model: neighbours | behaviours | steering | step | overlap.
-// State (Fish/RNG) lives in atlantisSwimState.js, rest in atlantisSwimRest.js,
-// world helpers in atlantisSwimWorld.js; the Boids passes live in swim/*
-// (neighbors, helpers, behaviors, step, overlap); this facade keeps the Swim.*
-// API.
+// Atlantis Boids facade: the Swim.* API over swim/* (neighbors, helpers,
+// behaviors, step, overlap). Fish/RNG state lives in atlantisSwimState.js,
+// rest in atlantisSwimRest.js and world helpers in atlantisSwimWorld.js.
 
-.import "../common/geometry/layerGeometry.js" as LayerGeometry
 .import "atlantisSwimWorld.js" as World
 .import "atlantisSwimState.js" as State
 .import "atlantisSwimRest.js" as Rest
@@ -18,7 +15,6 @@
 .import "./swim/step.js" as Step
 .import "./swim/overlap.js" as Overlap
 
-const finiteOr = LayerGeometry.finiteOr;
 const MAX_FISH = State.MAX_FISH;
 const MIN_SPEED = State.MIN_SPEED;
 const MAX_SPEED = State.MAX_SPEED;
@@ -51,6 +47,7 @@ const SCHOOL_FADE = State.SCHOOL_FADE;
 const COH_DEAD_ZONE = State.COH_DEAD_ZONE;
 const VERTICAL_SHARE = State.VERTICAL_SHARE;
 const PITCH_LIMIT = State.PITCH_LIMIT;
+const SIM_DT_MAX = State.SIM_DT_MAX;
 function setSeed(value) { return State.setSeed(value); }
 function frandom() { return State.frandom(); }
 function Fish(index, seed, halfX, halfZ, levelY, waterLevel, species) { return new State.Fish(index, seed, halfX, halfZ, levelY, waterLevel, species); }
@@ -72,13 +69,8 @@ const DEFAULT_TRAITS = Step.DEFAULT_TRAITS;
 // shared objects owned by swim/neighbors.js.
 const tickSnap = Neighbors.tickSnap;
 const tickOrder = Neighbors.tickOrder;
-let tickCaptured = false;
 
-function beginTick(pool) {
-  const order = Neighbors.beginTick(pool);
-  tickCaptured = true;
-  return order;
-}
+function beginTick(pool) { return Neighbors.beginTick(pool); }
 
 const scan = Neighbors.scan;
 const nearD = Neighbors.nearD;
@@ -96,14 +88,12 @@ const tangentScratch = Behaviors.tangentScratch;
 function tangentialSteer(fish, walls) { return Behaviors.tangentialSteer(fish, walls); }
 function tangentBehaviour(fish, walls, out, weight) { return Behaviors.tangentBehaviour(fish, walls, out, weight); }
 function verticalEnvelope(fish, walls, body, out) { return Behaviors.verticalEnvelope(fish, walls, body, out); }
-function poseInto(pose, fish, speed) { return Behaviors.poseInto(pose, fish, speed); }
+function poseInto(pose, fish) { return Behaviors.poseInto(pose, fish); }
 function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLength, grid, dt, radius, halfHeight, out, useSnapshot) {
   return Step.step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLength, grid, dt, radius, halfHeight, out, useSnapshot);
 }
 function stepAll(pool, walls, levelY, waterLevel, speedMultiplier, bodies, grid, dt, radii, halfHeights, poses) {
-  const order = Step.stepAll(pool, walls, levelY, waterLevel, speedMultiplier, bodies, grid, dt, radii, halfHeights, poses);
-  tickCaptured = true;
-  return order;
+  return Step.stepAll(pool, walls, levelY, waterLevel, speedMultiplier, bodies, grid, dt, radii, halfHeights, poses);
 }
 const MAX_OVERLAP_PASSES = Overlap.MAX_OVERLAP_PASSES;
 const _overlapSep = Overlap._overlapSep;

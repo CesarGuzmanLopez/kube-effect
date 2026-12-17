@@ -9,8 +9,6 @@
 import QtQuick
 
 QtObject {
-  id: shared
-
   property bool hasPose: false
   property real yaw: 0
   property real pitch: 0

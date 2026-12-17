@@ -3,8 +3,8 @@ import QtTest 1.0
 import "../package/contents/ui/domain/aquarium/atlantisSwim.js" as Swim
 import "../package/contents/ui/domain/aquarium/atlantisVolume.js" as Volume
 
-// Classic Boids (the original feel): px/tick at 62.5 Hz, weighted behaviours,
-// continuous wall repulsion, smooth turn limit. Pure JS, offscreen.
+// Classic Boids: px/tick at 62.5 Hz, weighted behaviours, continuous wall
+// repulsion, smooth turn limit. Pure JS, offscreen.
 TestCase {
   name: "AtlantisSwim"
 
@@ -131,13 +131,25 @@ TestCase {
     compare(apex < 50 + 300 * 1.01, true);
     compare(Math.abs(tUp - tDown) < 0.05, true);
     compare(f.breach, null);
-    // Re-entry aligns y-velocity to the heading approach (−0.35× cruise), not free-fall; x/z and speed conserved.
+    // Re-entry keeps the horizontal cruise and sets y-velocity to -0.35x
+    // cruise; speed returns to the cruise, never the fall magnitude.
     const drop = cruiseBefore * 0.35;
     compare(Math.abs(f.velocity.y + drop) < 1e-6, true);
-    compare(Math.abs(f.speed - Math.sqrt(cruiseBefore * cruiseBefore + drop * drop)) < 1e-6, true);
+    compare(Math.abs(f.speed - cruiseBefore) < 1e-6, true);
     compare(f.velocity.x > 0, true);
     compare(f.pitch > 0, true); // nose down on the way in
     compare(f.regain > 0, true);
+    // Repeated jumps must not creep: the arc inflates the speed, every
+    // re-entry restores the same cruise.
+    for (let jump = 0; jump < 4; jump++) {
+      Swim.startBreach(f, 50, 300, draw);
+      for (let i = 0; i < 400 && f.breach !== null; i++) {
+        Swim.breachStep(f, 0.016, 50, 400, walls, 70);
+      }
+      compare(f.breach, null, "jump " + jump + " never re-entered");
+      compare(Math.abs(f.speed - cruiseBefore) < 1e-6, true, "jump " + jump + " speed " + f.speed);
+      compare(Math.abs(f.velocity.y + drop) < 1e-6, true, "jump " + jump + " drop");
+    }
   }
 
   function test_breach_ends_when_it_never_clears_the_surface() {
@@ -212,7 +224,7 @@ TestCase {
       }
     }
     verify(ended, "breach never re-entered");
-    // It really jumped out of the water (surface = 0.8R - R + R*... = 120).
+    // The jump clears the surface and stays under the ball.
     verify(apex > walls.surfaceY + 10, "apex=" + apex.toFixed(2));
     verify(apex < R, "apex below the ball");
     compare(f.breach, null);
@@ -285,6 +297,59 @@ TestCase {
     verify(Swim.restStep(settleFish, settleRest, walls, 5, 0.1));
     compare(settleRest.phase, "hold");
     compare(settleRest.sy, 55);
+  }
+
+  function test_breach_dt_cap_matches_step() {
+    compare(Swim.SIM_DT_MAX, 0.2);
+    const walls = { sides: 4, apothem: 400, azimuth0: 0, yMin: -300, yMax: 300, surfaceY: 50, topY: 400 };
+    function breachFish() {
+      const f = new Swim.Fish(0, 5, 400, 400, 0, 60);
+      f.position = Qt.vector3d(0, -50, 0);
+      f.velocity = Qt.vector3d(0.5, 0, 0);
+      Swim.startBreach(f, 50, 200, function () {
+        return 0.5;
+      }, walls);
+      return f;
+    }
+    const a = breachFish();
+    const b = breachFish();
+    const c = breachFish();
+    // The breach shares the swim cap: 0.5 s advances exactly like 0.2 s and
+    // further than a tighter 0.05 s.
+    Swim.breachStep(a, Swim.SIM_DT_MAX, 50, 400, walls, 40);
+    Swim.breachStep(b, 0.5, 50, 400, walls, 40);
+    Swim.breachStep(c, 0.05, 50, 400, walls, 40);
+    compare(a.position.y, b.position.y);
+    verify(a.position.y > c.position.y);
+  }
+
+  function test_breach_step_guards_non_finite_bounds() {
+    const walls = { sides: 4, apothem: 400, azimuth0: 0, yMin: -300, yMax: 300 };
+    const f = new Swim.Fish(0, 5, 400, 400, 0, 60);
+    f.position = Qt.vector3d(0, 0, 0);
+    f.velocity = Qt.vector3d(0.5, 0, 0);
+    Swim.startBreach(f, 50, 200, function () {
+      return 0.5;
+    });
+    // No lid: the arc must not write NaN and still ends under the surface.
+    let ended = false;
+    for (let i = 0; i < 900 && !ended; i++) {
+      ended = !Swim.breachStep(f, 0.016, 50, undefined, walls, 40);
+      verify(Number.isFinite(f.position.y), "y non-finite at step " + i);
+    }
+    verify(ended, "breach never ended without a lid");
+    compare(f.breach, null);
+    // No surface either: no NaN ceiling, even if re-entry cannot be detected.
+    const g = new Swim.Fish(0, 5, 400, 400, 0, 60);
+    g.position = Qt.vector3d(0, 0, 0);
+    g.velocity = Qt.vector3d(0.5, 0, 0);
+    Swim.startBreach(g, 50, 200, function () {
+      return 0.5;
+    });
+    for (let i = 0; i < 60; i++) {
+      Swim.breachStep(g, 1 / 62.5, undefined, undefined, walls, 40);
+      verify(Number.isFinite(g.position.y), "y non-finite at step " + i);
+    }
   }
 
 }

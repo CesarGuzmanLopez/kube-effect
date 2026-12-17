@@ -99,6 +99,7 @@ nested_prepare_wallpaper() {
   #    sin plasmashell no se impone nada.
   WP_PNG=""
   WP_STATUS=""
+  WP_DIR="$HARNESS_ROOT/wallpaper"
   if [ "$TEST_WP" -eq 0 ]; then
     SAY "wallpaper de prueba desactivado: plasmashell usara el del sistema"
     WP_STATUS="del sistema (desactivado)"
@@ -108,20 +109,26 @@ nested_prepare_wallpaper() {
   elif [ "$PLASMA" -eq 0 ]; then
     SAY "wallpaper de prueba omitido: sin plasmashell no hay escritorio que vestir"
     WP_STATUS="sin escritorio (--no-plasma)"
+  elif [ -n "${WP_FILE:-}" ]; then
+    # Una imagen propia se copia tal cual: PIL solo hace falta para generar el
+    # PNG direccional, no para usarla.
+    mkdir -p "$WP_DIR"
+    WP_PNG="$WP_DIR/$(basename "$WP_FILE")"
+    if cp -f "$WP_FILE" "$WP_PNG" && [ -s "$WP_PNG" ]; then
+      SAY "wallpaper propio: $WP_PNG"
+      WP_STATUS="de prueba (propio): $WP_PNG"
+    else
+      SAY "aviso: no pude copiar $WP_FILE; el anidado usara el del sistema"
+      WP_STATUS="del sistema (fallo al copiar)"
+      WP_PNG=""
+    fi
   elif ! command -v python3 >/dev/null 2>&1 || ! python3 -c 'import PIL' 2>/dev/null; then
     SAY "aviso: falta python3 o PIL; el anidado usara el wallpaper del sistema"
     WP_STATUS="del sistema (falta python3+PIL)"
   else
-    WP_DIR="$HARNESS_ROOT/wallpaper"
     mkdir -p "$WP_DIR"
-    if [ -n "${WP_FILE:-}" ]; then
-      WP_PNG="$WP_DIR/$(basename "$WP_FILE")"
-      cp -f "$WP_FILE" "$WP_PNG"
-      SAY "wallpaper propio: $WP_FILE"
-    else
-      WP_PNG="$WP_DIR/directional.png"
-      python3 "$LIB_DIR/kwin-nested-wallpaper.py" "$WP_PNG" "$NESTED_WIDTH" "$NESTED_HEIGHT" >/dev/null
-    fi
+    WP_PNG="$WP_DIR/directional.png"
+    python3 "$LIB_DIR/kwin-nested-wallpaper.py" "$WP_PNG" "$NESTED_WIDTH" "$NESTED_HEIGHT" >/dev/null
     if [ -s "$WP_PNG" ]; then
       SAY "wallpaper de prueba generado: $WP_PNG (${NESTED_WIDTH}x${NESTED_HEIGHT})"
       WP_STATUS="de prueba (direccional): $WP_PNG"

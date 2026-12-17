@@ -11,8 +11,12 @@
 // its column is the equatorial band height and its disc is clamped by the
 // sphere at the band ceiling.
 
+.import "../common/geometry/layerGeometry.js" as LayerGeometry
 .import "../common/geometry/wallGeometry.js" as WallGeo
 .import "../interior/globeGeometry.js" as GlobeGeo
+.import "atlantisConstants.js" as Atlantis
+
+const finiteOr = LayerGeometry.finiteOr;
 
 function volumeWalls(solid, waterLevel, waveAmpBound) {
   const s = solid;
@@ -25,7 +29,8 @@ function volumeWalls(solid, waterLevel, waveAmpBound) {
   // Interior column: the equatorial band on the sphere (globeGeometry.js owns
   // its height), the cap planes everywhere else.
   const halfY = sphere ? GlobeGeo.globeBandHalfHeight(s.globeRadius, s.globeCapShare) : s.wallHalfHeight;
-  const surfaceY = -halfY + (waterLevel / 100) * 2 * halfY;
+  const level = finiteOr(waterLevel);
+  const surfaceY = -halfY + ((level === null ? Atlantis.DEFAULT_ATLANTIS_WATER_LEVEL : level) / 100) * 2 * halfY;
   // Band of the ball (globeGeometry.js owns the height): the school stays
   // between the band floor and the ceiling, where the sphere holds the disc.
   const bandY = sphere ? GlobeGeo.globeBandY(s.globeRadius) : 0;
@@ -50,7 +55,6 @@ function volumeWalls(solid, waterLevel, waveAmpBound) {
   walls.globe = sphere;
   walls.globeRadius = sphere ? s.globeRadius : 0;
   walls.topY = halfY - 6;
-  walls.perception = (cyl ? walls.radius : walls.apothem) * 0.5;
   return walls;
 }
 

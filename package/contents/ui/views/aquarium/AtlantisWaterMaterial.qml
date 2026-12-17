@@ -14,8 +14,6 @@ import QtQuick
 import QtQuick3D
 
 CustomMaterial {
-  id: material
-
   property color baseTint: "#ffffff"
   property real surfaceOpacity: 1
   property vector2d textureOffset: Qt.vector2d(0, 0)

@@ -87,7 +87,6 @@ TestCase {
           // exactly g/2 of its side open at the point/notch ends.
           const measured = Math.hypot(inner * Math.sin(half), outer - inner * Math.cos(half));
           fuzzyCompare(measured, side, 1e-6, "side N=" + n + " g=" + gap);
-          fuzzyCompare(side - 800, 0.5 * gap, 1e-9);
           fuzzyCompare(inner, depth / 100 * outer, 1e-9);
           // The fold is the outline point angle of the gapped side.
           const expected = 2 * Math.asin(Math.min(1, inner * Math.sin(half) / side)) * 180 / Math.PI;

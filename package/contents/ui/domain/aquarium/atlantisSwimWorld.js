@@ -12,11 +12,12 @@
 .import "../common/geometry/hullGeometry.js" as Hull
 .import "../common/scalars.js" as Scalars
 .import "../interior/globeGeometry.js" as GlobeGeo
+.import "atlantisSwimState.js" as State
 
 const finiteOr = LayerGeometry.finiteOr;
-// Grid-cell fallback, repeating Swim.PERCEPTION_RADIUS (140): atlantisSwim
-// imports this module, so importing the constant back would be a cycle.
-const FALLBACK_CELL = 140;
+// Grid-cell fallback when the caller passes no usable cell: the base
+// perception radius.
+const FALLBACK_CELL = State.PERCEPTION_RADIUS;
 
 const clamp = Scalars.clamp;
 
@@ -130,7 +131,7 @@ function startBreach(fish, surfaceY, usableHeight, draw, walls) {
   const H = Math.max(20, apex - fish.position.y);
 // cruise: the pre-jump speed. The fall inflates fish.speed and velocity.y;
 // the re-entry restores both.
-  fish.breach = { vy: 4 * H / T, g: 8 * H / (T * T), out: false, maxY: fish.position.y, t0: 0, cruise: fish.speed };
+  fish.breach = { vy: 4 * H / T, g: 8 * H / (T * T), out: false, cruise: fish.speed };
   return fish.breach;
 }
 
@@ -139,7 +140,7 @@ function breachStep(fish, dt, surfaceY, topY, walls, body, radius, halfHeight) {
   if (b === null || b === undefined) {
     return false;
   }
-  const h = clamp(finiteOr(dt) === null ? 0.016 : dt, 0.001, 0.05);
+  const h = clamp(finiteOr(dt) === null ? 0.016 : dt, 0.001, State.SIM_DT_MAX);
   b.vy -= b.g * h;
   fish.position.y += b.vy * h;
   fish.position.x += fish.velocity.x * h * 62.5;
@@ -150,8 +151,10 @@ function breachStep(fish, dt, surfaceY, topY, walls, body, radius, halfHeight) {
   fish.position.x = c.x;
   fish.position.z = c.z;
   const hh = finiteOr(halfHeight);
-  const ceiling = topY - (hh === null ? 0 : hh);
-  fish.position.y = Math.min(fish.position.y, ceiling);
+  const lid = finiteOr(topY);
+  if (lid !== null) {
+    fish.position.y = Math.min(fish.position.y, lid - (hh === null ? 0 : hh));
+  }
 // Globe: the arc also lives inside the ball. Clamp the height to the sphere
 // at this radius, then x/z to the circle at the final height (the clamp above
 // kept the flat walls).
@@ -171,18 +174,18 @@ function breachStep(fish, dt, surfaceY, topY, walls, body, radius, halfHeight) {
       }
     }
   }
-  b.maxY = Math.max(b.maxY, fish.position.y);
   const sp = Math.sqrt(fish.velocity.x * fish.velocity.x + fish.velocity.z * fish.velocity.z) * 62.5 || 1;
   fish.pitch = -Math.asin(clamp(b.vy / Math.sqrt(sp * sp + b.vy * b.vy), -1, 1));
   fish.yaw = Math.atan2(fish.velocity.z, fish.velocity.x);
   fish.velocity.y = b.vy / 62.5;
   fish.speed = Math.sqrt(sp * sp + b.vy * b.vy) / 62.5;
-  if (fish.position.y > surfaceY) {
+  const surface = finiteOr(surfaceY);
+  if (surface !== null && fish.position.y > surface) {
     b.out = true;
   }
   // Any descending arc ends once it is back under the surface, even if it never
   // cleared it: an apex inside the water must not own the fish forever.
-  if (b.vy < 0 && fish.position.y < surfaceY - 6) {
+  if (b.vy < 0 && surface !== null && fish.position.y < surface - 6) {
     fish.breach = null;
 // Re-entry: resume the pre-jump cruise ON THE HORIZONTAL PLANE; the fall's
 // vertical speed would read as a nose-down dive.
@@ -192,15 +195,16 @@ function breachStep(fish, dt, surfaceY, topY, walls, body, radius, halfHeight) {
     const hz = finiteOr(fish.velocity.z) === null ? 0 : fish.velocity.z;
     const len = Math.sqrt(hx * hx + hz * hz);
 // A third of the cruise DOWNWARD: dead-level reads as a bug, the fall's own
-// speed as a dive.
+// speed as a dive. Speed returns to the cruise, never the fall magnitude, so
+// the cruise never creeps jump after jump.
     const drop = sp * 0.35;
     if (len > 1e-6) {
       fish.velocity = Qt.vector3d(hx / len * sp, -drop, hz / len * sp);
     } else {
       fish.velocity = Qt.vector3d(Math.cos(fish.yaw) * sp, -drop, Math.sin(fish.yaw) * sp);
     }
-    fish.speed = Math.sqrt(sp * sp + drop * drop);
-    fish.pitch = Math.asin(drop / fish.speed);
+    fish.speed = sp;
+    fish.pitch = Math.asin(drop / Math.sqrt(sp * sp + drop * drop));
     fish.regain = 2.0;
     return false;
   }

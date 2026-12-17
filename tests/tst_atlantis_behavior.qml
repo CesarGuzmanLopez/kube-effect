@@ -32,8 +32,11 @@ TestCase {
   }
 
   function test_attack_range_and_clip_lifetime() {
-    compare(Behavior.inAttackRange(11.9, 10, 8), true);
-    compare(Behavior.inAttackRange(12, 9, 8), false);
+    // The window must stay wider than the 1.4-body collision minimum, else
+    // the hard pass separates every pair before a strike can fire.
+    verify(Behavior.ATTACK_RANGE_BODIES > 1.4);
+    compare(Behavior.inAttackRange(14.9, 10, 8), true);
+    compare(Behavior.inAttackRange(15, 10, 8), false);
     const state = Behavior.init(1, 0, ["Swim"], 0);
     state.nextAttack = 0;
     state.rng = { next: () => 0 };
@@ -43,5 +46,13 @@ TestCase {
     compare(Behavior.tickAttackEnd(state, state.attackUntil - 0.01), false);
     compare(Behavior.tickAttackEnd(state, state.attackUntil), true);
     compare(Behavior.isAttacking(state, state.attackUntil), false);
+    // A lost coin flip re-arms the gap instead of retrying every tick.
+    const missed = Behavior.init(2, 0, ["Swim"], 0);
+    missed.nextAttack = 0;
+    missed.rng = {
+      next: () => 0.9
+    };
+    compare(Behavior.tryAttack(missed, "Attack", 5), "");
+    verify(missed.nextAttack > 5);
   }
 }

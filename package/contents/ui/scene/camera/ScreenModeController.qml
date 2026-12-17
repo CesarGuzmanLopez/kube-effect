@@ -12,10 +12,9 @@ import "../../domain/common/transition.js" as TransitionMath
 // context. Their members are resolved dynamically.
 // qmllint disable unqualified missing-property
 
-// Open/close transition, Unfold, Expo and Scale state/animations extracted
-// from ScreenView. Owns the mode flags/progress values (ScreenView exposes
-// them as aliases) and mutates the passed controllers; no config read lives
-// here.
+// Open/close transition, Unfold, Expo and Scale state and animations. Owns
+// the mode flags/progress values (ScreenView exposes them as aliases) and
+// mutates the passed controllers; reads no config.
 Item {
   id: mode
   width: 0

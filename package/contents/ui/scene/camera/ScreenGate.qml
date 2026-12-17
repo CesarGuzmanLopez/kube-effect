@@ -9,9 +9,9 @@ import QtQuick
 // from ScreenView/ScreenBackground.
 // qmllint disable unqualified
 
-// Paint-readiness and open-settle gates extracted from ScreenView: the open
-// move waits for two painted frames (or two sky frames with a panorama) and a
-// timeout, and the interior waits for the open move to settle.
+// Paint-readiness and open-settle gates: the open move waits for two painted
+// frames (or two sky frames with a panorama) and a timeout, and the interior
+// waits for the open move to settle.
 Item {
   id: gate
   width: 0
@@ -44,8 +44,7 @@ Item {
       }
     }
   }
-  // A compositor that paints nothing, or a panorama that never decodes, must
-  // still open: arm the move anyway after 800 ms.
+  // Timeout: arm the move after 800 ms even when no frame or panorama paints.
   Timer {
     interval: 800
     running: effect.visible === true && effect.activated === true && gate.drawOnThisScreen && !gate.openArmed
@@ -58,8 +57,8 @@ Item {
   // travelling, so the open move never competes with them.
   Timer {
     interval: effect.animationDuration
-    // `activated`, not `visible` (which lingers through the closing fade): a
-    // cube closed mid-move never starts the tank.
+    // activated drops at close; visible lingers through the closing fade, so
+    // a cube closed mid-move never starts the tank.
     running: effect.activated === true && gate.drawOnThisScreen && gate.openArmed
     onTriggered: gate.openSettled = true
   }

@@ -41,12 +41,11 @@ Node {
   property int lightMode: Christmas.DEFAULT_CHRISTMAS_LIGHT_MODE
   // LowQuality swaps the .glb props for Qt's own meshes.
   property bool lowQuality: false
-  // Journal gate: one message per failure kind, not per prop.
+  // Journal gate: one message per scene, not per prop.
   property bool modelWarned: false
-  // One-way failure gate (sticky per activation): a .glb that cannot load
-  // paints the simple meshes. noteModelFailure sets it one turn later, since
-  // it runs inside the holder's own handler; a Loader that never produced an
-  // item flips it at once.
+  // One-way failure gate: a .glb that cannot load paints the simple meshes.
+  // failureGate applies it one turn later, so it never deletes the prop whose
+  // handler requested it.
   property bool modelFailed: false
   // Mirror copy: the reflection is a faded copy; the leader stays opaque.
   property bool mirrorCopy: false
@@ -55,7 +54,7 @@ Node {
   // Prop variant: the requested LowQuality (no .glb attempt) OR a failed load
   // (assimp missing, undecodable file) paints the simple meshes.
   readonly property bool lowQualityEffective: Constants.lowQualityEffective(scene.lowQuality, scene.modelFailed)
-  // Holder failure sink: one journal message per activation.
+  // Holder failure sink: one journal message per scene.
   function noteModelFailure(reason) {
     if (scene.modelWarned) {
       return;
@@ -69,22 +68,20 @@ Node {
       console.warn("kube-effect: interior model failed (" + text + "); the snow globe switches to simple prop meshes");
     }
   }
-  // A prop (or the central Loader) that never produced an item asks for the
-  // simple meshes. It must NOT flip the gate itself: the gate empties the
-  // Repeater3D models, and shrinking a repeater deletes its delegates, i.e.
-  // the Loader whose statusChanged is on the stack. One journal line per
-  // activation (modelWarned) and the flip lands on the next turn.
+  // A prop (or the central Loader) that never produced an item also asks for
+  // the simple meshes. The flip is deferred like noteModelFailure: shrinking
+  // a Repeater3D deletes its delegates.
   function noteModelUnavailable() {
     if (scene.modelWarned) {
       return;
     }
     scene.modelWarned = true;
     failureGate.restart();
+    console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils missing?); the snow globe switches to simple prop meshes");
   }
 
-  // Applies the failure gate on the next event-loop turn: noteModelFailure
-  // arrives from a prop's own handler, and switching the quality there would
-  // delete that prop mid-call. The Timer dies with the scene.
+  // Applies the failure gate on the next event-loop turn: switching quality
+  // inside a prop's handler would delete that prop mid-call.
   Timer {
     id: failureGate
     interval: 0
@@ -113,8 +110,6 @@ Node {
   readonly property real inradius: scene.sphere ? GlobeGeo.globeBandRadius(scene.volume.globeRadius) : scene.volume.wallRadius
   // Snow ground: just above the floor plane (never z-fighting a cap).
   readonly property real groundY: scene.floorY + 2
-  // Snow ground footprint: the SAME tank floor the seabed uses (Cube.tankShape).
-  readonly property var groundShape: scene.volume.tankShape
   // One seeded plan per (seed, knobs, geometry) change; delegates only read it.
   readonly property var plan: scene.active ? Plan.christmasPlan(scene.seed, scene.inradius, scene.floorY, scene.halfY * 2, scene.trees, scene.gifts, scene.snowmanOn, scene.santaOn) : null
 
@@ -128,9 +123,6 @@ Node {
     fade: scene.fade
     groundY: scene.groundY
   }
-  property alias groundWarned: ground.groundWarned
-  readonly property var groundMesh: ground.groundMesh
-
   // The decorated tree and its star.
   Node {
     id: centralNode
@@ -146,10 +138,8 @@ Node {
         active: scene.active && scene.plan !== null && !scene.lowQualityEffective
         source: "../../scene/model/InteriorModel.qml"
         onStatusChanged: {
-          if (status === Loader.Error && !scene.modelWarned) {
-            // Deferred flip: this Loader is inside the gate it feeds.
+          if (status === Loader.Error) {
             scene.noteModelUnavailable();
-            console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils missing?); the snow globe switches to simple prop meshes");
           }
         }
         onLoaded: {
@@ -203,6 +193,9 @@ Node {
   Snowfall {
     id: snowFall
     volume: scene.volume
+    sphere: scene.sphere
+    halfY: scene.halfY
+    floorY: scene.floorY
     active: scene.active
     density: scene.snowDensity
     disturbance: scene.disturbance
@@ -215,6 +208,9 @@ Node {
   ChristmasLights {
     id: lights
     volume: scene.volume
+    sphere: scene.sphere
+    halfY: scene.halfY
+    floorY: scene.floorY
     active: scene.active && scene.lightsOn
     mode: scene.lightMode
     mirrorStrength: scene.fade

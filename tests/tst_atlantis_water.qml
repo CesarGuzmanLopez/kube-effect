@@ -1,4 +1,3 @@
-import QtQuick
 import QtTest 1.0
 import "../package/contents/ui/domain/aquarium/atlantisWater.js" as W
 import "../package/contents/ui/domain/aquarium/atlantisSubstrate.js" as Sub
@@ -52,8 +51,8 @@ TestCase {
     fuzzyCompare(tight, 2, 1e-9);
     fuzzyCompare(W.swellAmp(tight, 240, 1, 10), 2, 1e-9);
     compare(W.swellAmp(W.waveAmplitudeTotal(240, 30, 0), 240, 1, 0), 0);
-    // Supplied but non-finite / garbage / empty / negative headroom is an
-    // unknown gap (not "no argument"): clamp to 0 like waveAmplitudeTotal.
+    // A supplied but non-finite or non-positive headroom is an unknown gap:
+    // clamp to 0.
     compare(W.swellAmp(14.4, 240, 1, NaN), 0);
     compare(W.swellAmp(14.4, 240, 1, "garbage"), 0);
     compare(W.swellAmp(14.4, 240, 1, ""), 0);

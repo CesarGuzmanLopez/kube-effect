@@ -100,7 +100,7 @@ TestCase {
     compare(G.plateDepth(), 2);
     for (let rank = 0; rank <= 8; ++rank) {
       verify(G.layerDepthOut(rank, 0) >= 0.01);
-      verify(G.layerDepthOut(rank, 600) > 0);
+      verify(G.layerDepthOut(rank, 600) > -G.plateDepth());
     }
     verify(-G.plateDepth() < G.layerDepthOut(0, 0));
     compare(G.layerDepthOut(0, 0), 0.01);

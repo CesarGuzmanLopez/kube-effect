@@ -21,7 +21,6 @@ TestCase {
 
   function test_cap_columns_land_on_lune_vertices() {
     var W = 1920;
-    var H = 1080;
     // Glued and separated faces: the cap ring still meets the band on the
     // lune's own vertex azimuths, so the seam is watertight on every gap.
     var gaps = [0, 80, 200];
@@ -50,7 +49,7 @@ TestCase {
               best = d;
             }
           }
-          // Qt.vector3d is float32: the seam is watertight to ~1e-5 px.
+          // Qt.vector3d is float32: the seam matches within 0.01 px.
           verify(best < 0.01, "g=" + gaps[g] + " n=" + n + " i=" + i + " d=" + best);
         }
       }

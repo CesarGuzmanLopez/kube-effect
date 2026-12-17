@@ -243,7 +243,7 @@ TestCase {
     });
     verify(patch.positions.length > 0);
     for (const p of patch.positions) {
-      // float32 storage: compare in px, not in ulps.
+      // float32 storage: compare with an absolute angle tolerance, not in ulps.
       verify(Math.abs(Math.atan2(p.x, p.z + R)) <= W / (2 * R) + 1e-5);
       verify(Math.abs(Math.asin(p.y / R)) <= halfSpan + 1e-5);
     }

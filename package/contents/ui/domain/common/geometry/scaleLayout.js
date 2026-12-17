@@ -47,7 +47,7 @@ function fittedHeight(cellWidth, cellHeight, aspect) {
   return Math.min(cellHeight, cellWidth / aspect);
 }
 
-function totalArea(count, aspects, cols, rows, cellWidth, cellHeight) {
+function totalArea(count, aspects, cellWidth, cellHeight) {
   if (cellWidth <= 0 || cellHeight <= 0) {
     return 0;
   }
@@ -92,7 +92,7 @@ function scaleLayout(count, viewW, viewH, winAspects, gap, margin) {
     const rows = Math.ceil(total / cols);
     const cellW = Math.max(0, (availableW - (cols - 1) * spacing) / cols);
     const cellH = Math.max(0, (availableH - (rows - 1) * spacing) / rows);
-    const area = totalArea(total, winAspects, cols, rows, cellW, cellH);
+    const area = totalArea(total, winAspects, cellW, cellH);
     if (area > bestArea + 1e-9) {
       bestArea = area;
       bestCols = cols;
@@ -101,9 +101,7 @@ function scaleLayout(count, viewW, viewH, winAspects, gap, margin) {
       bestCellH = cellH;
     }
   }
-  const gridWidth = bestCols * bestCellW + (bestCols - 1) * spacing;
   const gridHeight = bestRows * bestCellH + (bestRows - 1) * spacing;
-  const gridX = (safeViewW - gridWidth) / 2;
   const gridY = (safeViewH - gridHeight) / 2;
   for (let index = 0; index < total; ++index) {
     const row = Math.floor(index / bestCols);

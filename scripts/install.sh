@@ -4,7 +4,7 @@
 #
 # kube-effect installer: dependencies, the KWin/Effect package, the three
 # kwinrc keys, a best-effort KWin reconfigure, the environment.d entry for
-# QML_XHR_ALLOW_FILE_READ (user models and preset JSON need it) and the local
+# QML_XHR_ALLOW_FILE_READ (user models need it) and the local
 # QML bytecode cache (scripts/qml-cache.sh). It runs from a checkout or piped
 # from the network:
 #
@@ -24,8 +24,8 @@
 # the same command updates an installed effect (kpackagetool6 --upgrade).
 #
 # Exit codes: 0 done, 1 fatal (missing tool, old version), 2 unsupported
-# distro or bad usage. Nothing here runs unattended on its own: no service,
-# no daemon, only the package manager, kpackagetool6 and kwriteconfig6.
+# distro or bad usage. It only runs the package manager, kpackagetool6 and
+# kwriteconfig6: no service, no daemon.
 
 set -uo pipefail
 
@@ -176,7 +176,7 @@ bootstrap_pm() {
     printf 'dnf'
     return 0
     ;;
-  opensuse* | suse | sles | tumbleweed | opensuse-slowroll)
+  opensuse* | suse | sles | tumbleweed)
     printf 'zypper'
     return 0
     ;;

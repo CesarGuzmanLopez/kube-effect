@@ -26,6 +26,9 @@ QtObject {
   property real motionGain: 1
   property real phaseOffset: 0
   property url modelFile: ""
+  // A new file starts un-warned: the previous file's missing Swimming clip
+  // must not silence the warn for this one.
+  onModelFileChanged: anim.clipWarned = false
 
   // --- Parse state: pairs and scratch (per rebuild) ---
   property var pairs: []
@@ -42,14 +45,14 @@ QtObject {
   property bool clipWarned: false
   readonly property int pairCount: anim.pairs.length
 
-  // Lazy rest map: Object.create lives in a function, not a property
-  // initializer: KWin re-evaluates bindings during teardown, when the
-  // engine globals are gone (TypeError). Calls run only from live paths.
+  // Lazy rest map: Object.create in a function, not a property initializer;
+  // KWin re-evaluates bindings at teardown, when the engine globals are gone.
+  // Only live paths call it.
   function restMap() {
     if (anim.restPoses === null) {
       // Null-prototype map: a node named "constructor"/"toString" must not
-      // collide with Object.prototype; the typeof guard covers teardown-time
-      // calls, when a plain literal is enough.
+      // collide with Object.prototype. The typeof guard covers teardown time,
+      // when a plain literal is enough.
       anim.restPoses = typeof Object !== "undefined" ? Object.create(null) : {};
     }
     return anim.restPoses;
@@ -59,9 +62,9 @@ QtObject {
     anim.restPoses = Object.create(null);
   }
 
-  // (Re)build the active clip from the CACHED parse: channels map onto
-  // loaded nodes by objectName, unmapped ones drop (no pairs = Timer off).
-  // Every early return restores the authored rest pose, never a frozen one.
+  // (Re)build the active clip from the cached parse: channels map onto loaded
+  // nodes by objectName, unmapped ones drop (no pairs = Timer off). Every
+  // early return restores the authored rest pose.
   function rebuild() {
     // On a clip switch the pose must not snap to rest: only the nodes the
     // new clip drops get their rest pose back.
@@ -72,13 +75,13 @@ QtObject {
       anim.restoreDropped([]);
       return;
     }
-    // Name-first with a safe chain; index 0 is NEVER a blind fallback (it
+    // Name-first with a safe chain; index 0 is never a blind fallback (it
     // can be Attack/Death). No swimming clip -> static pose + one warn.
     const named = anim.clipName.length > 0 ? Gltf.resolveSwimClip(anim.parsed, anim.clipName, ["Swimming_Fast", "Swimming_Impulse"]) : anim.clip;
     if (anim.clipName.length > 0 && named < 0) {
-      // Defer the warn one event-loop turn: a reused holder can pair the
-      // new clip name with the previous file's parse (binding order is
-      // undefined); re-check the settled state before complaining.
+      // Defer one event-loop turn: a reused holder can pair the new clip
+      // name with the previous file's parse (binding order is undefined);
+      // re-check the settled state before warning.
       const wanted = anim.clipName;
       const file = String(anim.modelFile);
       Qt.callLater(function () {
@@ -104,8 +107,7 @@ QtObject {
       anim.restoreDropped([]);
       return;
     }
-    // Null-prototype map: a glTF node named "constructor"/"toString" must
-    // not pair with an inherited Object.prototype member.
+    // Null-prototype map: no Object.prototype collisions on glTF node names.
     const nodes = Object.create(null);
     const nameCount = Object.create(null);
     anim.indexNodes(anim.rootNode, nodes, nameCount);
@@ -239,8 +241,6 @@ QtObject {
   function applyFrame(t) {
     const gain = Math.min(1, Math.max(0, Number.isFinite(anim.motionGain) ? anim.motionGain : 1));
     const restPoses = anim.restMap();
-    // The sample record is a debug trace only: no per-frame copy while
-    // the HUD stays off.
     for (const pair of anim.pairs) {
       const v = Gltf.sampleChannel(pair.channel, t, pair.out);
       if (v === null) {

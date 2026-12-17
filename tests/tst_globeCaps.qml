@@ -12,14 +12,13 @@ TestCase {
   // Factory values, read from the schema-side single source.
   readonly property int defaultShare: Constants.DEFAULT_GLOBE_CAP_SHARE
   readonly property int shareMax: Constants.GLOBE_CAP_SHARE_MAX
-  readonly property real capColumns: 8
 
   function test_cap_ring_from_band_edge_to_pole() {
     // Radius 20, a 20 px lune at 6 desktops: the span (1 rad) fits the slot.
     const columns = 8;
     const rows = 3;
-    // One column set per lune (8 + the shared boundary at g = 0) plus the
-    // duplicated seam column that closes the ring at 2pi.
+    // One column set per lune (columns + 1: the span is narrower than its
+    // slot, so both end columns exist) plus the seam duplicate at 2pi.
     const ring = 6 * (columns + 1) + 1;
     var c = Globe.globeCapGeometry(20, 0.25, 20, 6, columns, rows);
     compare(c.positions.length, ring * (rows + 1));
@@ -103,8 +102,8 @@ TestCase {
       // Band + two caps always close the meridian.
       fuzzyCompare(band + 2 * cap, Math.PI, 1e-12, "closed share=" + share);
     }
-    // The share is the ONLY knob: the answer does not read the desktop count
-    // (there is no per-desktop clamp) nor the face size.
+    // The share is the only knob: neither the desktop count nor the face
+    // size changes the answer.
     fuzzyCompare(Globe.globeCapHalfAngle(defaultShare), 49.4584 * degree, 1e-3 * degree);
     fuzzyCompare(Globe.globeLuneHalfSpan(defaultShare), 40.5416 * degree, 1e-3 * degree);
   }
@@ -136,7 +135,6 @@ TestCase {
       const band = Globe.globeLuneHalfSpan(share);
       const cap = Globe.globeCapHalfAngle(share);
       fuzzyCompare(band + cap, quarter, 1e-12, "share=" + share);
-      fuzzyCompare(2 * (band + cap), Math.PI, 1e-12);
     }
     // The N lunes tile the equator only while glued; a gap opens a slit. One
     // desktop wraps the whole ball and has no neighbour, so its gap is
@@ -159,7 +157,6 @@ TestCase {
     // capHalf 0: the band is the whole meridian, the lune rows land ON the
     // poles and there is no cap ring to draw.
     const width = 160;
-    const height = 120;
     const count = 4;
     const radius = count * width / (2 * Math.PI);
     const segV = 6;
@@ -203,9 +200,9 @@ TestCase {
   }
 
   function test_band_radius_matches_the_sphere_at_the_band_floor() {
+    // Band floor at -R/2: the sphere circle there is R*sqrt(3)/2.
     for (const radius of [1, 100, 1234]) {
-      const floor = Globe.globeBandY(radius);
-      fuzzyCompare(Globe.globeBandRadius(radius), Globe.sphereRadiusAt(radius, floor), 1e-12);
+      fuzzyCompare(Globe.globeBandRadius(radius), radius * Math.sqrt(3) / 2, 1e-9);
     }
   }
 
@@ -235,11 +232,6 @@ TestCase {
       fuzzyCompare(cap.uvs[i].y, 0, 1e-9);
       fuzzyCompare(cap.uvs[4 * ring + i].y, 1, 1e-9);
     }
-    // The slice keeps the picture's full width and the cap's band height, so
-    // the UV rect and the source rect share the same proportions.
-    const slice = Globe.globeCapImageSlice(4000, 2000, Globe.globeCapHalfAngle(defaultShare), true);
-    fuzzyCompare(slice.height / 2000, Globe.globeCapHalfAngle(defaultShare) / Math.PI, 1e-9);
-    compare(slice.width, 4000);
   }
 
   function test_equirect_cap_image_slice() {

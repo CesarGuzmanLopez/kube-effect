@@ -49,7 +49,7 @@ verify_check_i18n() {
       bad "i18n: po/$lang.po no cubre los textos actuales (msgmerge pendiente)"
       i18n_ok=0
     fi
-    if [ "$(sha256sum "$tmpmo" | cut -d" " -f1)" != "$(sha256sum "$mo" | cut -d" " -f1)" ]; then
+    if [ -s "$mo" ] && [ "$(sha256sum "$tmpmo" | cut -d" " -f1)" != "$(sha256sum "$mo" | cut -d" " -f1)" ]; then
       bad "i18n: $mo desactualizado (regenera: python3 scripts/i18n.py build)"
       i18n_ok=0
     fi

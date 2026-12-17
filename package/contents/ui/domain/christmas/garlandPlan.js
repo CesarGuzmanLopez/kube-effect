@@ -38,11 +38,15 @@ function rimCorners(cylinderActive, cylinderRadius, rimInset, geometryCount, fac
   return Hull.polygonCorners(geometryCount, faceDistance, cylinderRadius, false, azimuth0);
 }
 
-// Helix bulb around the central tree: the radius follows the cone.
-function helixPos(index, bulbCount, treeHeight, floorY) {
+// Helix bulb around the central tree: the radius follows the cone but
+// never enters the tree's fitted half width (the widest silhouette the
+// model can paint), with a small clearance.
+function helixPos(index, bulbCount, treeHeight, floorY, treeHalfWidth) {
   const t = index / Math.max(1, bulbCount);
   const az = Math.PI * 5 * t;
-  const radius = treeHeight * 0.30 * (1 - 0.82 * t);
+  const cone = treeHeight * 0.30 * (1 - 0.82 * t);
+  const outside = treeHalfWidth + treeHeight * 0.02;
+  const radius = Math.max(cone, outside);
   return { x: Math.cos(az) * radius, y: floorY + treeHeight * (0.10 + 0.80 * t), z: Math.sin(az) * radius };
 }
 

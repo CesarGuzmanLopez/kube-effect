@@ -25,7 +25,7 @@ Node {
   property var globe: null
 
   readonly property var piece: modelData
-  // Staggered .glb reads: the delay grows with the index.
+  // Staggered model loads: the delay grows with the index.
   property bool shown: false
   Timer {
     interval: prop.index * 80
@@ -45,11 +45,10 @@ Node {
       id: propModelLoader
       source: "../../scene/model/InteriorModel.qml"
       onStatusChanged: {
-        if (status === Loader.Error && !prop.globe.modelWarned) {
-          // The scene defers the flip: doing it here would empty the
-          // Repeater3D models and delete this delegate mid-handler.
+        if (status === Loader.Error) {
+          // The scene defers the flip: emptying the Repeater3D would delete
+          // this delegate mid-handler.
           prop.globe.noteModelUnavailable();
-          console.warn("kube-effect: animated models unavailable (QtQuick3D.AssetUtils missing?); the snow globe switches to simple prop meshes");
         }
       }
       onLoaded: {

@@ -8,8 +8,6 @@ import "lib/starTestLib.js" as Lib
 TestCase {
   name: "StarGeometry"
 
-  readonly property real faceWidth: 1600
-  readonly property real faceHeight: 900
   readonly property var evenCounts: [6, 8, 10]
   readonly property var depths: [40, 70, 95]
 
@@ -83,7 +81,7 @@ TestCase {
   }
 
   function test_tent_shrinks_with_few_desktops() {
-    // The 30 %-of-the-apothem cap holds: N=3 shrinks hardest, 6+ keeps the
+    // The 30 %-of-the-apothem cap holds: N=3 shrinks hardest, 7+ keeps the
     // full angle.
     verify(Star.starTentDegrees(1600, 3, 30) < Star.starTentDegrees(1600, 4, 30));
     verify(Star.starTentDegrees(1600, 4, 30) < 30);

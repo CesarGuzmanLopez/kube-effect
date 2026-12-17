@@ -17,7 +17,7 @@
          cover this far in front of its rear cover, closed by four edge
          walls on a flat quad and by the extruded rim of its own patch on a
          bent one (sphere, drum, star halves). 0 = flat windows, exactly
-         the pre-slab look. Not a preset key. -->
+         the pre-slab look. -->
     <entry name="WindowLayerThickness" type="Int">
       <default>24</default>
       <min>0</min>
@@ -25,7 +25,7 @@
     </entry>
     <!-- Solid edge colour instead of the folded capture stripe: the edge
          walls (and the bent rim) paint WindowLayerEdgeColor flat. Detail
-         only; the thickness gate still applies. Not a preset key. -->
+         only; the thickness gate still applies. -->
     <entry name="WindowLayerEdgeColorOn" type="Bool">
       <default>false</default>
     </entry>
@@ -37,7 +37,7 @@
          through like glass. Off stops the depth write only: the edge still
          blends over what is behind it, it is not fully translucent. With the
          write on an alpha-0 fragment still writes depth. Detail only; the
-         thickness gate still applies. Not a preset key. -->
+         thickness gate still applies. -->
     <entry name="WindowLayerEdgeSolid" type="Bool">
       <default>true</default>
     </entry>
@@ -647,8 +647,9 @@
       <max>2</max>
     </entry>
     <!-- Seeded parabolic jumps out of the water, one fish at a time with a
-         long cooldown. Rate 0 = never, 30 is one event per 48 s, 100 one
-         per 20 s. Append-last.-->
+         long cooldown. Rate 0 = never; the gap is base x (0.5..1) with
+         base = 60 - 0.4 x rate (mean 0.75 x base): 30 draws 24-48 s
+         (mean 36), 100 draws 10-20 s (mean 15). Append-last.-->
     <entry name="AtlantisBreachOn" type="Bool">
       <default>true</default>
     </entry>
@@ -708,22 +709,6 @@
     <entry name="LowQuality" type="Bool">
       <default>false</default>
     </entry>
-    <!-- One-click factory setups. While set, the runtime overlays the solid
-         keys (shape, gap, zoom, caps, background, interior, floor); the
-         manual values underneath stay untouched. None/Custom = the manual
-         values. Append-last.-->
-    <entry name="Preset" type="Enum">
-      <default>None</default>
-      <choices>
-        <choice name="None"/>
-        <choice name="Classic"/>
-        <choice name="Glued"/>
-        <choice name="Cylinder"/>
-        <choice name="Atlantis"/>
-        <choice name="Snow"/>
-        <choice name="Custom"/>
-      </choices>
-    </entry>
     <!-- Idle camera turn: after Delay seconds without input the camera
          orbits slowly until the next drag, wheel or arrow key.-->
     <entry name="AutoRotate" type="Bool">
@@ -761,21 +746,6 @@
       <default>70</default>
       <min>40</min>
       <max>95</max>
-    </entry>
-    <!-- User preset: name of a JSON file under
-         ${XDG_DATA_HOME:-~/.local/share}/kwin/effects/kube-effect/presets/
-         with the eight core overlay keys (Shape, CubeFaceDisplacement,
-         DistanceFactor, CapTop, CapBottom, Background, InteriorSource,
-         Floor) plus any subset of optional extended keys (Transition,
-         Fisheye, BackgroundSpin, DesktopLabels, DesktopLabelPosition,
-         DesktopLabelSize, DesktopLabelOpacity, UnfoldOnOpen, SnowOverlay,
-         SnowOverlayAmount, ReflectHull, WindowWobble, WindowDragMove,
-         WallMode, DragInertia, WheelRotate, MultiScreen). It wins over the
-         factory Preset, which wins over the manual values. Empty = none.
-         Reading it needs QML_XHR_ALLOW_FILE_READ=1 in the session
-         environment (same as user .glb models). Append-last.-->
-    <entry name="PresetName" type="String">
-      <default/>
     </entry>
     <!-- Animated background: turns per 10 s (0.15 factory, 0 = static).
          Append-last.-->

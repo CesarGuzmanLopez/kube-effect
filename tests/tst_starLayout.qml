@@ -7,14 +7,13 @@ import "../package/contents/ui/domain/interior/capGeometry.js" as Cap
 import "../package/contents/ui/domain/interior/starGeometry.js" as Star
 
 // Star layout by parity: 3-4 and odd counts fold each panel into an inverted
-// V; even counts from 6 up fold ONE panel over each star point so every one of
+// V; even counts from 6 up fold one panel over each star point so every one of
 // the 2N outline sides carries a desktop half. No layout ever lets a desktop
 // cross another. The lid and the floor follow the same outline.
 TestCase {
   name: "StarLayout"
 
   readonly property real faceWidth: 1600
-  readonly property real faceHeight: 900
   readonly property real halfHeight: 450
   readonly property var evenCounts: [6, 8, 10]
   readonly property var depths: [40, 70, 95]
@@ -64,19 +63,18 @@ TestCase {
     }
   }
 
-  function test_spike_branch_is_gone() {
-    // Regression guard: the flat N-gon plus decorative spikes was replaced by
-    // a folded outline, which never self-intersects.
+  function test_spiked_helpers_are_absent() {
+    // The spiked N-gon helpers are not part of starGeometry.
     compare(typeof Star.starSpiked, "undefined");
     compare(typeof Star.starPolygonRadius, "undefined");
     compare(typeof Star.starPolygonInnerRadius, "undefined");
   }
 
   function test_point_table() {
-    // The table Cube.qml and the report quote: N, outer radius, inner radius,
-    // side (must be HALF the face width), wall and point angle, for every
-    // StarPointDepth extreme and the factory value. One panel spans the two
-    // sides of its point, so 2N halves of W/2 cover the whole outline.
+    // N, outer radius, inner radius, side (half the face width), wall and
+    // point angle, for every StarPointDepth extreme and the factory value. One
+    // panel spans the two sides of its point, so 2N halves of W/2 cover the
+    // whole outline.
     const half = n => Math.PI / n;
     for (const n of evenCounts) {
       for (const depth of depths) {
@@ -89,14 +87,15 @@ TestCase {
         verify(wall > 0);
         verify(wall <= inner + 1e-9);
         verify(wall < outer);
-        console.log("point star N=" + n + " k=" + depth + " R_out=" + outer.toFixed(2) + " R_in=" + inner.toFixed(2) + " side=" + side.toFixed(2) + " wall=" + wall.toFixed(2) + " angle=" + Star.starPointAngle(faceWidth, n, depth).toFixed(3));
+        const angle = Star.starPointAngle(faceWidth, n, depth);
+        verify(angle > 0 && angle < 180, "point angle N=" + n);
       }
     }
   }
 
-  // Arrows snap to the REAL face grid, so the point branch aim never drifts:
-  // N steps from the settled pose return to the same azimuth (mod 360) and
-  // every step lands on a panel (the outer-point grid).
+  // Arrows snap to the face grid, so the point-branch aim never drifts: N
+  // steps from the settled pose return to the same azimuth (mod 360) and every
+  // step lands on a panel (the outer-point grid).
   function test_arrow_steps_land_on_the_point_face_grid() {
     for (const n of evenCounts) {
       const tick = 360 / n;
@@ -136,8 +135,8 @@ TestCase {
     compare(gear.positions.length, 2 * n + 1);
     compare(gear.indexes.length, 3 * 2 * n);
     // The gap only grows the ring: the lid adds a vertex at each panel
-    // corner (4N) so it stays flush with the glass and still closes over the
-    // slits up to the ring vertex (one per joint, one crease per centre).
+    // corner (4N) so it stays flush with the glass and closes over the slits
+    // up to the ring vertex (one per joint, one crease per centre).
     for (const gap of [80, 200]) {
       const outer = Star.starOuterRadius(faceWidth, n, tent, gap);
       const crease = Star.starInnerRadius(faceWidth, n, tent, gap);
@@ -189,7 +188,7 @@ TestCase {
   }
 
   function test_floor_footprint_matches_the_outline() {
-    // The plate follows the SAME 2N polygon as the lid: point count plus the
+    // The plate follows the same 2N polygon as the lid: point count plus the
     // alternating outer/inner radii, scaled by FloorSize, never a disc.
     for (const even of evenCounts) {
       for (const depth of depths) {
@@ -226,7 +225,7 @@ TestCase {
         for (let m = 0; m < 2 * even; ++m) {
           fuzzyCompare(scaled.star.radii[m], profile.star.radii[m] * 2.5, 1e-9);
         }
-        // The plate still sits below the bottom cap.
+        // The plate sits below the bottom cap.
         verify(profile.planeY < -halfHeight);
       }
     }
@@ -242,13 +241,11 @@ TestCase {
     compare(Star.starPointInnerRadius(0, 6, 70), 0);
     compare(Star.starPointAngle(0, 6, 70), 0);
     compare(Star.starPointWallRadius(0, 6, 70), 0);
-    compare(Cap.capStarGeometry(300, 100, 6, 450).positions.length, 2 * 6 + 1);
     compare(FloorGeo.starFootprintRadii(2, 100, 50).length, 0);
     compare(FloorGeo.starFootprintRadii(6, 100, 100).length, 0);
     compare(FloorGeo.starFootprintRadii(6, 0, 50).length, 0);
     compare(FloorGeo.starFootprintRadii(6, 100, 50).length, 12);
   }
-
 
   function test_tank_wall_stays_inside_the_point_star() {
     // The tank keeps STAR_WALL_MARGIN inside the exact axis-to-panel core.

@@ -17,8 +17,9 @@ const isFiniteNumber = LayerGeometry.isFiniteNumber;
 const CAP_SHARE_PERCENT_MAX = CylinderConstants.GLOBE_CAP_SHARE_MAX;
 const CAP_SHARE_PERCENT_DEFAULT = CylinderConstants.DEFAULT_GLOBE_CAP_SHARE;
 
-// Fallbacks for garbage segment args; in sync with GLOBE_SEGMENTS_* in core.
-const FALLBACK_SEGMENTS_U = 64;
+// Fallbacks for garbage segment args: U is the core column count, V a row
+// default with no schema entry.
+const FALLBACK_SEGMENTS_U = CylinderConstants.GLOBE_SEGMENTS_U;
 const FALLBACK_SEGMENTS_V = 32;
 
 // Desktop count for the lune/cap generators: 1 desktop wraps the whole
@@ -27,11 +28,11 @@ function globeFaces(count) {
   return Math.max(1, Math.floor(isFiniteNumber(Number(count)) ? Number(count) : 1));
 }
 
-// Columns of one lune: the drum's own silhouette density (CYLINDER_SEGMENTS
-// per face, i.e. ~1.9 deg of turn per column) split over the N lunes, kept
-// even so the cap ring lands on the lune vertices (watertight seam). The
-// 64-per-lune ceiling bounds the rebuild at ~3.3 k vertices for the common
-// 3-4 desktop counts; the 8 column floor keeps the 32+ desktop grid sane.
+// Columns of one lune: about 192 columns over the whole turn (the 3-slot
+// drum's density, 64 per face x 3) split over the N lunes, kept even so the
+// cap ring lands on the lune vertices (watertight seam). The 64-per-lune
+// ceiling bounds the rebuild at ~3.3 k vertices for the common 3-4 desktop
+// counts; the 8 column floor keeps the 32+ desktop grid sane.
 function globeSegU(count) {
   return Math.min(64, Math.max(8, 2 * Math.floor(96 / globeFaces(count))));
 }
@@ -111,7 +112,7 @@ function globeLuneSpan(faceWidth, radius) {
 // One desktop lune of the sphere of radius R, around the equator: the node
 // sits on the equator at azimuth 0 and the sphere centre at (0, 0, -R), so
 // the N lunes share the band and the caps close the poles.
-//   phi = u * (W/R) (u in -0.5..0.5); theta = v * span
+//   phi = u * (W/R) (u in -0.5..0.5); theta = 2 * v * span
 //   span = luneHalfSpan; the slot (W + g)/R comes from the radius
 //   P = (R sin phi cos theta, R sin theta, R (cos phi cos theta - 1))
 //   normal = unit radial; uv = (u + 0.5, v + 0.5) bottom-left origin.
@@ -213,10 +214,11 @@ function globeCapAlphas(count, faceWidth, radius, columns) {
   return alphas;
 }
 
-// North polar cap: the sphere ring from theta = halfSpan (the lune edge) up
-// to the pole, radius R, centred on the sphere centre (0, 0, 0) so it is part
-// of the same ball. It is ONE closed ring (it closes over the desktop slits);
-// its columns follow the lune spans so the seam with the band shares vertices.
+// North polar cap: the sphere ring from theta = pi/2 - halfSpan (the lune
+// edge) up to the pole, radius R, centred on the sphere centre (0, 0, 0) so
+// it is part of the same ball. It is ONE closed ring (it closes over the
+// desktop slits); its columns follow the lune spans so the seam with the
+// band shares vertices.
 // The south cap reuses this geometry turned 180 deg: the column set is
 // symmetric under azimuth negation, so it lands on the south lune vertices for
 // every count (the material is NoCulling). UVs are equirectangular (u =

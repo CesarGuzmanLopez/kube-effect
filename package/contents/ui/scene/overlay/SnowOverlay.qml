@@ -4,8 +4,8 @@
 */
 
 // Fullscreen 2D snow layer drawn over the cube and the background. The
-// physics are the Christmas snowfall pool (domain/christmas/snowfall.js): same
-// deterministic LCG, same makeState/step, no second simulation. The caller
+// physics come from the Christmas snowfall pool
+// (domain/christmas/snowfall.js), one deterministic simulation. The caller
 // ticks it from a FrameAnimation and gates visibility on SnowOverlay,
 // drawOnThisScreen and effect.visible.
 import QtQuick
@@ -26,9 +26,6 @@ Item {
   // Fixed seed: the overlay is deterministic across activations and screens.
   property int seed: 20261214
 
-  // Pure LOD count (lod.js snowCountFor): screen area and LowQuality scale
-  // the requested amount; 0 while inactive.
-  readonly property int flakeCount: overlay.active ? Lod.snowCountFor(overlay.requestedCount, overlay.width, overlay.height, overlay.lowQuality) : 0
   readonly property real inradius: Math.max(1, overlay.width / 2)
   readonly property real topY: Math.max(1, overlay.height)
 
@@ -46,8 +43,16 @@ Item {
   onLowQualityChanged: overlay.syncSnow()
   Component.onCompleted: overlay.syncSnow()
 
+  // Pure LOD count (lod.js snowCountFor): screen area and LowQuality scale
+  // the requested amount; 0 while inactive. Read from the source properties
+  // so a handler never depends on a binding having run first.
+  function snowCount() {
+    return overlay.active ? Lod.snowCountFor(overlay.requestedCount, overlay.width, overlay.height, overlay.lowQuality) : 0;
+  }
+
   function syncSnow() {
-    if (!overlay.active || overlay.flakeCount <= 0) {
+    const count = overlay.snowCount();
+    if (!overlay.active || count <= 0) {
       overlay.flakeState = [];
       overlay.draw = null;
       overlay.builtCount = 0;
@@ -57,13 +62,13 @@ Item {
       canvas.requestPaint();
       return;
     }
-    if (overlay.builtActive && overlay.builtCount === overlay.flakeCount && Math.abs(overlay.builtW - overlay.width) < 1 && Math.abs(overlay.builtH - overlay.height) < 1) {
+    if (overlay.builtActive && overlay.builtCount === count && Math.abs(overlay.builtW - overlay.width) < 1 && Math.abs(overlay.builtH - overlay.height) < 1) {
       return;
     }
     overlay.draw = Rng.makeLcg(overlay.seed ^ 0x5bd1e995);
-    overlay.flakeState = Snow.makeState(overlay.seed, overlay.flakeCount, overlay.inradius, overlay.topY, 0);
+    overlay.flakeState = Snow.makeState(overlay.seed, count, overlay.inradius, overlay.topY, 0);
     overlay.builtActive = true;
-    overlay.builtCount = overlay.flakeCount;
+    overlay.builtCount = count;
     overlay.builtW = overlay.width;
     overlay.builtH = overlay.height;
     canvas.requestPaint();

@@ -9,8 +9,8 @@ import QtQuick
 // effect is the KWin effect context. Their members are resolved dynamically.
 // qmllint disable unqualified missing-property
 
-// Shape/transition re-sync connections extracted from ScreenView so the
-// camera keeps its state bindings coherent after shape or option changes.
+// Shape/transition re-sync connections: the camera keeps its state bindings
+// coherent after shape or option changes.
 Connections {
   id: resync
 
@@ -18,47 +18,47 @@ Connections {
   property var controller: null
   property var sceneView: null
   // Root-object id is not visible inside Connections handlers on this Qt;
-  // self is resolved in the object scope and used from the handlers.
+  // self is resolved in the object scope.
   property var self: resync
   target: self.cube
 
   function onTransitionUnavailable(reason) {
-    if (self.sceneView !== null && self.sceneView !== undefined) {
+    if (self.sceneView != null) {
       self.sceneView.warnTransitionOnce(reason);
     }
   }
   function onFaceCountChanged() {
-    if (self.controller !== null && self.controller !== undefined) {
+    if (self.controller != null) {
       self.controller.resyncToState();
     }
   }
   function onCylinderActiveChanged() {
-    if (self.controller !== null && self.controller !== undefined) {
+    if (self.controller != null) {
       self.controller.resyncToState();
     }
   }
   function onGlobeActiveChanged() {
-    if (self.controller !== null && self.controller !== undefined) {
+    if (self.controller != null) {
       self.controller.resyncToState();
     }
   }
   function onGlobeRadiusChanged() {
-    if (self.cube !== null && self.cube !== undefined && self.cube.globeActive && self.controller !== null && self.controller !== undefined) {
+    if (self.cube != null && self.cube.globeActive && self.controller != null) {
       self.controller.resyncToState();
     }
   }
   function onCylinderRadiusChanged() {
-    if (self.cube !== null && self.cube !== undefined && (self.cube.cylinderActive || self.cube.globeActive) && self.controller !== null && self.controller !== undefined) {
+    if (self.cube != null && (self.cube.cylinderActive || self.cube.globeActive) && self.controller != null) {
       self.controller.resyncToState();
     }
   }
   function onFaceSizeChanged() {
-    if (self.cube !== null && self.cube !== undefined && (self.cube.cylinderActive || self.cube.globeActive) && self.controller !== null && self.controller !== undefined) {
+    if (self.cube != null && (self.cube.cylinderActive || self.cube.globeActive) && self.controller != null) {
       self.controller.resyncToState();
     }
   }
   function onUnfoldOnOpenChanged() {
-    if (!effect.activated || self.cube === null || self.cube === undefined || self.sceneView === null || self.sceneView === undefined || self.controller === null || self.controller === undefined) {
+    if (!effect.activated || self.cube == null || self.sceneView == null || self.controller == null) {
       return;
     }
     if (self.cube.unfoldOnOpen) {

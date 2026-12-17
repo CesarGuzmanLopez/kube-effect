@@ -149,7 +149,7 @@ is_nested_pid() {
   ps -o comm= -p "$1" 2>/dev/null | grep -q 'kwin_wayland'
 }
 
-# Stops everything this script started: sample apps, plasmashell, the KCM and
+# Stops everything this script started: sample apps, plasmashell and
 # finally the compositor (TERM, then KILL after 4 s).
 stop_nested() {
   local pid

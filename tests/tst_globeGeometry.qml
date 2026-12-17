@@ -25,8 +25,7 @@ TestCase {
       verify(g.uvs[i].x >= 0 && g.uvs[i].x <= 1);
       verify(g.uvs[i].y >= 0 && g.uvs[i].y <= 1);
     }
-    // Sample an INTERIOR triangle: the first one touches a band edge and is
-    // near-degenerate, so float noise could flip the assertion.
+    // Sample one triangle and check its winding against the outward normal.
     var t0 = 3 * 2 * 3;
     var a = g.positions[g.indexes[t0]], b = g.positions[g.indexes[t0 + 1]], c = g.positions[g.indexes[t0 + 2]];
     var ab = Qt.vector3d(b.x - a.x, b.y - a.y, b.z - a.z);
@@ -47,10 +46,9 @@ TestCase {
       fuzzyCompare(g.positions[row + i].z, arc.positions[2 * i].z, 1e-9);
       fuzzyCompare(g.positions[row + i].y, 0, 1e-9);
     }
-    // Band edges: the lune stops at -+H/2 (the caps take over from there), so
-    // each edge row keeps one latitude instead of collapsing into a pole.
-    // Band edge = R * sin(luneHalf); the caps own the rest of the quarter
-    // turn (their share shrinks with the desktop count).
+    // Band edges: the lune stops at the band rim (the caps take over from
+    // there), so each edge row keeps one latitude instead of collapsing into
+    // a pole. Edge = R * sin(luneHalf).
     var halfLune = Globe.globeLuneHalfSpan(30);
     var edgeY = 20 * Math.sin(halfLune);
     for (var k = 0; k < 5; ++k) {
@@ -60,12 +58,8 @@ TestCase {
   }
 
   function test_lune_and_cap_share_band_latitude_and_radius() {
-    const cases = [[3, 16 / 9], [4, 4 / 3], [6, 16 / 9], [8, 4 / 3]];
-    for (let c = 0; c < cases.length; ++c) {
-      const count = cases[c][0];
-      const ratio = cases[c][1];
+    for (const count of [3, 4, 6, 8]) {
       const width = 120;
-      const height = width / ratio;
       const radius = count * width / (2 * Math.PI);
       const lune = Globe.globeLuneGeometry(width, radius, 12, 8, 30);
       const halfSpan = Globe.globeLuneHalfSpan(30);

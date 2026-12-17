@@ -13,12 +13,11 @@
 .import "./interior.js" as InteriorMod
 .import "./floor.js" as FloorMod
 .import "./input.js" as InputMod
-.import "./presets.js" as PresetMod
 .import "./sources.js" as SourcesMod
 .import "./transitions.js" as TransitionMod
 
 // Facade: the full Constants.* API lives in the per-section modules
-// (helpers/background/camera/cylinder/caps/interior/floor/presets/sources).
+// (helpers/background/camera/cylinder/caps/interior/floor/sources).
 // Values re-export as const aliases; functions as thin wrappers so
 // qmllint/qmlls infer their types (a const alias hides the signature).
 // Names are emitted once (helpers first): submodule-local helper aliases
@@ -252,22 +251,6 @@ function floorColor(rawColor) { return FloorMod.floorColor(rawColor); }
 function floorEnabled(raw) { return FloorMod.floorEnabled(raw); }
 function floorReflectWindows(raw) { return FloorMod.floorReflectWindows(raw); }
 function floorReflectInterior(raw) { return FloorMod.floorReflectInterior(raw); }
-// --- presets ---
-const Preset = PresetMod.Preset;
-const DEFAULT_PRESET = PresetMod.DEFAULT_PRESET;
-const DEFAULT_PRESET_NAME = PresetMod.DEFAULT_PRESET_NAME;
-const USER_PRESET_KEYS = PresetMod.USER_PRESET_KEYS;
-const USER_PRESET_REQUIRED_KEYS = PresetMod.USER_PRESET_REQUIRED_KEYS;
-const USER_PRESET_OPTIONAL_KEYS = PresetMod.USER_PRESET_OPTIONAL_KEYS;
-const USER_PRESET_NUMBERS = PresetMod.USER_PRESET_NUMBERS;
-const USER_PRESET_BOOLS = PresetMod.USER_PRESET_BOOLS;
-const USER_PRESET_OPTIONAL_NUMBERS = PresetMod.USER_PRESET_OPTIONAL_NUMBERS;
-const USER_PRESET_OPTIONAL_BOOLS = PresetMod.USER_PRESET_OPTIONAL_BOOLS;
-function presetTable(value) { return PresetMod.presetTable(value); }
-function presetPick(preset, key, raw) { return PresetMod.presetPick(preset, key, raw); }
-function userPresetName(raw) { return PresetMod.userPresetName(raw); }
-function parseUserPreset(text) { return PresetMod.parseUserPreset(text); }
-function resolvePreset(userValues, factoryPreset, key, raw) { return PresetMod.resolvePreset(userValues, factoryPreset, key, raw); }
 // --- transitions ---
 const Transition = TransitionMod.Transition;
 const DEFAULT_TRANSITION = TransitionMod.DEFAULT_TRANSITION;

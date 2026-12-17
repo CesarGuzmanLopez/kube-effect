@@ -17,4 +17,10 @@
     - assets/christmas/: the snow-globe props, flat, consumed through
       XMAS_DIR / CHRISTMAS_PROPS in
       domain/christmas/christmasConstants.js.
+    - backgrounds/: the factory 360 panorama (default-360.exr, Poly Haven
+      CC0; the .jpg is its preview) and the shared texture sprites: fish
+      (views/aquarium/AquariumSpriteSet.qml), snow ground and flake
+      (domain/christmas/christmasConstants.js, snowfall.js), sand
+      (views/aquarium/AtlantisSeabed.qml) and water surface/sparkle
+      (views/aquarium/AtlantisWater.qml).
 */

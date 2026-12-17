@@ -33,7 +33,7 @@ Item {
   readonly property real rotationAngle: Constants.gradientRotationAngle(root.gradientRotation, root.yaw)
   readonly property real rotationRadians: root.rotationAngle * Math.PI / 180
 
-  // One warning per session is enough: Loader.Error sticks anyway.
+  // One warning per session: Loader.Error sticks.
   property bool radialWarned: false
 
   // Linear layer: diagonal-sized and centred so turning never exposes

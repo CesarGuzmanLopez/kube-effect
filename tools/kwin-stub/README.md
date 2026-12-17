@@ -1,4 +1,4 @@
-# kwin-stub — typeinfo de org.kde.kwin para lint/LSP
+# kwin-stub: typeinfo de org.kde.kwin para lint/LSP
 
 KWin enlaza su API QML dentro del binario `kwin_wayland`
 (`ecm_add_qml_module QT_NO_PLUGIN`): no hay qmldir ni qmltypes en disco y

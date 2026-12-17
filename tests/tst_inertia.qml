@@ -48,8 +48,8 @@ TestCase {
     fuzzyCompare(zeroDt.velocity, 360, 1e-9);
     compare(zeroDt.delta, 0);
     verify(!isNaN(Constants.inertiaStep(360, NaN).delta));
-    // Over all frames the travel is bounded by v0 * tau (exact exponential
-    // integral), never growing with smaller frames.
+    // Summed over the frames the travel matches v0 * tau (the exact
+    // exponential integral) within 1 deg.
     let velocity = 360;
     let total = 0;
     for (let i = 0; i < 120; ++i) {

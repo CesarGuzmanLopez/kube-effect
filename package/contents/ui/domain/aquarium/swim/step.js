@@ -16,9 +16,9 @@ const finiteOr = LayerGeometry.finiteOr;
 const DEFAULT_TRAITS = { seek: 1, sep: 1, ali: 1, coh: 1, wall: 1, turn: 1, speed: 1 };
 
 function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLength, grid, dt, radius, halfHeight, out, useSnapshot) {
-  // dt is capped at 0.2 s: stride ticks (Interior passes them between swim
-  // passes) stay below; the clamp guards a suspended compositor.
-  const h = State.clamp(finiteOr(dt) === null ? 1 / 62.5 : dt, 0.001, 0.2);
+  // Stride ticks (Interior passes them between swim passes) stay under the
+  // shared cap; the clamp guards a suspended compositor.
+  const h = State.clamp(finiteOr(dt) === null ? 1 / 62.5 : dt, 0.001, State.SIM_DT_MAX);
   const ticks = h * 62.5;
   const pose = out === null || out === undefined ? {} : out;
   const spd = finiteOr(speedMultiplier) === null ? 1 : speedMultiplier;
@@ -40,7 +40,7 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
     const surface = finiteOr(walls.surfaceY) === null ? 0 : walls.surfaceY;
     const top = finiteOr(walls.topY) === null ? surface + 200 : walls.topY;
     if (World.breachStep(fish, h, surface, top, walls, body, rad, halfHeight)) {
-      return Behaviors.poseInto(pose, fish, cruise);
+      return Behaviors.poseInto(pose, fish);
     }
   }
 
@@ -204,9 +204,9 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
   // Nose near horizontal: the tail animation is horizontal, the dead zone kills
   // per-tick jitter and PITCH_LIMIT caps cruising; regain opens the limit.
   const pitchLimit = regain !== null && regain > 0 ? State.PITCH_LIMIT * 4 : State.PITCH_LIMIT;
-  const climb = -Math.asin(State.clamp(fish.velocity.y / cruise, -1, 1));
+  const climb = cruise > 1e-9 ? -Math.asin(State.clamp(fish.velocity.y / cruise, -1, 1)) : 0;
   const desiredPitch = Math.abs(climb) < 0.035 ? 0 : State.clamp(climb, -pitchLimit, pitchLimit);
-  const pitchBlend = 1 - Math.exp(-2.0 * h);
+  const pitchBlend = 1 - Math.exp(-State.PITCH_RATE * h);
   fish.pitch += State.clamp((desiredPitch - fish.pitch) * pitchBlend, -turn, turn);
   fish.pitch = State.clamp(fish.pitch, -pitchLimit, pitchLimit);
 
@@ -219,7 +219,7 @@ function step(fish, others, walls, levelY, waterLevel, speedMultiplier, bodyLeng
   if (Math.abs(fish.position.y - preY) > 1e-6) {
     fish.velocity.y = 0;
   }
-  return Behaviors.poseInto(pose, fish, cruise);
+  return Behaviors.poseInto(pose, fish);
 }
 
 // Whole-school tick: beginTick(), then step every fish against that snapshot.

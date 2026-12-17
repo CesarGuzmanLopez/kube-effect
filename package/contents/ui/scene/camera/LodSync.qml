@@ -9,9 +9,10 @@ import "../../domain/common/lod.js" as Lod
 // qmllint: cameraController/screenCube are runtime owners passed by ScreenView.
 // qmllint disable unqualified missing-property
 
-// Imperative camera-ratio/LOD state for one ScreenView: reactive bindings on
-// viewRatio/lodLevel closed the radius -> viewRatio -> lodLevel -> grabScale
-// loop on WallMode activation. Connections update on the few real inputs.
+// Imperative camera-ratio/LOD state for one ScreenView: plain properties
+// updated from Connections instead of reactive bindings, so the radius ->
+// viewRatio -> lodLevel -> grabScale chain cannot loop on WallMode
+// activation. Connections cover the few real inputs.
 Item {
   id: sync
 
@@ -49,8 +50,16 @@ Item {
     }
   }
 
-  onScreenCubeChanged: sync.updateViewRatio()
-  onCameraControllerChanged: sync.updateViewRatio()
+  // A new owner may carry a different quality/turning state with the same
+  // ratio: refresh the level too, not only the ratio.
+  onScreenCubeChanged: {
+    sync.updateViewRatio();
+    sync.updateLodLevel();
+  }
+  onCameraControllerChanged: {
+    sync.updateViewRatio();
+    sync.updateLodLevel();
+  }
   Component.onCompleted: {
     sync.updateViewRatio();
     sync.updateLodLevel();

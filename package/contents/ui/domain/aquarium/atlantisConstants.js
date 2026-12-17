@@ -155,7 +155,8 @@ function atlantisWaterQuality(value) {
 }
 
 // Breaching: seeded parabolic jumps out of the water (one fish at a time).
-// Rate 0 = never, 30 ~ one event / 48 s, 100 ~ one / 20 s.
+// Rate 0 = never. The gap is base x (0.5..1) with base = 60 - 0.4 x rate,
+// mean 0.75 x base: 30 draws 24-48 s (mean 36), 100 draws 10-20 s (mean 15).
 const DEFAULT_ATLANTIS_BREACH_RATE = 70;
 
 function atlantisBreachOn(value) {

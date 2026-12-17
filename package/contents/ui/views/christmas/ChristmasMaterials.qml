@@ -5,14 +5,14 @@
 */
 
 // Low-quality palette for the mesh tree, gifts, snowman and Santa: one fade
-// drives every alpha (the leader stays opaque, the mirror blends).
+// drives every alpha.
 
 import QtQuick3D
 
 Node {
   id: mats
 
-  // --- inputs (bound by ChristmasScene.qml) ---
+  // --- inputs (bound by ChristmasSimpleProps.qml) ---
   property real fade: 1
 
   // --- outputs ---

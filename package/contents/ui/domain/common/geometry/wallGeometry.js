@@ -20,9 +20,9 @@
 
 const num = Scalars.num;
 
-// The star core is TANGENT to its panels at the chord midpoints, so the tank
+// The star core is tangent to its panels at the chord midpoints, so the tank
 // keeps this margin off it: water, flora and the school stay inside the
-// core and the star points stay dry (a design choice, not a bug).
+// core and the star points stay dry.
 const STAR_WALL_MARGIN = 2;
 
 // Tank radius of the star from its core wall.

@@ -5,8 +5,8 @@
 
 import QtQuick
 
-// qmllint: screenView/scaleView/sharedState are runtime owners passed by ScreenView; members resolve dynamically.
-// qmllint disable unqualified missing-property
+// screenView/scaleView/sharedState are runtime owners passed by ScreenView:
+// var properties, so their members resolve at runtime.
 
 // MultiScreen mode/desktop/selection bridge.
 Item {
