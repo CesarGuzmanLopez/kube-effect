@@ -50,9 +50,10 @@ detect_distro() {
     ;;
   dnf)
     # Fedora: kf6-kpackage ships kpackagetool6, kf6-kconfig ships kwriteconfig6,
-    # qdbus-qt6 ships qdbus6, qt6-qtdeclarative-devel ships qmlcachegen and
-    # qt6-qtbase carries qtpaths6 for the version probe.
-    deps=(qt6-qtquick3d assimp qt6-qtmultimedia kf6-kpackage kf6-kconfig qdbus-qt6 qt6-qtbase qt6-qtdeclarative-devel qt6-qtimageformats)
+    # qt6-qtdeclarative-devel ships qmlcachegen and qt6-qtbase carries qtpaths6
+    # for the version probe. Fedora has no qdbus6 package: the reconfigure step
+    # falls back to gdbus or dbus-send.
+    deps=(qt6-qtquick3d assimp qt6-qtmultimedia kf6-kpackage kf6-kconfig qt6-qtbase qt6-qtdeclarative-devel qt6-qtimageformats)
     ;;
   zypper)
     # openSUSE Tumbleweed: QML modules live in qt6-quick3d-imports, the
@@ -173,14 +174,25 @@ version_hints() {
   esac
 }
 
+apt_version_hint() {
+  # Debian 13 ships KWin 6.3 and Qt 6.8; Ubuntu 24.04 is older.
+  [ "$pm" = apt ] && note "Debian stable and Ubuntu LTS ship older Qt/KWin; use a newer Debian (testing/sid), KDE Neon or a distro with Qt $MIN_QT and Plasma $MIN_KWIN."
+}
+
 check_versions() {
   detect_versions
   version_hints
   [ -n "$kwin_version" ] || die "cannot detect KWin ('kwin_wayland --version' failed or the tool is missing). It ships in: $kwin_hint"
   note "detected: KWin $kwin_version, Qt ${qt_version:-unknown}"
-  version_ge "$kwin_version" "$MIN_KWIN" || die "KWin $kwin_version is below the $MIN_KWIN minimum; kube-effect needs Plasma $MIN_KWIN or newer"
+  if ! version_ge "$kwin_version" "$MIN_KWIN"; then
+    apt_version_hint
+    die "KWin $kwin_version is below the $MIN_KWIN minimum; kube-effect needs Plasma $MIN_KWIN or newer"
+  fi
   [ -n "$qt_version" ] || die "cannot detect Qt6 (qtpaths6/qtpaths --qt-version, qmake6/qmake -query QT_VERSION and common Qt6 paths all failed). It ships in: $qt_hint"
-  version_ge "$qt_version" "$MIN_QT" || die "Qt $qt_version is below the $MIN_QT minimum; kube-effect needs Qt $MIN_QT or newer"
+  if ! version_ge "$qt_version" "$MIN_QT"; then
+    apt_version_hint
+    die "Qt $qt_version is below the $MIN_QT minimum; kube-effect needs Qt $MIN_QT or newer"
+  fi
 }
 
 pkg_available() {
@@ -204,6 +216,9 @@ apt_update_once() { # best-effort refresh; a failed update only warns
 }
 
 install_packages() {
+  # APT needs fresh lists before a name can be checked; a stale database would
+  # mark every package as unavailable.
+  [ "$pm" = apt ] && apt_update_once
   local -a list=()
   local p
   for p in "$@"; do

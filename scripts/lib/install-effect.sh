@@ -49,10 +49,36 @@ install_effect() {
   if [ "$dry_run" -eq 0 ] || [ -d "$src_dir" ]; then
     [ -f "$pkg_dir/metadata.json" ] || die "no package/metadata.json in $src_dir"
   fi
-  local show_args=(--type KWin/Effect)
-  [ "$system_install" -eq 1 ] && show_args+=(--global)
-  if kpackagetool6 "${show_args[@]}" --show "$EFFECT_ID" >/dev/null 2>&1; then
-    action=--upgrade
+  # --show answers for any scope (a user copy makes the --global query
+  # succeed too), so the scope comes from --list, which does respect
+  # --global. Upgrading in the wrong scope fails with
+  # "Plugin kube-effect is not installed."
+  local scope=none
+  if kpackagetool6 --global --type KWin/Effect --list 2>/dev/null | grep -qx "$EFFECT_ID"; then
+    scope=global
+  elif kpackagetool6 --type KWin/Effect --list 2>/dev/null | grep -qx "$EFFECT_ID"; then
+    scope=user
+  fi
+  if [ "$system_install" -eq 1 ]; then
+    if [ "$scope" = user ]; then
+      # The user copy shadows the system one: remove it before the global install.
+      note "effect: removing the user copy so the system install wins"
+      if [ "$dry_run" -eq 1 ]; then
+        note "would run: kpackagetool6 --type KWin/Effect --uninstall $EFFECT_ID"
+      else
+        kpackagetool6 --type KWin/Effect --uninstall "$EFFECT_ID" || die "kpackagetool6 could not remove the user copy"
+      fi
+      scope=none
+    fi
+    if [ "$scope" = global ]; then action=--upgrade; else action=--install; fi
+  else
+    case $scope in
+    user) action=--upgrade ;;
+    global) die "kube-effect is installed system-wide; re-run with --system (sudo) to upgrade it, or remove the system copy first" ;;
+    *) action=--install ;;
+    esac
+  fi
+  if [ "$action" = "--upgrade" ]; then
     if [ "$dry_run" -eq 1 ]; then
       note "effect: already installed; would upgrade"
     else
@@ -122,24 +148,32 @@ configure() {
 
 reconfigure_kwin() {
   # The kwinrc keys only reach the running session after a reconfigure.
-  # Best-effort and never fatal: without a D-Bus session (or qdbus6) the
-  # user runs the printed command themselves.
+  # Best-effort and never fatal: without a D-Bus session or a client tool the
+  # user runs the printed command. qdbus6 does not exist on every distro, so
+  # gdbus and dbus-send are accepted too.
+  local hint="qdbus6 org.kde.KWin /KWin reconfigure" rc=1
   if [ "$dry_run" -eq 1 ]; then
-    note "would run: qdbus6 org.kde.KWin /KWin reconfigure (when a D-Bus session is present)"
+    note "would run: $hint (when a D-Bus session is present)"
     return 0
   fi
   if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
-    note "no D-Bus session here; apply the new keys with: qdbus6 org.kde.KWin /KWin reconfigure"
+    note "no D-Bus session here; apply the new keys with: $hint"
     return 0
   fi
-  if ! command -v qdbus6 >/dev/null 2>&1; then
-    warn "qdbus6 is missing; apply the new keys with: qdbus6 org.kde.KWin /KWin reconfigure"
+  if command -v qdbus6 >/dev/null 2>&1; then
+    qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 && rc=0
+  elif command -v gdbus >/dev/null 2>&1; then
+    gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure >/dev/null 2>&1 && rc=0
+  elif command -v dbus-send >/dev/null 2>&1; then
+    dbus-send --session --dest=org.kde.KWin --print-reply /KWin org.kde.KWin.reconfigure >/dev/null 2>&1 && rc=0
+  else
+    warn "no D-Bus client (qdbus6, gdbus, dbus-send); apply the new keys with: $hint"
     return 0
   fi
-  if qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1; then
+  if [ "$rc" -eq 0 ]; then
     note "KWin reconfigured in the running session"
   else
-    warn "KWin reconfigure was refused; run: qdbus6 org.kde.KWin /KWin reconfigure"
+    warn "KWin reconfigure was refused; run: $hint"
   fi
   return 0
 }
