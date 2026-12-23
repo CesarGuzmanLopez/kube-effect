@@ -64,9 +64,9 @@ install_effect() {
       # The user copy shadows the system one: remove it before the global install.
       note "effect: removing the user copy so the system install wins"
       if [ "$dry_run" -eq 1 ]; then
-        note "would run: kpackagetool6 --type KWin/Effect --uninstall $EFFECT_ID"
+        note "would run: kpackagetool6 --type KWin/Effect --remove $EFFECT_ID"
       else
-        kpackagetool6 --type KWin/Effect --uninstall "$EFFECT_ID" || die "kpackagetool6 could not remove the user copy"
+        kpackagetool6 --type KWin/Effect --remove "$EFFECT_ID" || die "kpackagetool6 could not remove the user copy"
       fi
       scope=none
     fi
