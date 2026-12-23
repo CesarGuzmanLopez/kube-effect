@@ -211,6 +211,10 @@ Node {
   // panel, so curved faces keep their holes bare with deform on or off.
   Model {
     id: plate
+    // Bindable colour/opacity for the floor mirror: QQuick3DModel::materials
+    // cannot be read from a QML binding (QQmlExpression warning + stale veil).
+    readonly property color plateColor: LayerGeometry.PLATE_COLOR
+    readonly property real plateOpacityValue: root.plateOpacity * root.layerOpacity
     visible: root.active && root.surface === "flat" && root.plateOpacity > 0.001
     source: "#Rectangle"
     position: Qt.vector3d(0, 0, -LayerGeometry.plateDepth())
@@ -222,8 +226,8 @@ Node {
         lighting: PrincipledMaterial.NoLighting
         cullMode: Material.NoCulling
         alphaMode: PrincipledMaterial.Blend
-        baseColor: LayerGeometry.PLATE_COLOR
-        opacity: root.plateOpacity * root.layerOpacity
+        baseColor: plate.plateColor
+        opacity: plate.plateOpacityValue
       }
     ]
   }

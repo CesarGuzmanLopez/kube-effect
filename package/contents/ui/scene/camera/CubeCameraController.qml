@@ -59,14 +59,14 @@ CameraControllerCore {
     }
     if (!root.expoActive) {
       wall.syncFromDesktop(false);
-      root.rotation = Quaternion.fromEulerAngles(0, 0, 0);
+      root.orbitRotation = Quaternion.fromEulerAngles(0, 0, 0);
       root.radius = root.closeRadius();
     }
   }
   onExpoActiveChanged: {
     if (root.expoActive) {
       if (!root.hasSavedExpoPose) {
-        root.savedExpoRotation = root.rotation;
+        root.savedExpoRotation = root.orbitRotation;
         root.savedExpoRadius = root.radius;
         root.hasSavedExpoPose = true;
       }
@@ -82,11 +82,11 @@ CameraControllerCore {
       root.idleDriving = false;
       root.panX = 0;
       root.panY = 0;
-      root.rotation = Quaternion.fromEulerAngles(0, 0, 0);
+      root.orbitRotation = Quaternion.fromEulerAngles(0, 0, 0);
       root.radius = root.expoRadius();
     } else {
       if (root.hasSavedExpoPose) {
-        root.rotation = root.savedExpoRotation;
+        root.orbitRotation = root.savedExpoRotation;
         root.radius = root.savedExpoRadius;
         root.hasSavedExpoPose = false;
       }
@@ -182,9 +182,9 @@ CameraControllerCore {
     if (rotationAnimation.running || root.expoActive || root.wallMode || root.scaleActive) {
       return;
     }
-    const eulerAngles = root.rotation.toEulerAngles();
+    const eulerAngles = root.orbitRotation.toEulerAngles();
     const next = Constants.arrowAzimuth(eulerAngles.y, direction, root.solid.angleTick, root.azimuthMin, root.azimuthMax, root.faceAzimuthList());
-    root.rotation = Quaternion.fromEulerAngles(0, next - eulerAngles.y, 0).times(root.rotation);
+    root.orbitRotation = Quaternion.fromEulerAngles(0, next - eulerAngles.y, 0).times(root.orbitRotation);
   }
   function rotateToLeft() {
     root.rotateBy(-1);
@@ -249,7 +249,7 @@ CameraControllerCore {
 
   // close at rest, distant while active (the states below).
   state: effect.activated ? "distant" : "close"
-  onRotationChanged: root.updateCamera()
+  onOrbitRotationChanged: root.updateCamera()
   onRadiusChanged: root.updateCamera()
   onPanXChanged: root.updateCamera()
   onPanYChanged: root.updateCamera()
@@ -259,7 +259,7 @@ CameraControllerCore {
 
       PropertyChanges {
         root.radius: closeRadius()
-        root.rotation: Quaternion.fromEulerAngles(0, targetAzimuth(), 0)
+        root.orbitRotation: Quaternion.fromEulerAngles(0, targetAzimuth(), 0)
       }
     },
     State {
@@ -267,14 +267,14 @@ CameraControllerCore {
 
       PropertyChanges {
         root.radius: root.openRadiusTarget()
-        root.rotation: root.openRotationTarget()
+        root.orbitRotation: root.openRotationTarget()
       }
     }
   ]
 
   // The drift writes a target every frame and would restart the easing: it
   // snaps while idleDriving, every other move keeps the Behavior.
-  Behavior on rotation {
+  Behavior on orbitRotation {
     enabled: !root.busy && !root.instantSnap && !root.idleDriving && !root.keyDriving && !root.inertiaDriving && !root.applyingShared
 
     QuaternionAnimation {

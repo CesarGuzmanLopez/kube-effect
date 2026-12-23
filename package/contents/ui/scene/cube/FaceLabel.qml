@@ -3,6 +3,8 @@
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick3D
 
@@ -36,16 +38,21 @@ Node {
   // Offscreen capture item for the label texture, detached from the Texture
   // while hidden so no label capture stays alive when DesktopLabels is off,
   // LOD hides it or the face is not drawn.
+  // Texture.sourceItem makes QtQuick3D force ItemIsFocusScope on the root
+  // before it can hold children in a window: create the Text child only after
+  // construction, on Component.onCompleted, so the capture root starts empty.
   property Item labelSource: Rectangle {
     width: Math.max(1, Math.round(labelRoot.labelWidth))
     height: Math.max(1, Math.round(labelRoot.labelHeight))
     radius: height * 0.25
     color: Qt.rgba(0, 0, 0, 0.6)
-
+  }
+  Component {
+    id: labelTextComponent
     Text {
       anchors.fill: parent
-      anchors.leftMargin: height * 0.18
-      anchors.rightMargin: height * 0.18
+      anchors.leftMargin: parent.height * 0.18
+      anchors.rightMargin: parent.height * 0.18
       text: labelRoot.text
       color: "white"
       font.pixelSize: labelRoot.labelFontPixelSize
@@ -55,6 +62,7 @@ Node {
       elide: Text.ElideRight
     }
   }
+  Component.onCompleted: labelTextComponent.createObject(labelRoot.labelSource)
 
   readonly property real labelHeight: labelLayout.height
   readonly property real labelWidth: labelLayout.width

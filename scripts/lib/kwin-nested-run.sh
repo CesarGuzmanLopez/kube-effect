@@ -18,6 +18,10 @@ nested_launch_compositor() {
   # entierran el error que se busca. El console.warn del efecto no necesita
   # reglas (siempre sale), así que solo se encienden las categorías de KWin.
   LOG_RULES="${KUBE_NESTED_LOG_RULES:-kwin*=true;qt.qpa.services=false;qt.core.settings=false;qt.sql*=false}"
+  # QML disk cache: disabled by default so each nested run compiles QML from
+  # source; KUBE_NESTED_QML_CACHE=0 enables it to reproduce cache bugs.
+  QML_DISABLE_DISK_CACHE="${KUBE_NESTED_QML_CACHE:-1}"
+  export QML_DISABLE_DISK_CACHE
   # QML_IMPORT_TRACE=1 vuelca miles de líneas de resolución de tipos en cada
   # carga y falsea el tiempo de arranque: opt-in con KUBE_NESTED_IMPORT_TRACE=1,
   # nunca de fábrica.
@@ -50,7 +54,7 @@ nested_launch_compositor() {
   export WAYLAND_DISPLAY
   SAY "arrancando KWin anidado (ventana ${NESTED_WIDTH}x${NESTED_HEIGHT}, solo Wayland, logs completos)..."
   XDG_DATA_HOME="$DATA" XDG_CONFIG_HOME="$CFG" XDG_CACHE_HOME="$CACHE" XDG_STATE_HOME="$STATE" \
-    QML_DISABLE_DISK_CACHE=1 \
+    QML_DISABLE_DISK_CACHE="$QML_DISABLE_DISK_CACHE" \
     QT_LOGGING_RULES="$LOG_RULES" QT_MESSAGE_PATTERN="$LOG_PATTERN" \
     QML_XHR_ALLOW_FILE_READ="${QML_XHR_ALLOW_FILE_READ:-1}" \
     KDE_DISABLE_KDEBUGSETUP=1 setsid \
@@ -112,7 +116,7 @@ start_plasmashell() {
   # propias QT_LOGGING_RULES se conservan detrás.
   local rules="qt.qml.propertyCache.append=false${QT_LOGGING_RULES:+;$QT_LOGGING_RULES}"
   DBUS_SESSION_BUS_ADDRESS="$NBA" XDG_DATA_HOME="$DATA" XDG_CONFIG_HOME="$CFG" \
-    XDG_CACHE_HOME="$CACHE" XDG_STATE_HOME="$STATE" WAYLAND_DISPLAY="$SOCK" QML_DISABLE_DISK_CACHE=1 \
+    XDG_CACHE_HOME="$CACHE" XDG_STATE_HOME="$STATE" WAYLAND_DISPLAY="$SOCK" QML_DISABLE_DISK_CACHE="${QML_DISABLE_DISK_CACHE:-1}" \
     QT_LOGGING_RULES="$rules" QT_MESSAGE_PATTERN="$LOG_PATTERN" KDE_DISABLE_KDEBUGSETUP=1 \
     plasmashell >>"$PLASMA_LOG" 2>&1 </dev/null &
   PLASMA_PID=$!

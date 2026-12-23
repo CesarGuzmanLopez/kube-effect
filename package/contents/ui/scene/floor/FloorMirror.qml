@@ -119,9 +119,10 @@ Node {
         source: "#Rectangle"
         position: faceMirror.haveFace ? faceMirror.faceNode.windowLayers.plateNode.position : Qt.vector3d(0, 0, 0)
         scale: faceMirror.haveFace ? faceMirror.faceNode.windowLayers.plateNode.scale : Qt.vector3d(1, 1, 1)
-        // The real plate's material, for colour and live opacity; the length
-        // guard covers its absence.
-        readonly property var srcMat: faceMirror.haveFace && faceMirror.faceNode.windowLayers.plateNode.materials.length > 0 ? faceMirror.faceNode.windowLayers.plateNode.materials[0] : null
+        // Colour and live opacity exposed by the real plate (reading
+        // QQuick3DModel::materials from a binding is not supported).
+        readonly property color srcColor: faceMirror.haveFace ? faceMirror.faceNode.windowLayers.plateNode.plateColor : "#141719"
+        readonly property real srcOpacity: faceMirror.haveFace ? faceMirror.faceNode.windowLayers.plateNode.plateOpacityValue : 0
         materials: plateMirrorMaterial
         pickable: false
         castsShadows: false
@@ -131,8 +132,8 @@ Node {
           lighting: PrincipledMaterial.NoLighting
           cullMode: Material.NoCulling
           alphaMode: PrincipledMaterial.Blend
-          baseColor: plateMirror.srcMat !== null ? plateMirror.srcMat.baseColor : "#141719"
-          opacity: mirror.strength * (plateMirror.srcMat !== null ? plateMirror.srcMat.opacity : 0)
+          baseColor: plateMirror.srcColor
+          opacity: mirror.strength * plateMirror.srcOpacity
         }
       }
       // Window quads: own Blend over the same textures, alpha = layerOpacity x

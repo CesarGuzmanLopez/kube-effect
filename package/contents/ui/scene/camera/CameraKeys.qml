@@ -70,12 +70,12 @@ Item {
       }
       return;
     }
-    const euler = c.rotation.toEulerAngles();
+    const euler = c.orbitRotation.toEulerAngles();
     const horizontal = (keyState.right ? 1 : 0) - (keyState.left ? 1 : 0);
     const vertical = (keyState.up ? 1 : 0) - (keyState.down ? 1 : 0);
     const azimuth = Constants.nudgeAzimuth(euler.y, horizontal, stepDeg, c.azimuthMin, c.azimuthMax);
     const elevation = Constants.stepElevation(euler.x, vertical, c.status.minElevation, c.status.maxElevation, stepDeg);
-    c.rotation = Quaternion.fromEulerAngles(elevation, azimuth, 0);
+    c.orbitRotation = Quaternion.fromEulerAngles(elevation, azimuth, 0);
     // A rotation key leaves the radius alone: stepZoom with direction 0 would
     // re-clamp it to minRadius and snap a small distanceFactor in.
     if (zoom !== 0) {

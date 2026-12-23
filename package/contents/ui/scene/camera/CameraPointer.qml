@@ -29,7 +29,7 @@ Item {
       // Every drag frame retouches the idle clock, so the orbit restarts its
       // delay after release.
       c.touchIdle();
-      const eulerRotation = c.rotation.toEulerAngles();
+      const eulerRotation = c.orbitRotation.toEulerAngles();
       const pixelDelta = Qt.vector2d(s.lastPos.x - s.currentPos.x, s.lastPos.y - s.currentPos.y);
       s.lastPos = s.currentPos;
       let azimuthDelta = pixelDelta.x * c.xSpeed * dt;
@@ -64,7 +64,7 @@ Item {
       } else if (elevation > s.maxElevation) {
         elevation = s.maxElevation;
       }
-      c.rotation = Quaternion.fromEulerAngles(elevation, azimuth, 0);
+      c.orbitRotation = Quaternion.fromEulerAngles(elevation, azimuth, 0);
     }
   }
 

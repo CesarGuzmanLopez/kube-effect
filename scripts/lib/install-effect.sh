@@ -142,8 +142,9 @@ configure() {
   note ""
   note "Apply it to the running session:"
   note "  qdbus6 org.kde.KWin /KWin reconfigure"
-  note "A QML change needs a KWin restart: KWin caches effect QML per compositor"
-  note "process, so log out and back in (or restart the nested session)."
+  note "A package/QML update needs a KWin restart: KWin caches effect QML and"
+  note "assets per compositor process, so run 'qdbus6 org.kde.KWin /KWin replace'"
+  note "or log out and back in (which also applies QML_XHR_ALLOW_FILE_READ)."
 }
 
 reconfigure_kwin() {
@@ -175,6 +176,17 @@ reconfigure_kwin() {
   else
     warn "KWin reconfigure was refused; run: $hint"
   fi
+  # reconfigure reloads kwinrc keys only. The running compositor keeps its
+  # cached QML and decoded assets until it restarts; replacing KWin from an
+  # installer is intrusive and can drop the D-Bus call mid-flight, so print
+  # the exact command instead of running it automatically. environment.d is
+  # sourced at login, so QML_XHR_ALLOW_FILE_READ also needs a re-login for
+  # user .glb models to load.
+  note ""
+  note "Running-session cache: KWin keeps cached QML/assets until it restarts."
+  note "To load the new package in place: qdbus6 org.kde.KWin /KWin replace"
+  note "If images or user models stay invisible, log out and back in so"
+  note "environment.d's QML_XHR_ALLOW_FILE_READ=1 takes effect."
   return 0
 }
 

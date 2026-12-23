@@ -85,6 +85,17 @@ Item {
   // once shown, so re-activating resumes the clip instead of rebuilding it.
   property bool videoEverShown: false
   property bool videoWarningShown: false
+  // One journal line per failed background image (the default HDRI may not
+  // decode through QtQuick's Image, which exposes no load error otherwise).
+  property bool backgroundImageWarningShown: false
+  function reportBackgroundImageError() {
+    if (hull.backgroundImageWarningShown) {
+      return;
+    }
+    hull.backgroundImageWarningShown = true;
+    console.warn("kube-effect: background image failed to load: " + hull.backgroundImageSource + "; using the background colour");
+  }
+  onBackgroundImageSourceChanged: hull.backgroundImageWarningShown = false
 
   onActiveChanged: {
     if (hull.active) {
@@ -127,6 +138,11 @@ Item {
     source: hull.skyBoxBackground && hull.active && hull.drawOnThisScreen ? hull.backgroundImageSource : ""
     sourceSize.width: 64
     asynchronous: true
+    onStatusChanged: {
+      if (status === Image.Error) {
+        hull.reportBackgroundImageError();
+      }
+    }
   }
 
   Rectangle {
@@ -173,6 +189,11 @@ Item {
       source: hull.showFlatImage && hull.active && hull.drawOnThisScreen ? hull.backgroundImageSource : ""
       fillMode: hull.flatFitMode
       asynchronous: true
+      onStatusChanged: {
+        if (status === Image.Error) {
+          hull.reportBackgroundImageError();
+        }
+      }
     }
     Image {
       x: flatImageHull.wrapOffset - flatImageHull.width
@@ -181,6 +202,11 @@ Item {
       source: hull.showFlatImage && hull.active && hull.drawOnThisScreen ? hull.backgroundImageSource : ""
       fillMode: hull.flatFitMode
       asynchronous: true
+      onStatusChanged: {
+        if (status === Image.Error) {
+          hull.reportBackgroundImageError();
+        }
+      }
     }
   }
 

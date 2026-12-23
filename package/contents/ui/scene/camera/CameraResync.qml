@@ -28,25 +28,25 @@ QtObject {
     }
     // Expo owns the frontal grid pose until the user leaves it.
     if (camera.expoActive) {
-      camera.rotation = Quaternion.fromEulerAngles(0, 0, 0);
+      camera.orbitRotation = Quaternion.fromEulerAngles(0, 0, 0);
       camera.radius = camera.expoRadius();
       return;
     }
     if (camera.wallMode) {
-      camera.rotation = Quaternion.fromEulerAngles(0, 0, 0);
+      camera.orbitRotation = Quaternion.fromEulerAngles(0, 0, 0);
       if (camera.wallController != null) {
         camera.wallController.syncFromDesktop(false);
       }
       camera.radius = camera.closeRadius();
       return;
     }
-    const euler = camera.rotation.toEulerAngles();
+    const euler = camera.orbitRotation.toEulerAngles();
     // Keep the current elevation (the distant pitch is already in euler.x);
     // re-aim the yaw. Unfold keeps the frontal wall pose.
     if (camera.unfoldOnOpen) {
-      camera.rotation = camera.openRotationTarget();
+      camera.orbitRotation = camera.openRotationTarget();
     } else {
-      camera.rotation = Quaternion.fromEulerAngles(euler.x, camera.targetAzimuth(), 0);
+      camera.orbitRotation = Quaternion.fromEulerAngles(euler.x, camera.targetAzimuth(), 0);
     }
     camera.radius = camera.state === "distant" ? camera.openRadiusTarget() : camera.closeRadius();
   }

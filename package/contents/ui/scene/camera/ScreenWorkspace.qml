@@ -125,7 +125,7 @@ QtObject {
       return;
     }
     camera.resetPan();
-    const eulerRotation = camera.rotation.toEulerAngles();
+    const eulerRotation = camera.orbitRotation.toEulerAngles();
     workspace.switchTo(cube.desktopAt(eulerRotation.y));
   }
 

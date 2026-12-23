@@ -137,7 +137,7 @@ View3D {
     dropTargetNumber: scene.dropTargetNumber
     // Interior: RAW kwinrc values resolved in Interior.qml; the camera
     // quaternion drives the View frame and the billboard pose.
-    interiorCameraRotation: controllerObj.rotation
+    interiorCameraRotation: controllerObj.orbitRotation
     floorCameraY: cameraObj.position.y
     drawOnThisScreen: scene.drawOnThisScreen
     interiorScreenVisible: scene.drawOnThisScreen
@@ -160,7 +160,7 @@ View3D {
     // ReflectHull needs the scene's HDRI light probe: without an image
     // background the fake reflection stays off.
     reflectHullProbeReady: scene.reflectHullProbeReady
-    mirrorYaw: cubeObj.mirrorReflecting ? controllerObj.rotation.toEulerAngles().y : 0
+    mirrorYaw: cubeObj.mirrorReflecting ? controllerObj.orbitRotation.toEulerAngles().y : 0
     faceSize: Qt.size(scene.width, scene.height)
     // Only the debug overlay reads it (debugEuler, gated on DebugOverlay).
     cameraYaw: scene.debugEuler.y

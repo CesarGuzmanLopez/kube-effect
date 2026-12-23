@@ -77,6 +77,7 @@ Node {
   property real transitionProgress: 1
   property real transitionOpacity: 1
   property bool transitionFailed: false
+  signal transitionUnavailable(string reason)
   // Caps, floor, mirror and interior: hidden in Fold/Burn/Unfold/Expo and
   // faded with the whole solid in Glide. Layers ride the faces in Fold but
   // step out in Burn/Unfold/Expo.
@@ -84,8 +85,9 @@ Node {
   readonly property bool layersHidden: cube.wallMode || TransitionMath.layersHidden(cube.transitionEffectiveMode, cube.transitionProgress, cube.unfoldProgress, cube.expoProgress, cube.expoActive)
   readonly property bool flatGridActive: cube.wallMode || TransitionMath.gridFlat(cube.unfoldProgress, cube.expoProgress, cube.expoActive)
   readonly property bool foldTransitionActive: cube.transitionEffectiveMode === Constants.Transition.Fold && cube.transitionProgress < 0.999
-  function noteTransitionUnavailable() {
+  function noteTransitionUnavailable(reason = "burn material unavailable") {
     cube.transitionFailed = true;
+    cube.transitionUnavailable(reason);
   }
   onTransitionModeChanged: cube.transitionFailed = false
   // SnowOverlay / SnowOverlayAmount resolved upstream in ScreenCube.

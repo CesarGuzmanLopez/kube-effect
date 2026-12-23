@@ -29,9 +29,9 @@ QtObject {
       if (camera.wallController != null) {
         camera.wallController.syncFromDesktop(false);
       }
-      camera.rotation = Quaternion.fromEulerAngles(0, 0, 0);
+      camera.orbitRotation = Quaternion.fromEulerAngles(0, 0, 0);
     } else {
-      camera.rotation = Quaternion.fromEulerAngles(0, camera.targetAzimuth(), 0);
+      camera.orbitRotation = Quaternion.fromEulerAngles(0, camera.targetAzimuth(), 0);
     }
   }
 
@@ -74,7 +74,7 @@ QtObject {
           return; // closed again before the first frame landed
         }
         camera.radius = camera.openRadiusTarget();
-        camera.rotation = camera.openRotationTarget();
+        camera.orbitRotation = camera.openRotationTarget();
       });
     });
   }

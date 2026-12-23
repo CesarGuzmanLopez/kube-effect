@@ -208,6 +208,9 @@ Model {
                 cap.backgroundImageWidth = backgroundImage.sourceSize.width > 0 ? backgroundImage.sourceSize.width : backgroundImage.implicitWidth;
                 cap.backgroundImageHeight = backgroundImage.sourceSize.height > 0 ? backgroundImage.sourceSize.height : backgroundImage.implicitHeight;
               }
+              if (status === Image.Error && cap.backgroundCapSource.length > 0) {
+                cap.imageUnavailable("cap background image failed to load: " + cap.backgroundCapSource);
+              }
             }
             // South mesh turned 180 deg about Z: mirror the slice on both axes.
             mirror: cap.spherical && !cap.north

@@ -20,7 +20,7 @@ QtObject {
     const camera = applier.cameraController;
     if (camera == null)
       return;
-    const euler = camera.rotation.toEulerAngles();
+    const euler = camera.orbitRotation.toEulerAngles();
     const yaw = Number.isFinite(Number(yawDeg)) ? Number(yawDeg) : euler.y;
     const pitch = Number.isFinite(Number(pitchDeg)) ? Number(pitchDeg) : euler.x;
     const radius = Number(radiusValue);
@@ -35,9 +35,9 @@ QtObject {
       }
     }
     if (camera.wallMode && !camera.expoActive) {
-      camera.rotation = Quaternion.fromEulerAngles(0, 0, 0);
+      camera.orbitRotation = Quaternion.fromEulerAngles(0, 0, 0);
     } else {
-      camera.rotation = Quaternion.fromEulerAngles(pitch, yaw, 0);
+      camera.orbitRotation = Quaternion.fromEulerAngles(pitch, yaw, 0);
     }
     if (!camera.wallMode) {
       if (Number.isFinite(panX)) {

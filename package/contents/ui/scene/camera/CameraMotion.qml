@@ -61,11 +61,11 @@ Item {
     if (dt <= 0) {
       return;
     }
-    const euler = c.rotation.toEulerAngles();
+    const euler = c.orbitRotation.toEulerAngles();
     // deg/s = turns per 10 s * 36.
     const next = Constants.clampAzimuthRange(euler.y + c.autoRotateSpeed * 36 * dt, c.azimuthMin, c.azimuthMax);
     c.idleDriving = true;
-    c.rotation = Quaternion.fromEulerAngles(euler.x, next, euler.z);
+    c.orbitRotation = Quaternion.fromEulerAngles(euler.x, next, euler.z);
   }
 
   // Soft snap to the nearest face azimuth; elevation is preserved (same
@@ -75,7 +75,7 @@ Item {
     if (c == null || c.expoActive || c.wallMode || c.scaleActive) {
       return;
     }
-    const euler = c.rotation.toEulerAngles();
+    const euler = c.orbitRotation.toEulerAngles();
     const target = Constants.nearestFaceAngle(euler.y, c.faceAzimuthList(), c.azimuthMin, c.azimuthMax);
     const elevation = euler.x;
     c.inertiaDriving = false;
@@ -84,7 +84,7 @@ Item {
       if (!effect.activated || c.expoActive || c.wallMode || c.scaleActive || c.busy || c.inertiaDriving) {
         return;
       }
-      c.rotation = Quaternion.fromEulerAngles(elevation, target, 0);
+      c.orbitRotation = Quaternion.fromEulerAngles(elevation, target, 0);
     });
   }
 
@@ -101,7 +101,7 @@ Item {
     }
     const step = Constants.inertiaStep(c.inertiaVelocity, dt);
     c.inertiaVelocity = step.velocity;
-    const euler = c.rotation.toEulerAngles();
+    const euler = c.orbitRotation.toEulerAngles();
     let azimuth = euler.y + step.delta;
     if (c.azimuthMin != null && c.azimuthMax != null) {
       azimuth = Math.min(Number(c.azimuthMax), Math.max(Number(c.azimuthMin), azimuth));
@@ -110,7 +110,7 @@ Item {
     }
     c.inertiaDriving = true;
     if (step.delta !== 0) {
-      c.rotation = Quaternion.fromEulerAngles(euler.x, azimuth, 0);
+      c.orbitRotation = Quaternion.fromEulerAngles(euler.x, azimuth, 0);
     }
     if (Constants.inertiaStopped(c.inertiaVelocity)) {
       c.inertiaVelocity = 0;

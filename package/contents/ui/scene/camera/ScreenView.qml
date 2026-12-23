@@ -187,7 +187,7 @@ Item {
 
   // [min, max] degrees, or [null, null] for free wrap.
   readonly property var azimuthRange: Constants.azimuthRangeFor(root.screenCube.shape, root.screenCube.faceCount, root.screenCube.cylinderActive || root.screenCube.globeActive)
-  readonly property vector3d debugEuler: root.screenCube.debugOverlay && root.drawOnThisScreen ? root.cameraController.rotation.toEulerAngles() : Qt.vector3d(0, 0, 0)
+  readonly property vector3d debugEuler: root.screenCube.debugOverlay && root.drawOnThisScreen ? root.cameraController.orbitRotation.toEulerAngles() : Qt.vector3d(0, 0, 0)
 
   // Mode controller wrapper: state and animations in ScreenModeController.
   ScreenModeController {
@@ -234,7 +234,7 @@ Item {
     cameraController: root.cameraController
     drawOnThisScreen: root.drawOnThisScreen
     cubeMoving: root.cubeMoving
-    gradientYaw: root.screenCube.backgroundMode === Constants.Background.Gradient && root.drawOnThisScreen ? root.cameraController.rotation.toEulerAngles().y : 0
+    gradientYaw: root.screenCube.backgroundMode === Constants.Background.Gradient && root.drawOnThisScreen ? root.cameraController.orbitRotation.toEulerAngles().y : 0
     debugEuler: root.debugEuler
     skyBoxExposure: root.skyBoxExposure
     faceOpacity: root.faceOpacity

@@ -24,8 +24,8 @@ Item {
   required property Camera viewCamera
   // The solid every formula measures.
   required property Node solid
-  // Quaternion override of Item.rotation; nothing renders this item.
-  property quaternion rotation: Quaternion.fromEulerAngles(0, 0, 0)
+  // Camera orientation quaternion (not Item.rotation, which is a real).
+  property quaternion orbitRotation: Quaternion.fromEulerAngles(0, 0, 0)
   property real radius: 2000
   property real xSpeed: 10
   property real ySpeed: 10
@@ -255,23 +255,23 @@ Item {
     const poseRadius = root.cameraPoseRadius();
     if (root.wallMode && !root.expoActive) {
       root.viewCamera.position = Qt.vector3d(root.wallTargetX, root.wallTargetY, poseRadius);
-      root.viewCamera.rotation = root.rotation;
+      root.viewCamera.rotation = root.orbitRotation;
       return;
     }
-    const eulerRotation = root.rotation.toEulerAngles();
+    const eulerRotation = root.orbitRotation.toEulerAngles();
     const theta = (eulerRotation.x + 90) * Math.PI / 180;
     const phi = eulerRotation.y * Math.PI / 180;
     let x = poseRadius * Math.sin(phi) * Math.sin(theta);
     let y = poseRadius * Math.cos(theta);
     let z = poseRadius * Math.cos(phi) * Math.sin(theta);
     if (!root.expoActive && (root.panX !== 0 || root.panY !== 0)) {
-      const right = root.rotatedVector(root.rotation, 1, 0, 0);
-      const up = root.rotatedVector(root.rotation, 0, 1, 0);
+      const right = root.rotatedVector(root.orbitRotation, 1, 0, 0);
+      const up = root.rotatedVector(root.orbitRotation, 0, 1, 0);
       x += right.x * root.panX + up.x * root.panY;
       y += right.y * root.panX + up.y * root.panY;
       z += right.z * root.panX + up.z * root.panY;
     }
     root.viewCamera.position = Qt.vector3d(x, y, z);
-    root.viewCamera.rotation = root.rotation;
+    root.viewCamera.rotation = root.orbitRotation;
   }
 }

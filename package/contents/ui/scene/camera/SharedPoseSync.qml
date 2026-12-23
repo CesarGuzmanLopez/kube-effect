@@ -29,7 +29,7 @@ Item {
     }
     const shared = sync.sharedState;
     const camera = sync.cameraController;
-    const euler = camera.rotation.toEulerAngles();
+    const euler = camera.orbitRotation.toEulerAngles();
     sync.applying = true;
     if (!sync.near(shared.yaw, euler.y)) {
       shared.yaw = euler.y;
@@ -62,7 +62,7 @@ Item {
       return;
     }
     const camera = sync.cameraController;
-    const euler = camera.rotation.toEulerAngles();
+    const euler = camera.orbitRotation.toEulerAngles();
     if (sync.near(euler.y, shared.yaw) && sync.near(euler.x, shared.pitch) && sync.near(camera.radius, shared.radius) && sync.near(camera.panX, shared.panX) && sync.near(camera.panY, shared.panY)) {
       return;
     }
@@ -134,7 +134,7 @@ Item {
     target: sync.cameraController
     enabled: sync.multiScreen && sync.active && sync.sharedState != null && sync.cameraController != null
 
-    function onRotationChanged() {
+    function onOrbitRotationChanged() {
       sync.publishPose();
     }
     function onRadiusChanged() {

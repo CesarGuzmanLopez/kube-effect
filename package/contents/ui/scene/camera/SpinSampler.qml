@@ -52,7 +52,7 @@ Item {
     if (sampler.cameraController == null)
       return;
     const now = Date.now();
-    const q = sampler.cameraController.rotation;
+    const q = sampler.cameraController.orbitRotation;
     // Idle: refresh the baseline so the next gesture measures from now.
     if (!sampler.cameraController.turning && sampler.disturbance <= 0.001) {
       sampler.disturbance = 0;

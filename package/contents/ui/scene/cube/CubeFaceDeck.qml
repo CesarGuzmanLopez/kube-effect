@@ -181,7 +181,7 @@ Node {
       // Open/close transition state for the Burn material.
       transitionMode: deck.solid.transitionEffectiveMode
       transitionProgress: deck.solid.transitionProgress
-      onBurnUnavailable: deck.solid.noteTransitionUnavailable()
+      onBurnUnavailable: reason => deck.solid.noteTransitionUnavailable(reason)
       // Drag-and-drop target highlight (WindowDragMove).
       dropHighlight: deck.solid.dropTargetNumber >= 0 && desktop !== null && desktop !== undefined && desktop.x11DesktopNumber === deck.solid.dropTargetNumber
       // Expo keyboard/pointer focus highlight (distinct warm tint; DnD target
