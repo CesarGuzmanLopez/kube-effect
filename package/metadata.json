@@ -21,7 +21,7 @@
         "Id": "kube-effect",
         "License": "GPL-3.0-or-later AND CC0-1.0 AND CC-BY-4.0",
         "Name": "Kube Effect",
-        "Version": "0.2.1",
+        "Version": "0.2",
         "Website": "https://github.com/CesarGuzmanLopez/kube-effect"
     },
     "X-KDE-Ordering": 60,
