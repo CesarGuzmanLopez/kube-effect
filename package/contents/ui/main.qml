@@ -9,6 +9,7 @@ import QtQuick
 import org.kde.kwin as KWinComponents
 
 import "domain/common/constants/core.js" as Constants
+import "domain/common/shortcut.js" as ShortcutGate
 import "scene/camera"
 
 // qmllint: modelData/i18nd/effect-qualified members come from the
@@ -75,7 +76,7 @@ KWinComponents.SceneEffect {
     text: i18nd("kwin_effect_kube_effect", "Toggle Kube Effect")
     // Meta+C, the same shortcut as KDE's classic cube effect.
     sequence: "Meta+C"
-    onActivated: effect.toggle()
+    onActivated: effect.shortcutActivated()
   }
 
   // Optional edge action: enabled only when EdgeAction is not None, so the
@@ -108,18 +109,42 @@ KWinComponents.SceneEffect {
     onTriggered: effect.visible = false // qmllint disable missing-property
   }
 
-  // A held key auto-repeats: accepted toggles are at least this far apart.
-  // SceneEffect exposes only its own members, so an unqualified write
-  // resolves to a JS global and throws.
-  property double lastToggleTime: 0
-  readonly property int minToggleGapMs: 300
+  // KWin's ShortcutHandler auto-repeats a held global shortcut without
+  // exposing isAutoRepeat. One physical press toggles once; the hold ends on
+  // a release delivered to the ScreenView or on the fallback timer when no
+  // release arrives (view still incubating or already hidden).
+  property var shortcutGate: ShortcutGate.createGate()
+  readonly property int shortcutFallbackMs: ShortcutGate.FALLBACK_MS
+  Timer {
+    id: shortcutHoldTimer
+    interval: effect.shortcutFallbackMs
+    onTriggered: ShortcutGate.release(effect.shortcutGate)
+  }
 
   function toggle() {
-    const now = Date.now();
-    if (lastToggleTime > 0 && now - lastToggleTime < minToggleGapMs) {
+    if (ShortcutGate.allowToggle(effect.shortcutGate, Date.now())) {
+      effect.applyToggle();
+    }
+  }
+
+  function shortcutActivated() {
+    const accept = ShortcutGate.press(effect.shortcutGate, Date.now());
+    // Auto-repeat while held extends the fallback: a long hold never re-arms.
+    shortcutHoldTimer.restart();
+    if (accept) {
+      effect.applyToggle();
+    }
+  }
+
+  function shortcutReleased(key) {
+    if (!ShortcutGate.isReleaseKey(key)) {
       return;
     }
-    lastToggleTime = now;
+    ShortcutGate.release(effect.shortcutGate);
+    shortcutHoldTimer.stop();
+  }
+
+  function applyToggle() {
     if (activated) {
       deactivate();
     } else {

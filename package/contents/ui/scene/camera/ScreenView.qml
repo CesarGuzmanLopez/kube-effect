@@ -350,6 +350,9 @@ Item {
     }
   }
   Keys.onReleased: event => {
+    // KWin consumes the shortcut's presses but forwards its release here
+    // while the view is visible: that ends the one-toggle-per-press hold.
+    effect.shortcutReleased(event.key);
     if (keysHandler.handleRelease(event.key, event.isAutoRepeat)) {
       event.accepted = true;
     }
