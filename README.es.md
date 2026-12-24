@@ -104,9 +104,13 @@ Pasar un script por una tubería es una decisión de confianza: lee
 ## Activar
 
 Abre *Preferencias del sistema → Efectos del escritorio*, activa **Kube
-Effect**, desactiva el **Cubo** integrado y pulsa **Meta+C**. El Cubo
-integrado también registra Meta+C; con ambos activos, KWin le da la tecla a
-uno de los dos.
+Effect**, desactiva el **Cubo** integrado y pulsa **Meta+C**. Desactivar el
+Cubo deja `Cube=Meta+C` en `~/.config/kglobalshortcutsrc`; si `kglobalacceld`
+le da la tecla al Cubo integrado, borra esa entrada y vuelve a iniciar sesión:
+
+```sh
+kwriteconfig6 --file kglobalshortcutsrc --group kwin --key Cube none
+```
 
 Reasigna el atajo en *Preferencias del sistema → Atajos de teclado → KWin →
 Activar Kube Effect*.
@@ -190,7 +194,8 @@ sprite o simple para las escenas afectadas; la línea del journal empieza por
 - **Sprites en vez de modelos**: Qt no pudo leer el .glb, normalmente porque
   falta assimp. Instálalo y vuelve a iniciar sesión.
 - **El casco muestra un color en vez del HDRI**: instala el plugin EXR.
-- **Meta+C no abre nada**: desactiva el Cubo integrado o reasigna el atajo.
+- **Meta+C no abre nada**: desactiva el Cubo integrado, borra su atajo
+  residual `Cube=Meta+C` (ver *Activar*) o reasigna el atajo.
 - **Un cambio de QML no aparece**: KWin cachea el QML del efecto por proceso
   del compositor; reinicia KWin o la sesión anidada.
 - **Tu modelo queda en su pose de reposo**: define

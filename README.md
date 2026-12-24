@@ -102,8 +102,13 @@ before running it.
 ## Activate
 
 Open *System Settings → Desktop Effects*, enable **Kube Effect**, disable the
-built-in **Cube**, and press **Meta+C**. The built-in Cube also registers
-Meta+C; if both are on, KWin gives the key to one of them.
+built-in **Cube**, and press **Meta+C**. Disabling the Cube plugin leaves
+`Cube=Meta+C` in `~/.config/kglobalshortcutsrc`; if `kglobalacceld` gives the
+key to the built-in Cube, clear that entry and log out and back in:
+
+```sh
+kwriteconfig6 --file kglobalshortcutsrc --group kwin --key Cube none
+```
 
 Rebind the shortcut under *System Settings → Keyboard Shortcuts → KWin →
 Toggle Kube Effect*.
@@ -183,7 +188,8 @@ simple variant by itself for the affected scenes; the journal line starts with
 - **Sprites instead of models**: Qt could not read the .glb, usually because
   assimp is missing. Install assimp and log back in.
 - **Hull shows a colour instead of the HDRI**: install the EXR image plugin.
-- **Meta+C opens nothing**: disable the built-in Cube, or rebind the shortcut.
+- **Meta+C opens nothing**: disable the built-in Cube, clear its residual
+  `Cube=Meta+C` shortcut (see Activate), or rebind the shortcut.
 - **A QML change does not appear**: KWin caches effect QML per compositor
   process; restart KWin or the nested session.
 - **Your model holds its rest pose**: set `QML_XHR_ALLOW_FILE_READ=1` and log

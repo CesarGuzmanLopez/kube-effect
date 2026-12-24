@@ -110,15 +110,16 @@ KWinComponents.SceneEffect {
   }
 
   // KWin's ShortcutHandler auto-repeats a held global shortcut without
-  // exposing isAutoRepeat. One physical press toggles once; the hold ends on
-  // a release delivered to the ScreenView or on the fallback timer when no
-  // release arrives (view still incubating or already hidden).
+  // exposing isAutoRepeat. One physical press toggles once; only the fallback
+  // timer (restarted on every activation) re-arms the gate. A release
+  // delivered to the ScreenView is not an arming point: a scene stall can
+  // queue it before a late Repeated from KGlobalAccel.
   property var shortcutGate: ShortcutGate.createGate()
   readonly property int shortcutFallbackMs: ShortcutGate.FALLBACK_MS
   Timer {
     id: shortcutHoldTimer
     interval: effect.shortcutFallbackMs
-    onTriggered: ShortcutGate.release(effect.shortcutGate)
+    onTriggered: ShortcutGate.expire(effect.shortcutGate)
   }
 
   function toggle() {
@@ -141,7 +142,6 @@ KWinComponents.SceneEffect {
       return;
     }
     ShortcutGate.release(effect.shortcutGate);
-    shortcutHoldTimer.stop();
   }
 
   function applyToggle() {

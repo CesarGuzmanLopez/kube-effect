@@ -139,6 +139,13 @@ configure() {
   else
     note "configured $cfg: LowQuality=false, ${EFFECT_ID}Enabled=true, cubeEnabled=false"
   fi
+  # Disabling the plugin leaves Cube=Meta+C in kglobalshortcutsrc, and
+  # kglobalacceld grants a key to the action with the lowest serial. Clearing
+  # the shortcut is a desktop-session change, so only print the hint.
+  warn "Cube shortcut collision: [kwin] Cube=Meta+C remains in kglobalshortcutsrc"
+  warn "even with cubeEnabled=false, so kglobalacceld can give Meta+C to the"
+  warn "built-in Cube. Clear it by hand, then log out and back in:"
+  note "  kwriteconfig6 --file kglobalshortcutsrc --group kwin --key Cube none"
   note ""
   note "Apply it to the running session:"
   note "  qdbus6 org.kde.KWin /KWin reconfigure"

@@ -15,12 +15,15 @@ TestCase {
       verify(!ShortcutGate.press(gate, t));
       verify(ShortcutGate.isHeld(gate));
     }
-    // Release of the shortcut key re-arms for a new physical press.
+    // A release alone does not re-arm; only the fallback timer does.
     ShortcutGate.release(gate);
+    verify(ShortcutGate.isReleased(gate));
+    verify(ShortcutGate.isHeld(gate));
+    ShortcutGate.expire(gate);
     verify(!ShortcutGate.isHeld(gate));
     verify(ShortcutGate.press(gate, 20000));
-    ShortcutGate.release(gate);
-    verify(ShortcutGate.press(gate, 20300));
+    ShortcutGate.expire(gate);
+    verify(ShortcutGate.press(gate, 22000));
   }
 
   function test_min_toggle_gap() {
@@ -34,8 +37,26 @@ TestCase {
     verify(!ShortcutGate.press(gate, 1400));
     verify(ShortcutGate.isHeld(gate));
     verify(!ShortcutGate.press(gate, 2000));
+    ShortcutGate.expire(gate);
+    verify(ShortcutGate.press(gate, 2700));
+  }
+
+  // Short 50 ms tap: the scene stall queues the release behind the keyboard
+  // repeat timer, so Repeated arrives 600 ms later after ScreenView got it.
+  function test_late_repeat_after_release() {
+    const gate = ShortcutGate.createGate();
+    verify(ShortcutGate.press(gate, 1000));
     ShortcutGate.release(gate);
-    verify(ShortcutGate.press(gate, 2000));
+    verify(ShortcutGate.isReleased(gate));
+    verify(ShortcutGate.isHeld(gate));
+    verify(!ShortcutGate.press(gate, 1600));
+    verify(ShortcutGate.isHeld(gate));
+    // A real second physical press after the repeat window still toggles.
+    verify(ShortcutGate.press(gate, 2600));
+    ShortcutGate.release(gate);
+    verify(!ShortcutGate.press(gate, 3200));
+    ShortcutGate.expire(gate);
+    verify(ShortcutGate.press(gate, 5000));
   }
 
   function test_release_keys() {
@@ -47,5 +68,6 @@ TestCase {
     verify(!ShortcutGate.isReleaseKey(0x01000021)); // Qt.Key_Control
     verify(!ShortcutGate.isReleaseKey(0x01000023)); // Qt.Key_Alt
     verify(ShortcutGate.FALLBACK_MS >= 1500);
+    verify(ShortcutGate.FALLBACK_MS >= ShortcutGate.REPEAT_WINDOW_MS);
   }
 }
