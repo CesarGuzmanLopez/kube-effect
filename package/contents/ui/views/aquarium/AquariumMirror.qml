@@ -38,11 +38,9 @@ Node {
       // FloorMirror's node (scale 1,-1,1 at 2*planeY) is the reflection
       // itself: copy the leader's scale verbatim, never a second Y flip.
       scale: leaderNode !== null ? leaderNode.scale : Qt.vector3d(1, 1, 1)
-      // No Loader here on purpose: the reflection draws billboard sprites
-      // (below) instead of re-parsing each leader .glb into a second
-      // RuntimeLoader subtree. The copy fades with the floor strength, so a
-      // quad reads the same and saves one mesh parse + material set per
-      // fish per opening.
+      // The reflection draws billboard sprites (below) with no RuntimeLoader
+      // subtree; it fades with the floor strength, so a quad matches the
+      // leader under the mirrored material.
       readonly property var leaderFish: mirror.leader !== null && mirror.leader !== undefined && mirror.leader.fishState[index] !== undefined ? mirror.leader.fishState[index] : null
       readonly property var variant: leaderFish !== null ? leaderFish.variant : ({
           height: 1,

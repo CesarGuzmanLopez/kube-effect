@@ -125,9 +125,7 @@ configure() {
     run_root kwriteconfig6 --file "$cfg" --group "Effect-$EFFECT_ID" --key LowQuality false || rc=1
     run_root kwriteconfig6 --file "$cfg" --group Plugins --key "${EFFECT_ID}Enabled" true || rc=1
     run_root kwriteconfig6 --file "$cfg" --group Plugins --key cubeEnabled false || rc=1
-    # KWin reads plugin enablement from the USER kwinrc at startup: keys
-    # only in /etc/xdg/kwinrc were observed ignored after a compositor
-    # restart (kube-effect stayed unloaded, built-in Cube loaded). Write
+    # KWin reads plugin enablement from the user kwinrc at startup; write
     # the same keys to the installing user's file too, no sudo needed.
     run kwriteconfig6 --file "$user_cfg" --group "Effect-$EFFECT_ID" --key LowQuality false || rc=1
     run kwriteconfig6 --file "$user_cfg" --group Plugins --key "${EFFECT_ID}Enabled" true || rc=1

@@ -163,8 +163,8 @@ Node {
 
   // --- outputs consumed by Interior.qml and the clock ---
   readonly property var aquariumBlock: aquarium
-  // Built sheets (own holder on the leader, the leader's on the copy):
-  // the mirror reads these instead of building a second pair.
+  // Built sheets: the leader owns its mesh holders, the mirror copies these
+  // values and builds no second pair.
   readonly property var waterMesh: atlantisWater.mesh
   readonly property var seabedMesh: atlantisSeabed.mesh
   readonly property bool simulating: aquarium.simulating

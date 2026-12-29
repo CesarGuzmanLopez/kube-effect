@@ -9,9 +9,9 @@ import QtQuick
 // from ScreenView/ScreenBackground.
 // qmllint disable unqualified
 
-// Paint-readiness and open-settle gates: the open move waits for two painted
-// frames (or two sky frames with a panorama) and a timeout, and the interior
-// waits for the open move to settle.
+// Paint-readiness gates: the open move waits for two painted frames (or two
+// sky frames with a panorama) or an 800 ms timeout. openSettled arms the
+// interior shortly after openArmed so its build overlaps the opening move.
 Item {
   id: gate
   width: 0
@@ -63,9 +63,8 @@ Item {
       gate.openArmedByTimeout = true;
     }
   }
-  // Overlap gate: the interior starts 60 ms after the move is armed so its
-  // build overlaps the opening animation instead of waiting for it to
-  // finish (the full animationDuration is 300 ms of dead wait for loading).
+  // Overlap gate: the interior starts 60 ms after openArmed so its build
+  // overlaps the opening animation.
   Timer {
     interval: 60
     // activated drops at close; visible lingers through the closing fade, so

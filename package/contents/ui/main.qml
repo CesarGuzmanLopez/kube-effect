@@ -20,20 +20,13 @@ KWinComponents.SceneEffect {
   id: effect
 
   property bool activated: false
-  // Deliberately NOT visible at load: setting visible=true in
-  // Component.onCompleted makes KWin build every SceneView synchronously
-  // on the compositor main thread during startup/replace (measured
-  // +516..1018 ms even empty; on the host it hung the main thread and
-  // blacked the session). The first Meta+C builds via showTimer instead,
-  // as shipping versions always did; only the first opening waits out
-  // that delay so the camera pose settles before anything paints.
+  // The effect window stays hidden until showTimer sets visible=true: the
+  // SceneViews build on the first showTimer tick (first activation), not
+  // while the compositor starts.
   property bool showDelayDone: false
-  // Closing keeps setting visible=false, which makes KWin destroy the
-  // SceneViews and stops painting the effect window. Keeping it visible
-  // between openings was tried twice (root hidden, then paint gated)
-  // and pixel-verified broken: the QQuick window stays on screen as an
-  // opaque black overlay once closed. Warm re-open speed is traded for a
-  // working desktop; the open cost is cut by the safe optimizations only.
+  // Paint gate for the per-screen scene: true while the cube is open or in
+  // the closing grace. Closing sets visible=false in deactivateTimer, which
+  // stops the effect window painting and destroys the SceneViews.
   readonly property bool sceneShown: (effect.activated && effect.showDelayDone) || deactivateTimer.running
   // Optional startup profiling: with DebugOverlay on, logTiming emits
   // elapsed ms since the last activation (or since load) on the
@@ -48,8 +41,8 @@ KWinComponents.SceneEffect {
     const base = effect.activationMs > 0 ? effect.activationMs : effect.bootMs;
     console.warn("kube-effect: timing " + label + " +" + Math.round(Date.now() - base) + "ms");
   }
-  // No visible=true here on purpose (see showDelayDone above): building
-  // the delegates at load hangs the compositor main thread.
+  // Component load only logs timing; visible=true happens on the first
+  // showTimer tick.
   Component.onCompleted: {
     effect.logTiming("effect-loaded");
   }
@@ -145,8 +138,8 @@ KWinComponents.SceneEffect {
   Timer {
     id: deactivateTimer
     interval: effect.animationDuration
-    // Closing grace over: visible=false destroys the SceneViews and stops
-    // the effect window painting (see sceneShown above).
+    // Closing grace over: visible=false stops the effect window painting
+    // and destroys the SceneViews.
     onTriggered: effect.visible = false // qmllint disable missing-property
   }
 
@@ -288,9 +281,8 @@ KWinComponents.SceneEffect {
       shared.scaleSelectedIndex = 0;
       shared.wallSelectedIndex = -1;
     }
-    // State first, window second: showing the view in the same frame would
-    // expose one frame of bare hull. Only the first opening waits out the
-    // delay; the persistent view is already posed on warm re-openings.
+    // State first, window second: showTimer delays visible=true so the
+    // camera reaches the close radius before the window appears.
     activationMs = Date.now();
     activated = true;
     logTiming("activate");

@@ -21,8 +21,8 @@ Item {
   id: root
   focus: true
 
-  // A persistent view outlives one activation, so re-arm the paint gate on
-  // every rising edge (a fresh SceneView used to start from zero).
+  // Reopening during the closing grace reuses the view; re-arm the paint
+  // gate on every rising activation edge.
   property bool lastActivated: effect.activated === true
   onLastActivatedChanged: {
     if (lastActivated) {
@@ -180,10 +180,8 @@ Item {
   }
   readonly property bool cursorScreenOnly: Constants.flag(effect.configuration.CursorScreenOnly, true)
   readonly property bool drawOnThisScreen: Constants.drawOnScreen(root.cursorScreenOnly, effect.cursorScreenName, root.sceneScreenName, effect.multiScreen)
-  // Always visible on purpose (main.qml sceneShown): binding the root to
-  // sceneShown left KWin compositing empty SceneView textures over the
-  // desktop after close. Paint is gated lower (View3D and hull follow
-  // sceneShown), so a closed cube renders transparent here.
+  // The root stays visible; paint is gated lower (View3D and hull follow
+  // effect.sceneShown), so a closed cube renders transparent.
   visible: true
 
   // --- live camera state shared by hull, pile and HUD ---------------------

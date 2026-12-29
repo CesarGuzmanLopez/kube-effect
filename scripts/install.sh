@@ -76,8 +76,7 @@ elif [ -n "${KUBE_SRC:-}" ] && [ -f "$KUBE_SRC/scripts/lib/install-common.sh" ];
   LIB_DIR="$KUBE_SRC/scripts/lib"
 fi
 
-# Main flow for install.sh (kept inline so the installer needs one less
-# library file to load).
+# Main flow for install.sh.
 install_main() {
   install_parse_args "$@"
   install_setup_tty

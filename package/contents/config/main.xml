@@ -559,8 +559,8 @@
          LayerQuad's materials, so no extra capture; the interior loads a
          second copy while the floor shows (a 3D model loads twice).
          FloorReflectWindows factory true. FloorReflectInterior factory
-         false: the copy re-parses every interior .glb per opening
-         (measured ~0.4 s extra CPU); enable it for the reflected tank.
+         false: the mirror copy reloads every interior .glb on each
+         opening; enable it for the reflected tank.
          With Floor off they cost no nodes. Only an explicit false drops
          FloorReflectWindows.-->
     <entry name="FloorReflectWindows" type="Bool">

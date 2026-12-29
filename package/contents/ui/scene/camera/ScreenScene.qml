@@ -80,14 +80,12 @@ View3D {
   visible: scene.drawOnThisScreen && effect.sceneShown === true
   renderMode: View3D.Offscreen
 
-  // One SceneEnvironment for the whole lifetime: the mode toggles in place
-  // and the window colour is never bound here (it outlives the effect).
-  // The view persists between openings (main.qml sceneShown), so the
-  // panorama decodes once per session, not once per activation.
+  // One SceneEnvironment per view: the mode toggles in place and the window
+  // colour is never bound here (it outlives the effect). KWin destroys the
+  // SceneView on visible=false, so the panorama decodes per activation.
   environment: SceneEnvironment {
     backgroundMode: scene.skyBoxImageReady ? SceneEnvironment.SkyBox : SceneEnvironment.Transparent
-    // MSAA at High (4 samples) smooths the polygon silhouettes in motion
-    // without the first-frame pipeline cost of VeryHigh (8 samples).
+    // MSAA at High (4 samples) smooths the polygon silhouettes in motion.
     // ProgressiveAA degrades while turning; ExtendedSceneEnvironment adds a
     // module and a pass.
     antialiasingMode: SceneEnvironment.MSAA
@@ -99,7 +97,7 @@ View3D {
       minFilter: Texture.Linear
       magFilter: Texture.Linear
       // No source mips: SceneEnvironment builds its PMREM chain from the
-      // base level; a generated chain only cost first-frame time.
+      // base level.
       mipFilter: Texture.None
       generateMipmaps: false
     }

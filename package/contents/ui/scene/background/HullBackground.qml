@@ -23,9 +23,8 @@ import "../../domain/common/constants/core.js" as Constants
 Item {
   id: hull
 
-  // sceneShown (activated or closing grace) controls painting and decoding:
-  // nothing loads before the first activation (the panorama/clip is several
-  // MB); between openings the persistent view stays loaded but hidden.
+  // active (sceneShown: activated or closing grace) controls painting and
+  // decoding; nothing loads before the first activation.
   required property bool active
   required property int backgroundMode
   required property string backgroundImageSource

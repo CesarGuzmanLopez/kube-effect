@@ -1,24 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Cesar Guzman
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Guard the SceneEffect visibility lifecycle in main.qml.
+"""Check the SceneEffect visibility lifecycle invariants.
 
-Pixel-verified failure modes that must not come back:
-
-1. visible=true inside Component.onCompleted (previsible at load): KWin
-   builds every SceneView synchronously on the compositor main thread
-   during startup/replace (+516..1018 ms even with an empty nested
-   desktop; the host journal recorded a main-thread hang and a black
-   session right after a replace with this package). Building must stay
-   on the first activation (showTimer), as shipping versions did.
-2. Keeping the effect visible between openings (warm persistence): the
-   QQuick window stays on screen as an opaque black overlay once closed.
-   Host screenshots: with the effect visible and closed the screen is
-   all black (mean 0.0); after unload the desktop returns (mean 0.26).
-   Closing must keep setting visible=false in deactivateTimer, which
-   destroys the SceneViews and stops the effect window painting.
-3. Binding the ScreenView ROOT visible to sceneShown (persistence v1)
-   was the same black overlay with a hidden root.
+1. main.qml keeps the effect hidden at component load: Component.onCompleted
+   does not set visible=true, so the SceneViews build on the first showTimer
+   tick (activation), not while the compositor starts.
+2. deactivateTimer sets visible=false on close: closing stops the effect
+   window painting and destroys the SceneViews.
+3. The ScreenView root stays visible and the View3D gates paint on
+   effect.sceneShown; the ScreenView root never binds visible to sceneShown.
 
 Usage: scripts/check-visible-lifecycle.py [DIR]   (default package/)
 Exit: 0 clean, 1 findings, 2 usage/IO error.
@@ -30,7 +21,7 @@ import sys
 
 
 def strip_line_comments(text):
-    # The lifecycle rationale itself names the assignments in prose.
+    # Comments name the assignments in prose; only code counts.
     return "\n".join(
         line.split("//", 1)[0] if "://" not in line else line
         for line in text.splitlines()
@@ -51,12 +42,12 @@ def main(argv):
     on_completed = re.search(r"Component\.onCompleted\s*:\s*\{(.*?)\n  \}", text, re.S)
     if on_completed and re.search(r"visible\s*=\s*true", on_completed.group(1)):
         findings.append(
-            "main.qml: Component.onCompleted sets visible=true (previsible at load hangs the compositor main thread)"
+            "main.qml: Component.onCompleted must not set visible=true (the SceneViews build on the first showTimer tick)"
         )
     timer_block = re.search(r"id:\s*deactivateTimer\b.*?\n  \}", text, re.S)
     if not timer_block or not re.search(r"visible\s*=\s*false", timer_block.group(0)):
         findings.append(
-            "main.qml: deactivateTimer must set visible=false (keeping the effect visible leaves an opaque black window over the desktop)"
+            "main.qml: deactivateTimer must set visible=false (closing stops the effect window painting)"
         )
     view_qml = root / "scene" / "camera" / "ScreenView.qml"
     try:
@@ -68,13 +59,11 @@ def main(argv):
         return 2
     if re.search(r"visible:\s*effect\.sceneShown", view_text):
         findings.append(
-            "ScreenView.qml: root visible must not bind to sceneShown (persistence v1 left the desktop black)"
+            "ScreenView.qml: root visible must not bind to sceneShown (the View3D gates paint on sceneShown)"
         )
     scene_qml = root / "scene" / "camera" / "ScreenScene.qml"
     try:
-        scene_text = view_qml.parent.joinpath("ScreenScene.qml").read_text(
-            encoding="utf-8"
-        )
+        scene_text = scene_qml.read_text(encoding="utf-8")
     except OSError as exc:
         print(
             f"check-visible-lifecycle: cannot read {scene_qml}: {exc}", file=sys.stderr
@@ -84,7 +73,7 @@ def main(argv):
         r"visible:\s*scene\.drawOnThisScreen\s*&&\s*effect\.sceneShown", scene_text
     ):
         findings.append(
-            "ScreenScene.qml: View3D visible must also gate on effect.sceneShown"
+            "ScreenScene.qml: View3D visible must gate on effect.sceneShown"
         )
     for line in findings:
         print(f"check-visible-lifecycle: {line}")
