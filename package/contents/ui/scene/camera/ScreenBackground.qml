@@ -34,6 +34,7 @@ Item {
   // Config-derived inputs passed by ScreenView (never read here).
   property int backgroundMode: Constants.Background.Image
   property string backgroundImageSource: ""
+  property string backgroundProbeSource: ""
   property string backgroundVideoSource: ""
   property bool equirectMapping: true
   property bool backgroundImageRotate: true
@@ -76,9 +77,10 @@ Item {
   HullBackground {
     id: hull
     anchors.fill: parent
-    active: effect.visible
+    active: effect.sceneShown === true
     backgroundMode: background.backgroundMode
     backgroundImageSource: background.backgroundImageSource
+    backgroundProbeSource: background.backgroundProbeSource
     backgroundVideoSource: background.backgroundVideoSource
     skyBoxBackground: background.skyBoxBackground
     showFlatImage: background.showFlatImage

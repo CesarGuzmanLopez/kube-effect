@@ -33,14 +33,23 @@ Item {
   readonly property bool skySettled: !gate.skyBoxBackground || gate.skyFrames >= 2
   readonly property bool openArmed: (gate.framesSeen >= 2 && gate.skySettled) || gate.openArmedByTimeout
 
+  onOpenArmedChanged: if (openArmed)
+    effect.logTiming("open-armed")
+  onOpenSettledChanged: if (openSettled)
+    effect.logTiming("open-settled")
+  onSkyBoxImageReadyChanged: if (skyBoxImageReady)
+    effect.logTiming("sky-image-ready")
+
   FrameAnimation {
     running: effect.visible === true && effect.activated === true && gate.drawOnThisScreen && !gate.openArmed
     onTriggered: {
       if (gate.framesSeen < 2) {
         gate.framesSeen++;
+        effect.logTiming("frame-" + gate.framesSeen);
       }
       if (gate.skyBoxBackground && gate.skyBoxImageReady) {
         gate.skyFrames++;
+        effect.logTiming("sky-frame-" + gate.skyFrames);
       }
     }
   }
@@ -49,14 +58,16 @@ Item {
     interval: 800
     running: effect.visible === true && effect.activated === true && gate.drawOnThisScreen && !gate.openArmed
     onTriggered: {
+      effect.logTiming("open-armed-timeout");
       gate.framesSeen = 2;
       gate.openArmedByTimeout = true;
     }
   }
-  // The heaviest interior builds (tank, flora) wait for the camera to finish
-  // travelling, so the open move never competes with them.
+  // Overlap gate: the interior starts 60 ms after the move is armed so its
+  // build overlaps the opening animation instead of waiting for it to
+  // finish (the full animationDuration is 300 ms of dead wait for loading).
   Timer {
-    interval: effect.animationDuration
+    interval: 60
     // activated drops at close; visible lingers through the closing fade, so
     // a cube closed mid-move never starts the tank.
     running: effect.activated === true && gate.drawOnThisScreen && gate.openArmed

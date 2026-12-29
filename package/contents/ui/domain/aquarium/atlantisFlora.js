@@ -102,13 +102,14 @@ function rockPiece(draw, inradius, fullHeight) {
   };
 }
 
-// Up to 8 corals, cycling the species list; none while CORAL_PATHS is empty.
+// One coral per species: each extra copy costs another .glb parse per
+// opening, and the seeded rim reads the same with three well-placed pieces.
 function coralPieces(draw, inradius, fullHeight) {
   const out = [];
   if (CORAL_PATHS.length === 0) {
     return out;
   }
-  const count = Math.min(8, CORAL_PATHS.length * 2);
+  const count = CORAL_PATHS.length;
   for (let i = 0; i < count; i++) {
     const p = rimPoint(draw, inradius, RADIUS_MIN, RADIUS_MAX);
     const hgt = fullHeight * (CORAL_HEIGHT_MIN + (CORAL_HEIGHT_MAX - CORAL_HEIGHT_MIN) * draw());
@@ -136,9 +137,9 @@ function floraPlan(seed, inradius, halfY) {
   const h = finiteOr(halfY) === null || halfY <= 0 ? 100 : halfY;
   const fullHeight = 2 * h;
   const pieces = [];
-  // 3-4 groups of 2 blades: each piece is a RuntimeLoader parse on the
+  // 3 groups of 2 blades: each piece is a RuntimeLoader parse on the
   // compositor thread, so decoration never costs more than the school.
-  const groups = 3 + Math.floor(draw() * 2);
+  const groups = 3;
   for (let g = 0; g < groups; g++) {
     const base = rimPoint(draw, r, RADIUS_MIN, RADIUS_MAX);
     const blades = 2;

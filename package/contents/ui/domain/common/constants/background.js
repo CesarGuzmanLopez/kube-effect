@@ -55,6 +55,13 @@ const BackgroundGradientRotation = {
 // Included 360 HDRI (contents/backgrounds/default-360.exr), relative to
 // contents/: Image mode with an empty SkyBox paints it.
 const DEFAULT_PANORAMA_PATH = "backgrounds/default-360.exr";
+// Pre-baked IBL cubemap (Balsam from the same HDRI): the 3D SkyBox lightProbe
+// loads this .ktx instead of filtering the equirect EXR at runtime, which
+// cost ~1.2 s per SceneView creation (QtQuick3D IBL preprocessing).
+const DEFAULT_LIGHT_PROBE_PATH = "backgrounds/default-360.ktx";
+// Tiny probe image for the default panorama: the 64 px readiness probe only
+// needs a fast-decodable file; the JPG is ~340 KB vs the 1.9 MB EXR.
+const DEFAULT_PANORAMA_PROBE_PATH = "backgrounds/default-360.jpg";
 
 // BackgroundSpin (Double 0..5, factory 0.15): turns per 10 s; 0 = static.
 const DEFAULT_BACKGROUND_SPIN = 0.15;

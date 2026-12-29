@@ -43,6 +43,7 @@ EXCEPTIONS = {
             "EdgeSide",  # global screen edge side
             "GesturesOn",  # global gesture registration
             "MultiScreen",  # global multi-output draw/sync switch
+            "DebugOverlay",  # startup timing log gate (main.qml logTiming)
         }
     ),
     "ScreenView.qml": frozenset(

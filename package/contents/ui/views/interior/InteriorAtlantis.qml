@@ -31,6 +31,10 @@ Node {
   property bool lowQuality: false
   property real viewRatio: 1
   property var followAquarium: null
+  // Leader block for water/seabed mesh sharing (mirror copy only; null on
+  // the leader, which builds both meshes itself).
+  property var followWaterMeshSource: null
+  property var followSeabedMeshSource: null
   property bool mirrorCopy: false
   property real mirrorOpacity: 1
 
@@ -112,6 +116,7 @@ Node {
     waveSpeed: atlantisBlock.waveSpeed
     waterQuality: atlantisBlock.waterQualityLod
     disturbance: atlantisBlock.disturbance
+    followMeshSource: atlantisBlock.followWaterMeshSource
   }
 
   // Atlantis seabed: sand-textured disc just above the bottom cap plane.
@@ -121,6 +126,7 @@ Node {
     seabedOn: atlantisBlock.warm && atlantisBlock.ready && atlantisBlock.seabedEnabled
     mirrorStrength: atlantisBlock.mirrorOpacity
     reliefSeed: atlantisBlock.seed
+    followMeshSource: atlantisBlock.followSeabedMeshSource
   }
 
   // Static grass, rocks and corals on the sand (no clock); the mirror copy
@@ -157,6 +163,10 @@ Node {
 
   // --- outputs consumed by Interior.qml and the clock ---
   readonly property var aquariumBlock: aquarium
+  // Built sheets (own holder on the leader, the leader's on the copy):
+  // the mirror reads these instead of building a second pair.
+  readonly property var waterMesh: atlantisWater.mesh
+  readonly property var seabedMesh: atlantisSeabed.mesh
   readonly property bool simulating: aquarium.simulating
   readonly property bool bubblesOn: atlantisBubbles.bubblesOn
   readonly property bool waterOn: atlantisWater.waterOn

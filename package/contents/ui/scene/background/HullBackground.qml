@@ -23,11 +23,13 @@ import "../../domain/common/constants/core.js" as Constants
 Item {
   id: hull
 
-  // effect.visible controls painting and decoding: nothing loads before the
-  // first activation (the panorama/clip is several MB).
+  // sceneShown (activated or closing grace) controls painting and decoding:
+  // nothing loads before the first activation (the panorama/clip is several
+  // MB); between openings the persistent view stays loaded but hidden.
   required property bool active
   required property int backgroundMode
   required property string backgroundImageSource
+  required property string backgroundProbeSource
   required property string backgroundVideoSource
   // Image + equirect + rotate: the only case rendered as a 3D SkyBox.
   required property bool skyBoxBackground
@@ -135,7 +137,7 @@ Item {
   Image {
     id: skyBoxProbe
     visible: false
-    source: hull.skyBoxBackground && hull.active && hull.drawOnThisScreen ? hull.backgroundImageSource : ""
+    source: hull.skyBoxBackground && hull.active && hull.drawOnThisScreen ? hull.backgroundProbeSource : ""
     sourceSize.width: 64
     asynchronous: true
     onStatusChanged: {

@@ -25,13 +25,17 @@ Node {
   // --- inputs (bound by the Repeater site) -------------------------------
   required property int index
   property var school: null
-  // Only the .glb read is staggered (index * 120 ms): the delegate exists
+  // Only the .glb read is staggered (index * 60 ms): the delegate exists
   // from the start and the loads never pile into one frame.
   property bool shown: false
   Timer {
-    interval: fishRoot.index * 120
+    interval: fishRoot.index * 60
     running: fishRoot.school.active
-    onTriggered: fishRoot.shown = true
+    onTriggered: {
+      fishRoot.shown = true;
+      if (fishRoot.index === fishRoot.school.fishState.length - 1 && typeof effect !== "undefined" && effect !== null && typeof effect.logTiming === "function") // qmllint disable unqualified
+        effect.logTiming("fish-all-shown"); // qmllint disable unqualified
+    }
   }
   readonly property var fish: fishRoot.school.fishState[index] !== undefined ? fishRoot.school.fishState[index] : null
   readonly property var entry: fishRoot.school.fishPool.length > 0 ? fishRoot.school.fishPool[index % fishRoot.school.fishPool.length] : null

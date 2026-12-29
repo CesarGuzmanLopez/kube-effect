@@ -557,14 +557,17 @@
     <!-- FloorReflectWindows / FloorReflectInterior: what the mirror reflects
          besides the hull, which always reflects. Window layers share each
          LayerQuad's materials, so no extra capture; the interior loads a
-         second copy while the floor shows (a 3D model loads twice). Both
-         factory true; with Floor off they cost no nodes. Only an explicit
-         false drops that part.-->
+         second copy while the floor shows (a 3D model loads twice).
+         FloorReflectWindows factory true. FloorReflectInterior factory
+         false: the copy re-parses every interior .glb per opening
+         (measured ~0.4 s extra CPU); enable it for the reflected tank.
+         With Floor off they cost no nodes. Only an explicit false drops
+         FloorReflectWindows.-->
     <entry name="FloorReflectWindows" type="Bool">
       <default>true</default>
     </entry>
     <entry name="FloorReflectInterior" type="Bool">
-      <default>true</default>
+      <default>false</default>
     </entry>
     <!-- ModelExample: an included model (contents/models/) that overrides
          the manual file; None uses ModelFile. All examples are binary .glb

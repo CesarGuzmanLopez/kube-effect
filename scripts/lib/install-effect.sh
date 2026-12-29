@@ -108,11 +108,11 @@ install_effect() {
 }
 
 configure() {
-  local cfg
+  local cfg user_cfg=${XDG_CONFIG_HOME:-$HOME/.config}/kwinrc
   if [ "$system_install" -eq 1 ]; then
     cfg=/etc/xdg/kwinrc
   else
-    cfg=${XDG_CONFIG_HOME:-$HOME/.config}/kwinrc
+    cfg=$user_cfg
   fi
   if ! command -v kwriteconfig6 >/dev/null 2>&1; then
     warn "kwriteconfig6 is missing (KConfig); set [Effect-$EFFECT_ID] LowQuality=false, [Plugins] ${EFFECT_ID}Enabled=true and [Plugins] cubeEnabled=false in $cfg by hand"
@@ -125,6 +125,13 @@ configure() {
     run_root kwriteconfig6 --file "$cfg" --group "Effect-$EFFECT_ID" --key LowQuality false || rc=1
     run_root kwriteconfig6 --file "$cfg" --group Plugins --key "${EFFECT_ID}Enabled" true || rc=1
     run_root kwriteconfig6 --file "$cfg" --group Plugins --key cubeEnabled false || rc=1
+    # KWin reads plugin enablement from the USER kwinrc at startup: keys
+    # only in /etc/xdg/kwinrc were observed ignored after a compositor
+    # restart (kube-effect stayed unloaded, built-in Cube loaded). Write
+    # the same keys to the installing user's file too, no sudo needed.
+    run kwriteconfig6 --file "$user_cfg" --group "Effect-$EFFECT_ID" --key LowQuality false || rc=1
+    run kwriteconfig6 --file "$user_cfg" --group Plugins --key "${EFFECT_ID}Enabled" true || rc=1
+    run kwriteconfig6 --file "$user_cfg" --group Plugins --key cubeEnabled false || rc=1
   else
     run kwriteconfig6 --file "$cfg" --group "Effect-$EFFECT_ID" --key LowQuality false || rc=1
     run kwriteconfig6 --file "$cfg" --group Plugins --key "${EFFECT_ID}Enabled" true || rc=1
@@ -136,8 +143,14 @@ configure() {
   fi
   if [ "$dry_run" -eq 1 ]; then
     note "would configure $cfg: LowQuality=false, ${EFFECT_ID}Enabled=true, cubeEnabled=false"
+    if [ "$system_install" -eq 1 ]; then
+      note "would also configure $user_cfg: same keys (plugin enablement is read from the user kwinrc at startup)"
+    fi
   else
     note "configured $cfg: LowQuality=false, ${EFFECT_ID}Enabled=true, cubeEnabled=false"
+    if [ "$system_install" -eq 1 ]; then
+      note "configured $user_cfg: same keys (plugin enablement is read from the user kwinrc at startup)"
+    fi
   fi
   # Disabling the plugin leaves Cube=Meta+C in kglobalshortcutsrc, and
   # kglobalacceld grants a key to the action with the lowest serial. Clearing

@@ -21,6 +21,18 @@ Item {
   id: root
   focus: true
 
+  // A persistent view outlives one activation, so re-arm the paint gate on
+  // every rising edge (a fresh SceneView used to start from zero).
+  property bool lastActivated: effect.activated === true
+  onLastActivatedChanged: {
+    if (lastActivated) {
+      gate.framesSeen = 0;
+      gate.skyFrames = 0;
+      gate.openArmedByTimeout = false;
+      gate.openSettled = false;
+    }
+  }
+
   readonly property QtObject targetScreen: KWinComponents.SceneView.screen // qmllint disable missing-property
   // Shared MultiScreen navigation state owned by main.qml (null when unused).
   property var sharedState: null
@@ -79,7 +91,10 @@ Item {
   function jumpToDesktopIndex(index) {
     return workspace.jumpToDesktopIndex(index);
   }
-  Component.onCompleted: workspace.refreshCurrentDesktop()
+  Component.onCompleted: {
+    workspace.refreshCurrentDesktop();
+    effect.logTiming("screenview-built");
+  }
   onTargetScreenChanged: workspace.refreshCurrentDesktop()
 
   // Mode controller wrappers.
@@ -165,6 +180,10 @@ Item {
   }
   readonly property bool cursorScreenOnly: Constants.flag(effect.configuration.CursorScreenOnly, true)
   readonly property bool drawOnThisScreen: Constants.drawOnScreen(root.cursorScreenOnly, effect.cursorScreenName, root.sceneScreenName, effect.multiScreen)
+  // Always visible on purpose (main.qml sceneShown): binding the root to
+  // sceneShown left KWin compositing empty SceneView textures over the
+  // desktop after close. Paint is gated lower (View3D and hull follow
+  // sceneShown), so a closed cube renders transparent here.
   visible: true
 
   // --- live camera state shared by hull, pile and HUD ---------------------
@@ -242,6 +261,7 @@ Item {
     azimuthRange: root.azimuthRange
     backgroundMode: root.screenCube.backgroundMode
     backgroundImageSource: root.screenCube.backgroundImageSource
+    backgroundProbeSource: root.screenCube.backgroundProbeSource
     backgroundVideoSource: Constants.videoSource(effect.configuration.BackgroundVideo)
     equirectMapping: Constants.usesEquirectMapping(effect.configuration.BackgroundImageLayout)
     backgroundImageRotate: Constants.flag(effect.configuration.BackgroundImageRotate, true)
@@ -271,9 +291,11 @@ Item {
     skyBoxExposure: root.skyBoxExposure
     videoDomeVeil: root.videoDomeVeil
     skyBoxImageReady: background.skyBoxImageReady
+    skyBoxWanted: background.skyBoxBackground
     videoDomePainted: background.videoDomePainted
     videoProbeItem: background.videoProbeItem
     backgroundImageSource: background.backgroundImageSource
+    backgroundLightProbeSource: root.screenCube.backgroundLightProbeSource
     viewRatio: root.viewRatio
     lodLevel: root.lodLevel
     debugEuler: root.debugEuler

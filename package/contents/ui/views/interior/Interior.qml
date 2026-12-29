@@ -48,6 +48,10 @@ Node {
   // Mirror swim feed: the copy follows this aquarium instead of simulating a
   // second school.
   property var atlantisSwimSource: null
+  // Leader Atlantis block for water/seabed mesh sharing (mirror copy only).
+  property var atlantisMeshSource: null
+  // This Interior's Atlantis block (the mirror copy reads its meshes).
+  readonly property var atlantisMeshLeader: atlantisBlock
   // Screen gate (drawOnThisScreen): hidden outputs run no clocks.
   property bool screenVisible: true
   // Effect gate: a closed cube keeps the subtree built but runs no
@@ -146,9 +150,11 @@ Node {
   // Live spin angle of the active source: the floor mirror copies it, so both
   // turn in phase.
   readonly property real spinAngle: source.modelActive ? (modelBranch.loaderItem !== null ? modelBranch.loaderItem.spinAngle : 0) : source.imageActive ? imageBranch.spinY : source.atlantisActive ? 0 : modelBranch.spinY
+  // Warm-up starts as soon as the open gate arms so the tank build overlaps
+  // the opening move (short interval: the gate already covers the settle).
   property bool atlantisReady: false
   Timer {
-    interval: 120
+    interval: 30
     repeat: false
     running: source.atlantisWarm && interior.openSettled && interior.sceneActive
     onTriggered: interior.atlantisReady = true
@@ -300,6 +306,8 @@ Node {
     lowQuality: interior.lowQuality
     viewRatio: interior.viewRatio
     followAquarium: interior.atlantisSwimSource
+    followWaterMeshSource: interior.atlantisMeshSource
+    followSeabedMeshSource: interior.atlantisMeshSource
     mirrorCopy: interior.isMirrorCopy
     mirrorOpacity: interior.mirrorOpacity
     atlantisFishOnRaw: interior.atlantisFishOnRaw

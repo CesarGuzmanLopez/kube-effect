@@ -44,9 +44,15 @@ View3D {
   property real skyBoxExposure: 1
   property real videoDomeVeil: 0
   property bool skyBoxImageReady: false
+  // Panorama wanted (Image + equirect + rotate): the light-probe Texture
+  // loads from activation, in parallel with the hull probe that still
+  // signals readiness (Texture exposes no status).
+  property bool skyBoxWanted: false
   property bool videoDomePainted: false
   property var videoProbeItem: null
   property string backgroundImageSource: ""
+  // Pre-baked cubemap (bundled default) or the image path (custom SkyBox).
+  property string backgroundLightProbeSource: ""
   property real viewRatio: 1
   property int lodLevel: 0
   property vector3d debugEuler: Qt.vector3d(0, 0, 0)
@@ -68,28 +74,34 @@ View3D {
   readonly property alias cameraController: controllerObj
 
   // The cube exists on the pointer output only; elsewhere the view is
-  // hidden and paints nothing.
-  visible: scene.drawOnThisScreen
+  // hidden and paints nothing. sceneShown is the second gate: even if
+  // KWin breaks the ScreenView root binding with an imperative show, the
+  // View3D itself stays hidden while the cube is closed.
+  visible: scene.drawOnThisScreen && effect.sceneShown === true
   renderMode: View3D.Offscreen
 
   // One SceneEnvironment for the whole lifetime: the mode toggles in place
   // and the window colour is never bound here (it outlives the effect).
-  // The panorama re-decodes per activation (KWin destroys the SceneView).
+  // The view persists between openings (main.qml sceneShown), so the
+  // panorama decodes once per session, not once per activation.
   environment: SceneEnvironment {
     backgroundMode: scene.skyBoxImageReady ? SceneEnvironment.SkyBox : SceneEnvironment.Transparent
-    // MSAA at VeryHigh (8 samples) smooths the polygon silhouettes in motion.
+    // MSAA at High (4 samples) smooths the polygon silhouettes in motion
+    // without the first-frame pipeline cost of VeryHigh (8 samples).
     // ProgressiveAA degrades while turning; ExtendedSceneEnvironment adds a
     // module and a pass.
     antialiasingMode: SceneEnvironment.MSAA
-    antialiasingQuality: SceneEnvironment.VeryHigh
+    antialiasingQuality: SceneEnvironment.High
     lightProbe: Texture {
-      source: scene.skyBoxImageReady && scene.drawOnThisScreen ? scene.backgroundImageSource : ""
+      source: scene.skyBoxWanted && scene.drawOnThisScreen ? scene.backgroundLightProbeSource : ""
       positionU: scene.skyPhase
       tilingModeHorizontal: Texture.Repeat
       minFilter: Texture.Linear
       magFilter: Texture.Linear
-      mipFilter: Texture.Linear
-      generateMipmaps: true
+      // No source mips: SceneEnvironment builds its PMREM chain from the
+      // base level; a generated chain only cost first-frame time.
+      mipFilter: Texture.None
+      generateMipmaps: false
     }
     probeExposure: scene.skyBoxExposure
     Behavior on probeExposure {
@@ -141,7 +153,7 @@ View3D {
     floorCameraY: cameraObj.position.y
     drawOnThisScreen: scene.drawOnThisScreen
     interiorScreenVisible: scene.drawOnThisScreen
-    interiorSceneActive: effect.visible && !scene.expoActive && !scene.scaleActive && !cubeObj.propsHidden
+    interiorSceneActive: effect.sceneShown && !scene.expoActive && !scene.scaleActive && !cubeObj.propsHidden
     interiorOpenSettled: scene.openSettled
     // Fast-spin disturbance 0..1 for the aquarium (slow drags stay at 0).
     interiorDisturbance: scene.disturbance

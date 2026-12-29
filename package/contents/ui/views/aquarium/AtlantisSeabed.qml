@@ -33,6 +33,11 @@ Node {
   property real mirrorStrength: 1
   // Seeded dunes/ripples of the static relief.
   property int reliefSeed: 0
+  // Mirror copy: the leader Atlantis block (null on the leader). While a
+  // source is bound this copy builds no mesh holder and shares the leader
+  // seabed geometry (same footprint, seed and volume).
+  property var followMeshSource: null
+  readonly property var followMesh: atlantisSeabed.followMeshSource !== null && atlantisSeabed.followMeshSource !== undefined ? atlantisSeabed.followMeshSource.seabedMesh : null
 
   // One warn per holder when the mesh module is missing.
   property bool meshWarned: false
@@ -47,7 +52,7 @@ Node {
   readonly property var footprint: volume.tankShape
   Loader {
     id: meshLoader
-    active: atlantisSeabed.seabedOn
+    active: atlantisSeabed.seabedOn && atlantisSeabed.followMeshSource === null
     source: "AtlantisWaterMesh.qml"
     onLoaded: {
       item.bindSolid(atlantisSeabed.volume);
@@ -68,7 +73,7 @@ Node {
       }
     }
   }
-  readonly property var mesh: meshLoader.status === Loader.Ready && meshLoader.item !== null ? meshLoader.item.mesh : null
+  readonly property var mesh: atlantisSeabed.followMesh !== null ? atlantisSeabed.followMesh : (meshLoader.status === Loader.Ready && meshLoader.item !== null ? meshLoader.item.mesh : null)
 
   // The footprint sheet: just above the bottom plane (band floor on the
   // globe) so it never z-fights with the cap.

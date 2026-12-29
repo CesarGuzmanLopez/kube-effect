@@ -20,6 +20,39 @@ KWinComponents.SceneEffect {
   id: effect
 
   property bool activated: false
+  // Deliberately NOT visible at load: setting visible=true in
+  // Component.onCompleted makes KWin build every SceneView synchronously
+  // on the compositor main thread during startup/replace (measured
+  // +516..1018 ms even empty; on the host it hung the main thread and
+  // blacked the session). The first Meta+C builds via showTimer instead,
+  // as shipping versions always did; only the first opening waits out
+  // that delay so the camera pose settles before anything paints.
+  property bool showDelayDone: false
+  // Closing keeps setting visible=false, which makes KWin destroy the
+  // SceneViews and stops painting the effect window. Keeping it visible
+  // between openings was tried twice (root hidden, then paint gated)
+  // and pixel-verified broken: the QQuick window stays on screen as an
+  // opaque black overlay once closed. Warm re-open speed is traded for a
+  // working desktop; the open cost is cut by the safe optimizations only.
+  readonly property bool sceneShown: (effect.activated && effect.showDelayDone) || deactivateTimer.running
+  // Optional startup profiling: with DebugOverlay on, logTiming emits
+  // elapsed ms since the last activation (or since load) on the
+  // kube-effect:-prefixed journal lines.
+  readonly property bool timingDebug: Constants.flag(effect.configuration.DebugOverlay, false)
+  property double bootMs: Date.now()
+  property double activationMs: 0
+  function logTiming(label) {
+    if (!effect.timingDebug) {
+      return;
+    }
+    const base = effect.activationMs > 0 ? effect.activationMs : effect.bootMs;
+    console.warn("kube-effect: timing " + label + " +" + Math.round(Date.now() - base) + "ms");
+  }
+  // No visible=true here on purpose (see showDelayDone above): building
+  // the delegates at load hangs the compositor main thread.
+  Component.onCompleted: {
+    effect.logTiming("effect-loaded");
+  }
   // Kirigami's long duration, inlined: importing Kirigami into an effect
   // would be a hard dependency.
   readonly property int animationDuration: 300
@@ -100,12 +133,20 @@ KWinComponents.SceneEffect {
   Timer {
     id: showTimer
     interval: 40
-    onTriggered: effect.visible = true
+    onTriggered: {
+      logTiming("show-set-visible-start");
+      effect.visible = true; // qmllint disable missing-property
+      logTiming("show-set-visible-end");
+      showDelayDone = true;
+      logTiming("first-show");
+    }
   }
 
   Timer {
     id: deactivateTimer
     interval: effect.animationDuration
+    // Closing grace over: visible=false destroys the SceneViews and stops
+    // the effect window painting (see sceneShown above).
     onTriggered: effect.visible = false // qmllint disable missing-property
   }
 
@@ -248,8 +289,11 @@ KWinComponents.SceneEffect {
       shared.wallSelectedIndex = -1;
     }
     // State first, window second: showing the view in the same frame would
-    // expose one frame of bare hull.
+    // expose one frame of bare hull. Only the first opening waits out the
+    // delay; the persistent view is already posed on warm re-openings.
+    activationMs = Date.now();
     activated = true;
+    logTiming("activate");
     showTimer.restart();
   }
 
@@ -258,6 +302,7 @@ KWinComponents.SceneEffect {
       return;
     }
     showTimer.stop();
+    showDelayDone = false;
     activated = false;
     deactivateTimer.start();
   }

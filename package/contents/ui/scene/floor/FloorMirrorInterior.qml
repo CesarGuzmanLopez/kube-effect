@@ -50,6 +50,7 @@ Interior {
   // The copy's aquarium follows the original's transforms (one Boids
   // simulation, no second .glb read).
   atlantisSwimSource: mirrorOn ? interiorSource.aquariumBlock : null
+  atlantisMeshSource: mirrorOn ? interiorSource.atlantisMeshLeader : null
   // Hidden outputs run no swim clock.
   screenVisible: mirrorOn && screenOn
   // Own bubbles/water clock, stopped in far states; one LOD step coarser than

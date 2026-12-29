@@ -11,7 +11,7 @@ ROOT_DIR=$(cd -- "$SCRIPT_DIR/.." && pwd) || exit 1
 cd "$ROOT_DIR" || exit 1
 LIB_DIR="$SCRIPT_DIR/lib"
 
-. "$LIB_DIR/verify-qt6.sh" || exit 1
+. "$LIB_DIR/qt6.sh" || exit 1
 . "$LIB_DIR/verify-qml.sh" || exit 1
 . "$LIB_DIR/verify-files.sh" || exit 1
 . "$LIB_DIR/verify-assets.sh" || exit 1

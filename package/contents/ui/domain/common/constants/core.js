@@ -49,6 +49,8 @@ const BackgroundGradientType = BackgroundMod.BackgroundGradientType;
 const BackgroundGradientRotation = BackgroundMod.BackgroundGradientRotation;
 const CapBackgroundPaint = BackgroundMod.CapBackgroundPaint;
 const DEFAULT_PANORAMA_PATH = BackgroundMod.DEFAULT_PANORAMA_PATH;
+const DEFAULT_LIGHT_PROBE_PATH = BackgroundMod.DEFAULT_LIGHT_PROBE_PATH;
+const DEFAULT_PANORAMA_PROBE_PATH = BackgroundMod.DEFAULT_PANORAMA_PROBE_PATH;
 function backgroundMode(value) { return BackgroundMod.backgroundMode(value); }
 function backgroundName(value) { return BackgroundMod.backgroundName(value); }
 function usesEquirectMapping(mapping) { return BackgroundMod.usesEquirectMapping(mapping); }

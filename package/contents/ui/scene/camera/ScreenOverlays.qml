@@ -32,7 +32,7 @@ Item {
   SnowOverlay {
     id: snowOverlay
     anchors.fill: parent
-    active: overlays.screenCube !== null && overlays.screenCube !== undefined && overlays.screenCube.snowOverlay === true && overlays.drawOnThisScreen && effect.visible === true && !overlays.scaleActive
+    active: overlays.screenCube !== null && overlays.screenCube !== undefined && overlays.screenCube.snowOverlay === true && overlays.drawOnThisScreen && effect.sceneShown === true && !overlays.scaleActive
     visible: active
     requestedCount: overlays.screenCube !== null && overlays.screenCube !== undefined ? overlays.screenCube.snowOverlayAmount : 0
     lowQuality: overlays.screenCube !== null && overlays.screenCube !== undefined ? overlays.screenCube.lowQualityResolved : false

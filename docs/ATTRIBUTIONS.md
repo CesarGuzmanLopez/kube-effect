@@ -48,6 +48,7 @@ The corals ship untextured and are tinted per species in `atlantisFlora.js`.
 |---|---|---|---|
 | `default-360.exr` | Poly Haven, "Photo Studio Loft Hall" HDRI | CC0 1.0 | https://polyhaven.com/a/photo_studio_loft_hall |
 | `default-360.jpg` | same HDRI, tone-mapped by the project owner | CC0 1.0 | https://polyhaven.com/a/photo_studio_loft_hall |
+| `default-360.ktx` | same HDRI, pre-baked IBL cubemap (Balsam) | CC0 1.0 | https://polyhaven.com/a/photo_studio_loft_hall |
 | `snow-01.jpg` | Poly Haven, "Snow 01" | CC0 1.0 | https://polyhaven.com/a/snow_01 |
 | `sand-composite.jpg` | Poly Haven, recombined by the project owner | CC0 1.0 | https://polyhaven.com |
 | `fish-1.png`, `fish-2.png`, `fish-3.png` | Cesar Gerardo Guzman Lopez (sprite fallback for the low-quality fish) | GPL-3.0-or-later | n/a |

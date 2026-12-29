@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Cesar Guzman
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Qt6 tool/import detection for scripts/verify.sh.
+# Shared Qt6 tool/import detection for scripts/verify.sh and scripts/qml-cache.sh.
+# Both scripts locate the same Qt6 toolchain; keeping the logic here avoids two
+# copies drifting apart.
 
 # Qt6 tools/imports: explicit env overrides win; otherwise detect them from
 # PATH, qmake6/qtpaths6 and common multi-distro prefixes, never assuming one
@@ -155,6 +157,62 @@ detect_qml_import() {
     [ -d "$dir/QtQuick" ] || continue
     printf '%s' "$dir"
     return 0
+  done
+  return 1
+}
+
+# Qt6 qmlcachegen (qml-cache.sh): same discovery order as the verify tools.
+detect_qt6_qmlcachegen() {
+  local name bin dir qm qp key ver
+  for name in qmlcachegen6 qmlcachegen-qt6 qmlcachegen; do
+    bin=$(command -v "$name" 2>/dev/null) || continue
+    if qt6_tool_version_ok "$bin" qmlcachegen; then
+      printf '%s' "$bin"
+      return 0
+    fi
+  done
+  for qm in qmake6 qmake; do
+    command -v "$qm" >/dev/null 2>&1 || continue
+    ver=$("$qm" -query QT_VERSION 2>/dev/null) || ver=""
+    case "$ver" in
+    6.*) ;;
+    *) continue ;;
+    esac
+    for key in QT_HOST_LIBEXECS QT_INSTALL_LIBEXECS QT_HOST_BINS QT_INSTALL_BINS; do
+      dir=$("$qm" -query "$key" 2>/dev/null) || continue
+      [ -n "$dir" ] || continue
+      if bin=$(qt6_checked_tool_in_dir "$dir" qmlcachegen); then
+        printf '%s' "$bin"
+        return 0
+      fi
+    done
+  done
+  for qp in qtpaths6 qtpaths; do
+    command -v "$qp" >/dev/null 2>&1 || continue
+    ver=$("$qp" --qt-version 2>/dev/null) || ver=""
+    case "$ver" in
+    6.*) ;;
+    *) continue ;;
+    esac
+    for key in QT_INSTALL_LIBEXECS QT_INSTALL_BINS; do
+      dir=$("$qp" --query "$key" 2>/dev/null) || continue
+      [ -n "$dir" ] || continue
+      if bin=$(qt6_checked_tool_in_dir "$dir" qmlcachegen); then
+        printf '%s' "$bin"
+        return 0
+      fi
+    done
+  done
+  for dir in \
+    /usr/lib/qt6 /usr/lib/qt6/bin /usr/lib/qt6/libexec \
+    /usr/lib64/qt6 /usr/lib64/qt6/bin /usr/lib64/qt6/libexec \
+    /usr/libexec/qt6 \
+    /usr/lib/*/qt6 /usr/lib/*/qt6/bin /usr/lib/*/qt6/libexec; do
+    [ -d "$dir" ] || continue
+    if bin=$(qt6_checked_tool_in_dir "$dir" qmlcachegen); then
+      printf '%s' "$bin"
+      return 0
+    fi
   done
   return 1
 }

@@ -101,12 +101,21 @@ Node {
       // guards below stay null-safe.
       readonly property var floraModel: floraModelLoader.item !== null && floraModelLoader.item !== undefined ? floraModelLoader.item : null
       // Progressive appearance without touching the model: the delay grows
-      // with the index so the .glb reads never land in one frame.
+      // with the index so the .glb reads never land in one frame. The mirror
+      // copy starts 400 ms later, so leader and copy never parse in the
+      // same slot.
       property bool shown: false
       Timer {
-        interval: pieceRoot.index * 80
+        interval: pieceRoot.index * 40 + (atlantisFlora.mirrorCopy ? 400 : 0)
         running: atlantisFlora.floraOn
-        onTriggered: pieceRoot.shown = true
+        onTriggered: {
+          pieceRoot.shown = true;
+          const plan = atlantisFlora.plan;
+          const isCoral = pieceRoot.piece !== null && pieceRoot.piece.kind === "coral";
+          const lastIndex = isCoral ? plan.corals.length - 1 : plan.pieces.length - 1;
+          if (!atlantisFlora.mirrorCopy && pieceRoot.index === lastIndex && typeof effect !== "undefined" && effect !== null && typeof effect.logTiming === "function") // qmllint disable unqualified
+            effect.logTiming(isCoral ? "flora-corals-shown" : "flora-pieces-shown"); // qmllint disable unqualified
+        }
       }
       eulerRotation: Qt.vector3d(0, pieceRoot.hasPiece ? pieceRoot.piece.az : 0, 0)
       position: Qt.vector3d(pieceRoot.hasPiece ? pieceRoot.piece.x : 0, atlantisFlora.seabedY + (pieceRoot.hasPiece ? pieceRoot.piece.y : 0) + 0.5 + (pieceRoot.floraModel !== null && pieceRoot.floraModel.boundsValid ? pieceRoot.floraModel.yExtent / 2 : 0), pieceRoot.hasPiece ? pieceRoot.piece.z : 0)

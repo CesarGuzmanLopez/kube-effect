@@ -109,11 +109,13 @@ SPDX-FileCopyrightText = "Khronos Group Inc."
 SPDX-License-Identifier = "CC-BY-4.0"
 
 # Included 360 background: the EXR is the runtime default; the JPG is the
-# same HDRI tone-mapped to 8-bit for previews and fallbacks.
+# same HDRI tone-mapped to 8-bit for previews and fallbacks; the KTX is the
+# pre-baked IBL cubemap for the 3D SkyBox lightProbe (Balsam).
 [[annotations]]
 path = [
   "package/contents/backgrounds/default-360.exr",
   "package/contents/backgrounds/default-360.jpg",
+  "package/contents/backgrounds/default-360.ktx",
 ]
 SPDX-FileCopyrightText = "Photo Studio Loft Hall HDRI, Poly Haven"
 SPDX-License-Identifier = "CC0-1.0"

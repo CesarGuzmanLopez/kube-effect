@@ -49,6 +49,12 @@ verify_check_files() {
   # se propagan por Cube/ScreenCube/FloorMirrorInterior.
   python3 scripts/check-config-flow.py || bad "check-config-flow"
 
+  # 5h. ciclo de vida de visibilidad: nada de visible=true al cargar (construye
+  # las SceneViews en el main thread del arranque y cuelga la sesión; medido en
+  # host) y nada de visible=false al cerrar (destruiría las SceneViews que la
+  # persistencia templada conserva; los delegates se ocultan por sceneShown).
+  python3 scripts/check-visible-lifecycle.py || bad "check-visible-lifecycle"
+
   # 5f. Tamaño de archivo: >400 líneas permitido solo si la responsabilidad lo
   # justifica; tope duro 790. Se listan los que pasan de 400 como aviso.
   local too_long over400

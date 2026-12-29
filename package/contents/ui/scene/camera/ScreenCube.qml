@@ -85,6 +85,27 @@ Cube {
     }
     return Qt.resolvedUrl("../../../" + Constants.DEFAULT_PANORAMA_PATH);
   }
+  // 3D SkyBox lightProbe source: the bundled panorama ships a pre-baked
+  // cubemap (.ktx) so QtQuick3D does not filter the equirect image at
+  // runtime (Qt docs: IBL cubemap generation at startup is slow). A user
+  // SkyBox keeps the source image path and its runtime IBL path.
+  readonly property string backgroundLightProbeSource: {
+    const source = Constants.backgroundImageSource(effect.configuration.SkyBox);
+    if (source.length > 0 || backgroundMode !== Constants.Background.Image) {
+      return source;
+    }
+    return Qt.resolvedUrl("../../../" + Constants.DEFAULT_LIGHT_PROBE_PATH);
+  }
+  // Readiness probe for the 3D SkyBox: default uses the small JPG (the
+  // bundled KTX/EXR decode is not a useful readiness gate), custom SkyBox
+  // keeps its own image path.
+  readonly property string backgroundProbeSource: {
+    const source = Constants.backgroundImageSource(effect.configuration.SkyBox);
+    if (source.length > 0 || backgroundMode !== Constants.Background.Image) {
+      return source;
+    }
+    return Qt.resolvedUrl("../../../" + Constants.DEFAULT_PANORAMA_PROBE_PATH);
+  }
   backgroundEquirect: Constants.usesEquirectMapping(effect.configuration.BackgroundImageLayout)
   backgroundImageFit: Constants.imageFit(effect.configuration.BackgroundImageFit)
   backgroundColor: effect.configuration.BackgroundColor

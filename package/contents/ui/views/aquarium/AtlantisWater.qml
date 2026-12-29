@@ -32,6 +32,12 @@ Node {
   property int waterLevel: 80
   property int waterOpacity: 45
   property real mirrorStrength: 1
+  // Mirror copy: the leader Atlantis block (null on the leader). While a
+  // source is bound this copy builds no mesh holder and shares the leader
+  // sheet geometry (same volume and walls); the Loader reactivates if the
+  // source goes away.
+  property var followMeshSource: null
+  readonly property var followMesh: atlantisWater.followMeshSource !== null && atlantisWater.followMeshSource !== undefined ? atlantisWater.followMeshSource.waterMesh : null
 
   // Wave knobs: height % of the column (mapped x0.30, hard-capped at 8 % of
   // the column and 20 % of the gap to the lid), phase speed multiplier, mesh
@@ -133,7 +139,7 @@ Node {
 
   Loader {
     id: meshLoader
-    active: atlantisWater.waterOn
+    active: atlantisWater.waterOn && atlantisWater.followMeshSource === null
     source: "AtlantisWaterMesh.qml"
     onLoaded: {
       item.bindSolid(atlantisWater.volume);
@@ -153,7 +159,7 @@ Node {
       }
     }
   }
-  readonly property var mesh: meshLoader.status === Loader.Ready && meshLoader.item !== null ? meshLoader.item.mesh : null
+  readonly property var mesh: atlantisWater.followMesh !== null ? atlantisWater.followMesh : (meshLoader.status === Loader.Ready && meshLoader.item !== null ? meshLoader.item.mesh : null)
 
   Model {
     id: waterSheet

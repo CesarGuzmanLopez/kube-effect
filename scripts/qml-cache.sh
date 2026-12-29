@@ -70,149 +70,19 @@ if [ "${KUBE_NO_CACHE:-0}" = "1" ] || [ "${QMLCACHEGEN:-}" = "off" ] || [ "${QML
   exit 0
 fi
 
-is_qt6_cachegen() {
-  local bin=$1 out
-  [ -n "$bin" ] && [ -x "$bin" ] || return 1
-  out=$("$bin" --version 2>/dev/null | head -1) || return 1
-  case "$out" in
-  "qmlcachegen 6."*) return 0 ;;
-  esac
-  return 1
-}
+# Shared Qt6 discovery lives in lib/qt6.sh (the same code verify.sh uses).
+script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd) || script_dir=""
+if [ -z "$script_dir" ] || [ ! -f "$script_dir/lib/qt6.sh" ]; then
+  warn "missing Qt6 detection library: scripts/lib/qt6.sh"
+  exit 2
+fi
+. "$script_dir/lib/qt6.sh" || exit 2
 
-qtpaths_qt6() { # <qtpaths cmd>: true when it reports a Qt 6 version
-  local tool=$1 ver
-  ver=$("$tool" --qt-version 2>/dev/null) || return 1
-  case "$ver" in
-  6.*) return 0 ;;
-  esac
-  return 1
-}
-
-cachegen_in_dir() { # <dir>: canonical or distro-suffixed Qt6 qmlcachegen
-  local dir=${1%/} name bin
-  for name in qmlcachegen6 qmlcachegen-qt6 qmlcachegen; do
-    bin="$dir/$name"
-    if is_qt6_cachegen "$bin"; then
-      printf '%s' "$bin"
-      return 0
-    fi
-  done
-  return 1
-}
-
-find_qmlcachegen() {
-  local bin dir name qm qp key ver
-  if [ -n "${QMLCACHEGEN:-}" ] && is_qt6_cachegen "$QMLCACHEGEN"; then
-    printf '%s' "$QMLCACHEGEN"
-    return 0
-  fi
-  for name in qmlcachegen6 qmlcachegen-qt6 qmlcachegen; do
-    bin=$(command -v "$name" 2>/dev/null) || continue
-    if is_qt6_cachegen "$bin"; then
-      printf '%s' "$bin"
-      return 0
-    fi
-  done
-  for qm in qmake6 qmake; do
-    command -v "$qm" >/dev/null 2>&1 || continue
-    ver=$("$qm" -query QT_VERSION 2>/dev/null) || ver=""
-    case "$ver" in
-    6.*) ;;
-    *) continue ;;
-    esac
-    for key in QT_HOST_LIBEXECS QT_INSTALL_LIBEXECS QT_HOST_BINS QT_INSTALL_BINS; do
-      dir=$("$qm" -query "$key" 2>/dev/null) || continue
-      [ -n "$dir" ] || continue
-      if bin=$(cachegen_in_dir "$dir"); then
-        printf '%s' "$bin"
-        return 0
-      fi
-    done
-  done
-  for qp in qtpaths6 qtpaths; do
-    command -v "$qp" >/dev/null 2>&1 || continue
-    qtpaths_qt6 "$qp" || continue
-    for key in QT_INSTALL_LIBEXECS QT_INSTALL_BINS; do
-      dir=$("$qp" --query "$key" 2>/dev/null) || continue
-      [ -n "$dir" ] || continue
-      if bin=$(cachegen_in_dir "$dir"); then
-        printf '%s' "$bin"
-        return 0
-      fi
-    done
-  done
-  for dir in \
-    /usr/lib/qt6 /usr/lib/qt6/bin /usr/lib/qt6/libexec \
-    /usr/lib64/qt6 /usr/lib64/qt6/bin /usr/lib64/qt6/libexec \
-    /usr/libexec/qt6 \
-    /usr/lib/*/qt6 /usr/lib/*/qt6/bin /usr/lib/*/qt6/libexec; do
-    [ -d "$dir" ] || continue
-    if bin=$(cachegen_in_dir "$dir"); then
-      printf '%s' "$bin"
-      return 0
-    fi
-  done
-  return 1
-}
-
-find_qml_import() {
-  local dir qm qp ver path
-  local -a paths=()
-  if [ -n "${QML_IMPORT:-}" ] && [ -d "$QML_IMPORT" ]; then
-    printf '%s' "$QML_IMPORT"
-    return 0
-  fi
-  for qm in qmake6 qmake; do
-    command -v "$qm" >/dev/null 2>&1 || continue
-    ver=$("$qm" -query QT_VERSION 2>/dev/null) || ver=""
-    case "$ver" in
-    6.*) ;;
-    *) continue ;;
-    esac
-    dir=$("$qm" -query QT_INSTALL_QML 2>/dev/null) || continue
-    if [ -n "$dir" ] && [ -d "$dir" ]; then
-      printf '%s' "$dir"
-      return 0
-    fi
-  done
-  for qp in qtpaths6 qtpaths; do
-    command -v "$qp" >/dev/null 2>&1 || continue
-    qtpaths_qt6 "$qp" || continue
-    dir=$("$qp" --query QT_INSTALL_QML 2>/dev/null) || continue
-    if [ -n "$dir" ] && [ -d "$dir" ]; then
-      printf '%s' "$dir"
-      return 0
-    fi
-  done
-  if [ -n "${QML_IMPORT_PATH:-}" ]; then
-    IFS=: read -r -a paths <<<"$QML_IMPORT_PATH"
-    for path in ${paths[@]+"${paths[@]}"}; do
-      if [ -d "$path/QtQuick" ]; then
-        printf '%s' "$path"
-        return 0
-      fi
-    done
-    for path in ${paths[@]+"${paths[@]}"}; do
-      if [ -d "$path" ]; then
-        printf '%s' "$path"
-        return 0
-      fi
-    done
-  fi
-  for dir in \
-    /usr/lib/qt6/qml /usr/lib/qt6 \
-    /usr/lib64/qt6/qml /usr/lib64/qt6 \
-    /usr/libexec/qt6/qml /usr/libexec/qt6 \
-    /usr/lib/*/qt6/qml /usr/lib/*/qt6; do
-    [ -d "$dir/QtQuick" ] || continue
-    printf '%s' "$dir"
-    return 0
-  done
-  return 1
-}
-
-cachegen=$(find_qmlcachegen) || cachegen=""
+if [ -n "${QMLCACHEGEN:-}" ] && qt6_tool_version_ok "$QMLCACHEGEN" qmlcachegen; then
+  cachegen=$QMLCACHEGEN
+else
+  cachegen=$(detect_qt6_qmlcachegen) || cachegen=""
+fi
 if [ -z "$cachegen" ]; then
   if [ "$dry_run" -eq 1 ]; then
     note "would precompile QML/JS in $ui_dir (qmlcachegen Qt6 not found now)"
@@ -221,9 +91,12 @@ if [ -z "$cachegen" ]; then
   note "qmlcachegen (Qt 6) not found; KWin will compile and cache QML at runtime"
   exit 0
 fi
-qml_import=$(find_qml_import) || qml_import=""
+if [ -n "${QML_IMPORT:-}" ] && [ -d "$QML_IMPORT" ]; then
+  qml_import=$QML_IMPORT
+else
+  qml_import=$(detect_qml_import) || qml_import=""
+fi
 stub_dir=""
-script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd) || script_dir=""
 if [ -n "$script_dir" ] && [ -d "$script_dir/../tools/kwin-stub" ]; then
   stub_dir=$(cd "$script_dir/../tools/kwin-stub" && pwd)
 fi

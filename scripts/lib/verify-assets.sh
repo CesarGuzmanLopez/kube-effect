@@ -8,7 +8,7 @@ verify_check_assets() {
   # assets binarios (jpg/png/exr) bajo contents/backgrounds/, los modelos del
   # KCM (glb/gltf/obj/bin/mtl/png) bajo contents/models/ y contents/assets/ y
   # GLSL (.vert/.frag) bajo cualquier carpeta shaders/ dentro de contents/ui/.
-  extra=$(find package -type f ! -path 'package/contents/locale/*' ! -path 'package/contents/backgrounds/*.jpg' ! -path 'package/contents/backgrounds/*.png' ! -path 'package/contents/backgrounds/*.exr' ! -path 'package/contents/models/*.glb' ! -path 'package/contents/assets/*.glb' ! -path 'package/contents/models/*.gltf' ! -path 'package/contents/assets/*.gltf' ! -path 'package/contents/models/*.obj' ! -path 'package/contents/assets/*.obj' ! -path 'package/contents/models/*.bin' ! -path 'package/contents/assets/*.bin' ! -path 'package/contents/models/*.mtl' ! -path 'package/contents/assets/*.mtl' ! -path 'package/contents/models/*.png' ! -path 'package/contents/assets/*.png' ! -path 'package/contents/ui/*/shaders/*.vert' ! -path 'package/contents/ui/*/shaders/*.frag' ! -name '*.qml' ! -name '*.js' ! -name '*.xml' ! -name '*.ui' ! -name '*.json' | head)
+  extra=$(find package -type f ! -path 'package/contents/locale/*' ! -path 'package/contents/backgrounds/*.jpg' ! -path 'package/contents/backgrounds/*.png' ! -path 'package/contents/backgrounds/*.exr' ! -path 'package/contents/backgrounds/*.ktx' ! -path 'package/contents/models/*.glb' ! -path 'package/contents/assets/*.glb' ! -path 'package/contents/models/*.gltf' ! -path 'package/contents/assets/*.gltf' ! -path 'package/contents/models/*.obj' ! -path 'package/contents/assets/*.obj' ! -path 'package/contents/models/*.bin' ! -path 'package/contents/assets/*.bin' ! -path 'package/contents/models/*.mtl' ! -path 'package/contents/assets/*.mtl' ! -path 'package/contents/models/*.png' ! -path 'package/contents/assets/*.png' ! -path 'package/contents/ui/*/shaders/*.vert' ! -path 'package/contents/ui/*/shaders/*.frag' ! -name '*.qml' ! -name '*.js' ! -name '*.xml' ! -name '*.ui' ! -name '*.json' | head)
   stray=$(find package/contents/locale -type f ! -name '*.mo' 2>/dev/null | head)
   # Shaders fuera de una carpeta shaders/ (aunque el find de arriba ya los
   # rechaza, este gate da el diagnóstico exacto).
@@ -20,12 +20,13 @@ verify_check_assets() {
   elif [ -n "$stray" ]; then
     bad "locale: ficheros que no son .mo: $stray"
   else
-    note "paquete: solo QML/JS/config/metadata (+locale .mo, +backgrounds jpg/png/exr, +models/+assets glb/gltf/obj/bin/mtl/png, +shaders vert/frag en carpetas shaders/)"
+    note "paquete: solo QML/JS/config/metadata (+locale .mo, +backgrounds jpg/png/exr/ktx, +models/+assets glb/gltf/obj/bin/mtl/png, +shaders vert/frag en carpetas shaders/)"
   fi
 
   # 7b. los assets incluidos deben viajar: el panorama por defecto y cada ruta de
   # EXAMPLE_PATHS (interior.js es la fuente única de la tabla).
   test -s package/contents/backgrounds/default-360.exr || bad "backgrounds: falta o vacío package/contents/backgrounds/default-360.exr"
+  test -s package/contents/backgrounds/default-360.ktx || bad "backgrounds: falta o vacío package/contents/backgrounds/default-360.ktx"
   example_list=$(python3 -c '
 import re
 src = open("package/contents/ui/domain/common/constants/interior.js", encoding="utf-8").read()

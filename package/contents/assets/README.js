@@ -18,6 +18,7 @@
       XMAS_DIR / CHRISTMAS_PROPS in
       domain/christmas/christmasConstants.js.
     - backgrounds/: the factory 360 panorama (default-360.exr, Poly Haven
+      CC0; default-360.ktx is the pre-baked IBL cubemap for the SkyBox)
       CC0; the .jpg is its preview) and the shared texture sprites: fish
       (views/aquarium/AquariumSpriteSet.qml), snow ground and flake
       (domain/christmas/christmasConstants.js, snowfall.js), sand
