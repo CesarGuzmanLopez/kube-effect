@@ -39,12 +39,14 @@ def main(argv):
         )
         return 2
     findings = []
-    on_completed = re.search(r"Component\.onCompleted\s*:\s*\{(.*?)\n  \}", text, re.S)
+    on_completed = re.search(
+        r"Component\.onCompleted\s*:\s*\{(.*?)\n {2}\}", text, re.DOTALL
+    )
     if on_completed and re.search(r"visible\s*=\s*true", on_completed.group(1)):
         findings.append(
             "main.qml: Component.onCompleted must not set visible=true (the SceneViews build on the first showTimer tick)"
         )
-    timer_block = re.search(r"id:\s*deactivateTimer\b.*?\n  \}", text, re.S)
+    timer_block = re.search(r"id:\s*deactivateTimer\b.*?\n {2}\}", text, re.DOTALL)
     if not timer_block or not re.search(r"visible\s*=\s*false", timer_block.group(0)):
         findings.append(
             "main.qml: deactivateTimer must set visible=false (closing stops the effect window painting)"
